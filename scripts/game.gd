@@ -493,13 +493,17 @@ func fx_sheet(name: String, x: float, y: float, height: float, flip := false) ->
 		m["tex"] = load("res://assets/fx/%s" % m.file)
 		_vfx[name] = m
 	if _add_mat == null:
-		# additif + seuil : le « noir » légèrement gris laissé par la compression ne dessine plus de rectangle
+		# fond noir de la vidéo détouré à la volée (seuil : le gris de compression ne dessine pas de rectangle)
 		var sh := Shader.new()
 		sh.code = """shader_type canvas_item;
-render_mode blend_add;
+render_mode blend_mix;
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
-	COLOR = vec4(max(c.rgb - vec3(0.06), vec3(0.0)) / 0.94, c.a);
+	// flammes opaques : l'opacité vient de la luminosité (fond noir de la vidéo -> transparent,
+	// feu -> 100 % opaque) ; les bords gardent leur couleur au lieu de virer au noir
+	vec4 c = texture(TEXTURE, UV);
+	float l = max(c.r, max(c.g, c.b));
+	float a = clamp((l - 0.07) / 0.45, 0.0, 1.0);
+	COLOR = vec4(min(c.rgb / max(l, 0.3), vec3(1.0)), a * COLOR.a);
 }"""
 		_add_mat = ShaderMaterial.new()
 		_add_mat.shader = sh
