@@ -802,7 +802,7 @@ func _draw_splash() -> void:
 		var r := 30.0 + i * 18.0
 		draw_circle(c, r, Color(0.32, 0.08, 0.55, 0.035 * (on * 0.7 + 0.3 * minf(t, 1.0)) * out))
 	# cadre en tubes néon (violet, coins magenta)
-	var rect := Rect2(c.x - 128, c.y - 62, 256, 124)
+	var rect := Rect2(c.x - 84, c.y - 41, 168, 82)   # logo réduit : moins agrandi, donc moins pixelisé
 	var glow := on * out
 	for i in 5:
 		var w := 1.0 + i * 2.2
@@ -813,18 +813,18 @@ func _draw_splash() -> void:
 			draw_circle(k, 2.0 + i * 2.5, Color(C_MAGENTA, 0.18 * glow / (i + 1)))
 		draw_circle(k, 1.6, Color(1, 0.75, 1, glow))
 	# logo blanc avec un halo néon violet
-	var lw := 186.0
+	var lw := 120.0
 	var src := Rect2(43, 4, 210, 90)
 	var lh := lw * src.size.y / src.size.x
 	var lr := Rect2(c.x - lw / 2, c.y - lh / 2 - 4, lw, lh)
 	var la := clampf((t - 0.9) / 0.5, 0.0, 1.0) * out
 	for i in 16:
 		var ang := TAU * i / 16.0
-		for r in [2.5, 5.0]:
+		for r in [1.6, 3.2]:
 			draw_texture_rect_region(tex_logo, Rect2(lr.position + Vector2(cos(ang), sin(ang)) * r, lr.size), src, Color(0.62, 0.3, 1.0, 0.07 * la))
 	draw_texture_rect_region(tex_logo, lr, src, Color(1, 1, 1, la))
 	var pa := clampf((t - 1.8) / 0.6, 0.0, 1.0) * out
-	_spaced_c(Vector2(320, c.y + 84), "PRÉSENTE", 7, Color(C_LAV, 0.8 * pa), 3.0)
+	_spaced_c(Vector2(320, c.y + 60), "PRÉSENTE", 7, Color(C_LAV, 0.8 * pa), 3.0)
 	# lignes de balayage, très légères
 	for y in range(0, 360, 3):
 		draw_line(Vector2(0, y), Vector2(640, y), Color(0, 0, 0, 0.07), 1.0)
