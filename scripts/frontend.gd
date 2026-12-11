@@ -112,7 +112,9 @@ var slide_cv: Node2D
 var sel_anim: Dictionary = {}     # héros -> {tex, frames, w, h, cols, fps}
 var intro_t := 0.0
 const SEL_H := 1.05          # hauteur de la planche / hauteur du héros debout (la planche inclut la fumée au-dessus)
-var intro_snd: AudioStreamPlayer      # son de la vidéo : cigare, briquet de pompe, jungle
+var intro_snd: AudioStreamPlayer      # son de la vidéo d'entrée du héros affiché
+var intro_sfx: Dictionary = {}        # héros -> son de sa vidéo d'entrée
+var intro_id := ""                    # héros dont la vidéo est en cours
 var esc_prev := false
 
 
@@ -162,15 +164,20 @@ func _ready() -> void:
 	slide_cv.draw.connect(_draw_slide)
 	sv.add_child(slide_cv)
 	for h in HEROES:
-		var jp := "res://assets/characters/%s/victory_panel.json" % h.id
-		if h.id != "" and h.id != "nyssa" and FileAccess.file_exists(jp):
+		# vidéo d'entrée au choix du héros : la sienne (select_panel), sinon sa vidéo de victoire (Gravel)
+		var jp := "res://assets/characters/%s/select_panel.json" % h.id
+		if not FileAccess.file_exists(jp) and h.id != "nyssa":
+			jp = "res://assets/characters/%s/victory_panel.json" % h.id
+		if h.id != "" and FileAccess.file_exists(jp):
 			var m: Dictionary = G.load_json(jp)
 			m["path"] = "res://assets/characters/%s/%s" % [h.id, m.file]
 			m["tex"] = null      # planche Basis : décodée pendant le logo (voir _process), pas avant le premier écran
 			sel_anim[h.id] = m
 	intro_snd = AudioStreamPlayer.new()
-	if ResourceLoader.exists("res://assets/sfx/gravel_intro.mp3"):
-		intro_snd.stream = load("res://assets/sfx/gravel_intro.mp3")
+	for h in HEROES:
+		var sp := "res://assets/sfx/%s_intro.mp3" % h.id
+		if h.id != "" and ResourceLoader.exists(sp):
+			intro_sfx[h.id] = load(sp)
 	intro_snd.volume_db = -4.0
 	add_child(intro_snd)
 	for i in 40:
@@ -266,8 +273,13 @@ func _process(d: float) -> void:
 	elif state == "heroes":
 		shutter = maxf(0.0, shutter - d * 4.0)
 	# la bande-annonce repart du début chaque fois qu'on revient sur Gravel
+	if HEROES[hsel].id != intro_id:      # autre héros : sa vidéo repart du début, l'ancien son se tait
+		intro_id = HEROES[hsel].id
+		intro_t = 0.0
+		intro_snd.stop()
 	if state in ["heroes", "to_worlds"] and sel_anim.has(HEROES[hsel].id):
-		if intro_t == 0.0 and intro_snd.stream and not "--perf" in OS.get_cmdline_user_args():
+		if intro_t == 0.0 and intro_sfx.has(intro_id) and not "--perf" in OS.get_cmdline_user_args():
+			intro_snd.stream = intro_sfx[intro_id]
 			intro_snd.play()
 		intro_t += d
 	else:
@@ -1507,18 +1519,19 @@ func _bench() -> void:
 			get_tree().quit()
 		return
 	# banc : sélection du Sergent Gravel et captures pendant sa bande-annonce
-	if "--frontintro" in OS.get_cmdline_user_args():
+	var fi_hero := "nyssa" if "--frontintro=nyssa" in OS.get_cmdline_user_args() else "gravel"
+	if "--frontintro" in OS.get_cmdline_user_args() or "--frontintro=nyssa" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
 		if state != "heroes":
 			_enter("heroes")
 			zk = 1.0
 		for i in HEROES.size():
-			if HEROES[i].id == "gravel":
+			if HEROES[i].id == fi_hero:
 				hsel = i
-		for tt in [0.3, 2.0, 3.6, 4.8, 5.6, 7.0, 9.5]:
+		for tt in [0.3, 2.0, 3.6, 4.8, 5.6, 7.0, 7.6, 8.4, 9.5]:
 			if _bt >= tt and not _done_steps.has(tt):
 				_done_steps[tt] = true
-				print("[intro] t=%.1f anim=%s son=%s" % [intro_t, sel_anim.has("gravel"), intro_snd.playing])
+				print("[intro] %s t=%.1f anim=%s son=%s" % [fi_hero, intro_t, sel_anim.has(fi_hero), intro_snd.playing])
 				if G.shots_dir != "":
 					get_viewport().get_texture().get_image().save_png("%s/i%03d.png" % [G.shots_dir, int(tt * 10)])
 		if _bt > 10.0:

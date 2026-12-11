@@ -47,9 +47,9 @@ SPEC = {
     },
     # Gravel : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
     "gravel": {
-        "idle":         ("61_gravel_attente", 0, 34, "fixed", 12, True, False, 2),
-        "walk":         ("60_gravel_marche", 25, 36, "fixed", 12, True, False),
-        "run":          ("62_gravel_course", 20, 32, "fixed", 14, True, False),
+        "idle":         ("61_gravel_attente", 0, 28, "fixed", 12, True, True),
+        "walk":         ("60_gravel_marche24", 60, 83, "fixed", 20, True, False),
+        "run":          ("62_gravel_course24", 60, 79, "fixed", 24, True, False),
         "atk1":         ("63_gravel_combo-sol", 17, 25, "fixed", 18, False, False),
         "atk2":         ("63_gravel_combo-sol", 31, 40, "fixed", 18, False, False),
         "atk3":         ("63_gravel_combo-sol", 44, 53, "fixed", 18, False, False),

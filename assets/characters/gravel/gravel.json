@@ -3,12 +3,12 @@
  "anims": {
   "idle": {
    "file": "gravel_idle.png",
-   "frames": 18,
+   "frames": 56,
    "w": 65,
-   "h": 83,
+   "h": 80,
    "origin": [
     38.0,
-    82.0
+    79.0
    ],
    "fps": 12,
    "loop": true,
@@ -16,27 +16,27 @@
   },
   "walk": {
    "file": "gravel_walk.png",
-   "frames": 12,
+   "frames": 24,
    "w": 109,
    "h": 88,
    "origin": [
     58.0,
     87.0
    ],
-   "fps": 12,
+   "fps": 20,
    "loop": true,
    "res": 3
   },
   "run": {
    "file": "gravel_run.png",
-   "frames": 13,
+   "frames": 20,
    "w": 115,
-   "h": 111,
+   "h": 110,
    "origin": [
     90.0,
-    106.0
+    105.0
    ],
-   "fps": 14,
+   "fps": 24,
    "loop": true,
    "res": 3,
    "scale": 0.74
