@@ -1,0 +1,65 @@
+"""Planche d'effet (feu, explosion) tirée d'une vidéo sur fond NOIR, jouée en jeu en mode additif :
+le noir n'ajoute rien, seul le feu éclaire la scène (pas de détourage à faire).
+
+python vfx_sheet.py <dossier_images> <sortie.png> <hauteur_px> [cols=8] [fps=24] [premiere] [derniere] [pas=1]
+
+- cadre commun à toutes les images (ce qui dépasse le seuil de luminosité), ancré au sol : le bas du cadre
+  est le point d'où jaillit l'effet, centré horizontalement sur la source ;
+- le bruit de compression du noir est écrasé (seuil), les images vides en tête / en queue sont coupées ;
+- écrit aussi <sortie>.json : file, frames, w, h, cols, fps, ax (ancre x, 0..1), en pixels de la planche.
+"""
+import json, os, sys
+import numpy as np
+from PIL import Image
+
+SRC, OUT, H = sys.argv[1], sys.argv[2], int(sys.argv[3])
+COLS = int(sys.argv[4]) if len(sys.argv) > 4 else 8
+FPS = int(sys.argv[5]) if len(sys.argv) > 5 else 24
+files = sorted(f for f in os.listdir(SRC) if f.endswith('.png'))
+a = int(sys.argv[6]) if len(sys.argv) > 6 else 0
+b = int(sys.argv[7]) if len(sys.argv) > 7 else len(files) - 1
+STEP = int(sys.argv[8]) if len(sys.argv) > 8 else 1
+files = files[a:b + 1:STEP]
+NOISE = 14                                  # en dessous : noir de compression
+
+
+def load(f):
+    x = np.asarray(Image.open(os.path.join(SRC, f)).convert('RGB')).astype(np.float32)
+    x = np.clip((x - NOISE) * 255.0 / (255 - NOISE), 0, 255)
+    return x
+
+
+ims = [load(f) for f in files]
+lum = [im.max(2) for im in ims]
+# coupe les images vides au début et à la fin
+keep = [i for i, l in enumerate(lum) if (l > 40).sum() > 60]
+ims = ims[keep[0]:keep[-1] + 1]
+lum = lum[keep[0]:keep[-1] + 1]
+m = np.zeros_like(lum[0], dtype=bool)
+for l in lum:
+    m |= l > 40
+ys, xs = np.where(m)
+y0, y1 = ys.min(), ys.max() + 1
+if os.environ.get('Y1'):                    # ligne du sol imposée (ce qui est dessous est coupé)
+    y1 = int(os.environ['Y1'])
+x0, x1 = xs.min(), xs.max() + 1
+# ancre : centre horizontal de la source (moyenne des pixels lumineux sur la 1re image vraiment allumée)
+first = next(l for l in lum if (l > 120).sum() > 40)
+fy, fx = np.where(first > 120)
+ax = (float(np.median(fx)) - x0) / (x1 - x0)
+sc = H / (y1 - y0)
+fw = max(1, int(round((x1 - x0) * sc)))
+rows = (len(ims) + COLS - 1) // COLS
+sheet = Image.new('RGB', (fw * COLS, H * rows))
+EDGE = float(os.environ.get('EDGE', '0'))    # fondu des bords gauche / droite (part de la largeur)
+fade = np.ones(x1 - x0, np.float32)
+if EDGE > 0:
+    t = np.linspace(0, 1, x1 - x0)
+    fade = np.clip(np.minimum(t, 1 - t) / EDGE, 0, 1) ** 1.5
+for k, im in enumerate(ims):
+    c = Image.fromarray((im[y0:y1, x0:x1] * fade[None, :, None]).astype(np.uint8)).resize((fw, H), Image.LANCZOS)
+    sheet.paste(c, ((k % COLS) * fw, (k // COLS) * H))
+sheet.save(OUT, optimize=True)
+meta = {'file': os.path.basename(OUT), 'frames': len(ims), 'w': fw, 'h': H, 'cols': COLS, 'fps': FPS, 'ax': round(ax, 3)}
+json.dump(meta, open(os.path.splitext(OUT)[0] + '.json', 'w'))
+print(meta, sheet.size)

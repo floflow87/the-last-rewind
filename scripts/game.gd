@@ -460,6 +460,31 @@ func _fx(kind: String, x: float, y: float, z: float, life: int) -> Fx:
 	return f
 
 
+var _vfx := {}
+var _add_mat: CanvasItemMaterial
+
+
+## Effet en planche (assets/fx/<nom>.png + .json), joué une fois en mode additif, ancré au sol en (x, y)
+func fx_sheet(name: String, x: float, y: float, height: float, flip := false) -> Fx:
+	if not _vfx.has(name):
+		if not FileAccess.file_exists("res://assets/fx/%s.json" % name):
+			return null
+		var m: Dictionary = G.load_json("res://assets/fx/%s.json" % name)
+		m["tex"] = load("res://assets/fx/%s" % m.file)
+		_vfx[name] = m
+	if _add_mat == null:
+		_add_mat = CanvasItemMaterial.new()
+		_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var m: Dictionary = _vfx[name]
+	var f := _fx("sheet", x, y, 0, int(ceil(m.frames * 60.0 / m.fps)))
+	f.sheet = m
+	f.tex = m.tex
+	f.height = height
+	f.flip = flip
+	f.material = _add_mat
+	return f
+
+
 func fx_spark(x: float, y: float, z: float, big: bool) -> void:
 	_fx("spark", x, y, z, 14 if big else 10).big = big
 

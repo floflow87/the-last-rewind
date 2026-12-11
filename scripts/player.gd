@@ -558,20 +558,8 @@ func _largage_impact() -> void:
 	var g = G.game
 	G.shake = maxf(G.shake, 14.0)
 	G.super_flash = maxi(G.super_flash, 6)
-	g._fx("flash", gx, gy - 8, 2, 16).size = 80.0
-	g._fx("blast", gx, gy - 8, 26, 36).size = 62.0
-	var b2: Fx = g._fx("blast", gx + facing * 22.0, gy - 8, 16, 30)
-	b2.size = 38.0
-	b2.delay = 3
-	var b3: Fx = g._fx("blast", gx - facing * 24.0, gy - 8, 14, 30)
-	b3.size = 34.0
-	b3.delay = 5
-	g._fx("crack", gx, gy - 1, 0, 90).size = 78.0
-	for i in 3:
-		var r: Fx = g._fx("ring", gx, gy, 0, 26)
-		r.size = 120.0 + i * 30.0
-		r.delay = 3 + i * 5
-		r.col = [Color(1, 0.95, 0.8, 1), Color(1.0, 0.55, 0.15, 1), Color(0.95, 0.25, 0.1, 0.9)][i]
+	# vraie explosion (planche tirée d'une vidéo, en additif), derrière lui
+	g.fx_sheet("explosion", gx, gy - 8, 190.0, facing < 0)
 	for i in 26:
 		var a := randf_range(PI * 1.05, TAU * 0.98)
 		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 44))
@@ -598,9 +586,8 @@ func _tick_blast_chain() -> void:
 			continue
 		blast_chain.erase(b)
 		var x: float = b[1]
-		g._fx("pillar", x, gy, 0, 30).size = randf_range(80.0, 100.0)
-		g._fx("ring", x, gy, 0, 18).size = 34.0
-		g._fx("crack", x, gy - 1, 0, 60).size = 26.0
+		if g.fx_sheet("fire_pillar", x, gy, randf_range(105.0, 130.0), randf() < 0.5) == null:
+			g.fx_sheet("fire_burst", x, gy, randf_range(70.0, 90.0), randf() < 0.5)
 		for i in 5:
 			var em: Fx = g._fx("ember", x, gy, 6, randi_range(20, 32))
 			em.vel = Vector2(randf_range(-1.6, 1.6), randf_range(3.0, 6.0))

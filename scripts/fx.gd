@@ -13,6 +13,10 @@ var ang := 0.0
 var vel := Vector2.ZERO      # braises : vitesse (x au sol, y = vitesse verticale)
 var size := 20.0             # rayon / hauteur de base des effets du super aérien de Gravel
 var delay := 0               # images avant d'apparaître (anneaux en cascade)
+var sheet := {}              # kind "sheet" : planche d'effet (feu, explosion) jouée en additif
+var tex: Texture2D
+var height := 100.0          # hauteur de l'effet en pixels de jeu
+var flip := false
 
 
 func _ready() -> void:
@@ -46,6 +50,21 @@ func _draw() -> void:
 	var t := 1.0 - float(life) / life_max
 	var c := Vector2(0, -gz)
 	match kind:
+		"sheet":
+			# planche tirée d'une vidéo sur fond noir : en mode additif le noir disparaît, le feu éclaire
+			var n: int = sheet.frames
+			var i := mini(int((life_max - life) * sheet.fps / 60.0), n - 1)
+			var w: float = sheet.w
+			var h: float = sheet.h
+			var src := Rect2((i % int(sheet.cols)) * w, (i / int(sheet.cols)) * h, w, h)
+			var k := height / h
+			var ax: float = sheet.ax
+			if flip:
+				ax = 1.0 - ax
+			var dst := Rect2(-w * k * ax, -h * k, w * k, h * k)
+			if flip:
+				dst = Rect2(dst.position.x + dst.size.x, dst.position.y, -dst.size.x, dst.size.y)
+			draw_texture_rect_region(tex, dst, src)
 		"spark":
 			var r := (30.0 if big else 18.0) * (0.35 + t)
 			if t < 0.3:
