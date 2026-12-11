@@ -1,0 +1,545 @@
+class_name PauseMenu
+extends Node2D
+## MENU PAUSE (Échap ou Start) : le jeu est figé derrière.
+## Gauche : titre, contexte du niveau, choix, joueurs. Droite : liste des coups de Nyssa (ou les options).
+## Les touches affichées suivent le périphérique : clavier, ou manette dès qu'une manette est branchée.
+
+const C_BG := Color(0.065, 0.05, 0.115, 0.95)
+const C_TEAL := Color("4fd1c0")
+const C_TXT := Color("f4ecdf")
+const C_LAV := Color("cbc2f7")
+const C_LAV_DIM := Color("8f84c9")
+const C_INK := Color("0b0816")
+const C_KEY := Color("f4ecdf")
+const C_AMBER := Color("f6b74a")
+
+const ITEMS := ["REPRENDRE", "LISTE DES COUPS", "OPTIONS", "RECOMMENCER LE NIVEAU", "RETOUR AU PALADIUM", "QUITTER LE JEU"]
+
+var open := false
+var sel := 0
+var view := "menu"         # menu / options / confirm
+var opt_sel := 0
+var confirm_of := ""       # "restart" ou "quit"
+var toast := ""
+var toast_t := 0.0
+var t := 0.0               # temps depuis l'ouverture (petite animation d'entrée)
+var stick_lock := false
+var f_title: SystemFont
+var f_txt: SystemFont
+var portrait: Texture2D
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	f_title = SystemFont.new()
+	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
+	f_txt = SystemFont.new()
+	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
+	f_txt.font_weight = 600
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	portrait = G.load_texture(G.hero_data().portrait)
+
+
+func _pad() -> bool:
+	return G.pad() >= 0
+
+
+# ------------------------------------------------------------------ ouverture / fermeture
+func can_open() -> bool:
+	var g = G.game
+	return g != null and not g.victory() and not g.game_over and not G.demo and not g.posing and not g.tour
+
+
+func open_menu() -> void:
+	open = true
+	sel = 0
+	view = "menu"
+	t = 0.0
+	get_tree().paused = true
+	G.game.hud.queue_redraw()   # le HUD (figé) se redessine sans l'aide ni la ligne d'infos
+	queue_redraw()
+
+
+func close_menu() -> void:
+	open = false
+	get_tree().paused = false
+	# la touche qui a validé « Reprendre » ne doit pas déclencher un coup en reprenant
+	for p in G.game.players:
+		p.prev_held = p._held()
+	queue_redraw()
+
+
+var esc_prev := false
+var by := 0              # joueur qui a mis en pause
+
+
+func _slot_of(dev: int) -> int:
+	for i in G.slots.size():
+		if G.slots[i].dev == dev:
+			return i
+	return 0
+
+
+func _process(d: float) -> void:
+	_bench(d)
+	# Échap lu directement au clavier : marche même si un autre nœud a déjà consommé l'évènement
+	var esc := Input.is_key_pressed(KEY_ESCAPE)
+	if esc and not esc_prev:
+		_esc()
+	esc_prev = esc
+	if open:
+		t += d
+		toast_t = maxf(0.0, toast_t - d)
+		queue_redraw()
+
+
+# ------------------------------------------------------------------ entrées
+func _input(ev: InputEvent) -> void:
+	var a := _action(ev)
+	if a == "":
+		return
+	if not open:
+		if a == "start" and can_open() and not G.dev_free(G.dev_of(ev)):
+			by = maxi(0, _slot_of(G.dev_of(ev)))
+			open_menu()
+			get_viewport().set_input_as_handled()
+		return
+	get_viewport().set_input_as_handled()
+	match view:
+		"menu": _menu_input(a)
+		"options": _options_input(a)
+		"confirm": _confirm_input(a)
+
+
+## Traduit un évènement clavier / manette en action de menu
+func _action(ev: InputEvent) -> String:
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.keycode:
+			KEY_UP, KEY_Z, KEY_W: return "up"
+			KEY_DOWN, KEY_S: return "down"
+			KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_SPACE: return "ok"
+			KEY_BACKSPACE, KEY_I: return "back"
+	elif ev is InputEventKey and ev.pressed and ev.echo and open:
+		match ev.keycode:
+			KEY_UP: return "up"
+			KEY_DOWN: return "down"
+	elif ev is InputEventJoypadButton and ev.pressed:
+		match ev.button_index:
+			JOY_BUTTON_START, JOY_BUTTON_TOUCHPAD: return "start"
+			JOY_BUTTON_DPAD_UP: return "up"
+			JOY_BUTTON_DPAD_DOWN: return "down"
+			JOY_BUTTON_A: return "ok"
+			JOY_BUTTON_B: return "back"
+	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_LEFT_Y:
+		if absf(ev.axis_value) < 0.3:
+			stick_lock = false
+		elif absf(ev.axis_value) > 0.6 and not stick_lock:
+			stick_lock = true
+			return "down" if ev.axis_value > 0 else "up"
+	return ""
+
+
+func _esc() -> void:
+	if not open:
+		if can_open():
+			by = maxi(0, _slot_of(G.DEV_KEYS))
+			open_menu()
+		return
+	match view:
+		"menu": close_menu()
+		_: view = "menu"
+
+
+func _menu_input(a: String) -> void:
+	match a:
+		"up": sel = (sel + ITEMS.size() - 1) % ITEMS.size()
+		"down": sel = (sel + 1) % ITEMS.size()
+		"start", "back": close_menu()
+		"ok":
+			match sel:
+				0: close_menu()
+				1: _toast("La liste des coups est à droite →")
+				2:
+					view = "options"
+					opt_sel = 0
+				3:
+					view = "confirm"
+					confirm_of = "restart"
+				4:
+					view = "confirm"
+					confirm_of = "paladium"
+				5:
+					view = "confirm"
+					confirm_of = "quit"
+
+
+func _confirm_input(a: String) -> void:
+	match a:
+		"ok":
+			if confirm_of == "paladium":
+				open = false
+				G.game.to_paladium()
+			elif confirm_of == "restart":
+				open = false
+				get_tree().paused = false
+				Engine.time_scale = 1.0
+				get_tree().reload_current_scene()
+			else:
+				get_tree().quit()
+		"back", "start":
+			view = "menu"
+
+
+func _options() -> Array:
+	var g = G.game
+	var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	return [
+		["Plein écran", fs],
+		["Aide des touches à l'écran", g.show_help],
+		["Ralenti ×0,25 (entraînement)", Engine.time_scale < 1.0],
+		["Afficher les zones de coups", G.debug],
+	]
+
+
+func _options_input(a: String) -> void:
+	var n := _options().size()
+	match a:
+		"up": opt_sel = (opt_sel + n - 1) % n
+		"down": opt_sel = (opt_sel + 1) % n
+		"back", "start": view = "menu"
+		"ok":
+			match opt_sel:
+				0:
+					var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
+				1: G.game.show_help = not G.game.show_help
+				2: Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else 0.25
+				3: G.debug = not G.debug
+
+
+func _toast(s: String) -> void:
+	toast = s
+	toast_t = 2.2
+
+
+# ------------------------------------------------------------------ outils de dessin
+func _str(f: Font, p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
+	draw_string(f, p, s, align, w, size, c)
+
+
+## Texte penché (titres façon affiche)
+func _slant(p: Vector2, s: String, size: int, c: Color, shadow := true) -> void:
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
+	if shadow:
+		draw_string(f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, C_INK)
+	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Texte espacé (petits sur-titres)
+func _spaced(p: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
+	var x := p.x
+	for ch in s:
+		draw_string(f_txt, Vector2(x, p.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+		x += f_txt.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+
+
+func _round_rect(r: Rect2, c: Color, rad := 2.5) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(int(rad))
+	sb.anti_aliasing = true
+	draw_style_box(sb, r)
+
+
+## Touche : petite capsule crème (ambre pour les supers). Renvoie la largeur occupée.
+func _key_w(s: String) -> float:
+	return maxf(13.0, f_txt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 7.0)
+
+
+func _key(x: float, y: float, s: String, c: Color) -> void:
+	var w := _key_w(s)
+	_round_rect(Rect2(x, y - 9.5, w, 12.5), Color(0, 0, 0, 0.45), 3)
+	_round_rect(Rect2(x, y - 10.5, w, 12.5), c, 3)
+	if not G.draw_glyph(self, Vector2(x + w / 2, y - 4.3), s, 3.6, C_INK):
+		_str(f_txt, Vector2(x, y - 1.5), s, 7, C_INK, HORIZONTAL_ALIGNMENT_CENTER, w)
+
+
+## Combinaison de touches alignée à droite. Éléments : "k:X" = touche, sinon texte de liaison.
+func _combo(right: float, y: float, parts: Array, c: Color) -> void:
+	var widths := []
+	var total := 0.0
+	for p in parts:
+		var s: String = p
+		var w := _key_w(s.substr(2)) if s.begins_with("k:") else f_txt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x
+		widths.append(w)
+		total += w + 3.0
+	var x := right - total + 3.0
+	for i in parts.size():
+		var s: String = parts[i]
+		if s.begins_with("k:"):
+			_key(x, y, s.substr(2), c)
+		else:
+			_str(f_txt, Vector2(x, y - 2), s, 6, C_LAV)
+		x += widths[i] + 3.0
+
+
+# ------------------------------------------------------------------ touches selon le périphérique
+func _k(action: String) -> String:
+	if action == "down":
+		return "k:↓"
+	return "k:" + G.btn(action)
+
+
+func _moves() -> Array:
+	# [nom, touches, super ?] — les noms dépendent du héros, les touches sont les mêmes pour tous
+	var n: Array = G.hero_data().moves
+	var keys := [[_k("atk"), _k("atk"), _k("atk"), _k("atk")], [_k("atk"), "+", _k("jump")], [_k("jump"), "puis", _k("atk")],
+		[_k("atk"), "puis", _k("jump")], [_k("down"), "+", _k("atk")], [_k("down"), "+", _k("atk")], [_k("run"), _k("atk")],
+		[_k("dodge")], [_k("pick")], [_k("taunt")], [_k("super")], [_k("jump"), "puis", _k("super")]]
+	var out := []
+	for i in keys.size():
+		out.append([n[i], keys[i], i >= 10])
+	return out
+
+
+# ------------------------------------------------------------------ dessin
+func _draw() -> void:
+	if not open:
+		return
+	var k_in := 1.0 - pow(1.0 - clampf(t / 0.18, 0.0, 1.0), 3.0)
+	var W := float(G.GAME_W)
+	var H := float(G.GAME_H)
+	# voile sur le jeu figé
+	draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.03, 0.1, 0.62 * k_in))
+	var dx := -40.0 * (1.0 - k_in)
+	draw_set_transform(Vector2(dx, 0))
+	_draw_left()
+	draw_set_transform(Vector2.ZERO)
+	var rx := 30.0 * (1.0 - k_in)
+	draw_set_transform(Vector2(rx, 0))
+	if view == "options":
+		_draw_options()
+	else:
+		_draw_moves()
+	draw_set_transform(Vector2.ZERO)
+	_draw_hints()
+	if view == "confirm":
+		_draw_confirm()
+	if toast_t > 0.0:
+		var a := clampf(toast_t / 0.3, 0.0, 1.0)
+		var tw := f_txt.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 20
+		_round_rect(Rect2(W / 2 - tw / 2 + 60, 8, tw, 16), Color(C_TEAL, 0.95 * a), 3)
+		_str(f_txt, Vector2(W / 2 - tw / 2 + 60, 19), toast, 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tw)
+
+
+func _draw_left() -> void:
+	var H := float(G.GAME_H)
+	# panneau sombre à bord biseauté + double filet turquoise
+	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(236, 0), Vector2(176, H), Vector2(0, H)]), C_BG)
+	draw_line(Vector2(240, 0), Vector2(180, H), C_TEAL, 3.0)
+	draw_line(Vector2(246, 0), Vector2(186, H), Color(C_TEAL, 0.35), 1.0)
+	# titre + contexte
+	_slant(Vector2(26, 64), "PAUSE", 50, G.C_LUEUR)
+	var g = G.game
+	var ctx := "LES FERRAILLES · VAGUE %d/%d · %s" % [mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
+	_spaced(Vector2(28, 80), ctx, 5, C_TXT, 0.9)
+	# choix
+	var y := 112.0
+	for i in ITEMS.size():
+		var s: String = ITEMS[i]
+		var soon := false   # le Paladium existe désormais
+		if i == sel and view != "confirm":
+			var pulse := 0.85 + 0.15 * sin(t * 6.0)
+			var bx := 14.0
+			draw_colored_polygon(PackedVector2Array([Vector2(bx + 5, y - 16), Vector2(bx + 162, y - 16), Vector2(bx + 156, y + 4), Vector2(bx, y + 4)]), Color(C_TEAL, pulse))
+			_str(f_txt, Vector2(22, y - 2.5), "►", 9, C_INK)
+			_slant(Vector2(36, y), s, 14, C_INK, false)
+		else:
+			_slant(Vector2(30, y), s, 14, C_LAV_DIM if soon else C_LAV)
+		if soon:
+			var tx := 30.0 + f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + (10.0 if i == sel else 4.0)
+			_round_rect(Rect2(tx, y - 11, 36, 9), Color(G.C_ECLAT, 0.9), 2)
+			_str(f_txt, Vector2(tx, y - 4.5), "BIENTÔT", 5, C_INK, HORIZONTAL_ALIGNMENT_CENTER, 36)
+		y += 22.0
+	# joueurs
+	_spaced(Vector2(28, 262), "JOUEURS", 5, C_TEAL, 1.3)
+	for k in G.MAX_PLAYERS:
+		var rr := Rect2(28 + k * 36, 268, 28, 28)
+		if k < G.slots.size():
+			var col: Color = G.PLAYER_COLORS[k] if G.slots.size() > 1 else C_TEAL
+			draw_rect(rr.grow(1.5), col)
+			draw_texture_rect(portrait, rr, false)
+			var sl: Dictionary = G.slots[k]
+			var who: String = "Clavier" if sl.dev == G.DEV_KEYS else ("Ordi" if sl.bot else ("Manette" if sl.dev >= 0 else G.hero_data(sl.hero).name.capitalize()))
+			_str(f_txt, Vector2(rr.position.x - 4, rr.end.y + 8), who, 5, col, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x + 8)
+		else:
+			draw_rect(rr, Color(0.16, 0.13, 0.27, 0.8))
+			_dashed(rr, Color(C_LAV_DIM, 0.8))
+			_str(f_txt, Vector2(rr.position.x, rr.position.y + 17), "J%d" % (k + 1), 7, C_LAV_DIM, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+	_str(f_txt, Vector2(28, 318), "Mis en pause par J%d" % (by + 1), 5, C_LAV_DIM)
+
+
+func _dashed(r: Rect2, c: Color) -> void:
+	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
+	for i in 4:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var n := int(a.distance_to(b) / 4.0)
+		for j in n:
+			if j % 2 == 0:
+				draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), c, 1.0)
+
+
+func _draw_confirm() -> void:
+	# fenêtre modale au centre de l'écran
+	draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(0.03, 0.02, 0.06, 0.55))
+	var q: String = {"restart": "RECOMMENCER LE NIVEAU ?", "paladium": "RETOUR AU PALADIUM ?"}.get(confirm_of, "QUITTER LE JEU ?")
+	var r := Rect2(G.GAME_W / 2.0 - 120, G.GAME_H / 2.0 - 40, 240, 80)
+	draw_rect(r, Color(0.05, 0.04, 0.09, 0.98))
+	draw_rect(Rect2(r.position.x, r.position.y, 3, r.size.y), G.C_DANGER)
+	draw_rect(r, Color(G.C_DANGER, 0.6), false, 1.0)
+	_slant(r.position + Vector2(18, 27), q, 17, C_TXT)
+	_str(f_txt, r.position + Vector2(18, 43), "La partie en cours sera perdue." if confirm_of == "quit" else "La progression de ce niveau sera perdue.", 7, C_LAV)
+	_combo_left(r.position + Vector2(18, 64), _ok_key(), "Oui")
+	_combo_left(r.position + Vector2(90, 64), _back_key(), "Non")
+
+
+func _combo_left(p: Vector2, k: String, label: String) -> void:
+	_key(p.x, p.y, k, C_KEY)
+	_str(f_txt, Vector2(p.x + _key_w(k) + 4, p.y - 2), label, 7, C_TXT)
+
+
+func _panel() -> Rect2:
+	return Rect2(302, 30, 312, 288)
+
+
+func _draw_panel_head(r: Rect2, over: String, title: String) -> void:
+	draw_rect(r, Color(0.05, 0.04, 0.09, 0.93))
+	draw_rect(Rect2(r.position.x, r.position.y, 3, r.size.y), C_TEAL)
+	var pr := Rect2(r.position.x + 16, r.position.y + 14, 30, 30)
+	draw_rect(pr.grow(1.5), C_TEAL)
+	draw_texture_rect(portrait, pr, false)
+	_spaced(Vector2(pr.end.x + 9, pr.position.y + 9), over, 5, C_TEAL, 1.3)
+	_slant(Vector2(pr.end.x + 9, pr.end.y - 1), title, 19, C_TXT, false)
+
+
+func _draw_moves() -> void:
+	var r := _panel()
+	_draw_panel_head(r, "LISTE DES COUPS", G.hero_data().name)
+	var x0 := r.position.x + 16
+	var x1 := r.end.x - 14
+	var y := r.position.y + 66.0
+	for m in _moves():
+		var sup: bool = m[2]
+		_str(f_txt, Vector2(x0, y), m[0], 7, C_AMBER if sup else C_TXT)
+		_combo(x1, y + 1, m[1], C_AMBER if sup else C_KEY)
+		draw_line(Vector2(x0, y + 5), Vector2(x1, y + 5), Color(1, 1, 1, 0.07), 1.0)
+		y += 16.5
+	var note := "Les touches s'adaptent à la manette branchée." if _pad() else "Avec une manette branchée, les touches de la manette s'affichent."
+	_str(f_txt, Vector2(x0, y + 4), note + " Les supers coûtent une barre d'Éclats.", 5, C_LAV_DIM)
+
+
+func _draw_options() -> void:
+	var r := _panel()
+	_draw_panel_head(r, "RÉGLAGES", "OPTIONS")
+	var x0 := r.position.x + 16
+	var x1 := r.end.x - 14
+	var y := r.position.y + 72.0
+	var opts := _options()
+	for i in opts.size():
+		var on: bool = opts[i][1]
+		if i == opt_sel:
+			draw_rect(Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18), Color(C_TEAL, 0.18))
+			draw_rect(Rect2(x0 - 6, y - 12, 2, 18), C_TEAL)
+		_str(f_txt, Vector2(x0, y), opts[i][0], 8, C_TXT)
+		# interrupteur
+		var sw := Rect2(x1 - 24, y - 9, 24, 11)
+		_round_rect(sw, C_TEAL if on else Color(0.25, 0.21, 0.38), 5)
+		draw_circle(Vector2(sw.end.x - 5.5 if on else sw.position.x + 5.5, sw.position.y + 5.5), 4.0, C_TXT)
+		y += 24.0
+	_str(f_txt, Vector2(x0, r.end.y - 14), "%s pour changer · %s pour revenir au menu" % [_ok_key(), _back_key()], 6, C_LAV_DIM)
+
+
+func _ok_key() -> String:
+	return G.btn("ok")
+
+
+func _back_key() -> String:
+	return G.btn("back")
+
+
+func _draw_hints() -> void:
+	var y := 340.0
+	var x := 310.0
+	var items := [[_ok_key(), "Valider"], [_back_key(), "Retour"], [G.btn("start"), "Reprendre"]]
+	for it in items:
+		var k: String = it[0]
+		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+		_round_rect(Rect2(x, y - 9, w, 12), C_KEY, 6)
+		if not G.draw_glyph(self, Vector2(x + w / 2, y - 3), k, 3.4, C_INK):
+			_str(f_txt, Vector2(x, y - 0.5), k, 6, C_INK, HORIZONTAL_ALIGNMENT_CENTER, w)
+		_str(f_txt, Vector2(x + w + 5, y), it[1], 7, C_TXT)
+		x += w + 5 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
+
+
+func _clock(frames: int) -> String:
+	var s := frames / 60
+	return "%02d:%02d" % [s / 60, s % 60]
+
+
+# ------------------------------------------------------------------ banc de test (--pausetest[=options|confirm])
+var _bt := 0.0
+var _bshot := false
+
+
+func _key_ev(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var r := InputEventKey.new()
+	r.keycode = code
+	r.pressed = false
+	Input.parse_input_event(r)
+
+
+func _bench(d: float) -> void:
+	if "--pausekeys" in OS.get_cmdline_user_args():
+		# simulation de vraies touches : Échap, bas, bas, Entrée (options), Entrée (bascule), I (retour), Échap (reprendre)
+		_bt += d
+		var steps := [[1.0, KEY_ESCAPE], [1.2, KEY_DOWN], [1.3, KEY_DOWN], [1.4, KEY_ENTER], [1.5, KEY_DOWN], [1.6, KEY_ENTER],
+			[1.7, KEY_I], [1.8, KEY_ESCAPE]]
+		for st in steps:
+			if _bt >= st[0] and _bt - d < st[0]:
+				await _key_ev(st[1])
+				print("[pause] touche=%s ouvert=%s vue=%s choix=%d option=%d aide=%s jeu_en_pause=%s" % [OS.get_keycode_string(st[1]), open, view, sel, opt_sel, G.game.show_help, get_tree().paused])
+		if _bt > 2.2:
+			get_tree().quit()
+		return
+	var arg := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pausetest"):
+			arg = a
+	if arg == "":
+		return
+	_bt += d
+	if _bt > 1.0 and not open and not _bshot:
+		open_menu()
+		if arg.ends_with("options"):
+			sel = 2
+			view = "options"
+			opt_sel = 1
+		elif arg.ends_with("confirm"):
+			sel = 3
+			view = "confirm"
+			confirm_of = "restart"
+		else:
+			sel = 1
+	if _bt > 1.8 and not _bshot:
+		_bshot = true
+		var dir := G.shots_dir if G.shots_dir != "" else "user://"
+		get_viewport().get_texture().get_image().save_png("%s/pause.png" % dir)
+		get_tree().quit()

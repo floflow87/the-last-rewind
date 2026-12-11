@@ -1,0 +1,151 @@
+"""Planches HD : mêmes images et mêmes ancrages que les planches d'origine (pack.py / epack.py),
+mais R fois plus détaillées et sans réduction de palette.
+
+Le JSON garde les dimensions LOGIQUES (w, h, origin en pixels de jeu) et ajoute "res": R.
+Le jeu lit l'image R fois plus grande (Fighter.src_rect) : coups, hitboxes et déplacements ne changent pas.
+
+usage : python pack_hd.py <dossier des images détourées> <dossier de sortie> <nyssa|grunt|brute> <R> <ancien json>
+"""
+import sys, os, json
+import numpy as np
+from PIL import Image
+
+PROC, OUT, KIND, R, OLD = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
+os.makedirs(OUT, exist_ok=True)
+
+NYSSA_V = {
+    "marche": "24_nyssa_marche", "combo": "25_nyssa_combo-sol", "course": "26_nyssa_course",
+    "attente": "27_nyssa_attente", "glissade": "28_nyssa_glissade", "lanceur": "29_nyssa_lanceur",
+    "super": "30_nyssa_super-sol", "air": "31_nyssa_attaque-aerienne", "touche": "32_nyssa_touche-chute",
+    "provoc": "33_nyssa_provocation", "roulade": "34_nyssa_roulade", "superair": "35_nyssa_super-aerien",
+}
+# nom : (vidéo, première, dernière, mode, images/s, boucle, aller-retour)
+SPEC = {
+    "nyssa": {
+        "idle":         ("attente", 30, 47, "fixed", 12, True, False),
+        "walk":         ("marche", 11, 23, "fixed", 12, True, False),
+        "run":          ("course", 33, 42, "fixed", 14, True, False),
+        "atk1":         ("combo", 11, 17, "fixed", 18, False, False),
+        "atk2":         ("combo", 23, 30, "fixed", 18, False, False),
+        "atk3":         ("combo", 31, 37, "fixed", 18, False, False),
+        "finisher":     ("combo", 40, 50, "fixed", 16, False, False),
+        "launcher":     ("lanceur", 13, 22, "track", 16, False, False),
+        "jump":         ("lanceur", 30, 35, "track", 10, True, False),
+        "land":         ("lanceur", 42, 45, "track", 16, False, False),
+        "air_attack":   ("air", 24, 35, "track", 18, False, False),
+        "slide":        ("glissade", 27, 34, "track", 14, False, False),
+        "dodge":        ("roulade", 6, 14, "track", 18, False, False),
+        "hurt":         ("touche", 6, 9, "fixed", 14, False, False),
+        "airborne":     ("touche", 15, 23, "track", 12, False, False),
+        "knockdown":    ("touche", 24, 30, "fixed", 12, False, False),
+        "getup":        ("touche", 46, 56, "fixed", 14, False, False),
+        "super_charge": ("super", 4, 9, "fixed", 12, False, False),
+        "super_spin":   ("super", 19, 30, "fixed", 16, True, False),
+        "superair_dive":("superair", 15, 22, "track", 14, True, False),
+        "superair_hit": ("superair", 30, 37, "track", 14, False, False),
+        "taunt":        ("provoc", 8, 27, "fixed", 12, False, False),
+    },
+    "grunt": {
+        "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),
+        "walk":      ("40_pilleur_marche", 20, 35, "fixed", 14, True, False),
+        "attack":    ("41_pilleur_attente-attaque", 15, 44, "fixed", 12, False, False),
+        "hurt":      ("42_pilleur_touche-chute", 6, 11, "fixed", 16, False, False),
+        "airborne":  ("42_pilleur_touche-chute", 15, 23, "track", 12, False, False),
+        "knockdown": ("42_pilleur_touche-chute", 22, 26, "fixed", 12, False, False),
+        "getup":     ("42_pilleur_touche-chute", 50, 58, "fixed", 12, False, False),
+    },
+    "brute": {
+        "idle":      ("44_colosse_attente-attaque", 2, 12, "fixed", 10, True, False),
+        "walk":      ("43_colosse_marche", 42, 56, "fixed", 12, True, False),
+        "attack":    ("44_colosse_attente-attaque", 15, 47, "fixed", 12, False, False),
+        "hurt":      ("45_colosse_touche-chute", 4, 9, "fixed", 16, False, False),
+        "airborne":  ("45_colosse_touche-chute", 21, 30, "track", 12, False, False),
+        "knockdown": ("45_colosse_touche-chute", 31, 34, "fixed", 12, False, False),
+        "getup":     ("45_colosse_touche-chute", 47, 57, "fixed", 12, False, False),
+    },
+}
+
+
+def video(v):
+    return NYSSA_V.get(v, v) if KIND == "nyssa" else v
+
+
+def load(v, i):
+    return Image.open(os.path.join(PROC, video(v), f"{i:03d}.png")).convert("RGBA")
+
+
+def body_anchor(im):
+    """Pieds = point le plus bas du corps (sans traînées blanches, aura, poussière ni ombre)."""
+    a = np.asarray(im).astype(np.int32)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    luma = 0.3 * r + 0.59 * g + 0.11 * b
+    white = (r > 190) & (g > 190) & (b > 190)
+    glow = (g > 170) & (b > 150) & (r < 140)
+    dust = (abs(r - g) < 40) & (abs(g - b) < 40) & (r > 120)
+    magenta = (r > 150) & (b > 110) & (g < 90)
+    body = (al > 0) & ~white & ~dust & (luma > (45 if KIND == "nyssa" else 35))
+    body &= ~glow if KIND == "nyssa" else ~magenta
+    rows = np.where(body.sum(1) >= 2 * R)[0]
+    if len(rows) == 0:
+        return None
+    top, bottom = rows.min(), rows.max()
+    ys, xs = np.where(body)
+    feet = xs[ys >= bottom - max(3 * R, (bottom - top) * 0.25)]
+    return float(np.median(feet)), float(bottom) + 1
+
+
+def drop_below(im, y):
+    a = np.asarray(im).copy()
+    a[int(y) + 3 * R:, :, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+old = json.load(open(OLD))["anims"]
+man = {"character": KIND, "anims": {}} if KIND == "nyssa" else {"anims": {}}
+if KIND == "nyssa":
+    man["standing_height"] = 76
+for name, (vk, a, b, mode, fps, loop, pingpong) in SPEC[KIND].items():
+    f0 = body_anchor(load(vk, 0))
+    idx = list(range(a, b + 1))
+    if pingpong:
+        idx += list(range(b - 1, a, -1))
+    frames, anchors = [], []
+    for i in idx:
+        im = load(vk, i)
+        fa = body_anchor(im)
+        if mode == "fixed" or fa is None:
+            ax, ay = f0
+            im = drop_below(im, max(ay, fa[1] if fa else ay))
+        else:
+            ax, ay = fa
+            im = drop_below(im, ay)
+        frames.append(im); anchors.append((ax, ay))
+    L = T = 1e9; Rt = B = -1e9
+    for im, (ax, ay) in zip(frames, anchors):
+        bb = im.getbbox()
+        if not bb:
+            continue
+        L = min(L, bb[0] - ax); T = min(T, bb[1] - ay); Rt = max(Rt, bb[2] - ax); B = max(B, bb[3] - ay)
+    # cadre aligné sur la grille logique (multiples de R) : w, h, origine entiers en pixels de jeu
+    L = int(np.floor(L / R)) * R; T = int(np.floor(T / R)) * R
+    Rt = int(np.ceil(Rt / R)) * R; B = int(np.ceil(B / R)) * R
+    fw, fh = Rt - L, B - T
+    strip = Image.new("RGBA", (fw * len(frames), fh), (0, 0, 0, 0))
+    for k, (im, (ax, ay)) in enumerate(zip(frames, anchors)):
+        ox, oy = int(round(-L - ax)), int(round(-T - ay))
+        cell = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+        cell.paste(im, (ox, oy), im)
+        strip.paste(cell, (k * fw, 0))
+    fn = f"{KIND}_{name}.png"
+    strip.save(os.path.join(OUT, fn))
+    entry = {"file": fn, "frames": len(frames), "w": fw // R, "h": fh // R, "origin": [-L / R, -T / R],
+             "fps": fps, "loop": loop, "res": R}
+    # réglages ajoutés à la main dans l'ancien JSON (phases d'attaque, échelle...) : conservés
+    for kk, vv in old.get(name, {}).items():
+        if kk not in entry:
+            entry[kk] = vv
+    o = old.get(name, {})
+    man["anims"][name] = entry
+    print(f"{name:14s} {len(frames):2d} img  logique {entry['w']}x{entry['h']} orig=({entry['origin'][0]:.0f},{entry['origin'][1]:.0f})"
+          f"   avant {o.get('w')}x{o.get('h')} orig={o.get('origin')}")
+json.dump(man, open(os.path.join(OUT, f"{KIND}.json"), "w"), indent=1)

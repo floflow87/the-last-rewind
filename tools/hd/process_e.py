@@ -1,0 +1,85 @@
+"""Détoure et réduit toutes les images extraites. Sortie : un PNG RGBA par image + meta.json par vidéo."""
+import sys, os, json
+import numpy as np
+from PIL import Image
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+REF_H = float(sys.argv[4]) if len(sys.argv) > 4 else 319.0
+TARGET_H = float(sys.argv[3]) if len(sys.argv) > 3 else 76          # hauteur debout de Nyssa dans le jeu (px)
+FLOOD_T = 18           # seuil de distance au fond pour le remplissage depuis les bords
+FLAT_T = 11            # en dessous : pixel de fond, même enfermé
+
+def bg_color(a):
+    b = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3), a[:, :4].reshape(-1, 3), a[:, -4:].reshape(-1, 3)])
+    return np.median(b, 0)
+
+def mask(a):
+    d = np.sqrt(((a.astype(np.int32) - bg_color(a)) ** 2).sum(2))
+    near = d < FLOOD_T
+    reach = np.zeros_like(near)
+    reach[0, :] = near[0, :]; reach[-1, :] = near[-1, :]; reach[:, 0] = near[:, 0]; reach[:, -1] = near[:, -1]
+    while True:
+        grow = reach.copy()
+        grow[1:] |= reach[:-1]; grow[:-1] |= reach[1:]; grow[:, 1:] |= reach[:, :-1]; grow[:, :-1] |= reach[:, 1:]
+        grow &= near
+        if (grow == reach).all():
+            break
+        reach = grow
+    bg = reach | (d < FLAT_T)
+    fg = ~bg
+    # petits îlots isolés (bruit JPEG) : on retire les pixels sans voisin
+    n = np.zeros(fg.shape, np.int8)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dx or dy:
+                n += np.roll(np.roll(fg, dy, 0), dx, 1)
+    fg &= n >= 2
+    return fg
+
+def body_mask(a, fg):
+    """Pixels du corps seulement (sans traînées blanches ni aura cyan) pour calculer les ancrages."""
+    r, g, b = [a[..., i].astype(np.int32) for i in range(3)]
+    white = (r > 190) & (g > 190) & (b > 190)
+    glow = (g > 170) & (b > 150) & (r < 140)
+    return fg & ~white & ~glow
+
+def downscale(a, fg, scale):
+    h, w = fg.shape
+    nw, nh = round(w * scale), round(h * scale)
+    al = fg.astype(np.float32)
+    chans = [Image.fromarray(a[..., i].astype(np.float32) * al) for i in range(3)] + [Image.fromarray(al)]
+    p = np.stack([np.asarray(c.resize((nw, nh), Image.BOX)) for c in chans], 2)
+    alpha = p[..., 3]
+    rgb = np.where(alpha[..., None] > 1e-3, p[..., :3] / np.maximum(alpha[..., None], 1e-3), 0)
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), ((alpha > 0.5) * 255).astype(np.uint8)]), "RGBA")
+
+for vid in sorted(os.listdir(SRC)):
+    vdir = os.path.join(SRC, vid)
+    files = sorted(f for f in os.listdir(vdir) if f.endswith((".jpg", ".png")))
+    arrs = [np.asarray(Image.open(os.path.join(vdir, f)).convert("RGB")) for f in files]
+    fgs = [mask(a) for a in arrs]
+    # échelle d'après la 1re image (Nyssa debout dans presque toutes les vidéos)
+    bm0 = body_mask(arrs[0], fgs[0])
+    ys, xs = np.where(bm0)
+    h0 = ys.max() - ys.min()
+    # même cadrage caméra dans la plupart des vidéos : on garde l'échelle de l'attente (h0=319)
+    # pour ne pas faire grossir/rétrécir Nyssa selon sa pose ; seules les vidéos dézoomées (sauts) ont leur échelle
+    scale = TARGET_H / (REF_H if h0 > REF_H * 0.8 else h0)
+    od = os.path.join(OUT, vid)
+    os.makedirs(od, exist_ok=True)
+    frames = []
+    for i, (a, fg) in enumerate(zip(arrs, fgs)):
+        img = downscale(a, fg, scale)
+        img.save(os.path.join(od, f"{i:03d}.png"))
+        bm = body_mask(a, fg)
+        ys, xs = np.where(bm)
+        if len(ys) == 0:
+            frames.append(None); continue
+        bottom = ys.max()
+        feet = xs[ys > bottom - (ys.max() - ys.min()) * 0.25]
+        frames.append({"cx": float(np.median(xs)) * scale, "feet_x": float(np.median(feet)) * scale,
+                       "bottom": float(bottom) * scale, "top": float(ys.min()) * scale,
+                       "left": float(xs.min()) * scale, "right": float(xs.max()) * scale})
+    meta = {"scale": scale, "size": list(img.size), "frames": frames}
+    json.dump(meta, open(os.path.join(od, "meta.json"), "w"), indent=1)
+    print(vid, f"h0={h0} scale={scale:.3f} size={img.size}")

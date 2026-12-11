@@ -1,0 +1,631 @@
+class_name Player
+extends Fighter
+## NYSSA DES SABLES : entrées + machine à états + animations issues des vidéos Higgsfield
+
+var base := "res://assets/characters/nyssa/"
+var pidx := 0                # numéro du joueur (0 = J1)
+var dev := G.DEV_ANY         # périphérique qui le pilote
+var bot := false             # piloté par l'ordinateur (banc --coop)
+var hero_id := "nyssa"
+var lives := 3
+var lives_lost := 0
+var spd_mul := 1.0
+
+var anims := {}            # nom -> {tex, frames, w, h, origin, fps, loop}
+var air_count := 0
+var dodge_cd := 0
+var dodge_vy := 0.0
+var anim_name := "idle"
+var anim_t := 0            # images depuis le début de l'animation courante
+var dive_landed := false
+var air_jump_ok := true      # un double saut par envol, débloqué en touchant un ennemi en l'air
+var hit_confirm := false
+var pick_target = null       # objet en train d'être ramassé
+
+# entrées
+var in_x := 0
+var in_y := 0
+var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0}
+var prev_held := {}
+var tap_dir := 0
+var tap_timer := 0
+var prev_in_x := 0
+var demo_frame := 0
+
+
+func _ready() -> void:
+	add_to_group("players")
+	team = 0
+	if pidx < G.slots.size():
+		var sl: Dictionary = G.slots[pidx]
+		dev = sl.dev
+		bot = sl.bot
+		hero_id = sl.hero
+	else:
+		hero_id = G.hero
+	var hd := G.hero_data(hero_id)
+	hp = hd.hp
+	hp_max = hd.hp
+	spd_mul = hd.speed
+	vis_scale = G.PLAYER_SCALE * hd.scale
+	body_w = float(hd.body[0]) * vis_scale
+	body_h = float(hd.body[1]) * vis_scale
+	meter = 0                  # la jauge se remplit en combattant
+	# planches du héros ; tant que les siennes n'existent pas (vidéos pas encore tournées), on prend celles de Nyssa
+	base = "res://assets/characters/%s/" % hero_id
+	var jp := base + hero_id + ".json"
+	if not FileAccess.file_exists(jp):
+		push_warning("Planches de %s absentes : doublure avec celles de Nyssa" % hero_id)
+		base = "res://assets/characters/nyssa/"
+		jp = base + "nyssa.json"
+	var man: Dictionary = G.load_json(jp)
+	for n in man.anims:
+		var a: Dictionary = man.anims[n]
+		a["tex"] = G.load_texture(base + a.file)
+		anims[n] = a
+
+
+# ------------------------------------------------------------------ entrées
+func _held() -> Dictionary:
+	if G.demo or bot:
+		return _demo_held()
+	if G.game != null and G.game.combo_script.size() > 0 and pidx == 0:
+		# banc de test : touches scriptées (a = attaque, j = saut, d = bas), tenues 3 images
+		var h0 := {"left": false, "right": false, "up": false, "down": false, "attack": false,
+			"jump": false, "super": false, "taunt": false, "dodge": false, "run": false}
+		for f0 in G.game.combo_script:
+			if G.game.frame >= f0 and G.game.frame < f0 + 3:
+				var k: String = G.game.combo_script[f0]
+				h0.attack = "a" in k
+				h0.jump = "j" in k
+				h0.down = "d" in k
+		return h0
+	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
+		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false}
+	var pid := dev if dev >= 0 else (G.pad() if dev == G.DEV_ANY else -1)
+	if dev != G.DEV_ANY and dev != G.DEV_KEYS:
+		return _pad_held(h, pid)
+	h.left = Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A)
+	h.right = Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
+	h.up = Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W)
+	h.down = Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
+	h.attack = Input.is_key_pressed(KEY_J)
+	h.jump = Input.is_key_pressed(KEY_K) or Input.is_key_pressed(KEY_SPACE)
+	h.super = Input.is_key_pressed(KEY_L)
+	h.taunt = Input.is_key_pressed(KEY_U)
+	h.dodge = Input.is_key_pressed(KEY_I) or Input.is_key_pressed(KEY_SHIFT)
+	h.pick = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
+	h.run = false
+	return _pad_held(h, pid if dev == G.DEV_ANY else -1)
+
+
+func _pad_held(h: Dictionary, pid: int) -> Dictionary:
+	if pid >= 0:
+		# manette (DualSense : □ attaque, ✕ saut, △ super, ○ roulade, R1 provocation, L1 ramasser, R2 courir)
+		var ax := Input.get_joy_axis(pid, JOY_AXIS_LEFT_X)
+		var ay := Input.get_joy_axis(pid, JOY_AXIS_LEFT_Y)
+		h.left = h.left or ax < -0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_LEFT)
+		h.right = h.right or ax > 0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_RIGHT)
+		h.up = h.up or ay < -0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_UP)
+		h.down = h.down or ay > 0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_DOWN)
+		h.attack = h.attack or Input.is_joy_button_pressed(pid, JOY_BUTTON_X)
+		h.jump = h.jump or Input.is_joy_button_pressed(pid, JOY_BUTTON_A)
+		h.super = h.super or Input.is_joy_button_pressed(pid, JOY_BUTTON_Y)
+		h.taunt = h.taunt or Input.is_joy_button_pressed(pid, JOY_BUTTON_RIGHT_SHOULDER)
+		h.dodge = h.dodge or Input.is_joy_button_pressed(pid, JOY_BUTTON_B)
+		h.pick = h.pick or Input.is_joy_button_pressed(pid, JOY_BUTTON_LEFT_SHOULDER)
+		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+	return h
+
+
+## Mode démo : petit robot qui avance, s'aligne sur l'ennemi le plus proche et enchaîne les coups
+func _demo_held() -> Dictionary:
+	demo_frame += 1
+	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
+		"jump": false, "super": false, "taunt": false, "dodge": false, "run": false}
+	var best: Fighter = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.state != ST.DEAD and (best == null or absf(e.gx - gx) < absf(best.gx - gx)):
+			best = e
+	var f := demo_frame + pidx * 37      # les robots ne frappent pas en même temps
+	if best == null:
+		h.right = true
+		return h
+	var dx := best.gx - gx
+	var dy := best.gy - gy
+	if absf(dx) > 44:
+		h.right = dx > 0
+		h.left = dx < 0
+	if absf(dy) > 5:
+		h.down = dy > 0
+		h.up = dy < 0
+	if absf(dx) <= 56 and absf(dy) <= 10:
+		var cyc := (f / 90) % 6
+		var o := f % 90
+		h.right = dx > 0 and o < 2
+		h.left = dx < 0 and o < 2
+		match cyc:
+			0, 3:
+				h.attack = o in [2, 12, 22, 32]
+			1:
+				h.attack = o in [2, 12, 34, 46]
+				h.jump = o == 22
+			2:
+				h.super = o == 2
+			4:
+				h.attack = o in [2, 20, 32] or o == 3
+				h.jump = o == 3
+			5:
+				h.jump = o == 2
+				h.super = o == 20
+	return h
+
+
+func input_update(freeze: bool) -> void:
+	var h := _held()
+	in_x = (1 if h.right else 0) - (1 if h.left else 0)
+	in_y = (1 if h.down else 0) - (1 if h.up else 0)
+	var dec := 0 if freeze else 1
+	for k in buf:
+		var pressed: bool = h.get(k, false) and not prev_held.get(k, false)
+		buf[k] = G.BUFFER_FRAMES if pressed else maxi(0, buf[k] - dec)
+	prev_held = h
+	# course : double appui sur une direction (ou gâchette droite)
+	if in_x != 0 and prev_in_x == 0:
+		if tap_timer > 0 and tap_dir == in_x:
+			running = true
+		tap_dir = in_x
+		tap_timer = 14
+	tap_timer = maxi(0, tap_timer - 1)
+	if h.run and in_x != 0:
+		running = true
+	if in_x == 0:
+		running = false
+	prev_in_x = in_x
+
+
+func buf_age(k: String) -> int:
+	return G.BUFFER_FRAMES - buf[k]
+
+
+# ------------------------------------------------------------------ actions
+func start_dodge() -> void:
+	buf.dodge = 0
+	var d := in_x if in_x != 0 else -facing
+	state = ST.DODGE
+	timer = 18
+	invuln = 16
+	dodge_cd = 28
+	vx = d * 4.6
+	dodge_vy = in_y * 1.6
+	move = null
+
+
+func try_ground_actions() -> bool:
+	if buf.super > 0 and meter >= G.METER_BAR:
+		buf.super = 0
+		if in_x != 0: facing = in_x
+		move_start("super_spin")
+		return true
+	if buf.attack > 0 and buf.jump > 0:          # lanceur : attaque + saut
+		buf.attack = 0
+		buf.jump = 0
+		air_count = 0
+		if in_x != 0: facing = in_x
+		move_start("rising")
+		return true
+	if buf.pick > 0:
+		# Entrée : se baisser pour ramasser l'objet sous ses pieds
+		buf.pick = 0
+		var pk = _near_pickup()
+		if pk != null:
+			state = ST.PICKUP
+			timer = 24
+			pick_target = pk
+			vx = 0.0
+			return true
+	if buf.attack > 0 and buf_age("attack") >= 2:  # 2 images pour laisser le temps du lanceur
+		buf.attack = 0
+		if in_x != 0: facing = in_x
+		if in_y > 0 and in_x == 0:
+			move_start("scoop")          # ↓+J : Faucheuse (relève un ennemi à terre)
+			return true
+		if running:
+			running = false
+			move_start("dash_slide")
+		else:
+			move_start("jab1")
+		return true
+	if buf.jump > 0 and buf_age("jump") >= 2:
+		buf.jump = 0
+		state = ST.JUMP
+		vz = 7.6
+		gz = 0.5
+		vx = in_x * (3.4 if running else 2.1) * spd_mul
+		air_count = 0
+		return true
+	if buf.taunt > 0:
+		buf.taunt = 0
+		state = ST.TAUNT
+		timer = 0
+		vx = 0.0
+		return true
+	if buf.dodge > 0 and dodge_cd == 0:
+		start_dodge()
+		return true
+	return false
+
+
+func _near_pickup():
+	var best = null
+	for pk in get_tree().get_nodes_in_group("pickups"):
+		if absf(pk.gx - gx) < 20 and absf(pk.gy - gy) < 11 and pk.gz < 2:
+			if best == null or absf(pk.gx - gx) < absf(best.gx - gx):
+				best = pk
+	return best
+
+
+func air_jump() -> void:
+	# ANNULATION DE SAUT : après une touche en l'air, K relance Nyssa pour prolonger le jongle
+	air_jump_ok = false
+	hit_confirm = false
+	move = null
+	state = ST.JUMP
+	vz = 6.2
+	gz = maxf(gz, 1.0)
+	air_count = 0
+	buf.jump = 0
+	G.game.fx_wave(gx, gy)
+
+
+func update_dive() -> void:
+	if mframe <= move.startup:
+		vz = 0.4
+		gz += vz
+		return
+	vz = -11.0
+	gz += vz
+	gx += facing * 1.5
+	if gz <= 0:
+		gz = 0.0
+		vz = 0.0
+		vx = 0.0
+		hit_list = []
+		attack_check(Moves.get_move("dive_wave"))
+		G.shake = max(G.shake, 7.0)
+		G.game.fx_dust(gx - 24, gy)
+		G.game.fx_dust(gx + 24, gy)
+		G.game.fx_wave(gx, gy)
+		state = ST.LAND
+		timer = 34
+		dive_landed = true
+		move = null
+
+
+# ------------------------------------------------------------------ boucle
+func _physics_process(_d: float) -> void:
+	input_update(hitstop > 0)
+	if hitstop > 0:
+		hitstop -= 1
+		sync_node()
+		return
+	var prev_state := state
+	var prev_move = move
+	common_tick()
+	dodge_cd = maxi(0, dodge_cd - 1)
+	var spd_x := (3.4 if running else 2.1) * spd_mul
+	var spd_y := 1.5 * spd_mul
+
+	match state:
+		ST.IDLE, ST.WALK:
+			if not try_ground_actions():
+				vx = in_x * spd_x
+				gx += vx
+				gy += in_y * spd_y
+				if in_x != 0: facing = in_x
+				state = ST.WALK if (in_x != 0 or in_y != 0) else ST.IDLE
+
+		ST.JUMP:
+			gx += vx
+			gz += vz
+			vz -= G.GRAV
+			if in_x != 0: vx = lerpf(vx, in_x * 2.1, 0.08)
+			if buf.super > 0 and meter >= G.METER_BAR:
+				buf.super = 0
+				move_start("super_dive")
+			elif buf.attack > 0 and in_y > 0:
+				buf.attack = 0
+				move_start("spike")          # ↓+J en l'air : Piqué
+			elif buf.attack > 0 and air_count < 3:
+				buf.attack = 0
+				air_count += 1
+				if in_x != 0: facing = in_x
+				move_start("air_kick")
+			elif buf.jump > 0 and air_jump_ok and hit_confirm:
+				air_jump()
+			elif gz <= 0:
+				gz = 0.0
+				vz = 0.0
+				state = ST.LAND
+				timer = 4
+				G.game.fx_dust(gx, gy)
+
+		ST.ATTACK:
+			_update_attack()
+
+		ST.HITSTUN:
+			stun -= 1
+			gx += vx
+			vx *= 0.85
+			if buf.dodge > 0 and dodge_cd == 0:
+				start_dodge()
+			elif stun <= 0:
+				state = ST.IDLE
+
+		ST.AIRBORNE:
+			air_physics()
+
+		ST.KNOCKDOWN:
+			timer -= 1
+			if buf.dodge > 0 and timer < 30:
+				start_dodge()
+				invuln = 24
+			elif timer <= 0:
+				state = ST.GETUP
+				timer = 20
+				invuln = 34
+
+		ST.GETUP:
+			timer -= 1
+			if timer <= 0: state = ST.IDLE
+
+		ST.TAUNT:
+			# PROVOCATION : vulnérable, mais remplit une demi-barre de super
+			timer += 1
+			if timer == 36:
+				meter = mini(G.METER_MAX, meter + G.METER_BAR / 2)
+				G.game.fx_text(gx, gy, 86, "+½ SUPER", G.C_LUEUR)
+			if timer >= 60: state = ST.IDLE
+
+		ST.DODGE:
+			gx += vx
+			gy += dodge_vy
+			vx *= 0.9
+			timer -= 1
+			if timer <= 0:
+				state = ST.IDLE
+				vx = 0.0
+
+		ST.PICKUP:
+			timer -= 1
+			if timer == 12 and is_instance_valid(pick_target):
+				pick_target.collect(self)
+				pick_target = null
+			if timer <= 0:
+				state = ST.IDLE
+
+		ST.LAND:
+			timer -= 1
+			if timer <= 0:
+				state = ST.IDLE
+				dive_landed = false
+
+		ST.DEAD:
+			timer -= 1
+			alpha = maxf(0.3, timer / 70.0)
+			if timer <= 0 and lives <= 1:
+				# plus d'essai : ce joueur quitte le terrain ; fin de partie quand plus personne ne tient debout
+				lives = 0
+				if pidx == 0:
+					G.lives = 0
+				visible = false
+				timer = 1 << 30
+				G.game.check_game_over()
+			elif timer <= 0:
+				lives -= 1
+				lives_lost += 1
+				if pidx == 0:
+					G.lives = lives
+				G.lives_lost += 1
+				hp = hp_max
+				alpha = 1.0
+				state = ST.GETUP
+				timer = 20
+				invuln = 120
+				meter = maxi(meter, G.METER_BAR)
+				G.game.fx_text(gx, gy, 86, "DEBOUT !", Color.WHITE)
+
+	if gz <= 0 and state != ST.JUMP and state != ST.ATTACK:
+		air_jump_ok = true
+		hit_confirm = false
+	gx = clampf(gx, G.arena_l + 12, G.arena_r - 12)
+	if state != prev_state or move != prev_move:
+		anim_t = 0
+	else:
+		anim_t += 1
+	sync_node()
+
+
+func _update_attack() -> void:
+	mframe += 1
+	var m: Dictionary = move
+	if m.name == "super_dive":
+		update_dive()
+		return
+	gx += vx
+	if m.air:
+		gz += vz
+		vz -= G.GRAV * (1.0 if m.name == "rising" else 0.85)
+	else:
+		vx *= m.friction
+	if move_is_active():
+		if m.multihit > 0 and (mframe - m.startup) % m.multihit == 0:
+			hit_list = []
+		if attack_check() > 0 and m.air:
+			hit_confirm = true
+			if m.spike:
+				vz = maxf(vz, 3.0)        # petit rebond de Nyssa sur l'ennemi écrasé
+	# ANNULATIONS au sol : chaîne -> coup suivant, saut -> lanceur, super -> super
+	if not m.air and not m.is_super and mframe >= m.cancel_from:
+		if buf.super > 0 and meter >= G.METER_BAR:
+			buf.super = 0
+			move_start("super_spin")
+			return
+		if buf.jump > 0:
+			buf.jump = 0
+			buf.attack = 0
+			air_count = 0
+			move_start("rising")
+			return
+		if buf.attack > 0 and in_y > 0 and in_x == 0 and m.name != "scoop":
+			buf.attack = 0
+			move_start("scoop")
+			return
+		if m.next != "" and buf.attack > 0:
+			buf.attack = 0
+			if in_x != 0: facing = in_x
+			move_start(m.next)
+			return
+	# enchaînements aériens
+	if m.air and mframe > m.startup + m.active and gz > 6:
+		if buf.jump > 0 and air_jump_ok and hit_confirm:
+			air_jump()
+			return
+		if buf.attack > 0 and in_y > 0 and m.name != "spike":
+			buf.attack = 0
+			move_start("spike")
+			return
+		if buf.attack > 0 and air_count < 3:
+			buf.attack = 0
+			air_count += 1
+			if in_x != 0: facing = in_x
+			move_start("air_kick")
+			return
+		if buf.super > 0 and meter >= G.METER_BAR:
+			buf.super = 0
+			move_start("super_dive")
+			return
+	if m.air and gz <= 0 and mframe > 2:
+		gz = 0.0
+		vz = 0.0
+		vx = 0.0
+		state = ST.LAND
+		timer = 6
+		move = null
+		G.game.fx_dust(gx, gy)
+		return
+	if mframe >= move_total():
+		move = null
+		if gz > 0:
+			state = ST.JUMP
+		else:
+			state = ST.IDLE
+			vx = 0.0
+
+
+# ------------------------------------------------------------------ animation
+func _loop(n: String, t: int) -> Array:
+	var a: Dictionary = anims[n]
+	return [n, int(t * a.fps / 60.0) % int(a.frames)]
+
+
+func _once(n: String, t: int) -> Array:
+	var a: Dictionary = anims[n]
+	return [n, mini(int(t * a.fps / 60.0), int(a.frames) - 1)]
+
+
+func _over(n: String, p: float) -> Array:
+	var a: Dictionary = anims[n]
+	return [n, clampi(int(p * a.frames), 0, int(a.frames) - 1)]
+
+
+## Choisit l'animation et l'image selon l'état. Les coups sont calés sur leurs phases
+## (préparation / frappe / récupération) pour que l'image d'impact tombe pile sur la hitbox.
+func current_frame() -> Array:
+	match state:
+		ST.IDLE:
+			return _loop("idle", anim)
+		ST.WALK:
+			return _loop("run" if running else "walk", anim)
+		ST.JUMP:
+			return _loop("jump", anim)
+		ST.LAND:
+			if dive_landed:
+				return _over("superair_hit", 1.0 - timer / 34.0)
+			return _once("land", anim_t)
+		ST.ATTACK:
+			if move == null:
+				return _loop("idle", anim)
+			var m: Dictionary = move
+			if m.name == "super_spin":
+				if mframe <= m.startup:
+					return _over("super_charge", float(mframe) / m.startup)
+				return _loop("super_spin", mframe)
+			if m.name == "super_dive":
+				return _loop("superair_dive", mframe)
+			var a: Dictionary = anims[m.anim]
+			var n: int = a.frames
+			var p0: int = m.anim_phases[0]
+			var p1: int = m.anim_phases[1]
+			var i: int
+			if mframe <= m.startup:
+				i = int(float(mframe) / max(1, m.startup) * p0)
+			elif mframe <= m.startup + m.active:
+				i = p0 + int(float(mframe - m.startup) / m.active * (p1 - p0))
+			else:
+				i = p1 + int(float(mframe - m.startup - m.active) / max(1, m.recovery) * (n - p1))
+			return [m.anim, clampi(i, 0, n - 1)]
+		ST.HITSTUN:
+			return _once("hurt", anim_t)
+		ST.AIRBORNE:
+			return _once("airborne", anim_t)
+		ST.KNOCKDOWN, ST.DEAD:
+			return _once("knockdown", anim_t)
+		ST.GETUP:
+			return _over("getup", 1.0 - timer / 20.0)
+		ST.TAUNT:
+			return _over("taunt", timer / 60.0)
+		ST.DODGE:
+			return _over("dodge", 1.0 - timer / 18.0)
+		ST.PICKUP:
+			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
+			var seq := [10, 9, 8, 8, 8, 8, 9, 10]
+			return ["getup", seq[clampi(int((1.0 - timer / 24.0) * seq.size()), 0, seq.size() - 1)]]
+	return _loop("idle", anim)
+
+
+func _draw() -> void:
+	draw_shadow(vis_scale)
+	var fr := current_frame()
+	var a: Dictionary = anims[fr[0]]
+	var w: float = a.w
+	var h: float = a.h
+	var shake_x := 0.0
+	if hitstop > 0 and hit_flash > 0:
+		# tremblement d'impact à la Streets of Rage 4 (gauche / droite), à la place du flash blanc
+		shake_x = 3.0 if Engine.get_physics_frames() % 2 == 0 else -3.0
+	# certaines vidéos sont cadrées plus large : 'scale' les ramène à la taille de l'attente
+	var k: float = vis_scale * float(a.get("scale", 1.0))
+	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * k, k))
+	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], w, h), src_rect(a, fr[1]))
+	draw_set_transform(Vector2.ZERO)
+	if G.game != null and G.game.players.size() > 1:
+		_draw_tag()
+	draw_debug_boxes()
+
+
+## Coop : repère de couleur au-dessus de la tête (J1…J4) et anneau au sol
+func _draw_tag() -> void:
+	var c: Color = G.PLAYER_COLORS[pidx]
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		pts.append(Vector2(cos(a) * body_w * 0.95, sin(a) * 4.5 + 1))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(c, 0.85), 1.5, true)
+	var y := -body_h * 1.22 - roundf(gz) - 8.0
+	var f := ThemeDB.fallback_font
+	var s := "J%d" % (pidx + 1)
+	draw_colored_polygon(PackedVector2Array([Vector2(-11, y - 11), Vector2(11, y - 11), Vector2(11, y), Vector2(4, y), Vector2(0, y + 5),
+		Vector2(-4, y), Vector2(-11, y)]), c)
+	draw_string(f, Vector2(-12, y - 2), s, HORIZONTAL_ALIGNMENT_CENTER, 24, 10, Color("0b0816"))

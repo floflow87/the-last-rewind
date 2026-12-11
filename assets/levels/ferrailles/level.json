@@ -1,0 +1,89 @@
+{
+ "level_w": 7110,
+ "floor_y": 236,
+ "res": 2,
+ "chunks": {
+  "street": 4,
+  "sky": 1,
+  "city": 1,
+  "mid": 2,
+  "ground": 4
+ },
+ "zones": [
+  {
+   "name": "04_grillage",
+   "x": 0,
+   "w": 532
+  },
+  {
+   "name": "05_epaves",
+   "x": 568,
+   "w": 532
+  },
+  {
+   "name": "06_conteneurs",
+   "x": 1137,
+   "w": 537
+  },
+  {
+   "name": "11_garage",
+   "x": 1710,
+   "w": 532
+  },
+  {
+   "name": "30_int_garage",
+   "x": 2244,
+   "w": 700
+  },
+  {
+   "name": "07_marche",
+   "x": 2979,
+   "w": 537
+  },
+  {
+   "name": "12_bus",
+   "x": 3552,
+   "w": 532
+  },
+  {
+   "name": "08_presse",
+   "x": 4121,
+   "w": 525
+  },
+  {
+   "name": "13_grue",
+   "x": 4682,
+   "w": 537
+  },
+  {
+   "name": "14_station",
+   "x": 5256,
+   "w": 532
+  },
+  {
+   "name": "09_entrepot",
+   "x": 5824,
+   "w": 524
+  },
+  {
+   "name": "31_int_entrepot",
+   "x": 6350,
+   "w": 760
+  }
+ ],
+ "fg": 5,
+ "layers": [
+  [
+   "sky",
+   0.05
+  ],
+  [
+   "city",
+   0.15
+  ],
+  [
+   "mid",
+   0.4
+  ]
+ ]
+}

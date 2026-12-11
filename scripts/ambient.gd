@@ -1,0 +1,278 @@
+class_name Ambient
+extends Node2D
+## DÉCOR VIVANT : flammes animées sur les barils en feu peints dans le décor,
+## braises qui montent, fumée, lueur vacillante, cendres qui flottent devant la caméra.
+
+# position (x, haut du baril) des feux repérés dans le décor peint (unités de jeu)
+const FIRES := [[65, 214], [457, 214], [961, 214], [1732, 215], [3737, 219],
+	[4133, 220], [4634, 220], [5193, 210], [5515, 209], [2290, 189]]
+
+var t := 0
+var embers: Array = []     # [x, y, vx, vy, vie, vie_max]
+var smoke: Array = []      # [x, y, rayon, vie, vie_max]
+var ash: Array = []        # cendres en suspension sur tout l'écran
+var glow: Node2D           # lueurs additives
+var neons: Array = []      # [x0, y0, x1, y1] des tags néon roses peints
+var neon_state: Array = [] # [intensité, minuteur de panne]
+var puddles: Array = []    # [x, y, cyan?] points lumineux des flaques
+var ripples: Array = []    # [x, y, âge, cyan]
+var glints: Array = []     # reflets qui glissent : [x, y, âge, durée, cyan]
+var fences: Array = []     # [x0, x1] des clôtures barbelées (étincelles)
+var sparks: Array = []     # [x, y, vx, vy, âge]
+var arcs: Array = []       # [x, y, âge] éclairs électriques
+var flashes: Array = []    # [x, y, âge]
+
+
+func _ready() -> void:
+	glow = Node2D.new()
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.material = mat
+	glow.draw.connect(_draw_glow)
+	add_child(glow)
+	var d: Dictionary = G.load_json("res://assets/levels/ferrailles/ambient.json")
+	neons = d.get("neons", [])
+	puddles = d.get("puddles", [])
+	for n in neons:
+		neon_state.append([1.0, randi_range(60, 400)])
+	var meta: Dictionary = G.load_json("res://assets/levels/ferrailles/level.json")
+	for z in meta.zones:
+		if z.name == "04_grillage":
+			fences.append([float(z.x) + 10, float(z.x) + float(z.w) - 10])
+	for i in 70:
+		ash.append([randf() * G.GAME_W, randf() * G.GAME_H, randf_range(-0.25, 0.1), randf_range(-0.15, 0.1), randf() * TAU])
+
+
+func _cam_x() -> float:
+	return G.game.cam.position.x if G.game != null and G.game.cam != null else 0.0
+
+
+func _physics_process(_d: float) -> void:
+	t += 1
+	var cx := _cam_x()
+	for f in FIRES:
+		if f[0] < cx - 60 or f[0] > cx + G.GAME_W + 60:
+			continue
+		if randf() < 0.35:
+			embers.append([f[0] + randf_range(-6, 6), f[1] - randf_range(4, 12), randf_range(-0.3, 0.3), randf_range(-1.4, -0.6), 0, randi_range(40, 90)])
+		if t % 9 == 0:
+			smoke.append([f[0] + randf_range(-3, 3), f[1] - 20, randf_range(3, 5), 0, randi_range(90, 140)])
+	for e in embers:
+		e[4] += 1
+		e[0] += e[2] + sin((t + e[5]) * 0.12) * 0.25
+		e[1] += e[3]
+		e[3] *= 0.992
+	embers = embers.filter(func(e): return e[4] < e[5])
+	for s in smoke:
+		s[3] += 1
+		s[1] -= 0.35
+		s[0] += 0.12 + sin((t + s[4]) * 0.03) * 0.15
+		s[2] += 0.09
+	smoke = smoke.filter(func(s): return s[3] < s[4])
+	_tick_neons(cx)
+	_tick_puddles(cx)
+	_tick_sparks(cx)
+	for a in ash:
+		a[0] += a[2] + sin(t * 0.02 + a[4]) * 0.15
+		a[1] += a[3] + cos(t * 0.017 + a[4]) * 0.08
+		a[0] = fposmod(a[0], G.GAME_W)
+		a[1] = fposmod(a[1], G.GAME_H)
+	queue_redraw()
+	glow.queue_redraw()
+
+
+func _flicker(seed: float) -> float:
+	return 0.5 + 0.3 * sin(t * 0.31 + seed) + 0.2 * sin(t * 0.73 + seed * 2.3)
+
+
+func _tongue(x: float, y: float, w: float, h: float, ph: float, col: Color) -> void:
+	var sway := sin(t * 0.21 + ph) * w * 0.6
+	var pts := PackedVector2Array([
+		Vector2(x - w, y),
+		Vector2(x - w * 0.8 + sway * 0.3, y - h * 0.45),
+		Vector2(x + sway, y - h),
+		Vector2(x + w * 0.8 + sway * 0.5, y - h * 0.4),
+		Vector2(x + w, y)])
+	draw_colored_polygon(pts, col)
+
+
+func _draw() -> void:
+	var cx := _cam_x()
+	# fumée derrière les flammes
+	for s in smoke:
+		var k: float = float(s[3]) / s[4]
+		draw_circle(Vector2(s[0], s[1]), s[2], Color(0.16, 0.12, 0.16, 0.35 * (1.0 - k) * minf(1.0, k * 6.0)))
+	# flammes
+	for f in FIRES:
+		var x: float = f[0]
+		if x < cx - 60 or x > cx + G.GAME_W + 60:
+			continue
+		var y: float = f[1]
+		var fl := _flicker(x)
+		for i in 5:
+			var ox := (i - 2) * 3.2
+			var ph := x * 0.1 + i * 1.7
+			var h := 13.0 + 7.0 * sin(t * 0.37 + ph) + 5.0 * fl - absf(ox) * 0.9
+			_tongue(x + ox, y, 3.6, h, ph, Color(0.86, 0.22, 0.08, 0.9))
+		for i in 3:
+			var ox := (i - 1) * 2.6
+			var ph := x * 0.13 + i * 2.1
+			var h := 9.0 + 5.0 * sin(t * 0.43 + ph) + 3.0 * fl
+			_tongue(x + ox, y, 2.6, h, ph + 1.0, Color(1.0, 0.55, 0.12, 0.95))
+		_tongue(x, y, 2.0, 6.0 + 3.0 * sin(t * 0.5 + x), x, Color(1.0, 0.9, 0.5, 1.0))
+	_draw_extras()
+	# braises
+	for e in embers:
+		var k: float = float(e[4]) / e[5]
+		var c := Color(1.0, 0.75 - k * 0.4, 0.3 - k * 0.2, 1.0 - k)
+		draw_rect(Rect2(roundf(e[0]), roundf(e[1]), 1, 1), c)
+	# cendres qui flottent devant la caméra (repère écran)
+	for a in ash:
+		var p := Vector2(cx + a[0], a[1])
+		var al := 0.25 + 0.2 * sin(t * 0.05 + a[4])
+		if int(a[4] * 10) % 4 == 0:
+			draw_rect(Rect2(p, Vector2(1, 1)), Color(1.0, 0.6, 0.3, al + 0.2))
+		else:
+			draw_rect(Rect2(p, Vector2(1, 1)), Color(0.75, 0.7, 0.72, al))
+
+
+func _draw_glow() -> void:
+	var cx := _cam_x()
+	_draw_glow_extras()
+	for f in FIRES:
+		var x: float = f[0]
+		if x < cx - 90 or x > cx + G.GAME_W + 90:
+			continue
+		var y: float = f[1]
+		var fl := _flicker(x)
+		var a := 0.10 + 0.06 * fl
+		for r in [60.0, 40.0, 22.0]:
+			glow.draw_circle(Vector2(x, y - 8), r * (0.95 + 0.08 * fl), Color(0.9, 0.35, 0.08, a))
+		# reflet au sol
+		glow.draw_set_transform(Vector2(x, 252), 0.0, Vector2(1.0, 0.25))
+		glow.draw_circle(Vector2.ZERO, 46.0 * (0.9 + 0.1 * fl), Color(0.8, 0.3, 0.06, a * 0.8))
+		glow.draw_set_transform(Vector2.ZERO)
+
+
+# ------------------------------------------------------------------ néons qui grésillent
+func _tick_neons(_cx: float) -> void:
+	for st in neon_state:
+		st[1] -= 1
+		if st[1] <= 0:
+			if st[0] >= 0.99 and randf() < 0.6:
+				# panne : clignotements rapides pendant 10 à 30 images
+				st[1] = randi_range(10, 30)
+				st[0] = 0.0
+			else:
+				st[0] = 1.0
+				st[1] = randi_range(90, 420)
+		elif st[0] < 0.99:
+			st[0] = 1.0 if randf() < 0.35 else 0.0   # grésillement pendant la panne
+
+
+# ------------------------------------------------------------------ flaques : reflets + gouttes
+func _tick_puddles(cx: float) -> void:
+	if puddles.is_empty():
+		return
+	var vis: Array = []
+	for i in 6:
+		var p = puddles[randi() % puddles.size()]
+		if p[0] > cx - 10 and p[0] < cx + G.GAME_W + 10:
+			vis.append(p)
+	if vis.size() > 0 and randf() < 0.10:
+		var p = vis[0]
+		ripples.append([p[0], p[1], 0, p[2]])
+	if vis.size() > 1 and randf() < 0.22:
+		var p = vis[1]
+		glints.append([p[0], p[1], 0, randi_range(30, 60), p[2]])
+	for r in ripples:
+		r[2] += 1
+	ripples = ripples.filter(func(r): return r[2] < 45)
+	for gl in glints:
+		gl[2] += 1
+		gl[0] += 0.12
+	glints = glints.filter(func(gl): return gl[2] < gl[3])
+
+
+# ------------------------------------------------------------------ câbles : étincelles
+func _tick_sparks(cx: float) -> void:
+	if randf() < 0.012:
+		var cands: Array = []
+		for f in fences:
+			var x0 := maxf(f[0], cx + 10)
+			var x1 := minf(f[1], cx + G.GAME_W - 10)
+			if x1 > x0:
+				cands.append([x0, x1])
+		if cands.size() > 0:
+			var c = cands[randi() % cands.size()]
+			var x := randf_range(c[0], c[1])
+			var y := 172.0 + randf_range(-2, 2)
+			flashes.append([x, y, 0])
+			arcs.append([x, y, 0])
+			for i in randi_range(8, 14):
+				sparks.append([x, y, randf_range(-1.6, 1.6), randf_range(-1.8, 0.4), 0])
+	for sp in sparks:
+		sp[4] += 1
+		sp[0] += sp[2]
+		sp[1] += sp[3]
+		sp[3] += 0.12
+	sparks = sparks.filter(func(sp): return sp[4] < 34 and sp[1] < 250)
+	for a in arcs:
+		a[2] += 1
+	arcs = arcs.filter(func(a): return a[2] < 6)
+	for f in flashes:
+		f[2] += 1
+	flashes = flashes.filter(func(f): return f[2] < 10)
+
+
+func _draw_extras() -> void:
+	# gouttes dans les flaques : cercles écrasés qui s'élargissent
+	for r in ripples:
+		var k: float = r[2] / 45.0
+		var col := Color(0.55, 1.0, 0.95, 0.55 * (1.0 - k)) if r[3] else Color(1.0, 0.7, 0.4, 0.5 * (1.0 - k))
+		draw_set_transform(Vector2(r[0], r[1]), 0.0, Vector2(1.0, 0.3))
+		draw_arc(Vector2.ZERO, 2.0 + k * 11.0, 0, TAU, 20, col, 1.0)
+		if k > 0.25:
+			draw_arc(Vector2.ZERO, (k - 0.25) * 9.0, 0, TAU, 16, Color(col, col.a * 0.6), 1.0)
+	draw_set_transform(Vector2.ZERO)
+	# éclairs électriques sur le barbelé
+	for a in arcs:
+		var pts := PackedVector2Array()
+		var x: float = a[0] - 8
+		for i in 7:
+			pts.append(Vector2(x + i * 2.7, a[1] + randf_range(-2.5, 2.5)))
+		draw_polyline(pts, Color(0.85, 0.95, 1.0, 1.0 - a[2] / 6.0), 1.0)
+	for sp in sparks:
+		var k: float = sp[4] / 34.0
+		draw_line(Vector2(sp[0], sp[1]), Vector2(sp[0] - sp[2] * 1.5, sp[1] - sp[3] * 1.5), Color(1.0, 0.95 - k * 0.4, 0.6 - k * 0.5, 1.0 - k), 1.0)
+
+
+func _draw_glow_extras() -> void:
+	var cx := _cam_x()
+	for i in neons.size():
+		var n = neons[i]
+		if n[2] < cx - 40 or n[0] > cx + G.GAME_W + 40:
+			continue
+		var on: float = neon_state[i][0]
+		if on <= 0.0:
+			continue
+		var c := Vector2((n[0] + n[2]) / 2.0, (n[1] + n[3]) / 2.0)
+		var rx: float = (n[2] - n[0]) / 2.0 + 10.0
+		var ry: float = (n[3] - n[1]) / 2.0 + 8.0
+		var pulse := 0.85 + 0.15 * sin(t * 0.09 + n[0])
+		glow.draw_set_transform(c, 0.0, Vector2(1.0, ry / rx))
+		glow.draw_circle(Vector2.ZERO, rx * 1.25, Color(0.9, 0.1, 0.55, 0.10 * pulse))
+		glow.draw_circle(Vector2.ZERO, rx * 0.85, Color(1.0, 0.2, 0.6, 0.14 * pulse))
+		glow.draw_set_transform(Vector2.ZERO)
+	# reflets qui glissent sur l'eau
+	for gl in glints:
+		var k: float = float(gl[2]) / gl[3]
+		var a := sin(k * PI) * 0.55
+		var col := Color(0.4, 1.0, 0.95, a) if gl[4] else Color(1.0, 0.6, 0.25, a)
+		glow.draw_line(Vector2(gl[0] - 4, gl[1]), Vector2(gl[0] + 4, gl[1]), col, 1.0)
+		glow.draw_line(Vector2(gl[0] - 1.5, gl[1] + 1.5), Vector2(gl[0] + 2.5, gl[1] + 1.5), Color(col, a * 0.6), 1.0)
+	# éclair des étincelles
+	for f in flashes:
+		var a: float = 0.5 * (1.0 - f[2] / 10.0)
+		glow.draw_circle(Vector2(f[0], f[1]), 18.0, Color(0.5, 0.75, 1.0, a * 0.5))
+		glow.draw_circle(Vector2(f[0], f[1]), 7.0, Color(0.8, 0.9, 1.0, a))

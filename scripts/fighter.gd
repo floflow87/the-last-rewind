@@ -1,0 +1,400 @@
+class_name Fighter
+extends Node2D
+## PERSONNAGE GÉNÉRIQUE (joueuse et ennemis)
+## gx = position horizontale, gy = profondeur au sol, gz = hauteur au-dessus du sol.
+## Le nœud est placé en (gx, gy) : le tri par y (y_sort) gère l'ordre d'affichage.
+
+const ST = G.ST
+
+var team := 0
+var hp := 100
+var hp_max := 100
+var gx := 0.0
+var gy := 0.0
+var gz := 0.0
+var vx := 0.0
+var vz := 0.0
+var facing := 1
+var state: int = ST.IDLE
+var move = null                 # Dictionary du coup en cours, ou null
+var mframe := 0
+var hit_list: Array = []
+var hitstop := 0
+var hit_flash := 0
+var stun := 0
+var timer := 0
+var invuln := 0
+var juggles := 0
+var bounced := false
+var has_token := false
+var meter := 0
+var body_w := 22.0
+var body_h := 50.0
+var anim := 0                   # compteur d'images, pour l'animation
+var alpha := 1.0
+var running := false
+var vis_scale := 1.0             # agrandissement d'affichage (G.CHAR_SCALE pour les personnages)
+var spiked := false              # écrasé par un piqué : rebondira haut en touchant le sol
+
+static var _flash_shader: Shader
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # planches HD : lissées à l'affichage
+	if _flash_shader == null:
+		_flash_shader = Shader.new()
+		_flash_shader.code = """
+shader_type canvas_item;
+uniform float flash = 0.0;
+uniform float hue = 0.0;
+uniform float sat = 1.0;
+uniform float val = 1.0;
+uniform bool protect_skin = false;
+vec3 rgb2hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+vec3 hsv2rgb(vec3 c) {
+	vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+}
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	// variante de couleur (ennemis recolorés) : on ne touche pas aux tons chair (teinte 0.0–0.11)
+	if (hue != 0.0 || sat != 1.0 || val != 1.0) {
+		vec3 h = rgb2hsv(c.rgb);
+		if (!protect_skin || h.x > 0.12 || h.y < 0.25) { h.x = fract(h.x + hue); }
+		h.y = clamp(h.y * sat, 0.0, 1.0);
+		h.z = clamp(h.z * val, 0.0, 1.0);
+		c.rgb = hsv2rgb(h);
+	}
+	// l'ombre (alpha faible) ne clignote pas
+	if (c.a > 0.6) { c.rgb = mix(c.rgb, vec3(1.0), flash); }
+	COLOR = c;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _flash_shader
+	material = mat
+
+
+# ------------------------------------------------------------------ coups
+func move_start(n: String) -> void:
+	var m: Dictionary = Moves.get_move(n)
+	move = m
+	mframe = 0
+	hit_list = []
+	state = ST.ATTACK
+	if m.move_vx != 0.0:
+		vx = facing * m.move_vx
+	elif not m.air:
+		vx = 0.0
+	if m.move_vz != 0.0:
+		vz = m.move_vz
+		gz = max(gz, 0.5)
+	if m.meter_cost > 0:
+		meter -= m.meter_cost
+	if m.invuln > 0:
+		invuln = max(invuln, m.invuln)
+	if m.is_super:
+		G.super_flash = 14
+		G.shake = max(G.shake, 3.0)
+
+
+func move_total() -> int:
+	return move.startup + move.active + move.recovery
+
+
+func move_is_active() -> bool:
+	return mframe > move.startup and mframe <= move.startup + move.active
+
+
+## Hitbox monde du coup en cours : [gauche, droite, z bas, z haut]
+func move_hitbox(m: Dictionary = move) -> Array:
+	var hb: Array = (m.hb as Array).map(func(v): return v * vis_scale)
+	var l: float
+	var r: float
+	if m.both_sides:
+		l = gx - hb[1]
+		r = gx + hb[1]
+	else:
+		var a: float = gx + facing * hb[0]
+		var b: float = gx + facing * hb[1]
+		l = min(a, b)
+		r = max(a, b)
+	return [l, r, gz + hb[2], gz + hb[3]]
+
+
+func hurtbox() -> Array:
+	var h := body_h
+	if state == ST.KNOCKDOWN or state == ST.GETUP or state == ST.DEAD:
+		h = 14.0
+	return [gx - body_w / 2, gx + body_w / 2, gz, gz + h]
+
+
+func can_hit(t: Fighter, hb: Array, m: Dictionary) -> bool:
+	if t.state == ST.DEAD or t.invuln > 0 or hit_list.has(t):
+		return false
+	if absf(t.gy - gy) > G.DEPTH_TOL + m.depth_bonus:
+		return false
+	if t.state == ST.GETUP:
+		return false
+	if t.state == ST.KNOCKDOWN and not m.otg:
+		return false
+	var hu := t.hurtbox()
+	if hu[1] < hb[0] or hu[0] > hb[1]:
+		return false
+	if hu[3] < hb[2] or hu[2] > hb[3]:
+		return false
+	return true
+
+
+var target_p: Fighter = null
+var retarget_t := 0
+
+
+## Coop : chaque ennemi choisit le joueur debout le plus proche (et garde sa cible un moment)
+func pick_player() -> Fighter:
+	retarget_t -= 1
+	if target_p == null or not is_instance_valid(target_p) or target_p.state == G.ST.DEAD or not target_p.visible or retarget_t <= 0:
+		retarget_t = 90
+		var best: Fighter = null
+		var bd := INF
+		for p in get_tree().get_nodes_in_group("players"):
+			if p.state == G.ST.DEAD or not p.visible:
+				continue
+			var d := absf(p.gx - gx) + absf(p.gy - gy) * 2.0
+			if target_p == p:
+				d -= 60.0      # un peu d'obstination : pas de va-et-vient entre deux joueurs
+			if d < bd:
+				bd = d
+				best = p
+		target_p = best
+	return target_p
+
+
+func targets() -> Array:
+	if team == 0:
+		return get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("props")
+	return get_tree().get_nodes_in_group("players")
+
+
+## Teste le coup en cours contre les adversaires. Renvoie le nombre de touches.
+func attack_check(m: Dictionary = move) -> int:
+	var hb := move_hitbox(m)
+	var hits := 0
+	for t in targets():
+		if not is_instance_valid(t) or not can_hit(t, hb, m):
+			continue
+		hit_list.append(t)
+		t.take_hit(self, m)
+		hits += 1
+		if team == 0:
+			G.score += m.dmg * 5 + mini(G.combo, 50) * 2
+			if t is Enemy:
+				G.game.focus = t
+				G.game.focus_t = 0
+		var fx_x := clampf(t.gx, hb[0], hb[1])
+		var fx_z := clampf(t.gz + t.body_h * 0.6, hb[2], hb[3])
+		G.game.fx_spark(fx_x, t.gy + 1, fx_z, m.hitstop >= 8)
+	if hits > 0:
+		hitstop = m.hitstop
+		G.shake = max(G.shake, m.shake)
+		if team == 0:
+			G.combo += hits
+			G.combo_timer = G.COMBO_WINDOW
+			meter = min(G.METER_MAX, meter + roundi(m.meter * hits * G.METER_GAIN))
+			if gz > 0 and m.air:
+				vz = max(vz, 2.4)   # suspension en l'air quand on touche
+	return hits
+
+
+## Appliqué sur la VICTIME
+func take_hit(att: Fighter, m: Dictionary) -> void:
+	var dir := att.facing
+	if m.both_sides:
+		dir = int(signf(gx - att.gx))
+		if dir == 0:
+			dir = att.facing
+	# dégressivité des dégâts sur les longs combos (les jongles restent possibles, pas les KO express)
+	var dmg: int = m.dmg
+	if att.team == 0 and team == 1 and not m.get("super_hit", false):
+		dmg = maxi(1, roundi(dmg * maxf(0.35, 1.0 - G.combo * 0.02)))
+	hp -= dmg
+	hitstop = m.hitstop
+	hit_flash = 8
+	facing = -dir
+	move = null
+	token_release()
+	if team == 0:
+		G.combo = 0
+		meter = min(G.METER_MAX, meter + 2)
+
+	var in_air := gz > 0.5 or state == ST.AIRBORNE or state == ST.JUMP
+	if m.spike and hp > 0:
+		# PIQUÉ : écrasé vers le sol, rebondira haut (voir air_physics)
+		vz = -9.0
+		vx = dir * 0.5
+		gz = maxf(gz, 0.5)
+		spiked = true
+		state = ST.AIRBORNE
+	elif in_air:
+		# JONGLE : chaque coup en l'air relance, de moins en moins haut
+		juggles += 1
+		var pop: float = m.juggle_vz if m.juggle_vz > 0 else max(m.launch_vz, 2.5)
+		pop *= max(0.55, 1.0 - juggles * 0.05)
+		vz = pop
+		vx = dir * max(m.launch_vx, 0.8)
+		gz = max(gz, 0.5)
+		state = ST.AIRBORNE
+	elif state == ST.KNOCKDOWN:
+		# coup sur un adversaire au sol (OTG) : il est relevé de force et renvoyé en l'air
+		vz = m.otg_vz if m.otg_vz > 0 else 3.0
+		vx = dir * (0.4 if m.otg_vz > 0 else 1.0)
+		gz = 0.5
+		juggles += 1 if m.otg_vz > 0 else 2
+		state = ST.AIRBORNE
+	elif m.launch_vz > 0 or hp <= 0:
+		# PROJECTION
+		juggles = 0
+		bounced = false
+		vz = max(m.launch_vz, 4.0)
+		vx = dir * max(m.launch_vx, 2.0)
+		gz = 0.5
+		state = ST.AIRBORNE
+	else:
+		# SONNÉ DEBOUT
+		state = ST.HITSTUN
+		stun = m.hitstun
+		vx = dir * m.kb
+	on_hurt()
+
+
+func on_hurt() -> void:
+	pass
+
+
+# ------------------------------------------------------------------ jetons d'attaque
+func token_take() -> bool:
+	if G.tokens > 0:
+		G.tokens -= 1
+		has_token = true
+		return true
+	return false
+
+
+func token_release() -> void:
+	if has_token:
+		has_token = false
+		G.tokens = mini(G.MAX_TOKENS, G.tokens + 1)
+
+
+# ------------------------------------------------------------------ physique
+## Physique d'un personnage projeté / jonglé. Renvoie true à l'atterrissage.
+func air_physics() -> bool:
+	gx += vx
+	gz += vz
+	vz -= G.GRAV * minf(1.6, 1.0 + juggles * 0.03)   # la gravité augmente doucement avec les jongles
+
+	# rebond sur les bords de l'arène (à la Streets of Rage 4)
+	if (gx < G.arena_l + 10 and vx < -2.5) or (gx > G.arena_r - 10 and vx > 2.5):
+		vx = -vx * 0.5
+		G.shake = max(G.shake, 3.0)
+		G.game.fx_spark(gx, gy, gz + 20, false)
+
+	if gz <= 0:
+		gz = 0.0
+		if spiked:
+			# REBOND DE PIQUÉ : l'ennemi repart en l'air, prêt à être rattrapé
+			spiked = false
+			vz = 6.4
+			vx *= 0.3
+			gz = 0.5
+			bounced = true
+			juggles = maxi(0, juggles - 3)
+			G.shake = max(G.shake, 4.0)
+			G.game.fx_dust(gx - 10, gy)
+			G.game.fx_dust(gx + 10, gy)
+			G.game.fx_spark(gx, gy + 1, 4, true)
+			return false
+		if vz < -5.5 and not bounced:
+			# rebond au sol
+			vz = -vz * 0.42
+			vx *= 0.6
+			bounced = true
+			gz = 0.5
+			G.shake = max(G.shake, 2.0)
+			G.game.fx_dust(gx, gy)
+			return false
+		vz = 0.0
+		vx = 0.0
+		bounced = false
+		juggles = 0
+		G.game.fx_dust(gx, gy)
+		if hp <= 0:
+			state = ST.DEAD
+			timer = 70
+		else:
+			state = ST.KNOCKDOWN
+			timer = 38
+		return true
+	return false
+
+
+func common_tick() -> void:
+	hit_flash = maxi(0, hit_flash - 1)
+	invuln = maxi(0, invuln - 1)
+	anim += 1
+	gy = clampf(gy, G.FLOOR_TOP, G.FLOOR_BOTTOM)
+
+
+## Zone d'une image dans sa planche. "res" = finesse de la planche : les planches HD sont 3× plus détaillées
+## que la taille logique (w, h, origin restent en pixels de jeu, donc coups et déplacements ne changent pas).
+func src_rect(a: Dictionary, i: int) -> Rect2:
+	var r := float(a.get("res", 1))
+	var cols := int(a.get("cols", 100000))     # planches très longues rangées sur plusieurs lignes
+	return Rect2((i % cols) * float(a.w) * r, (i / cols) * float(a.h) * r, float(a.w) * r, float(a.h) * r)
+
+
+func sync_node() -> void:
+	if G.game != null and not is_in_group("props"):
+		G.game.block(self)
+	position = Vector2(roundf(gx), roundf(gy))
+	# plus de flash blanc à l'impact (ni joueuse ni ennemis) : on tremble à la place, voir hit_shake_x()
+	(material as ShaderMaterial).set_shader_parameter("flash", 0.0)
+	var a := alpha
+	if invuln > 0 and state != ST.ATTACK and state != ST.DODGE and anim % 6 < 3:
+		a *= 0.5
+	modulate.a = a
+	queue_redraw()
+
+
+# ------------------------------------------------------------------ dessin commun
+func draw_shadow(scale_w: float = 1.0) -> void:
+	# l'ombre reste au sol (y) : c'est ce qui donne la lecture de la hauteur
+	var w := (13.0 + maxf(0.0, 9.0 - gz * 0.08)) * scale_w
+	var pts := PackedVector2Array()
+	for i in 16:
+		var t := TAU * i / 16.0
+		pts.append(Vector2(cos(t) * w, sin(t) * 3.5))
+	draw_colored_polygon(pts, Color(0.04, 0.02, 0.08, 0.45))
+
+
+func draw_debug_boxes() -> void:
+	if not G.debug:
+		return
+	var hu := hurtbox()
+	draw_rect(Rect2(hu[0] - gx, -hu[3], hu[1] - hu[0], hu[3] - hu[2]), Color(0.3, 1, 0.3), false)
+	draw_line(Vector2(-20, -G.DEPTH_TOL), Vector2(20, -G.DEPTH_TOL), Color(1, 1, 1, 0.3))
+	draw_line(Vector2(-20, G.DEPTH_TOL), Vector2(20, G.DEPTH_TOL), Color(1, 1, 1, 0.3))
+	if state == ST.ATTACK and move != null and move_is_active():
+		var hb := move_hitbox()
+		draw_rect(Rect2(hb[0] - gx, -hb[3], hb[1] - hb[0], hb[3] - hb[2]), Color(1, 0.2, 0.2), false)
+	var names := ["idle", "walk", "jump", "attack", "hitstun", "air", "down", "getup", "taunt", "dodge", "land", "dead", "pickup"]
+	var s: String = names[state]
+	if state == ST.ATTACK and move != null:
+		s = "%s %d" % [move.name, mframe]
+	draw_string(ThemeDB.fallback_font, Vector2(-30, -gz - body_h - 26), s, HORIZONTAL_ALIGNMENT_CENTER, 60, 8)

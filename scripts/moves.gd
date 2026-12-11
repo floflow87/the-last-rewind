@@ -1,0 +1,186 @@
+class_name Moves
+extends RefCounted
+## DONNÉES DES COUPS (60 images = 1 seconde)
+## Un coup = des données. Pour régler le feeling, modifie les chiffres ici.
+##
+## startup / active / recovery : images de préparation, de frappe, de récupération
+## hb        : hitbox relative au personnage : x0..x1 devant lui, z0..z1 en hauteur
+## hitstop   : micro-pause à l'impact (attaquant + victime)
+## hitstun   : durée pendant laquelle la victime est sonnée
+## launch_*  : projection (vz = vers le haut, vx = horizontal)
+## juggle_vz : rebond donné à un ennemi déjà en l'air (jongle)
+## next      : coup suivant de la chaîne ; cancel_from = image à partir de laquelle on peut enchaîner
+## anim      : animation de Nyssa ; anim_phases = [image où la frappe commence, image où la récupération commence]
+
+const DEFAULT := {
+	"hb": [6, 36, 12, 46], "hitstop": 4, "hitstun": 20, "kb": 1.2,
+	"launch_vz": 0.0, "launch_vx": 0.0, "juggle_vz": 0.0,
+	"next": "", "meter": 6, "meter_cost": 0, "shake": 0.0,
+	"move_vx": 0.0, "move_vz": 0.0, "friction": 0.8, "multihit": 0,
+	"otg": false, "air": false, "both_sides": false, "depth_bonus": 0,
+	"invuln": 0, "is_super": false, "anim": "", "anim_phases": [1, 2],
+	"spike": false, "otg_vz": 0.0,
+}
+
+static var _data := {}
+
+
+static func mv(s: int, a: int, r: int, dmg: int, props: Dictionary) -> Dictionary:
+	var m := DEFAULT.duplicate(true)
+	m["startup"] = s
+	m["active"] = a
+	m["recovery"] = r
+	m["dmg"] = dmg
+	m["cancel_from"] = s + a - 1
+	for k in props:
+		m[k] = props[k]
+	return m
+
+
+static func get_move(n: String) -> Dictionary:
+	if _data.is_empty():
+		_build()
+	# chaque héros a sa propre version d'un coup ("gravel:jab1"), qui garde le nom du rôle ("jab1")
+	var hk := G.hero + ":" + n
+	if _data.has(hk):
+		return _data[hk]
+	return _data[n]
+
+
+static func _build() -> void:
+	_data = {
+		# ---------- NYSSA : chaîne au sol (cimeterres) ----------
+		"jab1": mv(4, 3, 10, 4, {"next": "jab2", "kb": 0.6, "hb": [4, 52, 20, 56], "anim": "atk1", "anim_phases": [2, 4]}),
+		"jab2": mv(4, 3, 11, 5, {"next": "jab3", "kb": 0.6, "hb": [4, 52, 20, 56], "anim": "atk2", "anim_phases": [2, 5]}),
+		"jab3": mv(5, 3, 12, 6, {"next": "finisher", "kb": 0.7, "hb": [4, 54, 20, 56], "anim": "atk3", "anim_phases": [2, 4]}),
+		"finisher": mv(8, 6, 20, 10, {
+			"move_vx": 2.5, "friction": 0.85,
+			"launch_vz": 4.2, "launch_vx": 6.0,
+			"hitstop": 10, "shake": 5.0, "meter": 12,
+			"hb": [-10, 62, 4, 60], "anim": "finisher", "anim_phases": [2, 8]}),
+
+		# ---------- lanceur (attaque + saut) ----------
+		"rising": mv(5, 7, 14, 8, {
+			"air": true, "move_vz": 6.6, "move_vx": 1.2,
+			"launch_vz": 7.0, "launch_vx": 0.6, "juggle_vz": 6.0,
+			"hitstop": 6, "shake": 2.0, "meter": 8,
+			"hb": [-4, 52, 0, 96], "anim": "launcher", "anim_phases": [2, 8]}),
+
+		# ---------- aérien : toupie ----------
+		"air_kick": mv(4, 9, 10, 6, {
+			"air": true, "juggle_vz": 4.6, "launch_vx": 0.8, "launch_vz": 3.0,
+			"hitstun": 20, "meter": 6,
+			"hb": [-6, 46, -14, 44], "anim": "air_attack", "anim_phases": [1, 10]}),
+
+		# ---------- ROUTE DE JONGLE (à la Mortal Kombat) ----------
+		# ↓+J au sol : « Faucheuse » — relève un ennemi à terre (OTG) et le renvoie en l'air
+		"scoop": mv(5, 6, 14, 6, {
+			"otg": true, "otg_vz": 7.2, "launch_vz": 6.4, "launch_vx": 0.6, "juggle_vz": 6.6,
+			"move_vx": 3.6, "friction": 0.86,
+			"hitstop": 6, "shake": 2.0, "meter": 8,
+			"hb": [0, 48, -4, 40], "anim": "launcher", "anim_phases": [2, 8]}),
+		# ↓+J en l'air : « Piqué » — écrase l'ennemi au sol, il rebondit haut (rebond au sol)
+		"spike": mv(3, 8, 12, 8, {
+			"air": true, "spike": true, "move_vz": -2.5, "launch_vx": 0.4,
+			"hitstop": 9, "shake": 4.0, "meter": 10,
+			"hb": [-8, 48, -34, 36], "anim": "air_attack", "anim_phases": [2, 10]}),
+
+		# ---------- attaque en course : glissade ----------
+		"dash_slide": mv(4, 14, 14, 7, {
+			"move_vx": 6.5, "friction": 0.93,
+			"launch_vz": 5.0, "launch_vx": 3.0, "otg": true,
+			"hitstop": 6, "shake": 2.0,
+			"hb": [-4, 50, 0, 28], "anim": "slide", "anim_phases": [1, 7]}),
+
+		# ---------- supers (coûtent 1 barre) ----------
+		# plus puissants (dégâts ×2,5 environ, portée accrue, sans dégressivité de combo),
+		# mais la jauge se remplit 2 fois moins vite (G.METER_GAIN)
+		"super_spin": mv(16, 30, 20, 13, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 54,
+			"both_sides": true, "multihit": 6, "depth_bonus": 34,
+			"juggle_vz": 4.4, "launch_vz": 4.4, "launch_vx": 2.2, "kb": 2.4,
+			"hitstop": 4, "shake": 3.5, "meter": 0,
+			"hb": [0, 94, 0, 80], "anim": "super_spin"}),
+		"super_dive": mv(10, 90, 18, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 70,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"dive_wave": mv(0, 1, 0, 34, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true,
+			"launch_vz": 8.5, "launch_vx": 4.5,
+			"hitstop": 14, "shake": 10.0, "meter": 0,
+			"hb": [0, 118, -6, 54]}),
+
+		# ================= SERGENT GRAVEL (commando, jungle 1985) =================
+		# Lent mais dévastateur : moins de coups par seconde, plus de dégâts, plus de recul, plus d'allonge (le fusil).
+		# Même rôle que les coups de Nyssa (mêmes touches), mais d'autres gestes et d'autres propriétés.
+		# chaîne au sol : crosse, crochet, genou, puis grand coup de crosse qui envoie valser
+		"gravel:jab1": mv(6, 3, 12, 6, {"next": "jab2", "kb": 0.9, "hb": [4, 60, 24, 62], "anim": "atk1", "anim_phases": [2, 4]}),
+		"gravel:jab2": mv(6, 3, 13, 7, {"next": "jab3", "kb": 0.9, "hb": [4, 48, 22, 58], "anim": "atk2", "anim_phases": [2, 5]}),
+		"gravel:jab3": mv(7, 4, 14, 9, {"next": "finisher", "kb": 1.0, "hitstop": 6, "hb": [2, 46, 10, 50], "anim": "atk3", "anim_phases": [2, 4]}),
+		"gravel:finisher": mv(11, 6, 24, 16, {
+			"move_vx": 1.6, "friction": 0.8, "launch_vz": 3.4, "launch_vx": 8.5,
+			"hitstop": 14, "shake": 7.0, "meter": 14,
+			"hb": [0, 70, 10, 66], "anim": "finisher", "anim_phases": [3, 8]}),
+		# lanceur : uppercut à la crosse (monte moins haut que Nyssa, projette plus fort)
+		"gravel:rising": mv(7, 6, 18, 11, {
+			"air": true, "move_vz": 5.4, "move_vx": 0.8,
+			"launch_vz": 7.8, "launch_vx": 0.8, "juggle_vz": 6.4,
+			"hitstop": 8, "shake": 3.0, "meter": 9,
+			"hb": [-2, 50, 4, 92], "anim": "launcher", "anim_phases": [2, 7]}),
+		# en l'air : botte plongeante en diagonale (au lieu de la toupie)
+		"gravel:air_kick": mv(5, 10, 12, 9, {
+			"air": true, "move_vz": -1.6, "move_vx": 2.6, "juggle_vz": 3.6, "launch_vx": 2.2, "launch_vz": 2.4,
+			"hitstun": 22, "meter": 7, "shake": 1.5,
+			"hb": [0, 48, -24, 30], "anim": "air_attack", "anim_phases": [2, 9]}),
+		# ↓+attaque en l'air : chute du coude, très lourde
+		"gravel:spike": mv(4, 10, 14, 12, {
+			"air": true, "spike": true, "move_vz": -4.5, "launch_vx": 0.6,
+			"hitstop": 12, "shake": 6.0, "meter": 11,
+			"hb": [-14, 42, -40, 30], "anim": "air_attack", "anim_phases": [2, 9]}),
+		# ↓+attaque au sol : coup de rangers qui relève un ennemi à terre
+		"gravel:scoop": mv(7, 6, 16, 8, {
+			"otg": true, "otg_vz": 6.6, "launch_vz": 6.0, "launch_vx": 1.4, "juggle_vz": 6.0,
+			"move_vx": 2.0, "friction": 0.82,
+			"hitstop": 8, "shake": 3.0, "meter": 9,
+			"hb": [0, 50, -4, 34], "anim": "launcher", "anim_phases": [2, 7]}),
+		# en course : placage d'épaule, blindé (ne se fait pas interrompre pendant la charge)
+		"gravel:dash_slide": mv(5, 14, 16, 10, {
+			"move_vx": 6.0, "friction": 0.92, "invuln": 16,
+			"launch_vz": 3.2, "launch_vx": 6.5, "kb": 3.0,
+			"hitstop": 9, "shake": 4.0,
+			"hb": [-2, 46, 6, 62], "anim": "slide", "anim_phases": [1, 8]}),
+		# super au sol : BARRAGE, la rafale de fusil à pompe qui balaie l'écran devant lui
+		"gravel:super_spin": mv(20, 24, 24, 12, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 50,
+			"multihit": 4, "depth_bonus": 30,
+			"launch_vz": 3.6, "launch_vx": 6.0, "juggle_vz": 3.6, "kb": 3.0,
+			"hitstop": 5, "shake": 6.0, "meter": 0,
+			"hb": [8, 320, 10, 70], "anim": "super_spin"}),
+		# super aérien : LARGAGE, il retombe comme une bombe
+		"gravel:super_dive": mv(12, 90, 20, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 72,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"gravel:dive_wave": mv(0, 1, 0, 40, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 46, "otg": true,
+			"launch_vz": 9.0, "launch_vx": 5.5,
+			"hitstop": 16, "shake": 12.0, "meter": 0,
+			"hb": [0, 136, -6, 60]}),
+
+		# ---------- ENNEMIS ----------
+		"e_punch": mv(22, 4, 26, 8, {
+			"hitstun": 24, "kb": 2.2, "meter": 0, "hitstop": 5,
+			"hb": [4, 54, 10, 56]}),
+		# Chapardeur : coup de clé rapide mais faible
+		"e_swipe": mv(12, 4, 18, 5, {
+			"hitstun": 18, "kb": 1.6, "meter": 0, "hitstop": 4,
+			"hb": [6, 58, 10, 50]}),
+		# Patineuse : grand revers au panneau stop, lent mais qui projette
+		"e_sign": mv(30, 6, 30, 12, {
+			"launch_vz": 4.2, "launch_vx": 4.0, "meter": 0, "hitstop": 8, "shake": 3.5,
+			"hb": [0, 70, 0, 72]}),
+		"e_smash": mv(32, 5, 34, 14, {
+			"launch_vz": 5.0, "launch_vx": 3.5, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 52, 0, 66]}),
+	}
+	for k in _data:
+		_data[k]["name"] = k.get_slice(":", 1) if ":" in k else k

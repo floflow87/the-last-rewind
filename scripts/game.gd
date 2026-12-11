@@ -1,0 +1,638 @@
+extends Node2D
+## CONTRÔLEUR DE JEU : décor, caméra, vagues d'ennemis, effets globaux, HUD
+
+const LVL := "res://assets/levels/ferrailles/"
+var bg: Node2D                      # toutes les couches de décor (assombries pendant les supers)
+var parallax: Array = []            # [calque, facteur de défilement]
+var lvl_res := 1.0                  # pixels de décor par unité de jeu
+var fg: Node2D                      # premier plan, devant les personnages
+var fg_items: Array = []            # [Sprite2D, x de base]
+var zones: Array = []
+var focus: Enemy = null             # dernier ennemi touché : nom + barre de vie dans le HUD
+var focus_t := 0
+var world: Node2D
+var cam: Camera2D
+var hud: Node2D
+var player: Player                  # J1 (raccourci)
+var players: Array = []
+var _perf := [0.0, 0.0, 0.0, 0.0, 0.0]             # tous les joueurs, J1 en tête
+var portrait: Texture2D
+
+# progression : les ennemis se durcissent et se diversifient zone après zone
+var waves := [
+	{"trigger": 240,  "list": ["grunt", "grunt", "thief"]},
+	{"trigger": 900,  "list": ["grunt", "thief", "grunt_r", "grunt"]},
+	{"trigger": 1550, "list": ["grunt", "brute", "skater", "thief"]},
+	{"trigger": 2600, "list": ["grunt_r", "thief", "skater", "brute", "grunt"]},
+	{"trigger": 3650, "list": ["grunt_c", "skater", "brute", "thief", "grunt"]},
+	{"trigger": 4400, "list": ["brute", "grunt_c", "skater", "thief", "grunt_c", "grunt_r"]},
+	{"trigger": 5150, "list": ["grunt_c", "brute_v", "skater", "thief", "brute", "skater"]},
+	{"trigger": 6720, "list": ["boss", "thief", "grunt_r", "brute_v", "skater", "grunt_r"]},
+]
+# objets cassables : [x, profondeur, type, nourriture dedans]
+const PROPS := [
+	[420, 262, "barrel", ""], [470, 330, "crate", "can"], [1020, 300, "barrel", "chicken"],
+	[1330, 258, "crate", ""], [1380, 268, "barrel", ""], [1900, 336, "barrel", "can"],
+	[3180, 262, "crate", "chicken"], [3400, 320, "barrel", ""], [3850, 266, "barrel", "can"],
+	[3900, 340, "crate", ""], [4300, 262, "barrel", ""], [4340, 272, "barrel", "chicken"],
+	[4880, 330, "crate", "can"], [5400, 262, "barrel", ""], [5600, 336, "barrel", "chicken"],
+	[6030, 270, "crate", "can"], [6120, 260, "barrel", ""],
+]
+# épaves au milieu de la rue (obstacles à contourner) : [x, profondeur, image, retournée, biais, roulis en degrés]
+# c'est une casse : la plupart sont jetées en travers, l'arrière vers le fond de la rue, certaines posées de guingois
+const WRECKS := [
+	[760, 298, "wreck_a", false, -0.22, -3.0], [1560, 300, "wreck_b", true, 0.0, 0.0], [2080, 292, "wreck_a", true, 0.26, 4.0],
+	[3300, 296, "wreck_b", false, -0.3, 6.0], [4560, 300, "wreck_a", false, 0.0, -5.0], [5250, 294, "wreck_b", true, -0.18, 0.0],
+]
+# rats sans épave : ils logent sous les tas de pneus et les barils
+const RAT_NESTS := [[1380, 262], [3420, 330], [4320, 256], [5620, 340]]
+const ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE DES CARCASSES",
+	"06_conteneurs": "LES DOCKS", "07_marche": "LE MARCHÉ DES PILLEURS", "08_presse": "LA PRESSE",
+	"09_entrepot": "L'ENTREPÔT", "11_garage": "LE GARAGE", "12_bus": "LE CAMP DU BUS",
+	"13_grue": "LA GRUE", "14_station": "LA STATION",
+	"30_int_garage": "L'ATELIER", "31_int_entrepot": "LE REPAIRE DU ROI"}
+var wave_i := 0
+var tour := false                   # banc --tour : la caméra parcourt tout le niveau
+var locked := false
+var lock_x := 0.0
+var spawn_queue: Array = []
+var spawn_timer := 0
+var go_timer := 0
+var finished := false
+var show_help := true
+var kos := 0
+var cam_x := 0.0
+var frame := 0
+var posing := false
+var pause_menu: PauseMenu
+var bench_len := 0                  # durée d'un banc de test (0 = durée par défaut)
+var game_over := false
+var combo_script: Dictionary = {}    # banc de test : image -> touches pressées
+var victory_t := 0                   # images écoulées sur l'écran de victoire
+
+
+func _ready() -> void:
+	randomize()
+	G.reset()
+	G.game = self
+	_build_level()
+	# sol vivant : rats qui grouillent, sous les personnages et les épaves
+	var ground_fx := Node2D.new()
+	add_child(ground_fx)
+	world = Node2D.new()
+	world.y_sort_enabled = true
+	add_child(world)
+	for w in WRECKS:
+		var wr := Wreck.new()
+		wr.setup(w[2], w[0], w[1], w[3], w[4], w[5])
+		world.add_child(wr)
+		var col := RatColony.new()
+		col.setup(Vector2(w[0], w[1]), randi_range(6, 9), 75.0, Vector2(0, 26))
+		ground_fx.add_child(col)
+	for n in RAT_NESTS:
+		var col := RatColony.new()
+		col.setup(Vector2(n[0], n[1]), randi_range(4, 6), 55.0)
+		ground_fx.add_child(col)
+	fg = Node2D.new()
+	fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(fg)
+	_build_foreground()
+	for pr in PROPS:
+		var o := Prop.new()
+		o.setup(pr[2], pr[3])
+		o.gx = pr[0]
+		o.gy = pr[1]
+		world.add_child(o)
+		o.sync_node()
+	cam = Camera2D.new()
+	cam.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	add_child(cam)
+	cam.make_current()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Hud.new()
+	layer.add_child(hud)
+	pause_menu = PauseMenu.new()
+	layer.add_child(pause_menu)
+
+	G.init_slots()
+	for i in G.slots.size():
+		spawn_player(i, 110 - i * 14, 300 - 16 + ((i * 22) % 48))
+	player = players[0]
+	# portrait du HUD : la tête de Nyssa, prise dans sa première image d'attente
+	var a: Dictionary = player.anims.idle
+	var rs := int(a.get("res", 1))
+	var img: Image = a.tex.get_image().get_region(Rect2i((int(a.origin[0]) - 14) * rs, 0, 28 * rs, 24 * rs))
+	portrait = ImageTexture.create_from_image(img)
+	if G.demo:
+		show_help = false
+	if "--poses" in OS.get_cmdline_user_args():
+		show_help = false
+		player.gx = 40
+		for k in [["grunt", 250.0], ["brute", 400.0]]:
+			var e := Enemy.new()
+			e.setup(k[0])
+			e.puppet = true
+			e.gx = k[1]
+			e.gy = 300
+			e.facing = -1
+			world.add_child(e)
+			e.sync_node()
+		posing = true
+	if "--tour" in OS.get_cmdline_user_args():
+		show_help = false
+		tour = true
+	if "--gameover" in OS.get_cmdline_user_args():
+		# banc de test de l'écran de fin de partie
+		show_help = false
+		posing = true
+		game_over = true
+		G.lives = 0
+		G.lives_lost = 3
+		player.hp = 0
+	if "--victory" in OS.get_cmdline_user_args():
+		# banc de test de l'écran de victoire (valeurs de partie fictives)
+		show_help = false
+		posing = true
+		finished = true
+		wave_i = waves.size()
+		G.score = 31240
+		G.best_combo = 46
+		G.shards = 23
+		G.time_frames = 60 * 251
+		player.hp = 92
+		kos = 41
+	if "--hudtest" in OS.get_cmdline_user_args():
+		show_help = false
+		posing = true
+		G.score = 12450
+		player.meter = 240
+		player.hp = 70
+		G.combo = 27
+		G.combo_timer = 9999
+		var e := Boss.new()
+		e.setup("boss")
+		e.puppet = true
+		e.gx = 420
+		e.gy = 300
+		e.facing = -1
+		e.hp = 300
+		world.add_child(e)
+		e.sync_node()
+		focus = e
+		focus_t = -9999
+	if "--combotest" in OS.get_cmdline_user_args():
+		# banc de test de la route de jongle : un pillard qui ne riposte pas, Nyssa joue la route
+		show_help = false
+		posing = true
+		player.gx = 250
+		player.gy = 300
+		wave_i = waves.size()
+		var e := Enemy.new()
+		e.setup("grunt")
+		e.gx = 292
+		e.gy = 300
+		e.hp = 9999
+		e.hp_max = 9999
+		e.attack_cd = 1 << 30
+		e.cd_mul = 99999.0
+		e.spd = 0.0
+		world.add_child(e)
+		e.sync_node()
+		var seq := [[10, "a"], [24, "a"], [38, "a"], [50, "j"],
+			[74, "a"], [90, "a"], [104, "j"], [116, "a"], [130, "a"], [144, "da"],
+			[176, "a"], [190, "a"], [204, "da"], [222, "j"],
+			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
+		for it in seq:
+			combo_script[it[0]] = it[1]
+	if "--bosstest" in OS.get_cmdline_user_args():
+		# banc de test du boss : Nyssa immobile et increvable, Moignon déroule son pattern (phase 2 à mi-parcours)
+		show_help = false
+		posing = true
+		bench_len = 1500
+		player.gx = 200
+		player.gy = 300
+		player.hp = 999999
+		wave_i = waves.size()
+		var b := Boss.new()
+		b.setup("boss")
+		b.gx = 470
+		b.gy = 296
+		world.add_child(b)
+		b.sync_node()
+		if "--fight" in OS.get_cmdline_user_args():
+			for f in range(120, 1500, 14):
+				combo_script[f] = "a"
+	if "--wrecktest" in OS.get_cmdline_user_args():
+		# banc : une épave et ses rats, Nyssa à distance (puis elle s'approche à la fin)
+		show_help = false
+		posing = true
+		player.gx = 470
+		player.gy = 262
+		wave_i = waves.size()
+	if "--dodgetest" in OS.get_cmdline_user_args():
+		# banc de test de l'esquive : Nyssa enchaîne des coups sur une Patineuse
+		show_help = false
+		posing = true
+		player.gx = 250
+		player.gy = 300
+		wave_i = waves.size()
+		var e := Enemy.new()
+		e.setup("skater")
+		e.gx = 300
+		e.gy = 300
+		e.hp = 9999
+		e.hp_max = 9999
+		e.attack_cd = 1 << 30
+		e.cd_mul = 99999.0
+		e.spd = 0.0
+		world.add_child(e)
+		e.sync_node()
+		for f in range(10, 400, 55):
+			combo_script[f] = "a"
+	if "--proptest" in OS.get_cmdline_user_args():
+		# banc de test : variantes d'ennemis alignées + la joueuse qui frappe un baril
+		show_help = false
+		posing = true
+		player.gx = 380
+		player.gy = 262
+		var x := 60.0
+		for k in ["grunt", "thief", "skater", "grunt_r", "brute", "brute_v"]:
+			var e := Enemy.new()
+			e.setup(k)
+			e.puppet = true
+			e.gx = x
+			e.gy = 330
+			world.add_child(e)
+			e.sync_node()
+			x += 90 if k.begins_with("brute") else 72
+
+
+## Retour au cinéma-refuge (choix de l'Égaré et des Strates), sans repasser par le logo
+func to_paladium() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	G.skip_splash = true
+	get_tree().change_scene_to_file("res://scenes/boot.tscn")
+
+
+func victory() -> bool:
+	return finished and get_tree().get_nodes_in_group("enemies").is_empty()
+
+
+func _proptest_tick() -> void:
+	if frame % 26 == 5 and player.state != G.ST.ATTACK:
+		player.facing = 1
+		player.move_start("jab3" if frame > 60 else "jab1")
+
+
+## Le niveau est fait de couches : ciel, ville lointaine, montagnes de ferraille, sol, rue
+func _build_level() -> void:
+	var meta: Dictionary = G.load_json(LVL + "level.json")
+	G.level_w = int(meta.level_w)
+	zones = meta.zones
+	bg = Node2D.new()
+	add_child(bg)
+	# décor haute définition : textures en R pixels par unité de jeu, découpées en bandes
+	lvl_res = float(meta.get("res", 1))
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for l in meta.layers:
+		var ly := _layer(l[0], meta)
+		bg.add_child(ly)
+		parallax.append([ly, float(l[1])])
+	var gr := _layer("ground", meta)
+	gr.position.y = meta.floor_y
+	bg.add_child(gr)
+	bg.add_child(_layer("street", meta))
+	var amb := Ambient.new()
+	amb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.add_child(amb)
+
+
+func _layer(name: String, meta: Dictionary) -> Node2D:
+	var root := Node2D.new()
+	var x := 0.0
+	for i in int(meta.chunks[name]):
+		var sp := Sprite2D.new()
+		sp.texture = G.load_texture(LVL + "%s_%d.png" % [name, i])
+		sp.centered = false
+		sp.scale = Vector2.ONE / lvl_res
+		sp.position.x = x
+		x += sp.texture.get_width() / lvl_res
+		root.add_child(sp)
+	return root
+
+
+## Premier plan : poteaux, chaîne, herbes sombres qui défilent plus vite que l'action
+func _build_foreground() -> void:
+	var n := 0
+	while FileAccess.file_exists(LVL + "fg_%d.png" % n) or ResourceLoader.exists(LVL + "fg_%d.png" % n):
+		n += 1
+	if n == 0:
+		return
+	var x := 700.0
+	var i := 0
+	var span := (G.level_w - G.GAME_W) * 1.3 + G.GAME_W
+	while x < span:
+		var sp := Sprite2D.new()
+		sp.texture = G.load_texture(LVL + "fg_%d.png" % (i % n))
+		sp.centered = false
+		sp.scale = Vector2.ONE / lvl_res
+		var h := sp.texture.get_height() / lvl_res
+		# la chaîne pend du haut de l'écran, le reste pousse depuis le bas
+		sp.position.y = -6 if (i % n) == 2 else G.GAME_H + 14 - h
+		fg.add_child(sp)
+		fg_items.append([sp, x])
+		x += randf_range(820, 1250)
+		i += 1
+
+
+func zone_name() -> String:
+	var cx := cam_x + G.GAME_W / 2.0
+	var nm := ""
+	for z in zones:
+		if cx >= z.x:
+			nm = ZONE_NAMES.get(z.name, "")
+	return nm
+
+
+## Les épaves bloquent le passage : on est repoussé hors de leur emprise.
+## Un ennemi bloqué de face glisse en profondeur pour faire le tour.
+func block(f: Fighter) -> void:
+	for w in get_tree().get_nodes_in_group("wrecks"):
+		var axis: String = w.push_out(f, f.body_w * 0.5)
+		if axis == "x" and f is Enemy and (f.state == G.ST.WALK or f.state == G.ST.IDLE):
+			var b: Array = w.box()
+			var up: bool = f.gy < (b[2] + b[3]) * 0.5
+			f.gy += -1.4 if up else 1.4
+
+
+func spawn_enemy(k: String) -> void:
+	var side := -1 if randf() < 0.5 else 1
+	var x := lock_x - 30 if side < 0 else lock_x + G.GAME_W + 30
+	if x < 0:
+		x = lock_x + G.GAME_W + 30
+	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
+	e.setup(k)
+	e.gx = x
+	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
+	world.add_child(e)
+
+
+# ------------------------------------------------------------------ effets
+func _fx(kind: String, x: float, y: float, z: float, life: int) -> Fx:
+	var f := Fx.new()
+	f.kind = kind
+	f.position = Vector2(roundf(x), roundf(y) + 2)
+	f.gz = z
+	f.life = life
+	world.add_child(f)
+	return f
+
+
+func fx_spark(x: float, y: float, z: float, big: bool) -> void:
+	_fx("spark", x, y, z, 14 if big else 10).big = big
+
+
+func fx_dust(x: float, y: float) -> void:
+	_fx("dust", x, y - 3, 0, 16)
+
+
+func fx_wave(x: float, y: float) -> void:
+	_fx("wave", x, y - 3, 0, 24)
+
+
+func spawn_player(i: int, x: float, y: float) -> Player:
+	var p := Player.new()
+	p.pidx = i
+	p.gx = x
+	p.gy = y
+	world.add_child(p)
+	players.append(p)
+	return p
+
+
+## Coop : un périphérique libre appuie sur OPTIONS / START (ou Entrée au clavier) et rejoint la partie
+func try_join(ev: InputEvent) -> bool:
+	if G.demo or victory() or game_over or get_tree().paused or posing or tour:
+		return false
+	var is_join: bool = (ev is InputEventJoypadButton and ev.pressed and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_A]) \
+		or (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_ENTER, KEY_KP_ENTER])
+	if not is_join:
+		return false
+	var i := G.join(G.dev_of(ev))
+	if i < 0:
+		return false
+	var p := spawn_player(i, cam_x + 50, 300)
+	p.invuln = 90
+	p.lives = 3
+	fx_text(p.gx, p.gy, 90, "J%d REJOINT !" % (i + 1), G.PLAYER_COLORS[i])
+	get_viewport().set_input_as_handled()
+	return true
+
+
+func _input(ev: InputEvent) -> void:
+	try_join(ev)
+
+
+func check_game_over() -> void:
+	for p in players:
+		if p.lives > 0 or p.state != G.ST.DEAD:
+			return
+	game_over = true
+
+
+func alive_players() -> Array:
+	var r := []
+	for p in players:
+		if p.visible and not (p.state == G.ST.DEAD and p.lives <= 0):
+			r.append(p)
+	return r if r.size() > 0 else [player]
+
+
+func fx_text(x: float, y: float, z: float, t: String, c: Color) -> void:
+	var f := _fx("text", x, y, z, 50)
+	f.txt = t
+	f.col = c
+
+
+# ------------------------------------------------------------------ boucle
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if not (ev is InputEventKey and ev.pressed and not ev.echo):
+		return
+	match ev.keycode:
+		KEY_F1: G.debug = not G.debug
+		KEY_F2: Engine.time_scale = 0.25 if Engine.time_scale == 1.0 else 1.0
+		KEY_H: show_help = not show_help
+		KEY_R:
+			Engine.time_scale = 1.0
+			get_tree().reload_current_scene()
+		KEY_ESCAPE:
+			# en jeu, Échap ouvre le menu pause (voir pause.gd) ; sur les écrans de fin, il quitte
+			if victory() or game_over:
+				to_paladium()
+
+
+func _physics_process(_d: float) -> void:
+	frame += 1
+	if "--perf" in OS.get_cmdline_user_args():
+		if frame == 1:
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			Engine.max_fps = 0
+		if frame > 120:
+			_perf[0] += 1
+			_perf[1] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			_perf[2] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			_perf[3] += Engine.get_frames_per_second()
+			_perf[4] = maxf(_perf[4], Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		if frame == 2400:
+			var n: float = _perf[0]
+			print("[perf] lowres=%s fps=%.0f process=%.2fms physics=%.2fms pire_process=%.1fms vram=%.0fMo" % [G.lowres, _perf[3] / n, _perf[1] / n, _perf[2] / n, _perf[4],
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+			get_tree().quit()
+	if "--jointest" in OS.get_cmdline_user_args():
+		# banc : J1 au clavier, puis la manette n°1 appuie sur OPTIONS (rejoint), puis sur ✕ (saute)
+		if frame == 1:
+			G.slots[0].dev = G.DEV_KEYS
+			player.dev = G.DEV_KEYS
+		if frame in [30, 70]:
+			var ev := InputEventJoypadButton.new()
+			ev.device = 1
+			ev.button_index = JOY_BUTTON_START if frame == 30 else JOY_BUTTON_A
+			ev.pressed = true
+			Input.parse_input_event(ev)
+		if frame == 60:
+			print("[coop] joueurs=%d pause=%s" % [players.size(), get_tree().paused])
+			if G.shots_dir != "":
+				get_viewport().get_texture().get_image().save_png(G.shots_dir + "/join.png")
+		if frame == 100:
+			print("[coop] joueurs=%d (le ✕ d'une manette déjà en jeu ne fait pas rejoindre)" % players.size())
+			get_tree().quit()
+	if frame == 90 and "--frontback" in OS.get_cmdline_user_args():
+		to_paladium()   # banc : retour au cinéma comme depuis le menu pause
+	if G.combo_timer > 0:
+		G.combo_timer -= 1
+		if G.combo_timer == 0:
+			G.combo = 0
+	G.best_combo = maxi(G.best_combo, G.combo)
+	G.super_flash = maxi(0, G.super_flash - 1)
+
+	if tour:
+		wave_i = waves.size()
+		player.gx = 60 + frame * 6
+		player.gy = 300
+		if frame % 20 == 0 and G.shots_dir != "":
+			get_viewport().get_texture().get_image().save_png("%s/t%05d.png" % [G.shots_dir, frame])
+		if player.gx > G.level_w + 200:
+			get_tree().quit()
+	# vagues : verrouillage de l'arène
+	var lead := -INF
+	var last := INF
+	for p in alive_players():
+		lead = maxf(lead, p.gx)
+		last = minf(last, p.gx)
+	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger:
+		locked = true
+		lock_x = clampf(roundf(cam_x), 0, G.level_w - G.GAME_W)
+		spawn_queue = waves[wave_i].list.duplicate()
+		spawn_timer = 20
+	if locked:
+		if spawn_queue.size() > 0:
+			spawn_timer -= 1
+			if spawn_timer <= 0:
+				spawn_enemy(spawn_queue.pop_front())
+				spawn_timer = 45
+		elif get_tree().get_nodes_in_group("enemies").is_empty():
+			locked = false
+			wave_i += 1
+			go_timer = 150
+			G.tokens = G.MAX_TOKENS
+			if wave_i >= waves.size():
+				finished = true
+				if not G.demo:
+					G.mark_world_done(G.world_id)   # la Strate suivante s'allume au Paladium
+	go_timer = maxi(0, go_timer - 1)
+
+	# caméra : ne revient jamais en arrière (classique du beat'em up)
+	# coop : on suit le joueur de tête sans perdre de vue le dernier
+	var target := lead - G.GAME_W * 0.4
+	if lead - last > 60.0:
+		target = minf((lead + last) * 0.5 - G.GAME_W * 0.5, last - 40.0)
+	target = clampf(target, 0, G.level_w - G.GAME_W)
+	if locked:
+		target = lock_x
+	else:
+		target = maxf(target, cam_x)
+	cam_x = lerpf(cam_x, target, 0.12)
+	G.arena_l = cam_x
+	G.arena_r = minf(cam_x + G.GAME_W, G.level_w)
+	if locked:
+		G.arena_l = lock_x
+		G.arena_r = lock_x + G.GAME_W
+	var s := Vector2.ZERO
+	if G.shake > 0:
+		s = Vector2(randf_range(-G.shake, G.shake), randf_range(-G.shake, G.shake) * 0.6)
+		G.shake = maxf(0, G.shake - 0.5)
+	cam.position = Vector2(roundf(cam_x + s.x), roundf(s.y))
+	# parallaxe : chaque couche avance à sa vitesse
+	for l in parallax:
+		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
+	for it in fg_items:
+		it[0].position.x = roundf(it[1] - cam_x * 0.3)
+		if it[0].position.y < 0:
+			# chaîne de grue : la charge se balance doucement
+			it[0].rotation = sin(frame * 0.025 + it[1]) * 0.07 + sin(frame * 0.061) * 0.012
+	# la cible reste affichée 2 s après le dernier coup
+	if focus != null:
+		focus_t += 1
+		if focus_t > 120 or not is_instance_valid(focus):
+			focus = null
+	if not finished and not game_over:
+		G.time_frames += 1
+	if victory():
+		victory_t += 1
+	var confirm := Input.is_physical_key_pressed(KEY_J) or G.pad_pressed(JOY_BUTTON_A)
+	for sl in G.slots:
+		if sl.dev >= 0 and Input.is_joy_button_pressed(sl.dev, JOY_BUTTON_A):
+			confirm = true
+	if G.pad_pressed(JOY_BUTTON_B) and ((victory() and victory_t > Hud.TALLY_END) or game_over):
+		to_paladium()
+		return
+	if confirm and ((victory() and victory_t > Hud.TALLY_END) or game_over):
+		Engine.time_scale = 1.0
+		get_tree().reload_current_scene()
+		return
+	# pendant un super : le décor s'assombrit, les personnages ressortent
+	var dark := 0.55 * G.super_flash / 14.0
+	bg.modulate = Color(1 - dark, 1 - dark, 1 - dark * 0.7)
+	hud.queue_redraw()
+
+	if posing:
+		if combo_script.size() > 0 and frame % 4 == 0:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				print("[combo] f=%d nyssa=%s/%s z=%d | ennemi=%s z=%d dx=%d | combo=%d" % [frame, G.ST.keys()[player.state], player.move.name if player.move != null else "-", player.gz, G.ST.keys()[e.state], e.gz, e.gx - player.gx, G.combo])
+		if "--proptest" in OS.get_cmdline_user_args():
+			_proptest_tick()
+		if "--wrecktest" in OS.get_cmdline_user_args() and frame > 150:
+			player.gx += 2.0   # elle avance : les rats détalent sous l'épave
+		if "--bosstest" in OS.get_cmdline_user_args():
+			player.hp = 999999
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if frame == 760:
+					e.hp = int(e.hp_max * 0.45)
+				if frame % 30 == 0:
+					print("[boss] f=%d act=%s t=%d etat=%s pv=%d phase2=%s dx=%d" % [frame, e.act, e.t, G.ST.keys()[e.state], e.hp, e.phase2, e.gx - player.gx])
+		G.arena_l = 0
+		G.arena_r = 640
+		if frame % 4 == 0 and G.shots_dir != "":
+			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
+		if frame >= (bench_len if bench_len > 0 else (480 if victory() else (420 if combo_script.size() > 0 else 230))):
+			get_tree().quit()
+	if G.demo:
+		if G.shots_dir != "" and frame % G.shot_step == 0:
+			get_viewport().get_texture().get_image().save_png("%s/f%05d.png" % [G.shots_dir, frame])
+		if frame % 120 == 0:
+			print("[demo] f=%d x=%d vague=%d ennemis=%d combo=%d meilleur=%d ko=%d pv=%d jauge=%d" % [frame, player.gx, wave_i, get_tree().get_nodes_in_group("enemies").size(), G.combo, G.best_combo, kos, player.hp, player.meter])
+		if frame >= 4200 or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
+			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d" % [frame, wave_i, waves.size(), kos, G.best_combo])
+			get_tree().quit()

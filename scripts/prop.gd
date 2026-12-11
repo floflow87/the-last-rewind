@@ -1,0 +1,98 @@
+class_name Prop
+extends Fighter
+## OBJET CASSABLE du décor (baril, caisse) : il encaisse quelques coups, vole en éclats
+## et lâche parfois de la nourriture, à la Shredder's Revenge.
+
+static var _tex: Dictionary = {}
+var kind := "barrel"
+var drop := ""
+var tex: Texture2D
+var broken := false
+var wobble := 0
+var pieces: Array = []      # chaque éclat : {p, v, r, vr, src}
+var life := 0
+
+
+func setup(k: String, d: String) -> void:
+	kind = k
+	drop = d
+	team = 1
+	add_to_group("props")
+	if not _tex.has(k):
+		_tex[k] = G.load_texture("res://assets/props/%s.png" % k)
+	tex = _tex[k]
+	hp = 3 if k == "barrel" else 2
+	hp_max = hp
+	body_w = tex.get_width() + 6.0
+	body_h = tex.get_height()
+
+
+func take_hit(att: Fighter, m: Dictionary) -> void:
+	hp -= 2 if (m.dmg >= 14 or m.launch_vz > 0) else 1
+	hit_flash = 8
+	hitstop = m.hitstop
+	wobble = 10
+	if hp <= 0:
+		_break(1 if gx >= att.gx else -1)
+
+
+func _break(dir: int) -> void:
+	broken = true
+	remove_from_group("props")
+	life = 60
+	G.shake = maxf(G.shake, 2.5)
+	G.game.fx_dust(gx, gy)
+	G.game.fx_spark(gx, gy + 1, body_h * 0.5, true)
+	# l'image est découpée en 3 x 3 éclats qui volent
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	for j in 3:
+		for i in 3:
+			var src := Rect2(i * w / 3, j * h / 3, w / 3, h / 3)
+			pieces.append({
+				"p": Vector2(src.position.x + src.size.x / 2 - w / 2, src.position.y + src.size.y / 2 - h),
+				"v": Vector2(dir * randf_range(0.5, 3.2) + (i - 1) * 0.8, -randf_range(2.0, 5.5) + j * 0.6),
+				"r": 0.0, "vr": randf_range(-0.35, 0.35), "src": src})
+	if drop != "":
+		var pk := Pickup.new()
+		pk.setup(drop, gx + dir * 6, gy)
+		G.game.world.add_child(pk)
+
+
+func _physics_process(_d: float) -> void:
+	if hitstop > 0:
+		hitstop -= 1
+		sync_node()
+		return
+	hit_flash = maxi(0, hit_flash - 1)
+	wobble = maxi(0, wobble - 1)
+	if broken:
+		life -= 1
+		for pc in pieces:
+			pc.v.y += 0.32
+			pc.p += pc.v
+			pc.r += pc.vr
+			if pc.p.y > 0:
+				pc.p.y = 0
+				pc.v = Vector2(pc.v.x * 0.5, -pc.v.y * 0.3)
+				pc.vr *= 0.5
+		alpha = clampf(life / 20.0, 0, 1)
+		if life <= 0:
+			queue_free()
+			return
+	sync_node()
+
+
+func _draw() -> void:
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	if not broken:
+		draw_shadow(w / 26.0)
+		var sx := sin(wobble * 1.7) * wobble * 0.25
+		draw_texture(tex, Vector2(roundf(-w / 2 + sx), -h))
+		return
+	for pc in pieces:
+		var src: Rect2 = pc.src
+		draw_set_transform(pc.p.round(), pc.r, Vector2.ONE)
+		draw_texture_rect_region(tex, Rect2(-src.size / 2, src.size), src)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

@@ -1,0 +1,100 @@
+{
+ "anims": {
+  "idle": {
+   "file": "skater_idle.png",
+   "frames": 10,
+   "w": 65,
+   "h": 81,
+   "origin": [
+    39,
+    81
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "skater_walk.png",
+   "frames": 28,
+   "w": 65,
+   "h": 83,
+   "origin": [
+    35,
+    82
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "skater_attack.png",
+   "frames": 30,
+   "w": 120,
+   "h": 89,
+   "origin": [
+    50,
+    88
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    9,
+    14
+   ],
+   "cols": 22
+  },
+  "hurt": {
+   "file": "skater_hurt.png",
+   "frames": 4,
+   "w": 88,
+   "h": 76,
+   "origin": [
+    56,
+    75
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "skater_airborne.png",
+   "frames": 12,
+   "w": 90,
+   "h": 87,
+   "origin": [
+    62,
+    87
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "skater_knockdown.png",
+   "frames": 5,
+   "w": 97,
+   "h": 46,
+   "origin": [
+    82,
+    46
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "skater_getup.png",
+   "frames": 9,
+   "w": 108,
+   "h": 80,
+   "origin": [
+    82,
+    79
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

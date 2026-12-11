@@ -1,0 +1,38 @@
+{
+ "grunt": {
+  "file": "grunt.png",
+  "w": 24,
+  "h": 70,
+  "origin": [
+   11,
+   70
+  ]
+ },
+ "brute": {
+  "file": "brute.png",
+  "w": 35,
+  "h": 86,
+  "origin": [
+   20,
+   86
+  ]
+ },
+ "thief": {
+  "file": "thief.png",
+  "w": 67,
+  "h": 66,
+  "origin": [
+   39,
+   65
+  ]
+ },
+ "skater": {
+  "file": "skater.png",
+  "w": 65,
+  "h": 81,
+  "origin": [
+   39,
+   81
+  ]
+ }
+}

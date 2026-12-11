@@ -1,0 +1,16 @@
+# Cache et imports de Godot (régénérés à l'ouverture du projet)
+.godot/
+*.tmp
+*.translation
+
+# Sauvegardes locales d'images (anciennes planches, anciens décors)
+_lowres/
+_orig/
+_old/
+_pixel/
+_sd/
+_avant_*/
+
+# Système
+Thumbs.db
+.DS_Store

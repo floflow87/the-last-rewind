@@ -1,0 +1,36 @@
+; Engine configuration file.
+; The Last Rewind — The Lost of Ashes City (Godot 4)
+
+config_version=5
+
+[application]
+
+config/name="The Last Rewind"
+config/description="The Last Rewind : The Lost of Ashes City — beat'em up (Nyssa des Sables, Monde 1 : les Ferrailles)"
+run/main_scene="res://scenes/boot.tscn"
+config/features=PackedStringArray("4.7")
+
+[autoload]
+
+G="*res://scripts/globals.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/scale_mode="fractional"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=4
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.07, 0.055, 0.133, 1)

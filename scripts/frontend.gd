@@ -1,0 +1,1024 @@
+class_name Frontend
+extends Node2D
+## ÉCRANS D'ACCUEIL, avant la partie :
+##  1. logo Volta Games sur fond noir aux néons violets ;
+##  2. le Paladium, le vieux cinéma-refuge du Lore : on y choisit son Égaré (Nyssa pour l'instant) ;
+##  3. le projecteur s'allume, la caméra s'approche de l'écran : chaque diapositive est une Strate (un monde).
+##     On fait défiler les diapositives (← →, molette, glisser) ; un monde ne s'affiche que s'il est déverrouillé,
+##     c'est-à-dire si le monde précédent est terminé.
+
+const C_INK := Color("0b0816")
+const C_TXT := Color("f4ecdf")
+const C_LAV := Color("cbc2f7")
+const C_LAV_DIM := Color("8f84c9")
+const C_TEAL := Color("4fd1c0")
+const C_AMBER := Color("f6b74a")
+const C_VIOLET := Color("8a3cff")
+const C_MAGENTA := Color("d23cff")
+const C_BEAM := Color(1.0, 0.86, 0.62)
+
+const WORLDS := [
+	{"id": "ferrailles", "n": "LES FERRAILLES", "era": "2049", "faction": "Les Rats de Ferraille",
+		"img": "res://assets/ui/world_ferrailles.png", "ready": true,
+		"pal": [Color("FF7A2F"), Color("2B1630"), Color("3DE0D0")]},
+	{"id": "neon", "n": "NÉON-BOULEVARD", "era": "ANNÉES 80", "faction": "La Meute Chromée",
+		"pal": [Color("FF5FA2"), Color("141a3d"), Color("3DE0D0")]},
+	{"id": "basport", "n": "LE BAS-PORT", "era": "ANNÉES 50", "faction": "La Marée Noire",
+		"pal": [Color("f39a3a"), Color("0f2a2e"), Color("5fa8a0")]},
+	{"id": "jardins", "n": "LES JARDINS SUSPENDUS", "era": "ANTIQUITÉ PARALLÈLE", "faction": "Les Fils de l'Arène",
+		"pal": [Color("e8c15a"), Color("3a1a3a"), Color("6fbf6a")]},
+	{"id": "dore", "n": "LE QUARTIER DORÉ", "era": "ANNÉES 30", "faction": "La Maison Valcroze",
+		"pal": [Color("e6b84a"), Color("0e1f18"), Color("2f9a6a")]},
+	{"id": "kairos", "n": "LA CITÉ KAIROS", "era": "2080", "faction": "Le Consortium Kairos",
+		"pal": [Color("f2e6c8"), Color("0b2a33"), Color("7ee04a")]},
+	{"id": "coeur", "n": "LE CŒUR", "era": "HORS DU TEMPS", "faction": "Le Pendule",
+		"pal": [Color("F6B74A"), Color("07060c"), Color("3DE0D0")]},
+]
+const HEROES := [
+	{"id": "nyssa", "n": "NYSSA DES SABLES", "origin": "Un royaume antique qui n'a jamais existé",
+		"style": "Deux sabres courbes · rapide · tout en esquives", "stats": [["VITESSE", 4], ["PUISSANCE", 2], ["PORTÉE", 3]],
+		"art": "res://assets/ui/nyssa_art.png", "portrait": "res://assets/characters/nyssa/portrait.png", "art_h": 206.0},
+	{"id": "gravel", "n": "SERGENT GRAVEL", "origin": "Une guerre dans la jungle, en 1985",
+		"style": "Fusil à pompe · lent · chaque coup fait mal", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
+		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
+	{"id": ""}, {"id": ""}, {"id": ""}, {"id": ""},
+]
+
+# image du hub (1344×752) : elle remplit la hauteur de l'écran
+const BG_S := 360.0 / 752.0
+# l'écran du cinéma, en perspective, dans l'image source (haut-gauche, haut-droite, bas-droite, bas-gauche)
+const SCREEN_SRC := [Vector2(1015, 230), Vector2(1303, 182), Vector2(1306, 402), Vector2(1011, 414)]
+const LENS_SRC := Vector2(693, 371)       # objectif du projecteur
+const ZOOM_MAX := 2.6
+const SLIDE_W := 768                      # résolution de la diapositive projetée
+const SLIDE_H := 576
+const SLIDE_GAP := 64                     # bande noire entre deux vues du film
+
+var state := "splash"        # splash / title / heroes / to_worlds / worlds / to_heroes / launch
+var t := 0.0                 # temps dans l'état courant
+var clock := 0.0
+var fade := 1.0              # voile noir par-dessus tout
+var zk := 0.0                # 0 = salle entière, 1 = zoom sur l'écran
+var hsel := 0
+var wsel := 0
+var slide_x := 0.0           # position animée du film (suit wsel)
+var beam := 0.0              # intensité du projecteur (0 éteint, 1 allumé)
+var shutter := 0.0           # obturateur pendant un changement de diapositive
+var toast := ""
+var toast_t := 0.0
+var drag_from := -1.0
+var stick_lock := false
+var dust: Array = []
+
+var f_title: SystemFont
+var f_txt: SystemFont
+var tex_bg: Texture2D
+var tex_logo: Texture2D
+var tex_title: Texture2D
+var f_osd: SystemFont
+var tex_art: Dictionary = {}
+var tex_port: Dictionary = {}
+var tex_worlds: Dictionary = {}
+var sv: SubViewport
+var slide_cv: Node2D
+var esc_prev := false
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	for a in args:
+		var keep := a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero")
+		if a.begins_with("--") and not keep:
+			# bancs de test du jeu : on file directement dans la partie
+			set_process(false)
+			set_process_input(false)
+			visible = false
+			_go_game.call_deferred()
+			return
+	for a in args:
+		if a.begins_with("--unlock="):
+			for id in a.substr(9).split(","):
+				G.done_worlds[id] = true    # en mémoire seulement (test), rien n'est sauvegardé
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	f_title = SystemFont.new()
+	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
+	f_txt = SystemFont.new()
+	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
+	f_txt.font_weight = 600
+	tex_bg = G.load_texture("res://assets/ui/paladium.png")
+	tex_logo = G.load_texture("res://assets/ui/volta_logo.png")
+	tex_title = G.load_texture("res://assets/ui/title_bg.png")
+	f_osd = SystemFont.new()
+	f_osd.font_names = PackedStringArray(["Consolas", "Lucida Console", "Courier New"])
+	f_osd.font_weight = 700
+	for h in HEROES:
+		if h.id != "":
+			tex_art[h.id] = G.load_texture(h.art)
+			tex_port[h.id] = G.load_texture(h.portrait)
+	for w in WORLDS:
+		if w.has("img"):
+			tex_worlds[w.id] = G.load_texture(w.img)
+	# la diapositive est dessinée dans sa propre image, puis projetée en perspective sur l'écran du cinéma
+	sv = SubViewport.new()
+	sv.size = Vector2i(SLIDE_W, SLIDE_H)
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	add_child(sv)
+	slide_cv = Node2D.new()
+	slide_cv.draw.connect(_draw_slide)
+	sv.add_child(slide_cv)
+	for i in 40:
+		dust.append(Vector3(randf(), randf(), randf_range(0.3, 1.0)))
+	# premier monde pas encore terminé = diapositive proposée par défaut
+	for i in WORLDS.size():
+		if _unlocked(i):
+			wsel = i
+	wsel = mini(wsel, _first_unfinished())
+	slide_x = wsel
+	if "--frontgo" in args:
+		_enter("launch")   # banc : lancement direct de la partie depuis le projecteur
+	if G.skip_splash:
+		G.skip_splash = false
+		_enter("heroes")
+
+
+func _go_game() -> void:
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func _first_unfinished() -> int:
+	for i in WORLDS.size():
+		if not G.world_done(WORLDS[i].id):
+			return i
+	return WORLDS.size() - 1
+
+
+func _unlocked(i: int) -> bool:
+	return i == 0 or G.world_done(WORLDS[i - 1].id)
+
+
+func _enter(s: String) -> void:
+	state = s
+	t = 0.0
+
+
+# ------------------------------------------------------------------ boucle
+func _process(d: float) -> void:
+	t += d
+	clock += d
+	toast_t = maxf(0.0, toast_t - d)
+	match state:
+		"splash":
+			fade = 0.0
+			if t > 4.2:
+				_enter("title")
+		"title":
+			fade = 0.0
+		"heroes":
+			fade = maxf(0.0, fade - d * 1.6)
+			beam = minf(1.0, beam + d * 0.8)
+			zk = maxf(0.0, zk - d * 1.4)
+		"to_worlds":
+			zk = minf(1.0, zk + d * 1.2)
+			# le projecteur « change de bobine » pendant le trajet : il s'éteint puis se rallume
+			shutter = clampf(1.0 - absf(t - 0.45) / 0.3, 0.0, 1.0)
+			if zk >= 1.0:
+				_enter("worlds")
+		"worlds":
+			zk = 1.0
+		"to_heroes":
+			zk = maxf(0.0, zk - d * 1.4)
+			shutter = clampf(1.0 - absf(t - 0.35) / 0.25, 0.0, 1.0)
+			if zk <= 0.0:
+				_enter("heroes")
+		"launch":
+			beam = 1.0 + t * 2.0
+			fade = clampf((t - 0.35) / 0.5, 0.0, 1.0)
+			if t > 0.95:
+				get_tree().change_scene_to_file("res://scenes/main.tscn")
+				set_process(false)
+	# le film glisse d'une vue à l'autre ; l'obturateur se ferme un instant au milieu du trajet
+	var prev := slide_x
+	slide_x = lerpf(slide_x, wsel, minf(1.0, d * 9.0))
+	if absf(slide_x - wsel) < 0.002:
+		slide_x = wsel
+	if state == "worlds":
+		var mid := absf(slide_x - roundf(slide_x))
+		shutter = maxf(shutter - d * 4.0, clampf(mid * 2.4 - 0.2, 0.0, 0.85) if absf(prev - slide_x) > 0.0005 else 0.0)
+	elif state == "heroes":
+		shutter = maxf(0.0, shutter - d * 4.0)
+	for i in dust.size():
+		var p: Vector3 = dust[i]
+		p.x = fmod(p.x + d * 0.03 * p.z, 1.0)
+		p.y = fmod(p.y + d * 0.012 + sin(clock + i) * d * 0.01 + 1.0, 1.0)
+		dust[i] = p
+	# Échap lu directement au clavier (comme dans le menu pause)
+	var esc := Input.is_key_pressed(KEY_ESCAPE)
+	if esc and not esc_prev:
+		_act("back")
+	esc_prev = esc
+	_bench()
+	queue_redraw()
+	slide_cv.queue_redraw()
+
+
+# ------------------------------------------------------------------ entrées
+func _input(ev: InputEvent) -> void:
+	var a := _action(ev)
+	# coop : au Paladium, seul J1 pilote ; une autre manette qui appuie sur OPTIONS / START (ou ✕) rejoint l'équipe
+	if a != "" and state in ["heroes", "worlds"] and not (ev is InputEventMouse):
+		var d := G.dev_of(ev)
+		if G.slots.size() > 0 and G.slots[0].dev != G.DEV_ANY and d != G.slots[0].dev:
+			if G.dev_free(d) and ev is InputEventJoypadButton and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_A]:
+				var i := G.join(d)
+				if i >= 0:
+					_toast("J%d rejoint l'équipe !" % (i + 1))
+			return
+	if a != "":
+		_act(a)
+		return
+	# glisser à la souris ou au doigt, molette : change de diapositive
+	if state != "worlds":
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and state in ["splash", "title"]:
+			_act("ok")
+		return
+	if ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed:
+			_act("left")
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed:
+			_act("right")
+		elif ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed:
+				drag_from = ev.position.x
+			elif drag_from >= 0.0:
+				var dx: float = ev.position.x - drag_from
+				drag_from = -1.0
+				if dx < -40:
+					_act("right")
+				elif dx > 40:
+					_act("left")
+	elif ev is InputEventScreenDrag and absf(ev.relative.x) > 0.0:
+		pass   # le doigt est géré comme la souris (émulation activée par défaut)
+
+
+var last_dev := G.DEV_ANY
+
+
+func _action(ev: InputEvent) -> String:
+	if not (ev is InputEventMouse):
+		last_dev = G.dev_of(ev)
+	if ev is InputEventKey and ev.pressed:
+		if ev.echo and not (ev.keycode in [KEY_LEFT, KEY_RIGHT]):
+			return ""
+		match ev.keycode:
+			KEY_LEFT, KEY_Q, KEY_A: return "left"
+			KEY_RIGHT, KEY_D: return "right"
+			KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_SPACE: return "ok"
+			KEY_BACKSPACE, KEY_I: return "back"
+	elif ev is InputEventJoypadButton and ev.pressed:
+		match ev.button_index:
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: return "left"
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: return "right"
+			JOY_BUTTON_A, JOY_BUTTON_START: return "ok"
+			JOY_BUTTON_B: return "back"
+	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_LEFT_X:
+		if absf(ev.axis_value) < 0.3:
+			stick_lock = false
+		elif absf(ev.axis_value) > 0.6 and not stick_lock:
+			stick_lock = true
+			return "right" if ev.axis_value > 0 else "left"
+	return ""
+
+
+func _act(a: String) -> void:
+	match state:
+		"splash":
+			if a == "ok" and t > 0.6:
+				_enter("title")
+		"title":
+			if a == "ok" and t > 1.0:
+				# le périphérique qui lance la partie devient J1 ; les autres rejoindront avec OPTIONS / START
+				G.slots = [{"dev": last_dev, "hero": G.hero, "bot": false}]
+				_enter("heroes")
+				fade = 1.0
+			elif a == "ok":
+				t = 1.0       # passe la bande-annonce de rembobinage
+		"heroes":
+			if fade > 0.5:
+				return
+			match a:
+				"left": hsel = (hsel + HEROES.size() - 1) % HEROES.size()
+				"right": hsel = (hsel + 1) % HEROES.size()
+				"back":
+					_enter("title")
+					t = 1.0
+				"ok":
+					if HEROES[hsel].id == "":
+						_toast("Cet Égaré n'est pas encore tombé dans Ashes City.")
+					elif not _hero_ready(HEROES[hsel].id):
+						_toast("%s est arrivé, mais ses animations sont encore en tournage." % HEROES[hsel].n)
+					else:
+						G.hero = HEROES[hsel].id
+						_enter("to_worlds")
+		"worlds":
+			match a:
+				"left": wsel = maxi(0, wsel - 1)
+				"right": wsel = mini(WORLDS.size() - 1, wsel + 1)
+				"back": _enter("to_heroes")
+				"ok":
+					var w: Dictionary = WORLDS[wsel]
+					if not _unlocked(wsel):
+						_toast("Strate verrouillée : termine d'abord %s." % _prev_name(wsel))
+					elif not w.get("ready", false):
+						_toast("%s est encore en tournage. Bientôt sur l'écran !" % w.n)
+					else:
+						G.world_id = w.id
+						_enter("launch")
+
+
+func _hero_ready(id: String) -> bool:
+	return G.HEROES.has(id) and (G.HEROES[id].ready or ("--hero=" + id) in OS.get_cmdline_user_args())
+
+
+func _prev_name(i: int) -> String:
+	if i == 0:
+		return ""
+	return WORLDS[i - 1].n if _unlocked(i - 1) else "la Strate précédente"
+
+
+func _toast(s: String) -> void:
+	toast = s
+	toast_t = 2.4
+
+
+# ------------------------------------------------------------------ caméra (zoom vers l'écran)
+func _src(p: Vector2) -> Vector2:
+	return Vector2((G.GAME_W - 1344.0 * BG_S) * 0.5, 0) + p * BG_S
+
+
+func _screen_center() -> Vector2:
+	var c := Vector2.ZERO
+	for p in SCREEN_SRC:
+		c += _src(p)
+	return c / 4.0
+
+
+func _cam() -> Transform2D:
+	var e := zk * zk * (3.0 - 2.0 * zk)
+	var z := lerpf(1.0, ZOOM_MAX, e)
+	var c := _screen_center()
+	var to := c.lerp(Vector2(320, 168), e)
+	return Transform2D(0.0, Vector2(z, z), 0.0, to - c * z)
+
+
+# ------------------------------------------------------------------ dessin principal
+func _draw() -> void:
+	if state == "splash":
+		_draw_splash()
+		return
+	if state == "title":
+		_draw_title()
+		return
+	var xf := _cam()
+	draw_set_transform_matrix(xf)
+	# la salle : un peu assombrie, la seule vraie lumière est le faisceau du projecteur
+	draw_texture_rect(tex_bg, Rect2(_src(Vector2.ZERO), Vector2(1344, 752) * BG_S), false, Color(0.78, 0.74, 0.86))
+	_draw_beam()
+	_draw_projection()
+	if zk < 0.99:
+		_draw_hero_in_room()
+	draw_set_transform(Vector2.ZERO)
+	# voile sombre sur les bords quand on est face à l'écran
+	if zk > 0.0:
+		_vignette(zk)
+	if state in ["heroes", "to_worlds", "to_heroes"] and zk < 0.6:
+		_draw_heroes_ui(1.0 - zk / 0.6)
+	if state in ["worlds", "to_worlds", "launch"] and zk > 0.6:
+		_draw_worlds_ui((zk - 0.6) / 0.4)
+	if toast_t > 0.0:
+		var a := minf(1.0, toast_t * 3.0)
+		var w := f_txt.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 24
+		_round_rect(Rect2(320 - w / 2, 300, w, 18), Color(0.05, 0.03, 0.1, 0.9 * a), 4)
+		_str(f_txt, Vector2(320 - w / 2, 312), toast, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, w)
+	if fade > 0.0:
+		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, fade))
+
+
+func _quad() -> Array:
+	var q := []
+	for p in SCREEN_SRC:
+		q.append(_src(p))
+	return q
+
+
+func _flicker() -> float:
+	return 0.93 + 0.05 * sin(clock * 31.0) + 0.03 * sin(clock * 7.3) + (0.04 if fmod(clock, 2.7) < 0.05 else 0.0)
+
+
+func _draw_beam() -> void:
+	var b := clampf(beam, 0.0, 2.0) * (1.0 - shutter * 0.8) * _flicker()
+	if b <= 0.01:
+		return
+	var lens := _src(LENS_SRC)
+	var q := _quad()
+	var pts := PackedVector2Array([lens, q[0], q[1], q[2], q[3]])
+	var far := Color(C_BEAM, 0.07 * b)
+	var cols := PackedColorArray([Color(C_BEAM, 0.42 * b), far, far, far, far])
+	draw_polygon(pts, cols)
+	# cœur du faisceau, plus serré
+	var mid: Vector2 = (q[0] + q[3]) * 0.5
+	var core := PackedVector2Array([lens, (q[0] as Vector2).lerp(mid, 0.45), (q[3] as Vector2).lerp(mid, 0.45)])
+	draw_polygon(core, PackedColorArray([Color(C_BEAM, 0.3 * b), Color(C_BEAM, 0.04 * b), Color(C_BEAM, 0.04 * b)]))
+	draw_circle(lens, 3.0, Color(1, 0.95, 0.8, 0.8 * minf(b, 1.0)))
+	draw_circle(lens, 6.0, Color(1, 0.85, 0.6, 0.25 * minf(b, 1.0)))
+	# poussière qui danse dans la lumière
+	for p in dust:
+		var u: float = p.x
+		var v: float = p.y
+		var a := lens.lerp((q[0] as Vector2).lerp(q[3], v), u)
+		draw_circle(a, 0.5 + p.z * 0.4, Color(1, 0.93, 0.8, 0.35 * p.z * b * (1.0 - u * 0.6)))
+
+
+## Projette la diapositive dans le quadrilatère de l'écran (grille déformée en bilinéaire)
+func _draw_projection() -> void:
+	var q := _quad()
+	var b := clampf(beam, 0.0, 1.6) * (1.0 - shutter) * _flicker()
+	var tint := Color(C_BEAM.r * b, C_BEAM.g * b, C_BEAM.b * b * 1.05, 1.0).lerp(Color(b, b, b), 0.45)
+	# écran éteint : toile grise sous la lumière ambiante
+	draw_colored_polygon(PackedVector2Array(q), Color(0.16, 0.13, 0.17))
+	var tex := sv.get_texture()
+	var n := 8
+	for j in n:
+		for i in n:
+			var u0 := float(i) / n
+			var u1 := float(i + 1) / n
+			var v0 := float(j) / n
+			var v1 := float(j + 1) / n
+			var pts := PackedVector2Array([_bil(q, u0, v0), _bil(q, u1, v0), _bil(q, u1, v1), _bil(q, u0, v1)])
+			var uvs := PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)])
+			draw_primitive(pts, PackedColorArray([tint, tint, tint, tint]), uvs, tex)
+
+
+func _bil(q: Array, u: float, v: float) -> Vector2:
+	var top: Vector2 = q[0].lerp(q[1], u)
+	var bot: Vector2 = q[3].lerp(q[2], u)
+	return top.lerp(bot, v)
+
+
+func _draw_hero_in_room() -> void:
+	var h: Dictionary = HEROES[hsel]
+	var feet := Vector2(338, 340)
+	# flaque de lumière au sol et halo du projecteur sur l'Égaré
+	for i in 6:
+		var k := 1.0 - i / 6.0
+		_ell(feet + Vector2(0, -1), 46.0 * k + 10, 9.0 * k + 3, Color(1, 0.8, 0.55, 0.045))
+	_ell(feet, 34, 6, Color(0, 0, 0, 0.45))
+	if h.id != "":
+		var tx: Texture2D = tex_art[h.id]
+		var hgt: float = h.art_h + sin(clock * 2.2) * 1.2
+		var w := hgt * tx.get_width() / tx.get_height()
+		draw_texture_rect(tx, Rect2(feet.x - w * 0.5, feet.y - hgt, w, hgt), false)
+	else:
+		# Égaré pas encore arrivé : silhouette d'ombre et point d'interrogation
+		var pts := PackedVector2Array([feet + Vector2(-22, 0), feet + Vector2(-18, -90), feet + Vector2(-26, -120), feet + Vector2(-14, -160),
+			feet + Vector2(0, -176), feet + Vector2(14, -160), feet + Vector2(26, -120), feet + Vector2(18, -90), feet + Vector2(22, 0)])
+		draw_colored_polygon(pts, Color(0.03, 0.02, 0.06, 0.85))
+		_str(f_title, feet + Vector2(-40, -80), "?", 56, Color(C_LAV, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80)
+
+
+func _vignette(k: float) -> void:
+	var a := 0.55 * k
+	var c0 := Color(0.02, 0.01, 0.05, a)
+	var c1 := Color(0.02, 0.01, 0.05, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(110, 0), Vector2(110, 360), Vector2(0, 360)]), PackedColorArray([c0, c1, c1, c0]))
+	draw_polygon(PackedVector2Array([Vector2(530, 0), Vector2(640, 0), Vector2(640, 360), Vector2(530, 360)]), PackedColorArray([c1, c0, c0, c1]))
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(640, 0), Vector2(640, 40), Vector2(0, 40)]), PackedColorArray([c0, c0, c1, c1]))
+	draw_polygon(PackedVector2Array([Vector2(0, 300), Vector2(640, 300), Vector2(640, 360), Vector2(0, 360)]), PackedColorArray([c1, c1, c0, c0]))
+
+
+# ------------------------------------------------------------------ 1. logo Volta Games
+func _draw_splash() -> void:
+	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
+	# néon : l'enseigne s'allume en grésillant, puis reste stable
+	var on := 0.0
+	var steps := [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.3, 1.0]
+	var st := int((t - 0.5) / 0.06)
+	if t > 0.5:
+		on = steps[st] if st < steps.size() else 1.0
+	var out := clampf((4.2 - t) / 0.6, 0.0, 1.0)
+	var c := Vector2(320, 172)
+	# halo violet foncé au centre
+	for i in 14:
+		var r := 30.0 + i * 18.0
+		draw_circle(c, r, Color(0.32, 0.08, 0.55, 0.035 * (on * 0.7 + 0.3 * minf(t, 1.0)) * out))
+	# cadre en tubes néon (violet, coins magenta)
+	var rect := Rect2(c.x - 128, c.y - 62, 256, 124)
+	var glow := on * out
+	for i in 5:
+		var w := 1.0 + i * 2.2
+		_neon_rect(rect, Color(C_VIOLET, 0.16 * glow / (i + 1)), w)
+	_neon_rect(rect, Color(0.78, 0.6, 1.0, 0.95 * glow), 1.1)
+	for k in [Vector2(rect.position.x, rect.position.y), Vector2(rect.end.x, rect.end.y)]:
+		for i in 4:
+			draw_circle(k, 2.0 + i * 2.5, Color(C_MAGENTA, 0.18 * glow / (i + 1)))
+		draw_circle(k, 1.6, Color(1, 0.75, 1, glow))
+	# logo blanc avec un halo néon violet
+	var lw := 186.0
+	var src := Rect2(43, 4, 210, 90)
+	var lh := lw * src.size.y / src.size.x
+	var lr := Rect2(c.x - lw / 2, c.y - lh / 2 - 4, lw, lh)
+	var la := clampf((t - 0.9) / 0.5, 0.0, 1.0) * out
+	for i in 16:
+		var ang := TAU * i / 16.0
+		for r in [2.5, 5.0]:
+			draw_texture_rect_region(tex_logo, Rect2(lr.position + Vector2(cos(ang), sin(ang)) * r, lr.size), src, Color(0.62, 0.3, 1.0, 0.07 * la))
+	draw_texture_rect_region(tex_logo, lr, src, Color(1, 1, 1, la))
+	var pa := clampf((t - 1.8) / 0.6, 0.0, 1.0) * out
+	_spaced_c(Vector2(320, c.y + 84), "PRÉSENTE", 7, Color(C_LAV, 0.8 * pa), 3.0)
+	# lignes de balayage, très légères
+	for y in range(0, 360, 3):
+		draw_line(Vector2(0, y), Vector2(640, y), Color(0, 0, 0, 0.07), 1.0)
+
+
+# ------------------------------------------------------------------ 1 bis. écran-titre : une vieille cassette qu'on rembobine
+func _draw_title() -> void:
+	var rew := clampf(1.0 - t / 1.0, 0.0, 1.0)     # 1 = bande en train de rembobiner, 0 = lecture
+	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
+	# illustration : léger travelling, déformée par la tête de lecture pendant le rembobinage
+	var z := 1.04 + sin(clock * 0.18) * 0.012
+	var sz := Vector2(640, 358) * z
+	var org := Vector2(320, 179) - sz / 2 + Vector2(sin(clock * 0.13) * 4, 0)
+	var bands := 24
+	for i in bands:
+		var v0 := float(i) / bands
+		var jit := 0.0
+		if rew > 0.0:
+			jit = sin(i * 12.9 + clock * 40.0) * 18.0 * rew + (40.0 * rew if (i + int(clock * 30)) % 9 == 0 else 0.0)
+		var src := Rect2(0, v0 * 752, 1344, 752.0 / bands)
+		draw_texture_rect_region(tex_title, Rect2(org + Vector2(jit, v0 * sz.y), Vector2(sz.x, sz.y / bands + 0.5)), src, Color(0.72, 0.66, 0.82))
+	# voile sombre en bas pour le titre
+	draw_polygon(PackedVector2Array([Vector2(0, 170), Vector2(640, 170), Vector2(640, 360), Vector2(0, 360)]),
+		PackedColorArray([Color(0.02, 0.01, 0.05, 0.0), Color(0.02, 0.01, 0.05, 0.0), Color(0.02, 0.01, 0.05, 0.96), Color(0.02, 0.01, 0.05, 0.96)]))
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.1, 0.02, 0.2, 0.18))
+	# ombre douce derrière le titre
+	var ta0 := clampf((t - 0.5) / 0.5, 0.0, 1.0)
+	for i in 8:
+		_ell(Vector2(320, 262), 250.0 - i * 22.0, 78.0 - i * 6.0, Color(0.02, 0.01, 0.05, 0.12 * ta0))
+	# bruit de bande (traits blancs) pendant le rembobinage
+	if rew > 0.0:
+		for i in 7:
+			var y := fmod(i * 53.0 + clock * 900.0 * (1 + i % 3), 360.0)
+			draw_rect(Rect2(0, y, 640, 1.5 + (i % 2)), Color(1, 1, 1, 0.25 * rew))
+	# ---- le titre
+	var ta := clampf((t - 0.7) / 0.5, 0.0, 1.0)
+	var c := Vector2(320, 262)
+	var shake := Vector2(sin(clock * 37.0), 0) * (1.6 if fmod(clock, 3.1) < 0.12 else 0.0)
+	_spaced_c(c + Vector2(0, -50), "THE  LAST", 14, Color(C_TXT, 0.92 * ta), 6.0)
+	var big := 76
+	var word := "REWIND"
+	var w := f_title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+	var p := c + Vector2(-w / 2 - 8, 18) + shake
+	# lueur néon violette
+	for i in 10:
+		var ang := TAU * i / 10.0
+		_slant(p + Vector2(cos(ang), sin(ang)) * 4.0, word, big, Color(C_VIOLET, 0.07 * ta), false)
+	# aberration chromatique façon VHS
+	var ab := 1.6 + rew * 6.0 + (3.0 if fmod(clock, 3.1) < 0.12 else 0.0)
+	_slant(p + Vector2(-ab, 0), word, big, Color(0.2, 0.95, 0.95, 0.55 * ta), false)
+	_slant(p + Vector2(ab, 0), word, big, Color(1.0, 0.2, 0.75, 0.55 * ta), false)
+	_slant(p, word, big, Color(C_TXT, ta), false)
+	# double flèche de rembobinage devant le mot
+	var ax := p.x - 34.0
+	for k in 2:
+		var x0 := ax + k * 13.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x0, p.y - 30), Vector2(x0 + 13, p.y - 44), Vector2(x0 + 13, p.y - 16)]), Color(C_AMBER, ta))
+	# sous-titre
+	draw_line(c + Vector2(-150, 34), c + Vector2(-92, 34), Color(C_TEAL, 0.8 * ta), 1.0)
+	draw_line(c + Vector2(92, 34), c + Vector2(150, 34), Color(C_TEAL, 0.8 * ta), 1.0)
+	_spaced_c(c + Vector2(0, 38), "THE LOST OF ASHES CITY", 9, Color(C_TEAL, ta), 2.6)
+	# invite à appuyer, qui clignote doucement
+	var pa := clampf((t - 1.6) / 0.4, 0.0, 1.0) * (0.55 + 0.45 * sin(clock * 3.2))
+	var k: String = G.btn("ok") if G.pad() >= 0 else "Entrée"
+	var label := "Appuie pour commencer"
+	var kw := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+	var lw := f_txt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	_hints([[k, label]], 320 - (kw + 5 + lw) / 2, 336, pa)
+	# affichage du magnétoscope, en haut à gauche
+	var osd := "◀◀ REW" if rew > 0.0 else "▶ PLAY"
+	if rew > 0.0 or fmod(clock, 1.2) < 0.8 or t < 4.0:
+		draw_string(f_osd, Vector2(19, 27), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
+		draw_string(f_osd, Vector2(18, 26), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.95))
+	var secs := maxf(0.0, t - 1.0)
+	var tc := "00:%02d:%02d" % [int(secs / 60.0) % 60, int(secs) % 60] if rew == 0.0 else "--:--:--"
+	draw_string(f_osd, Vector2(19, 41), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, 0.6))
+	draw_string(f_osd, Vector2(18, 40), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.92, 0.95, 1.0, 0.85))
+	draw_string(f_osd, Vector2(560, 26), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.85))
+	# lignes de balayage
+	for y in range(0, 360, 3):
+		draw_line(Vector2(0, y), Vector2(640, y), Color(0, 0, 0, 0.08), 1.0)
+	# fondu d'entrée depuis le logo
+	if t < 0.25:
+		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, 1.0 - t / 0.25))
+
+
+## Coop : l'équipe déjà formée (J1…J4, chacun sur son périphérique) et l'invitation pour le suivant
+func _draw_team(x: float, y: float, a: float) -> void:
+	_spaced(Vector2(x, y - 9), "ÉQUIPE", 5, Color(C_TEAL, a), 1.3)
+	for i in G.MAX_PLAYERS:
+		var r := Rect2(x + 34 + i * 24, y - 16, 20, 11)
+		var c: Color = G.PLAYER_COLORS[i]
+		if i < G.slots.size():
+			_round_rect(r, Color(c, a), 2)
+			_str(f_txt, Vector2(r.position.x, r.end.y - 2.5), "J%d" % (i + 1), 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		else:
+			draw_rect(r, Color(c, 0.35 * a), false, 1.0)
+			_str(f_txt, Vector2(r.position.x, r.end.y - 2.5), "J%d" % (i + 1), 7, Color(c, 0.4 * a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var d := G.free_dev()
+	if d >= 0:
+		_str(f_txt, Vector2(x + 34 + 4 * 24 + 4, y - 7.5), "Autre manette : OPTIONS pour rejoindre" if G.pad_ps() else "Autre manette : START pour rejoindre", 6, Color(C_LAV, a * (0.6 + 0.4 * sin(clock * 3.0))))
+
+
+func _neon_rect(r: Rect2, c: Color, w: float) -> void:
+	var cut := 10.0
+	var pts := PackedVector2Array([r.position + Vector2(cut, 0), Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y - cut),
+		r.end - Vector2(cut, 0), Vector2(r.position.x, r.end.y), Vector2(r.position.x, r.position.y + cut), r.position + Vector2(cut, 0)])
+	draw_polyline(pts, c, w, true)
+
+
+# ------------------------------------------------------------------ 2. choix de l'Égaré (interface)
+func _draw_heroes_ui(a: float) -> void:
+	var h: Dictionary = HEROES[hsel]
+	# panneau gauche penché, comme le menu pause
+	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(250, 0), Vector2(200, 360), Vector2(0, 360)]), Color(0.04, 0.03, 0.09, 0.78 * a))
+	draw_line(Vector2(250, 0), Vector2(200, 360), Color(C_TEAL, 0.8 * a), 1.2)
+	_spaced(Vector2(22, 30), "LE PALADIUM", 7, Color(C_TEAL, a), 2.0)
+	_slant(Vector2(20, 66), "CHOISIS TON", 30, Color(C_TXT, a))
+	_slant(Vector2(20, 98), "ÉGARÉ", 30, Color(C_AMBER, a))
+	if h.id != "":
+		_slant(Vector2(22, 134), h.n, 17, Color(C_TXT, a), false)
+		_str(f_txt, Vector2(22, 150), h.origin, 7, Color(C_LAV, a))
+		_str(f_txt, Vector2(22, 162), h.style, 7, Color(C_LAV_DIM, a))
+		if not _hero_ready(h.id):
+			_para(22, 222, 118, 13, Color(C_AMBER, a))
+			_str(f_txt, Vector2(22, 232), "ANIMATIONS EN TOURNAGE", 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, 118)
+		var y := 182.0
+		for s in h.stats:
+			_str(f_txt, Vector2(22, y), s[0], 7, Color(C_LAV, a))
+			for i in 5:
+				var c := C_AMBER if i < s[1] else Color(1, 1, 1, 0.14)
+				_para(82 + i * 15, y - 7, 12, 7, Color(c, a * c.a))
+			y += 13
+	else:
+		_slant(Vector2(22, 134), "BOBINE VIDE", 17, Color(C_LAV_DIM, a), false)
+		_str(f_txt, Vector2(22, 150), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
+		_str(f_txt, Vector2(22, 162), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
+	# bobines : un cadre de pellicule par Égaré
+	var x0 := 22.0
+	var y0 := 250.0
+	for i in HEROES.size():
+		var r := Rect2(x0 + i * 30, y0, 26, 34)
+		var selc := i == hsel
+		draw_rect(r.grow(2), Color(0.02, 0.01, 0.05, 0.9 * a))
+		for k in 4:
+			draw_rect(Rect2(r.position.x + 2 + k * 6.5, r.position.y - 1.5, 3, 2), Color(C_LAV_DIM, 0.6 * a))
+			draw_rect(Rect2(r.position.x + 2 + k * 6.5, r.end.y - 0.5, 3, 2), Color(C_LAV_DIM, 0.6 * a))
+		var inner := r.grow(-2)
+		if HEROES[i].id != "":
+			var ok := _hero_ready(HEROES[i].id)
+			draw_texture_rect(tex_port[HEROES[i].id], inner, false, Color(1, 1, 1, a) if ok else Color(0.55, 0.5, 0.6, a))
+			if not ok:
+				# clap de cinéma : animations en tournage
+				draw_rect(Rect2(inner.position.x, inner.end.y - 7, inner.size.x, 7), Color(0.05, 0.03, 0.1, 0.9 * a))
+				for k in 4:
+					draw_colored_polygon(PackedVector2Array([Vector2(inner.position.x + k * 6 + 1, inner.end.y - 7), Vector2(inner.position.x + k * 6 + 4, inner.end.y - 7),
+						Vector2(inner.position.x + k * 6 + 2, inner.end.y), Vector2(inner.position.x + k * 6 - 1, inner.end.y)]), Color(C_AMBER, a))
+		else:
+			draw_rect(inner, Color(0.12, 0.09, 0.2, a))
+			_padlock(self, inner.get_center() + Vector2(0, 1), 0.55, Color(C_LAV_DIM, a))
+		if selc:
+			draw_rect(r.grow(3), Color(C_TEAL, a), false, 1.5)
+			_str(f_txt, Vector2(r.position.x - 10, r.end.y + 14), "J1", 7, Color(C_TEAL, a), HORIZONTAL_ALIGNMENT_CENTER, 46)
+	_draw_team(22, 320, a)
+	_hints([["← →", "Choisir"], [G.btn("ok"), "Valider"]], 22, 340, a)
+
+
+# ------------------------------------------------------------------ 3. choix du monde (interface autour de l'écran)
+func _draw_worlds_ui(a: float) -> void:
+	_spaced(Vector2(22, 24), "LE PROJECTEUR", 7, Color(C_TEAL, a), 2.0)
+	_slant(Vector2(20, 50), "CHOISIS TA STRATE", 20, Color(C_TXT, a))
+	# l'Égaré choisi, en petit
+	draw_texture_rect(tex_port.get(G.hero, tex_port.nyssa), Rect2(586, 14, 34, 34), false, Color(1, 1, 1, a))
+	draw_rect(Rect2(586, 14, 34, 34), Color(C_TEAL, a), false, 1.0)
+	_str(f_txt, Vector2(470, 30), G.hero_data().name, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
+	_str(f_txt, Vector2(470, 41), "J1", 7, Color(C_TEAL, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
+	# flèches néon de part et d'autre de l'écran
+	var pulse := 0.75 + 0.25 * sin(clock * 4.0)
+	if wsel > 0:
+		_arrow(Vector2(66, 172), -1, Color(C_TEAL, a * pulse))
+	if wsel < WORLDS.size() - 1:
+		_arrow(Vector2(574, 172), 1, Color(C_TEAL, a * pulse))
+	# repères des bobines : rond plein = déverrouillée, cadenas = verrouillée
+	var n := WORLDS.size()
+	var x0 := 320.0 - (n - 1) * 9.0
+	for i in n:
+		var p := Vector2(x0 + i * 18, 322)
+		if _unlocked(i):
+			draw_circle(p, 3.5 if i == wsel else 2.5, Color(C_AMBER if i == wsel else C_LAV, a))
+		else:
+			_padlock(self, p, 0.3, Color(C_LAV_DIM if i != wsel else C_TXT, a))
+		if i == wsel:
+			draw_arc(p, 6.0, 0, TAU, 20, Color(C_TEAL, a), 1.0)
+	_hints([["← →" if G.pad() < 0 else "L1 R1", "Changer de bobine"], [G.btn("ok"), "Lancer"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour"]], 186, 346, a)
+
+
+func _arrow(p: Vector2, dir: float, c: Color) -> void:
+	for i in 3:
+		var w := 1.5 + i * 2.5
+		var cc := Color(c, c.a * (0.9 if i == 0 else 0.15))
+		draw_polyline(PackedVector2Array([p + Vector2(-6 * dir, -14), p + Vector2(6 * dir, 0), p + Vector2(-6 * dir, 14)]), cc, w, true)
+
+
+# ------------------------------------------------------------------ la diapositive projetée (dans sa SubViewport)
+func _draw_slide() -> void:
+	var cv := slide_cv
+	cv.draw_rect(Rect2(0, 0, SLIDE_W, SLIDE_H), Color(0.02, 0.015, 0.03))
+	if state in ["heroes", "to_heroes"] or (state == "to_worlds" and t < 0.45):
+		_slide_hero(cv, HEROES[hsel])
+	else:
+		var step := float(SLIDE_W + SLIDE_GAP)
+		for i in WORLDS.size():
+			var ox := (i - slide_x) * step
+			if absf(ox) < step:
+				cv.draw_set_transform(Vector2(ox, 0))
+				_slide_world(cv, i)
+				cv.draw_set_transform(Vector2.ZERO)
+		# perforations de la pellicule dans la bande noire
+	_film_grain(cv)
+
+
+func _slide_hero(cv: Node2D, h: Dictionary) -> void:
+	if h.id == "":
+		_slide_static(cv)
+		_cstr(cv, f_title, Vector2(0, 300), "?", 150, Color(C_LAV, 0.5))
+		_cstr(cv, f_txt, Vector2(0, 380), "BOBINE VIDE", 28, Color(C_LAV, 0.8))
+		return
+	if h.id == "gravel":
+		_slide_jungle(cv, h)
+		return
+	# l'époque de Nyssa : le royaume des sables, au soleil couchant
+	var sky := [Color("3a1440"), Color("a8402c"), Color("f2a24a")]
+	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 330), Vector2(0, 330)]),
+		PackedColorArray([sky[0], sky[0], sky[2], sky[2]]))
+	cv.draw_circle(Vector2(520, 300), 90, Color("ffd38a"))
+	cv.draw_circle(Vector2(520, 300), 120, Color(1, 0.85, 0.5, 0.18))
+	# palais à coupoles en contre-jour
+	var pal := Color("4a1e2e")
+	for b in [[90, 60, 120], [170, 40, 170], [230, 70, 110], [320, 30, 150], [600, 50, 100], [660, 36, 140]]:
+		cv.draw_rect(Rect2(b[0], 330 - b[2], b[1], b[2]), pal)
+		cv.draw_circle(Vector2(b[0] + b[1] / 2.0, 330 - b[2]), b[1] / 2.0, pal)
+		cv.draw_rect(Rect2(b[0] + b[1] / 2.0 - 2, 330 - b[2] - b[1] / 2.0 - 22, 4, 22), pal)
+	# dunes
+	var dunes := [[330, Color("c9772f"), 18.0, 0.010], [380, Color("a85a28"), 26.0, 0.007], [450, Color("7a3a22"), 30.0, 0.005]]
+	for dn in dunes:
+		var pts := PackedVector2Array()
+		for x in range(0, SLIDE_W + 16, 16):
+			pts.append(Vector2(x, dn[0] + sin(x * dn[3] + dn[0]) * dn[2]))
+		pts.append(Vector2(SLIDE_W, SLIDE_H))
+		pts.append(Vector2(0, SLIDE_H))
+		cv.draw_colored_polygon(pts, dn[1])
+	_band(cv, 400)
+	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
+	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+
+
+## L'époque du Sergent Gravel : jungle de 1985, brume chaude, hélicoptère au loin
+func _slide_jungle(cv: Node2D, h: Dictionary) -> void:
+	var top := Color("1c2a1a")
+	var hor := Color("d98a3a")
+	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 330), Vector2(0, 330)]),
+		PackedColorArray([top, top, hor, hor]))
+	cv.draw_circle(Vector2(240, 290), 70, Color("ffcf7a"))
+	cv.draw_circle(Vector2(240, 290), 110, Color(1, 0.8, 0.45, 0.15))
+	# hélicoptère en contre-jour
+	var hc := Color("1a1410")
+	var hp := Vector2(560, 120)
+	cv.draw_colored_polygon(PackedVector2Array([hp + Vector2(-40, -6), hp + Vector2(20, -12), hp + Vector2(34, 4), hp + Vector2(-30, 10)]), hc)
+	cv.draw_line(hp + Vector2(-30, 0), hp + Vector2(-90, -6), hc, 6.0)
+	cv.draw_line(hp + Vector2(-70, -26), hp + Vector2(60, -22), hc, 3.0)
+	cv.draw_line(hp + Vector2(-20, 12), hp + Vector2(26, 12), hc, 3.0)
+	# canopée : trois plans de végétation
+	var layers := [[300, Color("2e4a24"), 26.0, 0.03], [360, Color("223a1c"), 34.0, 0.022], [430, Color("142812"), 40.0, 0.015]]
+	for ly in layers:
+		var pts := PackedVector2Array()
+		for x in range(0, SLIDE_W + 12, 12):
+			pts.append(Vector2(x, ly[0] - absf(sin(x * ly[3] + ly[0])) * ly[2] - absf(sin(x * ly[3] * 2.7)) * ly[2] * 0.4))
+		pts.append(Vector2(SLIDE_W, SLIDE_H))
+		pts.append(Vector2(0, SLIDE_H))
+		cv.draw_colored_polygon(pts, ly[1])
+	# palmiers
+	for px in [90.0, 650.0]:
+		var base := Vector2(px, 430)
+		var tip := base + Vector2(18, -210)
+		cv.draw_line(base, tip, Color("142812"), 10.0)
+		for k in 6:
+			var ang := -PI + k * PI / 5.0
+			cv.draw_line(tip, tip + Vector2(cos(ang) * 90, sin(ang) * 30 + 30), Color("142812"), 8.0)
+	_band(cv, 400)
+	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE · JUNGLE 1985", 22, Color(C_AMBER, 0.95))
+	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+
+
+func _slide_world(cv: Node2D, i: int) -> void:
+	var w: Dictionary = WORLDS[i]
+	if not _unlocked(i):
+		# monde caché tant que le précédent n'est pas terminé : rien de lui n'apparaît
+		_slide_static(cv)
+		_padlock(cv, Vector2(SLIDE_W / 2.0, 220), 4.0, Color(C_LAV, 0.85))
+		_cstr(cv, f_txt, Vector2(0, 340), "STRATE %d" % (i + 1), 24, Color(C_LAV_DIM, 0.9))
+		_cstr(cv, f_title, Vector2(0, 410), "VERROUILLÉE", 64, Color(C_TXT, 0.9))
+		_cstr(cv, f_txt, Vector2(0, 460), "Termine %s pour la projeter." % _prev_name(i), 22, Color(C_LAV, 0.9))
+		return
+	if tex_worlds.has(w.id):
+		var tx: Texture2D = tex_worlds[w.id]
+		var sc := maxf(float(SLIDE_W) / tx.get_width(), float(SLIDE_H) / tx.get_height())
+		var sz := Vector2(tx.get_width(), tx.get_height()) * sc
+		cv.draw_texture_rect(tx, Rect2(Vector2((SLIDE_W - sz.x) / 2, (SLIDE_H - sz.y) / 2), sz), false)
+	else:
+		_slide_palette(cv, w)
+	_band(cv, 380)
+	_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  %s" % [i + 1, w.era], 22, Color(w.pal[0].lerp(C_TXT, 0.3), 1.0))
+	_cstr(cv, f_title, Vector2(0, 502), w.n, 64 if w.n.length() < 16 else 50, C_TXT)
+	_cstr(cv, f_txt, Vector2(0, 540), "Faction : " + w.faction, 20, Color(C_LAV, 0.9))
+	if G.world_done(w.id):
+		_stamp(cv, Vector2(600, 80), "TERMINÉE", C_TEAL)
+	elif not w.get("ready", false):
+		_stamp(cv, Vector2(590, 80), "EN TOURNAGE", C_AMBER)
+
+
+## Monde ouvert mais pas encore construit : une affiche aux couleurs de la DA
+func _slide_palette(cv: Node2D, w: Dictionary) -> void:
+	var c0: Color = w.pal[1]
+	var c1: Color = w.pal[0]
+	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 360), Vector2(0, 360)]),
+		PackedColorArray([c0, c0, c1.darkened(0.2), c1.darkened(0.2)]))
+	cv.draw_rect(Rect2(0, 360, SLIDE_W, SLIDE_H - 360), c0.darkened(0.4))
+	cv.draw_line(Vector2(0, 360), Vector2(SLIDE_W, 360), w.pal[2], 3.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(w.id)
+	var x := 0.0
+	while x < SLIDE_W:
+		var bw := rng.randf_range(30, 70)
+		var bh := rng.randf_range(60, 220)
+		cv.draw_rect(Rect2(x, 360 - bh, bw - 4, bh), c0.darkened(0.25))
+		x += bw
+
+
+func _slide_static(cv: Node2D) -> void:
+	cv.draw_rect(Rect2(0, 0, SLIDE_W, SLIDE_H), Color(0.08, 0.07, 0.1))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(clock * 24.0)
+	for k in 500:
+		var g := rng.randf_range(0.1, 0.35)
+		cv.draw_rect(Rect2(rng.randi_range(0, SLIDE_W), rng.randi_range(0, SLIDE_H), 6, 4), Color(g, g, g * 1.1, 0.8))
+	# bandes de statique turquoise (le temps déchiré)
+	for k in 3:
+		var y := fmod(clock * 90.0 + k * 210.0, SLIDE_H)
+		cv.draw_rect(Rect2(0, y, SLIDE_W, 10), Color(C_TEAL, 0.12))
+
+
+func _film_grain(cv: Node2D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(clock * 24.0) + 7
+	for k in 70:
+		cv.draw_rect(Rect2(rng.randi_range(0, SLIDE_W), rng.randi_range(0, SLIDE_H), 2, 2), Color(1, 1, 1, rng.randf_range(0.03, 0.12)))
+	if rng.randf() < 0.5:
+		var x := rng.randf_range(40, SLIDE_W - 40)
+		cv.draw_line(Vector2(x, 0), Vector2(x + rng.randf_range(-8, 8), SLIDE_H), Color(1, 1, 1, 0.08), 1.5)
+	# vignette du projecteur
+	var e := Color(0, 0, 0, 0.55)
+	var z := Color(0, 0, 0, 0)
+	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(90, 0), Vector2(90, SLIDE_H), Vector2(0, SLIDE_H)]), PackedColorArray([e, z, z, e]))
+	cv.draw_polygon(PackedVector2Array([Vector2(SLIDE_W - 90, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, SLIDE_H), Vector2(SLIDE_W - 90, SLIDE_H)]), PackedColorArray([z, e, e, z]))
+
+
+func _band(cv: Node2D, y: float) -> void:
+	var z := Color(0, 0, 0, 0)
+	var k := Color(0.02, 0.01, 0.05, 0.85)
+	cv.draw_polygon(PackedVector2Array([Vector2(0, y - 40), Vector2(SLIDE_W, y - 40), Vector2(SLIDE_W, y + 20), Vector2(0, y + 20)]), PackedColorArray([z, z, k, k]))
+	cv.draw_rect(Rect2(0, y + 20, SLIDE_W, SLIDE_H - y - 20), k)
+
+
+func _stamp(cv: Node2D, p: Vector2, s: String, c: Color) -> void:
+	cv.draw_set_transform(p, -0.18)
+	var w := f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 30
+	cv.draw_rect(Rect2(-w / 2, -26, w, 46), Color(c, 0.9), false, 4.0)
+	cv.draw_string(f_title, Vector2(-w / 2, 12), s, HORIZONTAL_ALIGNMENT_CENTER, w, 34, c)
+	cv.draw_set_transform(Vector2.ZERO)
+
+
+func _cstr(cv: Node2D, f: Font, p: Vector2, s: String, size: int, c: Color) -> void:
+	cv.draw_string(f, Vector2(0, p.y + 2), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, Color(0, 0, 0, 0.6 * c.a))
+	cv.draw_string(f, Vector2(0, p.y), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, c)
+
+
+func _padlock(cv: CanvasItem, c: Vector2, s: float, col: Color) -> void:
+	cv.draw_arc(c + Vector2(0, -6) * s, 9.0 * s, PI, TAU, 16, col, 3.2 * s)
+	cv.draw_line(c + Vector2(-9, -6) * s, c + Vector2(-9, 0) * s, col, 3.2 * s)
+	cv.draw_line(c + Vector2(9, -6) * s, c + Vector2(9, 0) * s, col, 3.2 * s)
+	cv.draw_rect(Rect2(c + Vector2(-13, -1) * s, Vector2(26, 20) * s), col)
+	cv.draw_circle(c + Vector2(0, 7) * s, 2.6 * s, Color(0.05, 0.03, 0.1, col.a))
+
+
+# ------------------------------------------------------------------ outils de dessin (même style que le menu pause)
+func _str(f: Font, p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
+	draw_string(f, p, s, align, w, size, c)
+
+
+func _slant(p: Vector2, s: String, size: int, c: Color, shadow := true) -> void:
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
+	if shadow:
+		draw_string(f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, c.a))
+	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _spaced(p: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
+	var x := p.x
+	for ch in s:
+		draw_string(f_txt, Vector2(x, p.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+		x += f_txt.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+
+
+func _spaced_c(center: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
+	var w := 0.0
+	for ch in s:
+		w += f_txt.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+	_spaced(Vector2(center.x - (w - gap) / 2, center.y), s, size, c, gap)
+
+
+func _round_rect(r: Rect2, c: Color, rad := 2.5) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(int(rad))
+	sb.anti_aliasing = true
+	draw_style_box(sb, r)
+
+
+func _para(x: float, y: float, w: float, h: float, c: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(x + 2, y), Vector2(x + w, y), Vector2(x + w - 2, y + h), Vector2(x, y + h)]), c)
+
+
+func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 24:
+		var a := TAU * i / 24.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(pts, col)
+
+
+func _hints(items: Array, x: float, y: float, a: float) -> void:
+	for it in items:
+		var k: String = it[0]
+		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+		_round_rect(Rect2(x, y - 9, w, 12), Color(C_TXT, a), 6)
+		if not G.draw_glyph(self, Vector2(x + w / 2, y - 3), k, 3.4, Color(C_INK, a)):
+			_str(f_txt, Vector2(x, y - 0.5), k, 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, w)
+		_str(f_txt, Vector2(x + w + 5, y), it[1], 7, Color(C_TXT, a))
+		x += w + 5 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 14
+
+
+# ------------------------------------------------------------------ banc de test (--fronttest) : touches simulées + captures
+var _bt := 0.0
+var _done_steps := {}
+
+
+func _bench() -> void:
+	if "--frontback" in OS.get_cmdline_user_args():
+		_bt += get_process_delta_time()
+		if _bt > 1.5:
+			print("[front] retour au Paladium : état=%s logo_sauté=%s" % [state, state != "splash"])
+			if G.shots_dir != "":
+				get_viewport().get_texture().get_image().save_png(G.shots_dir + "/11_retour.png")
+			get_tree().quit()
+		return
+	if not ("--fronttest" in OS.get_cmdline_user_args()):
+		return
+	_bt += get_process_delta_time()
+	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"],
+		[8.6, "left", ""], [9.0, "ok", ""], [9.55, "shot", "04_zoom"], [10.8, "shot", "05_monde1"], [11.2, "right", ""],
+		[11.32, "shot", "06_glisse"], [12.2, "shot", "07_monde2"], [12.4, "right", ""], [13.3, "shot", "08_monde3"],
+		[13.5, "ok", ""], [13.7, "shot", "09_refus"], [14.1, "left", ""], [14.3, "left", ""], [15.1, "ok", ""], [15.55, "shot", "10_lancement"]]
+	for i in steps.size():
+		var st: Array = steps[i]
+		if _bt >= st[0] and not _done_steps.has(i):
+			_done_steps[i] = true
+			if st[1] == "shot":
+				if G.shots_dir != "":
+					get_viewport().get_texture().get_image().save_png("%s/%s.png" % [G.shots_dir, st[2]])
+				print("[front] %s état=%s héros=%d monde=%d zoom=%.2f" % [st[2], state, hsel, wsel, zk])
+			else:
+				_act(st[1])
+	if _bt > 15.9:
+		get_tree().quit()

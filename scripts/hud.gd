@@ -1,0 +1,483 @@
+class_name Hud
+extends Node2D
+## HUD et ÉCRAN DE VICTOIRE, d'après le design system « HUD des personnages » / « Écran de victoire ».
+## Maquettes en 1280 × 720, reproduites ici à moitié (640 × 360). Formes biseautées à 12°.
+
+const SKEW := 0.2126          # tan(12°)
+const C_NYSSA := Color("2ec4b6")
+const C_NYSSA_DK := Color("1f8f88")
+const C_TXT := Color("f4ecdf")
+const C_HP := Color("7ce38b")
+const C_HP_EMPTY := Color("4a1a24")
+const C_CELL := Color("3a3156")
+const C_ENEMY := Color("ffb27a")
+const C_INK := Color("0b0816")
+const SEGS := 10
+const TALLY_STEP := 28        # images entre deux lignes du décompte
+const TALLY_END := 40 + TALLY_STEP * 8 + 60
+
+var f_title: SystemFont       # titres : police condensée façon Anton
+var f_num: SystemFont         # chiffres et textes : police normale (pas de pixel)
+var ghosts := {}              # par joueur : vie fantôme (dégâts récents en blanc), clignotement des vies
+var save_best := 0
+var new_record := false
+var tally: Array = []
+var vic_tex: Texture2D       # vidéo Higgsfield de victoire (Nyssa de dos qui se retourne), en planche d'images
+var vic: Dictionary = {}
+var portrait: Texture2D
+
+
+func _init() -> void:
+	f_title = SystemFont.new()
+	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
+	f_num = SystemFont.new()
+	f_num.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
+	f_num.font_weight = 700
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # images HD (avatar, vidéo de victoire) lissées
+	portrait = G.load_texture(G.hero_data().portrait)
+	vic = G.load_json("res://assets/characters/nyssa/victory_panel.json")
+	vic_tex = G.load_texture("res://assets/characters/nyssa/" + vic.file)
+	var cf := ConfigFile.new()
+	if cf.load("user://ashes_city.cfg") == OK:
+		save_best = cf.get_value("records", "ferrailles", 0)
+
+
+func _physics_process(_d: float) -> void:
+	if G.game == null:
+		return
+	for p in G.game.players:
+		var i: int = p.pidx
+		if not ghosts.has(i):
+			ghosts[i] = {"last": p.hp, "ghost": float(p.hp), "hold": 0, "lives": p.lives, "flash": 0}
+		var gh: Dictionary = ghosts[i]
+		if p.hp < gh.last:
+			gh.hold = 30
+		gh.last = p.hp
+		if gh.hold > 0:
+			gh.hold -= 1
+		else:
+			gh.ghost = move_toward(gh.ghost, p.hp, 2.0)
+		gh.ghost = maxf(gh.ghost, p.hp)
+		if p.lives < gh.lives:
+			gh.flash = 90
+		gh.lives = p.lives
+		gh.flash = maxi(0, gh.flash - 1)
+
+
+# ------------------------------------------------------------------ outils de dessin
+func _para(x: float, y: float, w: float, h: float, c: Color) -> void:
+	# parallélogramme biseauté à 12° (le haut part vers la droite)
+	var o := h * SKEW
+	draw_colored_polygon(PackedVector2Array([Vector2(x + o, y), Vector2(x + w + o, y), Vector2(x + w, y + h), Vector2(x, y + h)]), c)
+
+
+func _str(f: Font, p: Vector2, t: String, size: int, c: Color, shadow := 1, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
+	if shadow > 0:
+		draw_string(f, p + Vector2(shadow, shadow), t, align, w, size, Color(C_INK, c.a))
+	draw_string(f, p, t, align, w, size, c)
+
+
+func _blink(period: int) -> bool:
+	return (Time.get_ticks_msec() / period) % 2 == 0
+
+
+func _draw() -> void:
+	var g = G.game
+	if g == null or g.player == null:
+		return
+	if g.victory():
+		_draw_victory()
+		return
+	for p in g.players:
+		_draw_frame(p, Vector2(8 + p.pidx * 158, 6))
+	_draw_invite()
+	_draw_target()
+	if not (g.pause_menu != null and g.pause_menu.open):
+		_draw_level_info()
+	_draw_combo()
+	_draw_boss()
+	if g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
+		_str(f_title, Vector2(G.GAME_W - 110, G.GAME_H / 2.0 - 20), "GO >>", 30, G.C_LUEUR, 2)
+	if g.game_over:
+		_draw_game_over()
+	if g.show_help and not (g.pause_menu != null and g.pause_menu.open):
+		_draw_help()
+	if Engine.time_scale < 1.0:
+		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
+
+
+# ------------------------------------------------------------------ 1 à 5 : cadre de la joueuse
+func _draw_frame(p: Player, o: Vector2) -> void:
+	var coop: bool = G.game.players.size() > 1
+	var col: Color = G.PLAYER_COLORS[p.pidx] if coop else C_NYSSA
+	var gh: Dictionary = ghosts.get(p.pidx, {"ghost": float(p.hp), "flash": 0})
+	var hp_ghost: float = gh.ghost
+	var out: bool = p.lives <= 0 and p.state == G.ST.DEAD
+	var hurt := p.state in [G.ST.HITSTUN, G.ST.AIRBORNE, G.ST.KNOCKDOWN, G.ST.DEAD]
+	var full := p.meter >= G.METER_MAX
+	# halo turquoise de résonance quand la jauge est pleine
+	if full:
+		var glow := 0.25 + 0.2 * sin(Time.get_ticks_msec() * 0.008)
+		_para(o.x - 3, o.y - 3, 151, 39, Color(G.C_STATIQUE, glow))
+	if hurt:
+		_para(o.x - 1, o.y - 1, 147, 35, G.C_DANGER)
+	# plaque
+	_para(o.x, o.y, 145, 33, Color(0.04, 0.03, 0.08, 0.85))
+	_para(o.x, o.y + 32, 145, 1, col)
+	_para(o.x, o.y, 3, 33, col)
+	# 1 · portrait, fond à la couleur du héros (rouge quand elle est touchée)
+	var pr := Rect2(o.x + 5, o.y + 2.5, 28, 28)
+	draw_rect(pr, G.C_DANGER if hurt else (G.C_STATIQUE if full else col))
+	# avatar dessiné de Nyssa (56 px = net en 1280×720)
+	draw_texture_rect(portrait, pr, false, Color(1, 0.75, 0.75) if hurt else Color.WHITE)
+	draw_rect(pr, C_INK, false, 1.0)
+	# 2 · nom
+	_str(f_title, o + Vector2(38, 10), ("J%d · " % (p.pidx + 1) if coop else "") + G.hero_data(p.hero_id).name, 9, col, 0)
+	# 5 · score
+	if p.pidx == 0:
+		_str(f_num, o + Vector2(80, 9), "%07d" % G.score, 7, C_TXT, 0, HORIZONTAL_ALIGNMENT_RIGHT, 58)
+	if out:
+		_str(f_title, o + Vector2(38, 27), "HORS JEU", 9, G.C_DANGER, 0)
+		return
+	# 3 · vie à segments (blanc = dégâts récents, rouge clignotant = vie critique)
+	var per := float(p.hp_max) / SEGS
+	var crit := p.hp <= p.hp_max * 0.3
+	for i in SEGS:
+		var lo := i * per
+		var c := C_HP_EMPTY
+		if p.hp > lo + per * 0.5:
+			c = G.C_DANGER if crit else C_HP
+			if crit and not _blink(160):
+				c = Color("ff7a7a")
+		elif hp_ghost > lo + per * 0.5:
+			c = Color.WHITE
+		_para(o.x + 38 + i * 10, o.y + 13, 9, 6, c)
+	# 4 · jauge d'Éclats : 3 cellules ambre
+	for i in 3:
+		var x := o.x + 38 + i * 17
+		var fill := clampf(float(p.meter - i * G.METER_BAR) / G.METER_BAR, 0, 1)
+		if fill >= 1.0:
+			_para(x - 1, o.y + 21, 17, 8, Color(G.C_ECLAT, 0.35))
+		_para(x, o.y + 22, 15, 6, C_CELL)
+		if fill > 0:
+			_para(x, o.y + 22, 15 * fill, 6, G.C_ECLAT if fill >= 1.0 else Color(G.C_ECLAT, 0.8))
+	_draw_lives(p, col, int(gh.flash), Vector2(o.x, o.y + 36))
+
+
+## Vies : un bandeau sous le cadre, une tête de Nyssa par essai (grisée quand il est perdu)
+func _draw_lives(p: Player, col: Color, lives_flash: int, o: Vector2) -> void:
+	var total := p.lives + p.lives_lost
+	var w := 44.0 + total * 17.0
+	var hot := lives_flash > 0 and (lives_flash / 8) % 2 == 0
+	_para(o.x, o.y, w, 17, Color(0.04, 0.03, 0.08, 0.85))
+	_para(o.x, o.y, 3, 17, G.C_DANGER if hot else col)
+	_str(f_title, o + Vector2(7, 12.5), "VIES", 9, G.C_DANGER if hot else C_TXT, 0)
+	for i in total:
+		var r := Rect2(o.x + 33 + i * 17, o.y + 2, 13, 13)
+		var alive := i < p.lives
+		draw_rect(r, col if alive else Color(0.18, 0.15, 0.24))
+		draw_texture_rect(portrait, r, false, Color.WHITE if alive else Color(0.3, 0.27, 0.35, 0.8))
+		draw_rect(r, C_INK, false, 1.0)
+		if not alive:
+			draw_line(r.position + Vector2(2, 2), r.end - Vector2(2, 2), G.C_DANGER, 1.5)
+			draw_line(Vector2(r.end.x - 2, r.position.y + 2), Vector2(r.position.x + 2, r.end.y - 2), G.C_DANGER, 1.5)
+	_str(f_title, o + Vector2(36 + total * 17, 12.5), "×%d" % p.lives, 11, Color("ffd166") if not hot else G.C_DANGER, 1)
+
+
+## Coop : invitation à rejoindre dans le premier emplacement libre, quand un périphérique libre est branché
+func _draw_invite() -> void:
+	var d := G.free_dev()
+	if d == -99 or G.demo:
+		return
+	var i: int = G.game.players.size()
+	var o := Vector2(8 + i * 158, 6)
+	var a := 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.005)
+	_para(o.x, o.y, 120, 22, Color(0.04, 0.03, 0.08, 0.6))
+	_para(o.x, o.y, 3, 22, Color(G.PLAYER_COLORS[i], a))
+	_str(f_title, o + Vector2(8, 10), "J%d" % (i + 1), 9, Color(G.PLAYER_COLORS[i], a), 0)
+	var k := "Entrée" if d == G.DEV_KEYS else ("OPTIONS" if G.pad_ps() else "START")
+	_str(f_txt_small(), o + Vector2(26, 9.5), "Appuie sur %s pour rejoindre" % k, 6, Color(C_TXT, a), 0)
+
+
+func f_txt_small() -> Font:
+	return f_num
+
+
+# ------------------------------------------------------------------ 6 : cible
+func _draw_target() -> void:
+	var e = G.game.focus
+	if not is_instance_valid(e) or e.is_boss:
+		return
+	var y := 73.0 + _coop_dy()
+	_str(f_title, Vector2(20, y), e.display_name, 7, C_ENEMY)
+	_para(19, y + 3, 77, 6, C_INK)
+	_para(20, y + 4, 75, 4, Color("2a1420"))
+	_para(20, y + 4, 75.0 * maxf(0, e.hp) / e.hp_max, 4, G.C_DANGER)
+
+
+## En coop, les cadres des joueurs occupent toute la largeur : les infos descendent d'un cran
+func _coop_dy() -> float:
+	return 22.0 if G.game.players.size() > 1 or G.free_dev() != -99 else 0.0
+
+
+# ------------------------------------------------------------------ infos de niveau + chrono
+func _clock(frames: int) -> String:
+	var s := frames / 60
+	return "%02d:%02d" % [s / 60, s % 60]
+
+
+func _draw_level_info() -> void:
+	var g = G.game
+	var t := "LES FERRAILLES · %s · VAGUE %d/%d · %s" % [g.zone_name(), mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
+	_str(f_num, Vector2(0, 50 + _coop_dy()), t, 7, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+
+
+# ------------------------------------------------------------------ 7 : combo
+func _draw_combo() -> void:
+	if G.combo < 2:
+		return
+	var pop := 1.0 + 0.3 * clampf((G.combo_timer - (G.COMBO_WINDOW - 8)) / 8.0, 0.0, 1.0)
+	var size := int(32 * pop)
+	var right := G.GAME_W - 15.0
+	var num := str(G.combo)
+	var nw := f_title.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var hw := f_title.get_string_size("HITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var x0 := right - hw - 3 - nw
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(0, 75 + _coop_dy())))
+	_str(f_title, Vector2(x0 - 4, 0), num, size, Color("ffd166"), 2)
+	_str(f_title, Vector2(right - hw - 2, 0), "HITS", 11, C_TXT, 1)
+	draw_set_transform(Vector2.ZERO)
+	var msg := ""
+	if G.combo >= 50:
+		msg = "DÉVASTATEUR !"
+	elif G.combo >= 25:
+		msg = "SUPERBE !"
+	elif G.combo >= 10:
+		msg = "BIEN JOUÉ !"
+	if msg != "":
+		_str(f_title, Vector2(right - 150, 87 + _coop_dy()), msg, 8, G.C_NEON, 1, HORIZONTAL_ALIGNMENT_RIGHT, 150)
+	draw_rect(Rect2(right - 55, 91 + _coop_dy(), 55, 2), Color(0, 0, 0, 0.6))
+	var k := clampf(float(G.combo_timer) / G.COMBO_WINDOW, 0, 1)
+	draw_rect(Rect2(right - 55, 91 + _coop_dy(), 55 * k, 2), C_TXT)
+
+
+# ------------------------------------------------------------------ barre de boss
+func _draw_boss() -> void:
+	var boss: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_boss and e.state != G.ST.DEAD:
+			boss = e
+	if boss == null:
+		return
+	var x := roundf((G.GAME_W - 305.0) / 2.0)
+	var y := G.GAME_H - 26.0
+	_str(f_title, Vector2(0, y - 3), boss.display_name, 8, C_ENEMY, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+	_para(x - 1, y - 1, 307, 9, C_INK)
+	_para(x, y, 305, 7, Color("7a1f2b"))
+	_para(x, y, 305.0 * maxf(0, boss.hp) / boss.hp_max, 7, G.C_BRAISE)
+
+
+# ------------------------------------------------------------------ fin de partie
+func _draw_game_over() -> void:
+	draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(0.07, 0.05, 0.13, 0.7))
+	_str(f_title, Vector2(0, 170), "GAME OVER", 44, G.C_DANGER, 2, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+	_str(f_num, Vector2(0, 196), "Score %d  ·  %s recommencer  ·  %s Paladium" % [G.score, G.btn("ok"), G.btn("back") if G.pad() >= 0 else "Échap"], 8, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+
+
+func _draw_help() -> void:
+	var lines := [
+		"DÉPLACER : flèches / ZQSD   (double appui = courir)",
+		"J attaque (x4 = combo)   K saut   J+K lanceur   K pendant le combo = lanceur",
+		"En l'air : J (jusqu'à 3x)   L super (sol / air)   U provocation (+1 super)",
+		"I ou Maj : roulade   ·   Entrée sur un objet au sol : le ramasser",
+		"JONGLE : J J J > K (lanceur) > J J > K (rebond) > J J > ↓+J (piqué) > J J > ↓+J (faucheuse) > K ...",
+		"F1 hitbox   F2 ralenti   R recommencer   H cacher l'aide   Échap pause",
+	]
+	if G.pad() >= 0:
+		# manette branchée : l'aide passe aux boutons de la manette
+		var a := G.btn("atk")
+		var j := G.btn("jump")
+		lines = [
+			"DÉPLACER : %s / croix   ·   %s maintenu = courir" % [G.btn("move"), G.btn("run")],
+			"%s attaque (x4 = combo)   %s saut   %s+%s lanceur" % [a, j, a, j],
+			"En l'air : %s (jusqu'à 3x)   %s super (sol / air)   %s provocation (+1 super)" % [a, G.btn("super"), G.btn("taunt")],
+			"%s : roulade   ·   %s sur un objet au sol : le ramasser   ·   %s : pause" % [G.btn("dodge"), G.btn("pick"), G.btn("start")],
+			"JONGLE : %s %s %s > %s (lanceur) > %s %s > %s (rebond) > %s %s > ↓+%s (piqué) ..." % [a, a, a, j, a, a, j, a, a, a],
+		]
+	var y0 := G.GAME_H - 12 - lines.size() * 11
+	draw_rect(Rect2(6, y0 - 10, 420, lines.size() * 11 + 12), Color(0, 0, 0, 0.6))
+	for j in lines.size():
+		draw_string(_sym_font(), Vector2(10, y0 + j * 11), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+
+
+var _symf: SystemFont
+
+
+## Police de l'aide : sait afficher ✕ ○ □ △
+func _sym_font() -> Font:
+	if _symf == null:
+		_symf = SystemFont.new()
+		_symf.font_names = PackedStringArray(["Segoe UI", "Segoe UI Symbol", "Arial"])
+	return _symf
+
+
+# ------------------------------------------------------------------ ÉCRAN DE VICTOIRE
+func _build_tally() -> void:
+	var p: Player = G.game.player
+	var secs := G.time_frames / 60
+	var life := int(round(100.0 * maxf(0, p.hp) / p.hp_max))
+	tally = [
+		["Score du niveau", G.score],
+		["Temps %s" % _clock(G.time_frames), maxi(0, 12000 - secs * 20)],
+		["Meilleur combo %d" % G.best_combo, G.best_combo * 100],
+		["Vie restante %d %%" % life, life * 50],
+		["Ennemis vaincus %d" % G.game.kos, G.game.kos * 50],
+		["Éclats récoltés %d" % G.shards, G.shards * 10],
+		["Aucune vie perdue" if G.lives_lost == 0 else "Vies perdues %d" % G.lives_lost, 5000 if G.lives_lost == 0 else 0],
+	]
+	var total := 0
+	for r in tally:
+		total += r[1]
+	tally.append(["TOTAL", total])
+	new_record = total > save_best
+	if new_record and not G.demo and not ("--victory" in OS.get_cmdline_user_args()):
+		var cf := ConfigFile.new()
+		cf.load("user://ashes_city.cfg")
+		cf.set_value("records", "ferrailles", total)
+		cf.save("user://ashes_city.cfg")
+
+
+func _rank(total: int) -> Array:
+	if total >= 60000:
+		return ["S", 3]
+	if total >= 45000:
+		return ["A", 2]
+	if total >= 30000:
+		return ["B", 1]
+	return ["C", 0]
+
+
+func _fmt(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = " " + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
+
+
+func _draw_victory() -> void:
+	var g = G.game
+	var t: int = g.victory_t
+	if tally.is_empty():
+		_build_tally()
+	var ease := clampf(t / 20.0, 0, 1)
+	draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(0.07, 0.05, 0.13, 0.78 * ease))
+	# bande de couleur du héros qui glisse depuis la gauche
+	var slide := (1.0 - ease) * -340
+	var h := float(G.GAME_H)
+	var o := h * SKEW
+	draw_colored_polygon(PackedVector2Array([Vector2(-60 + o + slide, 0), Vector2(270 + o + slide, 0), Vector2(270 + slide, h), Vector2(-60 + slide, h)]), Color(C_NYSSA_DK, 0.92))
+	draw_colored_polygon(PackedVector2Array([Vector2(260 + o + slide, 0), Vector2(269 + o + slide, 0), Vector2(269 + slide, h), Vector2(260 + slide, h)]), G.C_STATIQUE)
+	# mouvement de victoire : la vidéo Higgsfield (de dos, elle se retourne, fait tournoyer ses lames)
+	var nf: int = vic.frames
+	var fi := mini(int(t * vic.fps / 60.0), nf - 1)   # lue une fois, puis figée sur la pose finale
+	var fw: float = vic.w
+	var fh: float = vic.h
+	var sc := 318.0 / fh                          # planche HD réduite : plus de détail qu'en pixel art agrandi
+	var dst := Rect2(128 + slide - fw * sc / 2, 356 - fh * sc, fw * sc, fh * sc)
+	var col: int = vic.cols
+	draw_texture_rect_region(vic_tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(20 + slide, 36)))
+	_str(f_title, Vector2(6, 0), "NYSSA", 22, Color.WHITE, 2)
+	draw_set_transform(Vector2.ZERO)
+	if t < 12:
+		return
+	# titre
+	_str(f_num, Vector2(345, 28), "MONDE 1 · LES FERRAILLES", 7, G.C_STATIQUE, 0)
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(300, 64)))
+	_str(f_title, Vector2(8, 0), "ZONE NETTOYÉE !", 34, Color("ffd166"), 2)
+	draw_set_transform(Vector2.ZERO)
+	# décompte ligne par ligne, chiffres qui défilent
+	var x0 := 335.0
+	var x1 := 528.0
+	for i in tally.size() - 1:
+		var t0 := 40 + i * TALLY_STEP
+		if t < t0:
+			break
+		var k := clampf((t - t0) / 18.0, 0, 1)
+		var y := 98.0 + i * 19
+		var lab: String = tally[i][0]
+		draw_string(ThemeDB.fallback_font, Vector2(x0, y), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, C_TXT)
+		var lw := ThemeDB.fallback_font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		var dx := x0 + lw + 5
+		while dx < x1 - 62:
+			draw_rect(Rect2(dx, y - 2, 1, 1), Color(C_TXT, 0.35))
+			dx += 3
+		var v := int(tally[i][1] * k)
+		_str(f_num, Vector2(x1 - 60, y), ("" if i == 0 else "+ ") + _fmt(v), 11, Color("ffd166"), 1, HORIZONTAL_ALIGNMENT_RIGHT, 60)
+	var tt := 40 + (tally.size() - 1) * TALLY_STEP
+	if t < tt:
+		return
+	var total: int = tally[-1][1]
+	var yt := 98.0 + (tally.size() - 1) * 19 - 6
+	draw_rect(Rect2(x0, yt, x1 - x0, 1.5), C_TXT)
+	_str(f_title, Vector2(x0, yt + 22), "TOTAL", 15, C_TXT, 1)
+	var kt := clampf((t - tt) / 25.0, 0, 1)
+	_str(f_num, Vector2(x1 - 140, yt + 24), _fmt(int(total * kt)), 20, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+	if t < tt + 30:
+		return
+	# rang, qui tombe en tournant
+	var rk := _rank(total)
+	var kr := clampf((t - tt - 30) / 10.0, 0, 1)
+	var c := Vector2(590, 122)
+	_str(f_num, c + Vector2(-40, -48), "RANG", 6, G.C_STATIQUE, 0, HORIZONTAL_ALIGNMENT_CENTER, 80)
+	var r := 37.0 * (2.0 - kr)
+	draw_circle(c, r + 6, Color(1, 0.82, 0.4, 0.2 * kr))
+	draw_circle(c, r, Color(0.04, 0.03, 0.08, 0.85))
+	draw_arc(c, r, 0, TAU, 40, Color("ffd166"), 3.0)
+	draw_set_transform(c, -0.14 * kr, Vector2.ONE * (2.0 - kr))
+	var lw2 := f_title.get_string_size(rk[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+	_str(f_title, Vector2(-lw2 / 2, 19), rk[0], 52, Color("ffd166"), 2)
+	draw_set_transform(Vector2.ZERO)
+	for i in 3:
+		_star(c + Vector2(-22 + i * 22, 56), 8, Color("ffd166") if i < rk[1] else Color(0.3, 0.25, 0.4))
+	if t < tt + 50:
+		return
+	# badges
+	var bx := x0
+	if new_record:
+		bx = _badge(bx, 268, "NOUVEAU RECORD !", G.C_NEON)
+	if rk[0] == "S":
+		bx = _badge(bx, 268, "RANG S", G.C_STATIQUE)
+	_badge(bx, 268, "+%d ÉCLATS" % G.shards, G.C_ECLAT)
+	draw_string(ThemeDB.fallback_font, Vector2(x0, 300), "Prochaine Strate :", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("cfc3e6"))
+	_str(f_title, Vector2(x0 + 78, 300), "NÉON-BOULEVARD", 9, G.C_NEON, 0)
+	if t > TALLY_END:
+		_button(Vector2(x0, 330), G.btn("ok") if G.pad() >= 0 else "J", "Rejouer le niveau")
+		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Retour au Paladium")
+
+
+func _badge(x: float, y: float, txt: String, c: Color) -> float:
+	var w := f_title.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 14
+	_para(x, y - 11, w, 14, c)
+	draw_string(f_title, Vector2(x + 8, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, G.C_NUIT)
+	return x + w + 6
+
+
+func _button(p: Vector2, key: String, label: String) -> void:
+	var kw := maxf(14, ThemeDB.fallback_font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 8)
+	draw_rect(Rect2(p.x, p.y - 10, kw, 14), C_TXT)
+	if not G.draw_glyph(self, Vector2(p.x + kw / 2, p.y - 3), key, 4.0, G.C_NUIT):
+		draw_string(ThemeDB.fallback_font, Vector2(p.x, p.y), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 7, G.C_NUIT)
+	draw_string(ThemeDB.fallback_font, Vector2(p.x + kw + 5, p.y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, C_TXT)
+
+
+func _star(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI / 2 + i * PI / 5
+		pts.append(c + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
+	draw_colored_polygon(pts, col)
+	pts.append(pts[0])
+	draw_polyline(pts, C_INK, 1.0)

@@ -1,0 +1,99 @@
+{
+ "anims": {
+  "idle": {
+   "file": "thief_idle.png",
+   "frames": 12,
+   "w": 67,
+   "h": 66,
+   "origin": [
+    39,
+    65
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "thief_walk.png",
+   "frames": 24,
+   "w": 79,
+   "h": 63,
+   "origin": [
+    51,
+    62
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "thief_attack.png",
+   "frames": 19,
+   "w": 129,
+   "h": 71,
+   "origin": [
+    42,
+    70
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    12
+   ]
+  },
+  "hurt": {
+   "file": "thief_hurt.png",
+   "frames": 7,
+   "w": 94,
+   "h": 68,
+   "origin": [
+    26,
+    67
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "thief_airborne.png",
+   "frames": 11,
+   "w": 113,
+   "h": 71,
+   "origin": [
+    50,
+    71
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "thief_knockdown.png",
+   "frames": 7,
+   "w": 111,
+   "h": 45,
+   "origin": [
+    71,
+    45
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "thief_getup.png",
+   "frames": 8,
+   "w": 85,
+   "h": 60,
+   "origin": [
+    58,
+    60
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  }
+ }
+}
