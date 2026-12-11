@@ -21,6 +21,13 @@ var dive_landed := false
 var air_jump_ok := true      # un double saut par envol, débloqué en touchant un ennemi en l'air
 var hit_confirm := false
 var pick_target = null       # objet en train d'être ramassé
+# SAISIE (à la Streets of Rage) : marcher contre un ennemi debout l'attrape
+var held: Fighter = null      # ennemi tenu
+var grab_push := 0            # images passées à pousser contre un ennemi
+var grab_hits := 0            # coups de genou portés
+var grab_act := ""            # "" (tenir) / "knee" / "throw_f" / "throw_b"
+var grab_away := 0            # images passées à s'éloigner (lâcher prise)
+const GRAB_DIST := 27.0
 
 # entrées
 var in_x := 0
@@ -79,6 +86,10 @@ func _held() -> Dictionary:
 				h0.attack = "a" in k
 				h0.jump = "j" in k
 				h0.down = "d" in k
+				h0.right = "r" in k
+				h0.left = "l" in k
+				h0.up = "u" in k
+				h0.dodge = "o" in k
 		return h0
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
 		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false}
@@ -187,11 +198,12 @@ func start_dodge() -> void:
 	buf.dodge = 0
 	var d := in_x if in_x != 0 else -facing
 	state = ST.DODGE
-	timer = 18
-	invuln = 16
-	dodge_cd = 28
-	vx = d * 4.6
-	dodge_vy = in_y * 1.6
+	timer = 22
+	invuln = 20
+	dodge_cd = 30
+	vx = d * 6.6           # ≈ 70 px parcourus (au lieu de 40)
+	dodge_vy = in_y * 2.2
+	release_grab()
 	move = null
 
 
@@ -248,6 +260,139 @@ func try_ground_actions() -> bool:
 		start_dodge()
 		return true
 	return false
+
+
+# ------------------------------------------------------------------ saisie
+func _grab_target() -> Fighter:
+	if running or in_x != facing or gz > 0.5:
+		return null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.is_boss or e.entering or e.puppet:
+			continue
+		if not e.state in [ST.IDLE, ST.WALK, ST.HITSTUN] or e.gz > 1.0:
+			continue
+		var dx: float = (e.gx - gx) * facing
+		if dx > 4.0 and dx < GRAB_DIST + 12.0 and absf(e.gy - gy) < 7.0:
+			return e
+	return null
+
+
+func _try_grab() -> void:
+	var e := _grab_target()
+	grab_push = grab_push + 1 if e != null else 0
+	if e == null or grab_push < 7:      # un court instant contre lui : pas de saisie par accident
+		return
+	grab_push = 0
+	held = e
+	state = ST.GRAB
+	timer = 0
+	grab_hits = 0
+	grab_act = ""
+	grab_away = 0
+	vx = 0.0
+	running = false
+	e.grabbed_by(self)
+	G.game.fx_text(gx + facing * 12, gy, 70, "SAISIE", Color.WHITE)
+
+
+func release_grab() -> void:
+	if held != null and is_instance_valid(held) and held.state == ST.GRABBED:
+		held.state = ST.HITSTUN
+		held.stun = 8
+		held.vx = facing * 1.6
+	held = null
+	grab_act = ""
+
+
+func _grab_hit(m_name: String, dir: int) -> void:
+	# même effet qu'une touche normale (score, combo, jauge, étincelle, micro-pause), sur la seule victime tenue
+	var m: Dictionary = Moves.get_move(m_name)
+	var f := facing
+	facing = dir
+	held.take_hit(self, m)
+	facing = f
+	hitstop = m.hitstop
+	G.shake = maxf(G.shake, m.shake)
+	G.combo += 1
+	G.combo_timer = G.COMBO_WINDOW
+	G.score += m.dmg * 5 + mini(G.combo, 50) * 2
+	meter = mini(G.METER_MAX, meter + roundi(m.meter * G.METER_GAIN))
+	G.game.focus = held
+	G.game.focus_t = 0
+	G.game.fx_spark(held.gx, held.gy + 1, held.gz + held.body_h * 0.55, m.hitstop >= 8)
+
+
+func _grab_tick() -> void:
+	if held == null or not is_instance_valid(held) or held.state != ST.GRABBED:
+		held = null
+		state = ST.IDLE
+		return
+	timer += 1
+	var front := gx + facing * GRAB_DIST
+	match grab_act:
+		"":
+			held.gx = front
+			held.gy = gy
+			held.gz = 0.0
+			if buf.attack > 0:
+				buf.attack = 0
+				timer = 0
+				if in_x == -facing:
+					grab_act = "throw_b"        # arrière + attaque : par-dessus l'épaule
+				elif in_x == facing:
+					grab_act = "throw_f"        # avant + attaque : projeté devant
+				else:
+					grab_act = "knee"
+			elif buf.dodge > 0 and dodge_cd == 0:
+				start_dodge()
+			else:
+				# lâcher prise : s'éloigner (haut / bas, ou reculer sans frapper)
+				grab_away = grab_away + 1 if (in_y != 0 or in_x == -facing) else 0
+				if grab_away > 12:
+					release_grab()
+					state = ST.WALK
+				elif timer > 150:
+					# trop long : il se dégage
+					release_grab()
+					state = ST.IDLE
+		"knee":
+			held.gx = front
+			if timer == 6:
+				grab_hits += 1
+				if grab_hits >= 3:
+					_grab_hit("grab_knee3", facing)
+					held = null
+				else:
+					_grab_hit("grab_knee", facing)
+					held.grabbed_by(self)     # reste tenu
+			if timer >= 16:
+				if held == null:
+					state = ST.IDLE
+					grab_act = ""
+				else:
+					grab_act = ""
+					timer = 0
+		"throw_f", "throw_b":
+			var back := grab_act == "throw_b"
+			var p := clampf(timer / 12.0, 0.0, 1.0)
+			if back:
+				# arc par-dessus Nyssa : de devant à derrière
+				held.gx = gx + facing * GRAB_DIST * cos(p * PI)
+				held.gz = sin(p * PI) * 26.0
+			else:
+				held.gx = front + facing * p * 8.0
+				held.gz = sin(p * PI) * 10.0
+			if timer == 12:
+				var dir := -facing if back else facing
+				held.gz = 0.5
+				_grab_hit("grab_throw", dir)
+				held.thrown_by = self
+				held = null
+			if timer >= 26:
+				if back:
+					facing = -facing
+				state = ST.IDLE
+				grab_act = ""
 
 
 func _near_pickup():
@@ -318,6 +463,7 @@ func _physics_process(_d: float) -> void:
 				gy += in_y * spd_y
 				if in_x != 0: facing = in_x
 				state = ST.WALK if (in_x != 0 or in_y != 0) else ST.IDLE
+				_try_grab()
 
 		ST.JUMP:
 			gx += vx
@@ -384,7 +530,8 @@ func _physics_process(_d: float) -> void:
 		ST.DODGE:
 			gx += vx
 			gy += dodge_vy
-			vx *= 0.9
+			vx *= 0.92
+			dodge_vy *= 0.92
 			timer -= 1
 			if timer <= 0:
 				state = ST.IDLE
@@ -403,6 +550,9 @@ func _physics_process(_d: float) -> void:
 			if timer <= 0:
 				state = ST.IDLE
 				dive_landed = false
+
+		ST.GRAB:
+			_grab_tick()
 
 		ST.DEAD:
 			timer -= 1
@@ -580,7 +730,14 @@ func current_frame() -> Array:
 		ST.TAUNT:
 			return _over("taunt", timer / 60.0)
 		ST.DODGE:
-			return _over("dodge", 1.0 - timer / 18.0)
+			return _over("dodge", 1.0 - timer / 22.0)
+		ST.GRAB:
+			match grab_act:
+				"knee":
+					return _over("atk2", timer / 16.0)
+				"throw_f", "throw_b":
+					return _over("finisher", timer / 26.0)
+			return ["atk1", 1]           # bras tendu : elle le tient au col
 		ST.PICKUP:
 			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
 			var seq := [10, 9, 8, 8, 8, 8, 9, 10]

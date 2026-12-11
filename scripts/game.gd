@@ -209,6 +209,40 @@ func _ready() -> void:
 			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
 		for it in seq:
 			combo_script[it[0]] = it[1]
+	var gt := ""
+	for ga in OS.get_cmdline_user_args():
+		if ga.begins_with("--grabtest"):
+			gt = ga.get_slice("=", 1) if "=" in ga else "genou"
+	if gt != "":
+		# banc de test de la saisie : marcher contre un Pillard, 2 genoux, puis genou / projection avant / arrière ;
+		# un 2e Pillard plus loin pour la projection « bowling »
+		show_help = false
+		posing = true
+		player.gx = 262
+		player.gy = 300
+		wave_i = waves.size()
+		for ex in [292, 392]:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = ex
+			e.gy = 300
+			e.hp = 9999
+			e.hp_max = 9999
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			e.spd = 0.0
+			e.entering = false
+			world.add_child(e)
+			e.sync_node()
+		for f in range(10, 30, 3):
+			combo_script[f] = "r"
+		combo_script[44] = "a"
+		combo_script[64] = "a"
+		combo_script[90] = {"genou": "a", "avant": "ra", "arriere": "la", "lacher": "u"}[gt]
+		if gt == "lacher":
+			for f in range(93, 120, 3):
+				combo_script[f] = "u"
+		bench_len = 230
 	if "--bosstest" in OS.get_cmdline_user_args():
 		# banc de test du boss : Nyssa immobile et increvable, Moignon déroule son pattern (phase 2 à mi-parcours)
 		show_help = false
@@ -626,7 +660,7 @@ func _physics_process(_d: float) -> void:
 	if posing:
 		if combo_script.size() > 0 and frame % 4 == 0:
 			for e in get_tree().get_nodes_in_group("enemies"):
-				print("[combo] f=%d nyssa=%s/%s z=%d | ennemi=%s z=%d dx=%d | combo=%d" % [frame, G.ST.keys()[player.state], player.move.name if player.move != null else "-", player.gz, G.ST.keys()[e.state], e.gz, e.gx - player.gx, G.combo])
+				print("[combo] f=%d nyssa=%s/%s%s z=%d | ennemi=%s z=%d dx=%d pv=%d | combo=%d" % [frame, G.ST.keys()[player.state], player.move.name if player.move != null else "-", player.grab_act, player.gz, G.ST.keys()[e.state], e.gz, e.gx - player.gx, e.hp, G.combo])
 		if "--proptest" in OS.get_cmdline_user_args():
 			_proptest_tick()
 		if "--wrecktest" in OS.get_cmdline_user_args() and frame > 150:

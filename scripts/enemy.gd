@@ -43,6 +43,8 @@ var hshake := 0          # tremblement à l'impact (à la Streets of Rage 4), à
 var dodge_cd := 0        # Patineuse : délai entre deux esquives
 var dodge_vy := 0.0
 var ghosts: Array = []   # images rémanentes pendant l'esquive
+var grabber = null       # joueur qui le tient (saisie)
+var thrown_by = null     # joueur qui l'a projeté : en vol, il renverse les autres ennemis
 
 
 ## Variantes : même animation Higgsfield, couleurs et caractéristiques différentes (à la Streets of Rage)
@@ -213,8 +215,18 @@ func _physics_process(_d: float) -> void:
 
 		ST.AIRBORNE:
 			air_physics()
+			if thrown_by != null:
+				_thrown_hits()
+
+		ST.GRABBED:
+			# tenu par un joueur : il ne fait rien ; se libère si le joueur est touché ou lâche
+			if grabber == null or not is_instance_valid(grabber) or grabber.state != ST.GRAB or grabber.held != self:
+				grabber = null
+				state = ST.IDLE
+				attack_cd = maxi(attack_cd, 40)
 
 		ST.KNOCKDOWN:
+			thrown_by = null
 			timer -= 1
 			if timer <= 0:
 				state = ST.GETUP
@@ -250,6 +262,42 @@ func _physics_process(_d: float) -> void:
 	else:
 		gx = clampf(gx, G.arena_l + 10, G.arena_r - 10)
 	sync_node()
+
+
+# ------------------------------------------------------------------ saisie
+func grabbed_by(p) -> void:
+	grabber = p
+	state = ST.GRABBED
+	move = null
+	vx = 0.0
+	vz = 0.0
+	stun = 0
+	ghosts.clear()
+	token_release()
+	facing = -p.facing
+
+
+## Projeté : renverse les ennemis qu'il percute en vol (bowling)
+func _thrown_hits() -> void:
+	if not is_instance_valid(thrown_by):
+		thrown_by = null
+		return
+	var m: Dictionary = Moves.get_move("thrown_body")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not is_instance_valid(e) or e.is_boss:
+			continue
+		if e.state in [ST.DEAD, ST.KNOCKDOWN, ST.GETUP, ST.AIRBORNE, ST.GRABBED] or e.invuln > 0:
+			continue
+		if absf(e.gx - gx) < 18.0 and absf(e.gy - gy) < G.DEPTH_TOL:
+			var f: int = thrown_by.facing
+			thrown_by.facing = int(signf(vx)) if vx != 0.0 else f
+			e.take_hit(thrown_by, m)
+			thrown_by.facing = f
+			G.combo += 1
+			G.combo_timer = G.COMBO_WINDOW
+			G.score += m.dmg * 5
+			G.shake = maxf(G.shake, m.shake)
+			G.game.fx_spark(e.gx, e.gy + 1, e.gz + e.body_h * 0.6, true)
 
 
 # ------------------------------------------------------------------ tremblement d'impact
@@ -498,6 +546,8 @@ func _current_frame() -> Array:
 				return ["attack", clampi(i, 0, n - 1)]
 		ST.HITSTUN:
 			return _fr("hurt", anim_t, false)
+		ST.GRABBED:
+			return _fr("hurt", 0, false)
 		ST.DODGE:
 			return _fr("walk", anim * 2, true)
 		ST.AIRBORNE:

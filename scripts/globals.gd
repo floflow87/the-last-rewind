@@ -27,7 +27,7 @@ const C_NEON := Color("FF5FA2")
 const C_ECLAT := Color("F6B74A")
 const C_DANGER := Color("E03A3A")
 
-enum ST { IDLE, WALK, JUMP, ATTACK, HITSTUN, AIRBORNE, KNOCKDOWN, GETUP, TAUNT, DODGE, LAND, DEAD, PICKUP }
+enum ST { IDLE, WALK, JUMP, ATTACK, HITSTUN, AIRBORNE, KNOCKDOWN, GETUP, TAUNT, DODGE, LAND, DEAD, PICKUP, GRAB, GRABBED }
 
 var level_w := 2572
 var debug := false
@@ -58,12 +58,14 @@ const HEROES := {
 		"body": [24, 66], "color": Color("2ec4b6"),
 		"moves": ["Combo des lames", "Lanceur", "Attaque aérienne (3 max)", "Rebond aérien (après une touche)",
 			"Piqué (en l'air)", "Faucheuse (relance au sol)", "Glissade", "Roulade d'esquive", "Ramasser un objet",
-			"Provocation : +½ barre de super", "Super : Tempête de lames", "Super aérien : Chute de la dune"]},
+			"Provocation : +½ barre de super", "Super : Tempête de lames", "Super aérien : Chute de la dune",
+			"Saisie : marcher contre un ennemi", "Saisie · coups de genou", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 	"gravel": {"name": "GRAVEL", "full": "SERGENT GRAVEL", "ready": false, "portrait": "res://assets/ui/gravel_portrait.png", "hp": 150, "speed": 0.84, "scale": 1.06,
 		"body": [28, 70], "color": Color("8fbf4a"),
 		"moves": ["Combo de la crosse", "Uppercut au fusil", "Botte plongeante", "Relance (après une touche)",
 			"Chute du coude (en l'air)", "Coup de rangers (relance au sol)", "Placage d'épaule (blindé)", "Plongeon à couvert",
-			"Ramasser un objet", "Provocation : pompe rechargée (+½ barre)", "Super : Barrage", "Super aérien : Largage"]},
+			"Ramasser un objet", "Provocation : pompe rechargée (+½ barre)", "Super : Barrage", "Super aérien : Largage",
+			"Saisie : marcher contre un ennemi", "Saisie · coups de crosse", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 }
 
 
@@ -417,6 +419,13 @@ func draw_glyph(ci: CanvasItem, c: Vector2, label: String, r: float, col: Color)
 		"△":
 			ci.draw_polyline(PackedVector2Array([c + Vector2(0, -r * 0.95), c + Vector2(r * 0.95, r * 0.7),
 				c + Vector2(-r * 0.95, r * 0.7), c + Vector2(0, -r * 0.95)]), col, w, true)
+		"←", "→", "↑", "↓":
+			# flèche dessinée (le caractère de la police est minuscule et illisible dans une touche)
+			var d := {"←": Vector2.LEFT, "→": Vector2.RIGHT, "↑": Vector2.UP, "↓": Vector2.DOWN}[label] as Vector2
+			var n := Vector2(-d.y, d.x)
+			ci.draw_line(c - d * r, c + d * r * 0.1, col, w * 1.25, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + d * r * 1.05, c + n * r * 0.75 - d * r * 0.05,
+				c - n * r * 0.75 - d * r * 0.05]), col)
 		_:
 			return false
 	return true

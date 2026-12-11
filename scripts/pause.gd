@@ -424,22 +424,30 @@ func _combo(right: float, y: float, parts: Array, c: Color) -> void:
 
 # ------------------------------------------------------------------ touches selon le périphérique
 func _k(action: String) -> String:
-	if action == "down" and _kind() != "keys":
-		return "k:↓"
-	if action == "run" and _kind() == "keys":
-		return "k:" + G.btn_for("right", "keys") + G.btn_for("right", "keys")    # double appui vers l'avant
+	if action in ["down", "up", "left", "right"] and _kind() != "keys":
+		return "k:" + {"down": "↓", "up": "↑", "left": "←", "right": "→"}[action]
 	return "k:" + G.btn_for(action, _kind())
+
+
+## Glissade : en course. Clavier = double appui sur ← ou → ; manette = gâchette de course + direction.
+func _run_keys() -> Array:
+	if _kind() == "keys":
+		return [_k("left"), _k("left"), "ou", _k("right"), _k("right"), "puis", _k("atk")]
+	return [_k("run"), "+", _k("left"), "/", _k("right"), "puis", _k("atk")]
 
 
 func _moves() -> Array:
 	# [nom, touches, super ?] — les noms dépendent du héros, les touches sont les mêmes pour tous
 	var n: Array = G.hero_data().moves
 	var keys := [[_k("atk"), _k("atk"), _k("atk"), _k("atk")], [_k("atk"), "+", _k("jump")], [_k("jump"), "puis", _k("atk")],
-		[_k("atk"), "puis", _k("jump")], [_k("down"), "+", _k("atk")], [_k("down"), "+", _k("atk")], [_k("run"), _k("atk")],
-		[_k("dodge")], [_k("pick")], [_k("taunt")], [_k("super")], [_k("jump"), "puis", _k("super")]]
+		[_k("atk"), "puis", _k("jump")], ["en l'air", _k("down"), "+", _k("atk")], ["au sol", _k("down"), "+", _k("atk")], _run_keys(),
+		[_k("dodge")], [_k("pick")], [_k("taunt")], [_k("super")], [_k("jump"), "puis", _k("super")],
+		# saisie (à la Streets of Rage) : « devant » = vers l'ennemi tenu
+		[_k("left"), "/", _k("right"), "maintenu contre lui"], ["en saisie", _k("atk"), _k("atk"), _k("atk")],
+		[_k("right"), "+", _k("atk"), "·", _k("left"), "+", _k("atk")], [_k("up"), "/", _k("down"), "ou s'éloigner"]]
 	var out := []
-	for i in keys.size():
-		out.append([n[i], keys[i], i >= 10])
+	for i in mini(keys.size(), n.size()):
+		out.append([n[i], keys[i], i == 10 or i == 11])
 	return out
 
 
@@ -566,7 +574,7 @@ func _combo_left(p: Vector2, k: String, label: String) -> void:
 
 
 func _panel() -> Rect2:
-	return Rect2(302, 30, 312, 288)
+	return Rect2(302, 22, 312, 304)
 
 
 func _draw_panel_head(r: Rect2, over: String, title: String) -> void:
@@ -587,12 +595,14 @@ func _draw_moves() -> void:
 	var y := r.position.y + 66.0
 	if view == "moves":
 		_draw_tabs(r)
-	for m in _moves():
+	var mv := _moves()
+	var step := minf(16.5, (r.end.y - 22.0 - y) / mv.size())
+	for m in mv:
 		var sup: bool = m[2]
 		_str(f_txt, Vector2(x0, y), m[0], 7, C_AMBER if sup else C_TXT)
 		_combo(x1, y + 1, m[1], C_AMBER if sup else C_KEY)
-		draw_line(Vector2(x0, y + 5), Vector2(x1, y + 5), Color(1, 1, 1, 0.07), 1.0)
-		y += 16.5
+		draw_line(Vector2(x0, y + 4), Vector2(x1, y + 4), Color(1, 1, 1, 0.07), 1.0)
+		y += step
 	if view == "moves":
 		var pulse := 0.75 + 0.25 * sin(t * 5.0)
 		_combo_left(Vector2(x0, y + 8), _ok_key(), "Personnaliser les touches %s" % ("de la manette" if tab == 1 else "du clavier"))
