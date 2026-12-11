@@ -165,7 +165,8 @@ func _ready() -> void:
 		var jp := "res://assets/characters/%s/victory_panel.json" % h.id
 		if h.id != "" and h.id != "nyssa" and FileAccess.file_exists(jp):
 			var m: Dictionary = G.load_json(jp)
-			m["tex"] = G.load_texture("res://assets/characters/%s/%s" % [h.id, m.file])
+			m["path"] = "res://assets/characters/%s/%s" % [h.id, m.file]
+			m["tex"] = null      # planche Basis : décodée pendant le logo (voir _process), pas avant le premier écran
 			sel_anim[h.id] = m
 	intro_snd = AudioStreamPlayer.new()
 	if ResourceLoader.exists("res://assets/sfx/gravel_intro.mp3"):
@@ -217,6 +218,8 @@ func _process(d: float) -> void:
 	match state:
 		"splash":
 			fade = 0.0
+			if t > 0.4:
+				_load_sel_anims()
 			if t > 4.2:
 				_enter("title")
 		"title":
@@ -739,8 +742,17 @@ func _draw_hero_in_room() -> void:
 
 
 ## Le héros joue sa vidéo d'entrée une fois, puis reste figé sur sa dernière pose (sa garde).
+func _load_sel_anims() -> void:
+	for id in sel_anim:
+		if sel_anim[id].tex == null:
+			sel_anim[id].tex = G.load_texture(sel_anim[id].path)
+			return     # une planche par image : pas d'à-coup groupé
+
+
 func _draw_sel_anim(h: Dictionary, feet: Vector2) -> void:
 	var m: Dictionary = sel_anim[h.id]
+	if m.tex == null:      # logo passé (retour de partie, banc) : on la charge maintenant
+		m.tex = G.load_texture(m.path)
 	var n: int = m.frames
 	var fi := mini(int(intro_t * m.fps), n - 1)
 	var fw: float = m.w

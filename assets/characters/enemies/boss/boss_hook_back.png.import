@@ -3,23 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3ntjean7tgaf"
-path.s3tc="res://.godot/imported/boss_hook_back.png-0be81944091533b3574869d70eca5428.s3tc.ctex"
+path="res://.godot/imported/boss_hook_back.png-0be81944091533b3574869d70eca5428.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/characters/enemies/boss/boss_hook_back.png"
-dest_files=["res://.godot/imported/boss_hook_back.png-0be81944091533b3574869d70eca5428.s3tc.ctex"]
+dest_files=["res://.godot/imported/boss_hook_back.png-0be81944091533b3574869d70eca5428.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
-compress/uastc_level=0
+compress/uastc_level=2
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0

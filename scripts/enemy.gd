@@ -7,6 +7,25 @@ const BASE := "res://assets/characters/enemies/"
 static var _meta: Dictionary = {}
 static var _tex: Dictionary = {}
 static var _anims: Dictionary = {}    # type -> {nom -> {tex, frames, w, h, origin, fps, loop}} (vidéos Higgsfield)
+
+
+## Charge (une seule fois) les planches d'un type d'ennemi. Les grosses planches du boss sont en Basis Universal
+## (5× plus légères à télécharger) : leur décodage prend un peu de temps, on le fait donc au début du niveau.
+static func preload_kind(k: String) -> void:
+	if _meta.is_empty():
+		_meta = G.load_json(BASE + "enemies.json")
+	if _tex.has(k):
+		return
+	_tex[k] = G.load_texture(BASE + _meta[k].file)
+	var jp := BASE + k + "/" + k + ".json"
+	if FileAccess.file_exists(jp):
+		var man: Dictionary = G.load_json(jp)
+		var d := {}
+		for n in man.anims:
+			var a: Dictionary = man.anims[n]
+			a["tex"] = G.load_texture(BASE + k + "/" + a.file)
+			d[n] = a
+		_anims[k] = d
 var anim_t := 0
 var _prev_state := -1
 
@@ -63,19 +82,7 @@ func setup(vk: String) -> void:
 		mat.set_shader_parameter("sat", c[1])
 		mat.set_shader_parameter("val", c[2])
 		mat.set_shader_parameter("protect_skin", c[3])
-	if _meta.is_empty():
-		_meta = G.load_json(BASE + "enemies.json")
-	if not _tex.has(k):
-		_tex[k] = G.load_texture(BASE + _meta[k].file)
-		var jp := BASE + k + "/" + k + ".json"
-		if FileAccess.file_exists(jp):
-			var man: Dictionary = G.load_json(jp)
-			var d := {}
-			for n in man.anims:
-				var a: Dictionary = man.anims[n]
-				a["tex"] = G.load_texture(BASE + k + "/" + a.file)
-				d[n] = a
-			_anims[k] = d
+	preload_kind(k)
 	hold_dist = randf_range(95, 140)
 	slot_y_off = randf_range(-34, 34)
 	attack_cd = randi_range(30, 90)

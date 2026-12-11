@@ -3,23 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bair2abwbeqvj"
-path.s3tc="res://.godot/imported/boss_getup.png-2c23b6a6af315089ca8cb66688cd873c.s3tc.ctex"
+path="res://.godot/imported/boss_getup.png-2c23b6a6af315089ca8cb66688cd873c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/characters/enemies/boss/boss_getup.png"
-dest_files=["res://.godot/imported/boss_getup.png-2c23b6a6af315089ca8cb66688cd873c.s3tc.ctex"]
+dest_files=["res://.godot/imported/boss_getup.png-2c23b6a6af315089ca8cb66688cd873c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
-compress/uastc_level=0
+compress/uastc_level=2
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0

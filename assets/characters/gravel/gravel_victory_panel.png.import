@@ -3,23 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bligfqxija13d"
-path.s3tc="res://.godot/imported/gravel_victory_panel.png-74d825b6c7b3e0181ce939dfe9698261.s3tc.ctex"
+path="res://.godot/imported/gravel_victory_panel.png-74d825b6c7b3e0181ce939dfe9698261.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/characters/gravel/gravel_victory_panel.png"
-dest_files=["res://.godot/imported/gravel_victory_panel.png-74d825b6c7b3e0181ce939dfe9698261.s3tc.ctex"]
+dest_files=["res://.godot/imported/gravel_victory_panel.png-74d825b6c7b3e0181ce939dfe9698261.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
-compress/uastc_level=0
+compress/uastc_level=2
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0

@@ -3,23 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tgi4wjdp130s"
-path.s3tc="res://.godot/imported/boss_claw.png-5783da7e7176a2e4a3d8ef4c14202beb.s3tc.ctex"
+path="res://.godot/imported/boss_claw.png-5783da7e7176a2e4a3d8ef4c14202beb.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/characters/enemies/boss/boss_claw.png"
-dest_files=["res://.godot/imported/boss_claw.png-5783da7e7176a2e4a3d8ef4c14202beb.s3tc.ctex"]
+dest_files=["res://.godot/imported/boss_claw.png-5783da7e7176a2e4a3d8ef4c14202beb.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
-compress/uastc_level=0
+compress/uastc_level=2
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0

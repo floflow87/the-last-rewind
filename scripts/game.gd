@@ -115,6 +115,10 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	layer.add_child(pause_menu)
 
+	# le boss de la Strate est décodé dès le chargement du niveau (pas d'à-coup quand il arrive)
+	var t_pre := Time.get_ticks_msec()
+	Enemy.preload_kind("boss")
+	print("[chargement] planches du boss : %d ms" % (Time.get_ticks_msec() - t_pre))
 	G.init_slots()
 	for i in G.slots.size():
 		spawn_player(i, 110 - i * 14, 300 - 16 + ((i * 22) % 48))
