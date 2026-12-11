@@ -1,0 +1,63 @@
+"""Planche détourée d'une vidéo Higgsfield sur fond violet uni (vidéo de victoire / choix du héros).
+
+usage : python victory_panel.py <dossier_images> <sortie.png> [hauteur=450] [cols=10] [fps=12] [premiere] [derniere]
+Écrit <sortie.png> et victory_panel.json à côté : {file, frames, w, h, cols, fps}.
+"""
+import sys, os, json, glob
+import numpy as np
+from PIL import Image, ImageFilter
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+H = int(sys.argv[3]) if len(sys.argv) > 3 else 450
+COLS = int(sys.argv[4]) if len(sys.argv) > 4 else 10
+FPS = int(sys.argv[5]) if len(sys.argv) > 5 else 12
+files = sorted(glob.glob(os.path.join(SRC, 'f*.png')))
+a0 = int(sys.argv[6]) if len(sys.argv) > 6 else 0
+a1 = int(sys.argv[7]) if len(sys.argv) > 7 else len(files)
+files = files[a0:a1]
+
+
+def bgcol(a):
+    b = np.concatenate([a[:12].reshape(-1, 3), a[-12:].reshape(-1, 3), a[:, :12].reshape(-1, 3), a[:, -12:].reshape(-1, 3)])
+    return np.median(b, 0)
+
+
+def cut(a):
+    bg = bgcol(a)
+    d = np.sqrt(((a - bg) ** 2).sum(2))
+    al = np.clip((d - 24) / 30, 0, 1)
+    m = Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    al = np.minimum(al, np.maximum(np.asarray(m).astype(np.float32) / 255, (al > 0.95) * 1.0))
+    w = al[..., None]
+    fg = (a - bg * (1 - w)) / np.maximum(w, 0.05)      # retire le violet des bords
+    rgb = np.clip(np.where(w > 0.98, a, fg), 0, 255)
+    return np.dstack([rgb, al * 255])
+
+
+PAD_R = float(os.environ.get('PAD_R', '0'))   # marge à droite (part de la largeur du corps) pour la douille, la fumée...
+frames = [cut(np.asarray(Image.open(f).convert('RGB')).astype(np.float32)) for f in files]
+ys, xs = [], []
+for r in frames:
+    # cadrage sur la masse principale (colonnes bien remplies), pas sur les petits éclats isolés
+    m = r[..., 3] > 60
+    cols = np.where(m.sum(0) > 12)[0]
+    yy = np.where(m.sum(1) > 3)[0]
+    ys += [yy.min(), yy.max()]
+    xs += [cols.min(), cols.max()]
+x0, x1, y0, y1 = max(0, min(xs) - 6), max(xs) + 6, max(0, min(ys) - 6), max(ys) + 4
+x1 = min(frames[0].shape[1], int(x1 + (x1 - x0) * PAD_R))
+sc = H / (y1 - y0)
+fw = int(round((x1 - x0) * sc))
+rows = (len(frames) + COLS - 1) // COLS
+sheet = Image.new('RGBA', (fw * COLS, H * rows))
+for k, r in enumerate(frames):
+    p = r[y0:y1, x0:x1].copy()
+    p[..., :3] *= p[..., 3:] / 255                   # pré-multiplié pour un redimensionnement propre
+    im = Image.fromarray(p.astype(np.uint8), 'RGBA').resize((fw, H), Image.LANCZOS)
+    q = np.asarray(im).astype(np.float32)
+    q[..., :3] = np.where(q[..., 3:] > 0, q[..., :3] * 255 / np.maximum(q[..., 3:], 1), 0)
+    sheet.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'), ((k % COLS) * fw, (k // COLS) * H))
+sheet.save(OUT, optimize=True)
+meta = {'file': os.path.basename(OUT), 'frames': len(frames), 'w': fw, 'h': H, 'cols': COLS, 'fps': FPS}
+json.dump(meta, open(os.path.join(os.path.dirname(OUT), 'victory_panel.json'), 'w'))
+print(meta, sheet.size)

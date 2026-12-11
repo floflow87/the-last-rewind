@@ -1,8 +1,9 @@
 class_name Boss
 extends Enemy
 ## MOIGNON — chef des Rats de Ferraille (Lore : « un colosse à bras mécanique bricolé avec une grue de chantier »).
-## Corps : animations du Colosse, agrandi à la taille boss de la bible DA (110 à 160 px).
-## Bras-grue dessiné en code par-dessus : vérin hydraulique, flèche en treillis jaune chantier, pince à trois dents.
+## Corps : 5 vidéos Higgsfield (attente/marche, revers/rugissement, coup de grue, charge/grappin, touché/chute/relevé)
+## détourées en planches (assets/characters/enemies/boss, voir tools/boss_cfg.json). Le bras-grue fait partie du corps ;
+## seul le câble du grappin lancé loin est tracé par le jeu, avec la pince découpée dans la vidéo.
 ##
 ## PATTERN
 ##  Phase 1 (vie > 50 %) :
@@ -18,6 +19,7 @@ extends Enemy
 ##  Super-armure pendant ses préparations : on ne l'interrompt pas, il faut esquiver puis punir.
 
 const BOSS_SCALE := 1.7
+const TIP := Vector2(44, -93)     # bout de la flèche dans la vidéo (départ du câble), en pixels de jeu
 
 # couleurs du bras (palette DA : braise / lueur pour la peinture chantier, rouge = danger)
 const C_OUT := Color("24130f")
@@ -45,6 +47,7 @@ var a1 := 1.3           # angle du vérin (épaule → coude)
 var a2 := 0.15          # angle de la flèche (coude → pince)
 var claw_open := 0.3
 var steam: Array = []   # [x, y, âge] en coordonnées locales
+var claw_tex: Texture2D  # pince du grappin (découpée dans la vidéo), 2x plus fine que la taille logique
 var tele: Node2D        # calque des avertissements au sol (sans le shader de recoloration du corps)
 
 var m_slam: Dictionary
@@ -62,6 +65,7 @@ func setup(vk: String) -> void:
 	body_h *= f
 	reach *= f
 	vis_scale = BOSS_SCALE
+	claw_tex = G.load_texture(BASE + "boss/boss_claw.png")
 	tele = Node2D.new()
 	tele.show_behind_parent = true
 	tele.draw.connect(func(): _draw_telegraphs(tele))
@@ -229,7 +233,7 @@ func _tick_roar(p: Fighter) -> void:
 			hit_list = []
 			attack_check(m_roar)   # le souffle repousse la joueuse
 	if t % 10 == 0:
-		_puff(Vector2(-10, -72))
+		_puff(Vector2(-60, -130))
 	if t >= 70:
 		_end(30)
 
@@ -295,7 +299,7 @@ func _tick_charge() -> void:
 		claw_open = 0.1
 		if t % 8 == 0:
 			G.game.fx_dust(gx - facing * 14, gy)
-			_puff(Vector2(-12, -70))
+			_puff(Vector2(-60, -128))
 		if t == su:
 			hit_list = []
 			G.shake = max(G.shake, 3.0)
@@ -425,135 +429,23 @@ func _arm_to(b1: float, b2: float, k: float) -> void:
 	a2 = lerpf(a2, b2, k)
 
 
-const SHOULDER := Vector2(-10, -66)
-const L1 := 34.0
-const L2 := 46.0
-
-
-func _arm_pose() -> Array:
-	# [épaule, angle vérin, angle flèche] en coordonnées du sprite (regard vers la droite)
-	match state:
-		ST.AIRBORNE:
-			return [Vector2(-14, -44), -2.6, -2.9]
-		ST.KNOCKDOWN, ST.DEAD:
-			return [Vector2(-50, -14), PI - 0.05, PI + 0.1]
-		ST.GETUP:
-			var k := 1.0 - timer / 22.0
-			return [Vector2(-50, -14).lerp(SHOULDER, k), lerpf(PI, a1, k), lerpf(PI + 0.1, a2, k)]
-		ST.HITSTUN:
-			return [SHOULDER + Vector2(-3, 1), a1 - 0.15, a2 - 0.2]
-	var bob := Vector2.ZERO
-	if state == ST.WALK:
-		bob.y = -absf(cos(anim * 0.17)) * 1.5
-	return [SHOULDER + bob, a1, a2]
 
 
 func _tip_local() -> Vector2:
-	var pose := _arm_pose()
-	var e: Vector2 = pose[0] + Vector2.from_angle(pose[1]) * L1
-	return e + Vector2.from_angle(pose[2]) * L2
+	return TIP / vis_scale
 
 
-func _beam(p0: Vector2, p1: Vector2, w: float, base: Color, dark: Color, light: Color) -> void:
-	var d := (p1 - p0).normalized()
-	var n := d.orthogonal() * (w * 0.5)
-	var o := d.orthogonal() * (w * 0.5 + 1.2)
-	draw_colored_polygon(PackedVector2Array([p0 + o - d * 1.2, p1 + o + d * 1.2, p1 - o + d * 1.2, p0 - o - d * 1.2]), C_OUT)
-	draw_colored_polygon(PackedVector2Array([p0 + n, p1 + n, p1 - n, p0 - n]), base)
-	# lumière en haut à gauche : bord éclairé / bord dans l'ombre
-	var up := n if n.y < 0 else -n
-	draw_line(p0 + up * 0.7, p1 + up * 0.7, light, 1.4)
-	draw_line(p0 - up * 0.7, p1 - up * 0.7, dark, 1.4)
-
-
-func _draw_arm() -> void:
-	var pose := _arm_pose()
-	var s: Vector2 = pose[0]
-	var e: Vector2 = s + Vector2.from_angle(pose[1]) * L1
-	var tip: Vector2 = e + Vector2.from_angle(pose[2]) * L2
-	# harnais de cuir qui tient le bras sur le torse
-	draw_line(s + Vector2(2, 2), Vector2(12, -36), C_OUT, 5.0)
-	draw_line(s + Vector2(2, 2), Vector2(12, -36), Color("5a3424"), 3.0)
-	# câble du treuil (épaule → pince), sous la flèche
-	var grapple_out := act == "grapple" and hook_d > tip.x * vis_scale + 1.0
-	var claw_pos := tip
-	if grapple_out:
-		claw_pos = Vector2(hook_d / vis_scale, tip.y)
-	draw_line(s + Vector2(-4, -3), e + Vector2(0, -5), C_OUT, 1.6)
-	draw_line(e + Vector2(0, -5), claw_pos, C_OUT, 1.6)
-	# VÉRIN : corps jaune + tige d'acier
-	var mid := s.lerp(e, 0.55)
-	_beam(mid, e, 4.5, C_ST, C_STD, C_STL)
-	_beam(s, mid, 9.0, C_Y, C_YD, C_YL)
-	draw_line(s.lerp(mid, 0.2), s.lerp(mid, 0.85), C_RUST, 1.2)   # durite hydraulique
-	# FLÈCHE EN TREILLIS
-	_beam(e, tip, 10.0, C_Y, C_YD, C_YL)
-	var d := (tip - e).normalized()
-	var n := d.orthogonal() * 3.2
-	var inner := PackedVector2Array([e + n + d * 3, tip + n - d * 9, tip - n - d * 9, e - n + d * 3])
-	draw_colored_polygon(inner, Color("3a2018"))
-	var steps := 6
-	for i in steps:
-		var a := e.lerp(tip - d * 9, float(i) / steps) + d * 3
-		var b := e.lerp(tip - d * 9, float(i + 1) / steps) + d * 3
-		draw_line(a + (n if i % 2 == 0 else -n), b + (-n if i % 2 == 0 else n), C_Y, 1.6)
-	# bandes de danger au bout de la flèche
-	for i in 3:
-		var c0 := tip - d * (8.5 - i * 3.0)
-		var q := PackedVector2Array([c0 + n * 1.5, c0 + n * 1.5 + d * 1.5, c0 - n * 1.5 + d * 3.0, c0 - n * 1.5 + d * 1.5])
-		draw_colored_polygon(q, C_OUT)
-	# articulations
-	_bolt(e, 4.5)
-	# lampe de chantier : clignote, rouge fixe en phase 2 ou pendant une préparation
-	var lamp_on := phase2 or (act != "" and act != "dizzy") or (anim / 20) % 2 == 0
-	var lp := e + Vector2(0, -6)
-	if lamp_on:
-		draw_circle(lp, 5.0, _red(0.25))
-	draw_circle(lp, 2.4, C_OUT)
-	draw_circle(lp, 1.6, G.C_DANGER if lamp_on else Color("5a1c1c"))
-	# PINCE (sur la flèche, ou au bout du câble pendant le grappin)
-	_draw_claw(claw_pos, pose[2] if not grapple_out else 0.0)
-	# épaule : moyeu rouillé boulonné + tambour du treuil
-	draw_circle(s, 10.0, C_OUT)
-	draw_circle(s, 8.8, C_RUST)
-	draw_circle(s + Vector2(-1.5, -1.5), 6.5, Color("8a4a2a"))
-	draw_circle(s, 4.0, C_STD)
-	draw_circle(s, 2.6, C_ST)
-	for i in 4:
-		var bp := s + Vector2.from_angle(i * TAU / 4 + 0.6) * 6.8
-		draw_circle(bp, 1.1, G.C_ECLAT)
-
-
-func _bolt(p: Vector2, r: float) -> void:
-	draw_circle(p, r + 1.2, C_OUT)
-	draw_circle(p, r, C_ST)
-	draw_circle(p + Vector2(-0.8, -0.8), r * 0.45, C_STL)
-
-
-func _draw_claw(p: Vector2, ang: float) -> void:
-	var xf := Transform2D(ang, p)
-	var o := claw_open * 0.6
-	# paume : bloc jaune à bandes
-	var palm := PackedVector2Array([Vector2(-3, -7), Vector2(7, -7), Vector2(7, 7), Vector2(-3, 7)])
-	draw_colored_polygon(xf * PackedVector2Array([Vector2(-4.2, -8.2), Vector2(8.2, -8.2), Vector2(8.2, 8.2), Vector2(-4.2, 8.2)]), C_OUT)
-	draw_colored_polygon(xf * palm, C_Y)
-	draw_colored_polygon(xf * PackedVector2Array([Vector2(-3, -7), Vector2(7, -7), Vector2(7, -5), Vector2(-3, -5)]), C_YL)
-	draw_colored_polygon(xf * PackedVector2Array([Vector2(0, -7), Vector2(3, -7), Vector2(-1, 7), Vector2(-3, 7)]), C_OUT)
-	# trois dents d'acier recourbées
-	for side: float in [-1.0, 0.0, 1.0]:
-		var rot := side * (0.25 + o) if side != 0.0 else 0.0
-		var ln := 15.0 if side != 0.0 else 11.0
-		var base := Vector2(7, side * 4.5)
-		var tx := Transform2D(ang, p) * Transform2D(rot, base)
-		var prong := PackedVector2Array([Vector2(0, -2.4), Vector2(ln * 0.6, -2.6 + side * -1.0), Vector2(ln, -side * 2.5 - 0.2),
-			Vector2(ln * 0.65, side * 0.6 + 0.8), Vector2(0, 2.4)])
-		var outl := PackedVector2Array()
-		for v in prong:
-			outl.append(v * 1.15 + Vector2(-0.6, 0))
-		draw_colored_polygon(tx * outl, C_OUT)
-		draw_colored_polygon(tx * prong, C_ST)
-		draw_line(tx * Vector2(1, -1.4), tx * Vector2(ln * 0.6, -1.6 + side * -1.0), C_STL, 1.0)
-	_bolt(xf * Vector2(1.5, 0), 2.2)
+## Grappin lancé au-delà de la portée du bras : câble tendu + pince de la vidéo au bout.
+func _draw_cable() -> void:
+	if act != "grapple" or hook_d <= TIP.x + 1.0:
+		return
+	var a := TIP
+	var b := Vector2(hook_d, TIP.y)
+	draw_line(a, b, C_OUT, 3.0)
+	draw_line(a + Vector2(0, -0.5), b + Vector2(0, -0.5), C_STD, 1.6)
+	draw_line(a + Vector2(0, -1), b + Vector2(0, -1), C_STL, 0.6)
+	var cs := claw_tex.get_size() * 0.5
+	draw_texture_rect(claw_tex, Rect2(b + Vector2(-4, -cs.y * 0.5), cs), false)
 
 
 # ------------------------------------------------------------------ vapeur
@@ -563,7 +455,7 @@ func _puff(at: Vector2) -> void:
 
 func _steam_tick() -> void:
 	if phase2 and anim % 14 == 0:
-		_puff(SHOULDER + Vector2(-6, -6))
+		_puff(Vector2(-66, -136))
 	for s in steam:
 		s[2] += 1
 		s[1] -= 0.45
@@ -573,31 +465,45 @@ func _steam_tick() -> void:
 
 # ------------------------------------------------------------------ images du corps
 func _current_frame() -> Array:
-	var at: Dictionary = _anims[kind]["attack"]
-	var n: int = at.frames
-	var p0: int = at.phases[0]
-	var p1: int = at.phases[1]
 	match act:
-		"slam", "swat":
-			var su := (32 if phase2 else 42) if act == "slam" else (8 if hook_hit else 20)
+		"slam":
+			# 0-30 bras levé, 31-34 impact, 34-55 pince plantée, 56-69 retour en garde
+			var su := 32 if phase2 else 42
 			var i: int
 			if t <= su:
-				i = int(float(t) / su * p0)
-			elif t <= su + 5:
-				i = p0 + int(float(t - su) / 5.0 * (p1 - p0))
+				i = int(float(t) / su * 31)
+			elif t <= su + 4:
+				i = 31 + int(float(t - su) / 4.0 * 3)
+			elif t <= su + 30:
+				i = 34 + int(float(t - su - 4) / 26.0 * 21)
 			else:
-				i = p1 + int(float(t - su - 5) / 40.0 * (n - p1))
-			return ["attack", clampi(i, 0, n - 1)]
+				i = 56 + int(float(t - su - 30) / 22.0 * 13)
+			return ["slam", clampi(i, 0, 69)]
+		"swat":
+			var su := 8 if hook_hit else 20
+			var i: int
+			if t <= su:
+				i = int(float(t) / su * 17)
+			elif t <= su + 6:
+				i = 17 + int(float(t - su) / 6.0 * 5)
+			else:
+				i = 22 + int(float(t - su - 6) / 28.0 * 22)
+			return ["swat", clampi(i, 0, 44)]
 		"roar":
-			return ["attack", clampi(int(p0 * 0.8), 0, n - 1)]
+			return ["roar", clampi(int(t * 34.0 / 70.0), 0, 33)]
 		"charge":
-			if t > (34 if phase2 else 46):
-				return _fr("walk", anim * 3, true)
-			return _fr("idle", anim, true)
+			var su := 34 if phase2 else 46
+			if t > su:
+				return _fr("run", anim, true)
+			return ["charge", clampi(int(float(t) / su * 15), 0, 15)]
 		"grapple":
-			return _fr("idle", anim, true)
+			if t <= 26:
+				return ["hook", clampi(int(t / 26.0 * 11), 0, 11)]
+			if hook_d > TIP.x + 1.0:
+				return ["hook_out", (anim / 4) % 5]
+			return _fr("hook_back", anim_t, false)
 		"dizzy":
-			return ["hurt", 2]
+			return ["hurt", 5]
 	return super()
 
 
@@ -617,11 +523,11 @@ func _draw() -> void:
 	var lean := 0.0
 	if act == "charge":
 		lean = 0.12 if t > (34 if phase2 else 46) else 0.06
-	var xf := Transform2D(0.0, Vector2(sx, -roundf(gz))) * Transform2D(lean * facing, Vector2.ZERO) * Transform2D(0.0, Vector2(facing * vis_scale, vis_scale), 0.0, Vector2.ZERO)
+	var xf := Transform2D(0.0, Vector2(sx, -roundf(gz))) * Transform2D(lean * facing, Vector2.ZERO) * Transform2D(0.0, Vector2(facing, 1.0), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(xf)
 	var armor_tint := Color(1, 0.82, 0.78) if armor_t > 0 and anim % 8 < 4 else Color.WHITE
 	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], a.w, a.h), src_rect(a, fr[1]), armor_tint)
-	_draw_arm()
+	_draw_cable()
 	for s in steam:
 		var k: float = s[2] / 40.0
 		draw_circle(Vector2(s[0], s[1]), 3.0 + k * 6.0, Color(0.85, 0.85, 0.9, 0.35 * (1.0 - k)))

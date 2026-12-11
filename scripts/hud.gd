@@ -35,8 +35,12 @@ func _init() -> void:
 	f_num.font_weight = 700
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # images HD (avatar, vidéo de victoire) lissées
 	portrait = G.load_texture(G.hero_data().portrait)
-	vic = G.load_json("res://assets/characters/nyssa/victory_panel.json")
-	vic_tex = G.load_texture("res://assets/characters/nyssa/" + vic.file)
+	# vidéo de victoire propre au héros (planche détourée), celle de Nyssa par défaut
+	var vdir := "res://assets/characters/%s/" % G.hero
+	if not ResourceLoader.exists(vdir + "victory_panel.json") and not FileAccess.file_exists(vdir + "victory_panel.json"):
+		vdir = "res://assets/characters/nyssa/"
+	vic = G.load_json(vdir + "victory_panel.json")
+	vic_tex = G.load_texture(vdir + vic.file)
 	var cf := ConfigFile.new()
 	if cf.load("user://ashes_city.cfg") == OK:
 		save_best = cf.get_value("records", "ferrailles", 0)
@@ -377,7 +381,7 @@ func _draw_victory() -> void:
 	var slide := (1.0 - ease) * -340
 	var h := float(G.GAME_H)
 	var o := h * SKEW
-	draw_colored_polygon(PackedVector2Array([Vector2(-60 + o + slide, 0), Vector2(270 + o + slide, 0), Vector2(270 + slide, h), Vector2(-60 + slide, h)]), Color(C_NYSSA_DK, 0.92))
+	draw_colored_polygon(PackedVector2Array([Vector2(-60 + o + slide, 0), Vector2(270 + o + slide, 0), Vector2(270 + slide, h), Vector2(-60 + slide, h)]), Color(G.hero_data().color.darkened(0.35), 0.92))
 	draw_colored_polygon(PackedVector2Array([Vector2(260 + o + slide, 0), Vector2(269 + o + slide, 0), Vector2(269 + slide, h), Vector2(260 + slide, h)]), G.C_STATIQUE)
 	# mouvement de victoire : la vidéo Higgsfield (de dos, elle se retourne, fait tournoyer ses lames)
 	var nf: int = vic.frames
@@ -385,11 +389,12 @@ func _draw_victory() -> void:
 	var fw: float = vic.w
 	var fh: float = vic.h
 	var sc := 318.0 / fh                          # planche HD réduite : plus de détail qu'en pixel art agrandi
-	var dst := Rect2(128 + slide - fw * sc / 2, 356 - fh * sc, fw * sc, fh * sc)
+	var fx: float = vic.get("feet_x", 0.5)        # position du héros dans la largeur de la planche
+	var dst := Rect2(128 + slide - fw * sc * fx, 356 - fh * sc, fw * sc, fh * sc)
 	var col: int = vic.cols
 	draw_texture_rect_region(vic_tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(20 + slide, 36)))
-	_str(f_title, Vector2(6, 0), "NYSSA", 22, Color.WHITE, 2)
+	_str(f_title, Vector2(6, 0), G.hero_data().name, 22, Color.WHITE, 2)
 	draw_set_transform(Vector2.ZERO)
 	if t < 12:
 		return

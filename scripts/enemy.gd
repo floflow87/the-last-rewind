@@ -38,8 +38,7 @@ const VARIANTS := {
 				"col": [0.55, 1.2, 0.95, true]},
 	"thief":   {"base": "thief", "name": "CHAPARDEUR", "hp": 45, "spd": 2.1, "cd": 0.5, "hold": 0.85},
 	"skater":  {"base": "skater", "name": "PATINEUSE", "hp": 85, "spd": 2.3, "cd": 0.9, "hold": 1.25},
-	"boss":    {"base": "brute", "name": "MOIGNON — LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65,
-				"col": [-0.03, 1.5, 0.8, true], "boss": true},
+	"boss":    {"base": "boss", "name": "MOIGNON — LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
 }
 var is_boss := false
 var variant := "grunt"
@@ -83,7 +82,7 @@ func setup(vk: String) -> void:
 	hp = 60
 	body_w = 22.0
 	body_h = 62.0
-	if k == "brute":
+	if k == "brute" or k == "boss":
 		hp = 150
 		spd = 0.85
 		reach = 48.0

@@ -81,13 +81,10 @@ var tex_port: Dictionary = {}
 var tex_worlds: Dictionary = {}
 var sv: SubViewport
 var slide_cv: Node2D
-# bande-annonce du Sergent Gravel (images extraites de la vidéo Higgsfield, chargées en arrière-plan)
-const INTRO_DIR := "res://assets/ui/gravel_intro/"
-const INTRO_FPS := 12.0
-const INTRO_CROP := 0.36          # centre du recadrage (part de la largeur de la vidéo)
-var intro_paths: PackedStringArray = []
-var intro_tex: Array = []
+# entrée animée d'un héros dans la salle (vidéo Higgsfield détourée, la même que sur son écran de victoire)
+var sel_anim: Dictionary = {}     # héros -> {tex, frames, w, h, cols, fps}
 var intro_t := 0.0
+const SEL_H := 1.05          # hauteur de la planche / hauteur du héros debout (la planche inclut la fumée au-dessus)
 var intro_snd: AudioStreamPlayer      # son de la vidéo : cigare, briquet de pompe, jungle
 var esc_prev := false
 
@@ -137,7 +134,12 @@ func _ready() -> void:
 	slide_cv = Node2D.new()
 	slide_cv.draw.connect(_draw_slide)
 	sv.add_child(slide_cv)
-	_intro_request()
+	for h in HEROES:
+		var jp := "res://assets/characters/%s/victory_panel.json" % h.id
+		if h.id != "" and h.id != "nyssa" and FileAccess.file_exists(jp):
+			var m: Dictionary = G.load_json(jp)
+			m["tex"] = G.load_texture("res://assets/characters/%s/%s" % [h.id, m.file])
+			sel_anim[h.id] = m
 	intro_snd = AudioStreamPlayer.new()
 	if ResourceLoader.exists("res://assets/sfx/gravel_intro.mp3"):
 		intro_snd.stream = load("res://assets/sfx/gravel_intro.mp3")
@@ -224,7 +226,7 @@ func _process(d: float) -> void:
 	elif state == "heroes":
 		shutter = maxf(0.0, shutter - d * 4.0)
 	# la bande-annonce repart du début chaque fois qu'on revient sur Gravel
-	if state in ["heroes", "to_worlds"] and HEROES[hsel].id == "gravel":
+	if state in ["heroes", "to_worlds"] and sel_anim.has(HEROES[hsel].id):
 		if intro_t == 0.0 and intro_snd.stream and not "--perf" in OS.get_cmdline_user_args():
 			intro_snd.play()
 		intro_t += d
@@ -232,7 +234,6 @@ func _process(d: float) -> void:
 		intro_t = 0.0
 		if intro_snd.playing and state in ["heroes", "title"]:
 			intro_snd.stop()
-	_intro_poll()
 	for i in dust.size():
 		var p: Vector3 = dust[i]
 		p.x = fmod(p.x + d * 0.03 * p.z, 1.0)
@@ -499,7 +500,9 @@ func _draw_hero_in_room() -> void:
 		var k := 1.0 - i / 6.0
 		_ell(feet + Vector2(0, -1), 46.0 * k + 10, 9.0 * k + 3, Color(1, 0.8, 0.55, 0.045))
 	_ell(feet, 34, 6, Color(0, 0, 0, 0.45))
-	if h.id != "":
+	if sel_anim.has(h.id):
+		_draw_sel_anim(h, feet)
+	elif h.id != "":
 		var tx: Texture2D = tex_art[h.id]
 		var hgt: float = h.art_h + sin(clock * 2.2) * 1.2
 		var w := hgt * tx.get_width() / tx.get_height()
@@ -510,6 +513,20 @@ func _draw_hero_in_room() -> void:
 			feet + Vector2(0, -176), feet + Vector2(14, -160), feet + Vector2(26, -120), feet + Vector2(18, -90), feet + Vector2(22, 0)])
 		draw_colored_polygon(pts, Color(0.03, 0.02, 0.06, 0.85))
 		_str(f_title, feet + Vector2(-40, -80), "?", 56, Color(C_LAV, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80)
+
+
+## Le héros joue sa vidéo d'entrée une fois, puis reste figé sur sa dernière pose (sa garde).
+func _draw_sel_anim(h: Dictionary, feet: Vector2) -> void:
+	var m: Dictionary = sel_anim[h.id]
+	var n: int = m.frames
+	var fi := mini(int(intro_t * m.fps), n - 1)
+	var fw: float = m.w
+	var fh: float = m.h
+	var sc: float = h.art_h * SEL_H / fh
+	var col: int = m.cols
+	var fx: float = m.get("feet_x", 0.5)     # position du héros dans la largeur de la planche (le mur est à gauche)
+	var dst := Rect2(feet.x - fw * sc * fx, feet.y - fh * sc, fw * sc, fh * sc)
+	draw_texture_rect_region(m.tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
 
 
 func _vignette(k: float) -> void:
@@ -819,8 +836,6 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 
 ## L'époque du Sergent Gravel : jungle de 1985, brume chaude, hélicoptère au loin
 func _slide_jungle(cv: Node2D, h: Dictionary) -> void:
-	if _slide_intro(cv, h):
-		return
 	var top := Color("1c2a1a")
 	var hor := Color("d98a3a")
 	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 330), Vector2(0, 330)]),
@@ -854,49 +869,6 @@ func _slide_jungle(cv: Node2D, h: Dictionary) -> void:
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE · JUNGLE 1985", 22, Color(C_AMBER, 0.95))
 	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
-
-
-func _intro_request() -> void:
-	var i := 0
-	while ResourceLoader.exists(INTRO_DIR + "f%03d.jpg" % i):
-		var path := INTRO_DIR + "f%03d.jpg" % i
-		intro_paths.append(path)
-		ResourceLoader.load_threaded_request(path)
-		i += 1
-	intro_tex.resize(intro_paths.size())
-
-
-func _intro_poll() -> void:
-	for i in intro_paths.size():
-		if intro_tex[i] == null and ResourceLoader.load_threaded_get_status(intro_paths[i]) == ResourceLoader.THREAD_LOAD_LOADED:
-			intro_tex[i] = ResourceLoader.load_threaded_get(intro_paths[i])
-
-
-## Bande-annonce : le Sergent adossé au bunker, cigare, regard caméra, puis il arme son fusil à pompe.
-## Jouée une fois, puis figée sur sa garde. Tant que les images ne sont pas chargées, on garde la jungle dessinée.
-func _slide_intro(cv: Node2D, h: Dictionary) -> bool:
-	var n := intro_tex.size()
-	if n == 0:
-		return false
-	var k := mini(int(intro_t * INTRO_FPS), n - 1)
-	while k > 0 and intro_tex[k] == null:
-		k -= 1
-	var tex: Texture2D = intro_tex[k]
-	if tex == null:
-		return false
-	# vidéo 16:9 recadrée pour remplir la diapo 4:3 ; on garde le côté gauche, où se tient le Sergent
-	var ts := tex.get_size()
-	var sc := SLIDE_H / ts.y
-	var src_w := SLIDE_W / sc
-	var src_x := clampf(ts.x * INTRO_CROP - src_w * 0.5, 0.0, ts.x - src_w)
-	cv.draw_texture_rect_region(tex, Rect2(0, 0, SLIDE_W, SLIDE_H), Rect2(src_x, 0, src_w, ts.y))
-	# dégradé sombre en bas pour lire le titre
-	cv.draw_polygon(PackedVector2Array([Vector2(0, 360), Vector2(SLIDE_W, 360), Vector2(SLIDE_W, SLIDE_H), Vector2(0, SLIDE_H)]),
-		PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.85), Color(0, 0, 0, 0.85)]))
-	var a := clampf((intro_t - 0.4) / 0.6, 0.0, 1.0)
-	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE · JUNGLE 1985", 22, Color(C_AMBER, 0.95 * a))
-	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, Color(C_TXT, a))
-	return true
 
 
 func _slide_world(cv: Node2D, i: int) -> void:
@@ -1076,8 +1048,7 @@ func _bench() -> void:
 		for tt in [0.3, 2.0, 3.6, 4.8, 5.6, 7.0, 9.5]:
 			if _bt >= tt and not _done_steps.has(tt):
 				_done_steps[tt] = true
-				var ok := intro_tex.filter(func(x): return x != null).size()
-				print("[intro] t=%.1f images=%d/%d son=%s" % [intro_t, ok, intro_tex.size(), intro_snd.playing])
+				print("[intro] t=%.1f anim=%s son=%s" % [intro_t, sel_anim.has("gravel"), intro_snd.playing])
 				if G.shots_dir != "":
 					get_viewport().get_texture().get_image().save_png("%s/i%03d.png" % [G.shots_dir, int(tt * 10)])
 		if _bt > 10.0:
