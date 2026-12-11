@@ -223,6 +223,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	var dmg: int = m.dmg
 	if att.team == 0 and team == 1 and not m.get("super_hit", false):
 		dmg = maxi(1, roundi(dmg * maxf(0.35, 1.0 - G.combo * 0.02)))
+	elif att.team == 1 and team == 0:
+		dmg = roundi(dmg * G.foe_dmg)
 	hp -= dmg
 	hitstop = m.hitstop
 	hit_flash = 8
@@ -289,7 +291,7 @@ func token_take() -> bool:
 func token_release() -> void:
 	if has_token:
 		has_token = false
-		G.tokens = mini(G.MAX_TOKENS, G.tokens + 1)
+		G.tokens = mini(G.max_tokens, G.tokens + 1)
 
 
 # ------------------------------------------------------------------ physique

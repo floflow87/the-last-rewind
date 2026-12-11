@@ -9,6 +9,7 @@ config/name="The Last Rewind"
 config/description="The Last Rewind : The Lost of Ashes City — beat'em up (Nyssa des Sables, Monde 1 : les Ferrailles)"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7")
+config/icon="res://icon.png"
 boot_splash/bg_color=Color(0.02, 0.012, 0.027, 1)
 boot_splash/show_image=true
 boot_splash/image="res://assets/ui/boot_splash.png"

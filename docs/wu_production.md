@@ -42,7 +42,7 @@ Mêmes touches que Nyssa et Gravel ; seuls les gestes et les réglages changent.
 | Vidéos Seedance 5 s | 15 | environ 35 crédits chacune |
 | **Total** | | **environ 530 crédits** |
 
-Solde au 12/12/2026 : 1 crédit. En attendant, la bobine utilise un sceau provisoire (`assets/ui/wu_portrait.png`).
+Solde au 12/12/2026 : 1 crédit. Son portrait de bobine (`assets/ui/wu_portrait.png`) est découpé dans l'affiche du titre : la ligne « Portrait » du tableau n'est plus nécessaire.
 
 ## Méthode (identique à Gravel)
 
@@ -50,7 +50,10 @@ Solde au 12/12/2026 : 1 crédit. En attendant, la bobine utilise un sceau provis
    - plein pied, tourné vers la droite ;
    - fond violet uni `#2B0A33`, sans halo ;
    - même style que les autres Égarés.
-2. **Son look :** la cinquantaine, sec et noueux, moustache fine et longue tresse grise. Il porte une veste de soie noire à brandebourgs dorés, ouverte sur un maillot blanc. Pantalon large noir, chaussons de kung-fu, bandes de tissu rouge aux poignets.
+2. **Son look (calqué sur l'affiche du titre, `assets/ui/title_bg.png`) :**
+   - un vieux maître, crâne dégarni avec un petit chignon blanc, longue barbe et sourcils blancs broussailleux ;
+   - tunique grise sans manches, ceinture de tissu rouge dont les pans flottent ;
+   - pantalon large gris foncé, chaussons noirs.
 3. Pour chaque vidéo :
    - partir de cette référence ;
    - caméra fixe, fond violet uni, personnage de profil vers la droite ;
@@ -64,7 +67,7 @@ Solde au 12/12/2026 : 1 crédit. En attendant, la bobine utilise un sceau provis
 
 | # | Vidéo | Planches produites | Ce que fait Wu |
 |---|---|---|---|
-| 75 | attente | idle | Garde du tigre, poids sur la jambe arrière, respiration lente, il lisse sa moustache. |
+| 75 | attente | idle | Garde du tigre, poids sur la jambe arrière, respiration lente, il lisse sa barbe. |
 | 76 | marche | walk | Marche souple et silencieuse, mains en garde basse. |
 | 77 | course | run | Course rasante, buste penché, bras en arrière. |
 | 78 | poings | atk1, atk2, atk3 | Poing direct, revers du poing, pied fouetté à mi-hauteur. |
@@ -80,4 +83,4 @@ Solde au 12/12/2026 : 1 crédit. En attendant, la bobine utilise un sceau provis
 | 88 | phénix | superair_dive, superair_hit | Il saute très haut, plonge du pied comme un oiseau de proie, puis réception accroupie, une main au sol. |
 | 89 | entrée et victoire | select_panel, victory_panel | De dos, il se retourne, salue et se met en garde. |
 
-**Gestes communs à toutes les vidéos :** tresse grise, moustache, veste de soie noire et dorée, bandes rouges aux poignets. Il est toujours à mains nues.
+**Gestes communs à toutes les vidéos :** longue barbe blanche qui suit les mouvements, ceinture rouge qui flotte, toujours à mains nues.

@@ -36,6 +36,8 @@ var combo := 0
 var combo_timer := 0
 var best_combo := 0
 var tokens := MAX_TOKENS
+var max_tokens := MAX_TOKENS     # coop : un attaquant de plus par joueur en plus
+var foe_dmg := 1.0               # coop : coups ennemis plus forts
 var super_flash := 0
 var arena_l := 0.0
 var arena_r := 640.0
@@ -50,6 +52,7 @@ var game: Node = null          # le contrôleur de jeu (pour créer des effets)
 const SAVE_PATH := "user://progression.cfg"
 var skip_splash := false
 var hero := "nyssa"
+var mode := "story"           # "story" (histoire / coop), "arcade" (plus dur, sans Paladium), "rush" (droit au boss)
 
 # LES ÉGARÉS JOUABLES. "ready" = planches d'animation tournées (vidéos Higgsfield) et prêtes dans assets/characters/<id>.
 # Tant qu'un héros n'est pas prêt, il reste visible au Paladium mais ne peut pas être choisi.
@@ -193,6 +196,8 @@ func reset() -> void:
 	combo_timer = 0
 	best_combo = 0
 	tokens = MAX_TOKENS
+	max_tokens = MAX_TOKENS
+	foe_dmg = 1.0
 	super_flash = 0
 	arena_l = 0.0
 	arena_r = GAME_W

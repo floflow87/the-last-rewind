@@ -123,6 +123,17 @@ func _ready() -> void:
 	for i in G.slots.size():
 		spawn_player(i, 110 - i * 14, 300 - 16 + ((i * 22) % 48))
 	player = players[0]
+	if "--rush" in OS.get_cmdline_user_args():
+		G.mode = "rush"
+	if "--arcade" in OS.get_cmdline_user_args():
+		G.mode = "arcade"
+	if G.mode == "rush":
+		# BOSS RUSH : on démarre devant l'antre du boss, jauge de super pleine
+		waves = [{"trigger": 6600, "list": ["boss", "grunt_r", "thief"]}]
+		for i in players.size():
+			players[i].gx = 6560 - i * 14
+			players[i].meter = G.METER_BAR
+		cam_x = clampf(6560 - G.GAME_W * 0.4, 0, G.level_w - G.GAME_W)
 	# portrait du HUD : la tête de Nyssa, prise dans sa première image d'attente
 	var a: Dictionary = player.anims.idle
 	var rs := int(a.get("res", 1))
@@ -457,6 +468,25 @@ func block(f: Fighter) -> void:
 			f.gy += -1.4 if up else 1.4
 
 
+## COOP : la difficulté suit le nombre de joueurs encore en jeu.
+## Par joueur en plus : +50 % d'ennemis dans la vague, +35 % de PV, +12 % de dégâts, un attaquant simultané de plus.
+func _coop_n() -> int:
+	return alive_players().size()
+
+
+func _coop_scale() -> void:
+	var n := _coop_n()
+	G.max_tokens = G.MAX_TOKENS + (n - 1) + (1 if G.mode == "arcade" else 0)
+	G.tokens = G.max_tokens
+	G.foe_dmg = (1.0 + 0.12 * (n - 1)) * (1.2 if G.mode == "arcade" else 1.0)
+	if n <= 1:
+		return
+	var pool: Array = spawn_queue.filter(func(k): return k != "boss")
+	var extra := roundi(pool.size() * 0.5 * (n - 1))
+	for i in extra:
+		spawn_queue.append(pool[i % pool.size()])
+
+
 func spawn_enemy(k: String) -> void:
 	var side := -1 if randf() < 0.5 else 1
 	var x := lock_x - 30 if side < 0 else lock_x + G.GAME_W + 30
@@ -464,6 +494,11 @@ func spawn_enemy(k: String) -> void:
 		x = lock_x + G.GAME_W + 30
 	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
 	e.setup(k)
+	var n := _coop_n()
+	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0)
+	if hp_k > 1.0:
+		e.hp = roundi(e.hp * hp_k)
+		e.hp_max = e.hp
 	e.gx = x
 	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
 	world.add_child(e)
@@ -704,21 +739,22 @@ func _physics_process(_d: float) -> void:
 		locked = true
 		lock_x = clampf(roundf(cam_x), 0, G.level_w - G.GAME_W)
 		spawn_queue = waves[wave_i].list.duplicate()
+		_coop_scale()
 		spawn_timer = 20
 	if locked:
 		if spawn_queue.size() > 0:
 			spawn_timer -= 1
 			if spawn_timer <= 0:
 				spawn_enemy(spawn_queue.pop_front())
-				spawn_timer = 45
+				spawn_timer = maxi(20, 45 - 8 * (_coop_n() - 1))     # coop : les renforts arrivent plus vite
 		elif get_tree().get_nodes_in_group("enemies").is_empty():
 			locked = false
 			wave_i += 1
 			go_timer = 150
-			G.tokens = G.MAX_TOKENS
+			G.tokens = G.max_tokens
 			if wave_i >= waves.size():
 				finished = true
-				if not G.demo:
+				if not G.demo and G.mode == "story":
 					G.mark_world_done(G.world_id)   # la Strate suivante s'allume au Paladium
 	go_timer = maxi(0, go_timer - 1)
 

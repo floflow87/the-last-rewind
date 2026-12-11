@@ -62,8 +62,8 @@ const SLIDE_GAP := 64                     # bande noire entre deux vues du film
 # MENU PRINCIPAL. "off" = grisé (pas encore prêt) ; "small" = petite ligne du bas.
 const MENU := [
 	{"id": "story", "n": "HISTOIRE"},
-	{"id": "arcade", "n": "ARCADE", "off": true},
-	{"id": "rush", "n": "BOSS RUSH", "off": true},
+	{"id": "arcade", "n": "ARCADE", "unlock": true},      # "unlock" : ouvert quand l'histoire est terminée
+	{"id": "rush", "n": "BOSS RUSH", "unlock": true},
 	{"id": "duel", "n": "DUEL", "off": true},
 	{"id": "coop", "n": "COOP"},
 	{"id": "tips", "n": "CONSEILS DE COMBAT", "small": true, "off": true},
@@ -452,7 +452,11 @@ func _act(a: String) -> void:
 						G.hero = HEROES[hsel].id
 						if G.slots.size() > 0:
 							G.slots[0].hero = G.hero
-						_enter("to_worlds")
+						if G.mode != "story":
+							G.world_id = WORLDS[0].id      # arcade / boss rush : on part tout de suite
+							_enter("launch")
+						else:
+							_enter("to_worlds")
 		"worlds":
 			match a:
 				"left": wsel = maxi(0, wsel - 1)
@@ -476,6 +480,20 @@ func _open_menu() -> void:
 	toast_t = 0.0
 	fade = 0.6
 	msel = maxi(0, msel)
+
+
+## Histoire terminée = toutes les Strates déjà tournées sont finies (Arcade et Boss Rush s'ouvrent)
+func _story_done() -> bool:
+	for w in WORLDS:
+		if w.get("ready", false) and not G.world_done(w.id):
+			return false
+	return true
+
+
+func _menu_off(it: Dictionary) -> bool:
+	if it.get("unlock", false):
+		return not (_story_done() or "--unlockall" in OS.get_cmdline_user_args())
+	return it.get("off", false)
 
 
 func _done_count() -> int:
@@ -534,8 +552,8 @@ func _menu_act(a: String) -> void:
 					_to_paladium(true)
 		return
 	match a:
-		"up": msel = _step(MENU, msel, -1, func(it): return it.get("off", false))
-		"down": msel = _step(MENU, msel, 1, func(it): return it.get("off", false))
+		"up": msel = _step(MENU, msel, -1, _menu_off)
+		"down": msel = _step(MENU, msel, 1, _menu_off)
 		"back":
 			_enter("title")
 			t = 1.0
@@ -545,12 +563,17 @@ func _menu_act(a: String) -> void:
 				msub = it.id
 				mt = 0.0
 				ssel = _step(SUB[it.id], -1, 1, _sub_off)
+			elif it.id in ["arcade", "rush"] and a == "ok" and not _menu_off(it):
+				G.mode = it.id
+				_to_paladium(false)
 			elif it.id == "quit" and a == "ok":
 				msub = "confirm_quit"
 
 
 ## Vers le Paladium : solo (HISTOIRE) ou coop locale (les autres manettes / le clavier peuvent rejoindre)
 func _to_paladium(coop: bool) -> void:
+	if msub != "":
+		G.mode = "story"     # HISTOIRE et COOP passent par un sous-menu ; ARCADE et BOSS RUSH non
 	G.coop_on = coop
 	if not coop and G.slots.size() > 1:
 		G.slots = [G.slots[0]]
@@ -938,7 +961,7 @@ func _draw_menu() -> void:
 		var it: Dictionary = MENU[i]
 		var y: float = MENU_Y[i]
 		var small: bool = it.get("small", false)
-		var off: bool = it.get("off", false)
+		var off: bool = _menu_off(it)
 		var on := i == msel
 		var size := (12 if on else 9) if small else (27 if on else 17)
 		var col := C_TXT
@@ -954,6 +977,10 @@ func _draw_menu() -> void:
 				_slant(Vector2(x, y) + Vector2(cos(ang), sin(ang)) * 3.0, it.n, size, Color(1.0, 0.55, 0.1, 0.06 * pulse), false)
 			draw_colored_polygon(PackedVector2Array([Vector2(8, y - size * 0.72), Vector2(13, y - size * 0.72), Vector2(11, y), Vector2(6, y)]), C_TEAL)
 		_slant(Vector2(x, y), it.n, size, col, not off)
+		if off and it.get("unlock", false):
+			var wn := f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
+			_padlock(self, Vector2(x + wn + 14, y - size * 0.4), 0.55, Color(C_LAV_DIM, 0.8))
+			_str(f_txt, Vector2(x + wn + 24, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
 		if not off and msub in ["", "story", "coop"]:
 			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
 			var idx := i
