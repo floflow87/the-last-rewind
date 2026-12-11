@@ -43,7 +43,10 @@ const HEROES := [
 	{"id": "gravel", "n": "SERGENT GRAVEL", "origin": "Une guerre dans la jungle, en 1985",
 		"style": "Fusil à pompe · lent · chaque coup fait mal", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
-	{"id": ""}, {"id": ""}, {"id": ""}, {"id": ""},
+	{"id": "wu", "n": "MAÎTRE WU LIANG", "origin": "Un tournoi clandestin, Hong Kong 1974",
+		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
+		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 200.0},
+	{"id": ""}, {"id": ""}, {"id": ""},
 ]
 
 # image du hub (1344×752) : elle remplit la hauteur de l'écran
@@ -149,7 +152,8 @@ func _ready() -> void:
 	f_osd.font_weight = 700
 	for h in HEROES:
 		if h.id != "":
-			tex_art[h.id] = G.load_texture(h.art)
+			if h.art != "":
+				tex_art[h.id] = G.load_texture(h.art)
 			tex_port[h.id] = G.load_texture(h.portrait)
 	for w in WORLDS:
 		if w.has("img"):
@@ -434,6 +438,7 @@ func _act(a: String) -> void:
 			match a:
 				"left": hsel = (hsel + HEROES.size() - 1) % HEROES.size()
 				"right": hsel = (hsel + 1) % HEROES.size()
+				"up", "down": hsel = (hsel + 3) % HEROES.size()    # pellicule sur deux lignes de trois
 				"back":
 					_open_menu()
 				"ok":
@@ -740,7 +745,7 @@ func _draw_hero_in_room() -> void:
 	_ell(feet, 34, 6, Color(0, 0, 0, 0.45))
 	if sel_anim.has(h.id):
 		_draw_sel_anim(h, feet)
-	elif h.id != "":
+	elif tex_art.has(h.id):
 		var tx: Texture2D = tex_art[h.id]
 		var hgt: float = h.art_h + sin(clock * 2.2) * 1.2
 		var w := hgt * tx.get_width() / tx.get_height()
@@ -766,7 +771,8 @@ func _draw_sel_anim(h: Dictionary, feet: Vector2) -> void:
 	if m.tex == null:      # logo passé (retour de partie, banc) : on la charge maintenant
 		m.tex = G.load_texture(m.path)
 	var n: int = m.frames
-	var fi := mini(int(intro_t * m.fps), n - 1)
+	var ft: float = intro_t * float(m.fps)
+	var fi := mini(int(ft), n - 1)
 	var fw: float = m.w
 	var fh: float = m.h
 	var sc: float = h.art_h * SEL_H / fh
@@ -774,6 +780,11 @@ func _draw_sel_anim(h: Dictionary, feet: Vector2) -> void:
 	var fx: float = m.get("feet_x", 0.5)     # position du héros dans la largeur de la planche (le mur est à gauche)
 	var dst := Rect2(feet.x - fw * sc * fx, feet.y - fh * sc, fw * sc, fh * sc)
 	draw_texture_rect_region(m.tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
+	# fondu vers l'image suivante : la vidéo (12 i/s) paraît aussi fluide qu'à 60 i/s
+	if fi < n - 1:
+		var k: float = ft - float(fi)
+		var nx := fi + 1
+		draw_texture_rect_region(m.tex, dst, Rect2((nx % col) * fw, (nx / col) * fh, fw, fh), Color(1, 1, 1, k))
 
 
 func _vignette(k: float) -> void:
@@ -1098,47 +1109,33 @@ func _draw_heroes_ui(a: float) -> void:
 	_spaced(Vector2(22, 30), "LE PALADIUM", 7, Color(C_TEAL, a), 2.0)
 	_slant(Vector2(20, 66), "CHOISIS TON", 30, Color(C_TXT, a))
 	_slant(Vector2(20, 98), "ÉGARÉ", 30, Color(C_AMBER, a))
-	if h.id != "":
-		_slant(Vector2(22, 134), h.n, 17, Color(C_TXT, a), false)
-		_str(f_txt, Vector2(22, 150), h.origin, 7, Color(C_LAV, a))
-		_str(f_txt, Vector2(22, 162), h.style, 7, Color(C_LAV_DIM, a))
-		if not _hero_ready(h.id):
-			_para(22, 222, 118, 13, Color(C_AMBER, a))
-			_str(f_txt, Vector2(22, 232), "ANIMATIONS EN TOURNAGE", 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, 118)
-		var y := 182.0
-		for s in h.stats:
-			_str(f_txt, Vector2(22, y), s[0], 7, Color(C_LAV, a))
-			for i in 5:
-				var c := C_AMBER if i < s[1] else Color(1, 1, 1, 0.14)
-				_para(82 + i * 15, y - 7, 12, 7, Color(c, a * c.a))
-			y += 13
-	else:
-		_slant(Vector2(22, 134), "BOBINE VIDE", 17, Color(C_LAV_DIM, a), false)
-		_str(f_txt, Vector2(22, 150), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
-		_str(f_txt, Vector2(22, 162), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
-	# bobines : un cadre de pellicule par Égaré
+	# bobines : un cadre de pellicule carré par Égaré, sur deux lignes (sous le titre)
+	var cell := 50.0
+	var gap := 12.0
 	var x0 := 22.0
-	var y0 := 250.0
+	var y0 := 114.0
 	for i in HEROES.size():
-		var r := Rect2(x0 + i * 30, y0, 26, 34)
+		var r := Rect2(x0 + (i % 3) * (cell + gap), y0 + (i / 3) * (cell + gap), cell, cell)
 		var selc := i == hsel
 		draw_rect(r.grow(2), Color(0.02, 0.01, 0.05, 0.9 * a))
-		for k in 4:
-			draw_rect(Rect2(r.position.x + 2 + k * 6.5, r.position.y - 1.5, 3, 2), Color(C_LAV_DIM, 0.6 * a))
-			draw_rect(Rect2(r.position.x + 2 + k * 6.5, r.end.y - 0.5, 3, 2), Color(C_LAV_DIM, 0.6 * a))
+		for k in 5:
+			draw_rect(Rect2(r.position.x + 3 + k * 10, r.position.y - 1.5, 4, 2), Color(C_LAV_DIM, 0.6 * a))
+			draw_rect(Rect2(r.position.x + 3 + k * 10, r.end.y - 0.5, 4, 2), Color(C_LAV_DIM, 0.6 * a))
 		var inner := r.grow(-2)
 		if HEROES[i].id != "":
 			var ok := _hero_ready(HEROES[i].id)
 			draw_texture_rect(tex_port[HEROES[i].id], inner, false, Color(1, 1, 1, a) if ok else Color(0.55, 0.5, 0.6, a))
 			if not ok:
 				# clap de cinéma : animations en tournage
-				draw_rect(Rect2(inner.position.x, inner.end.y - 7, inner.size.x, 7), Color(0.05, 0.03, 0.1, 0.9 * a))
-				for k in 4:
-					draw_colored_polygon(PackedVector2Array([Vector2(inner.position.x + k * 6 + 1, inner.end.y - 7), Vector2(inner.position.x + k * 6 + 4, inner.end.y - 7),
-						Vector2(inner.position.x + k * 6 + 2, inner.end.y), Vector2(inner.position.x + k * 6 - 1, inner.end.y)]), Color(C_AMBER, a))
+				draw_rect(Rect2(inner.position.x, inner.end.y - 9, inner.size.x, 9), Color(0.05, 0.03, 0.1, 0.9 * a))
+				for k in 6:
+					draw_colored_polygon(PackedVector2Array([Vector2(inner.position.x + k * 8 + 1, inner.end.y - 9), Vector2(inner.position.x + k * 8 + 5, inner.end.y - 9),
+						Vector2(inner.position.x + k * 8 + 2, inner.end.y), Vector2(inner.position.x + k * 8 - 2, inner.end.y)]), Color(C_AMBER, a))
 		else:
 			draw_rect(inner, Color(0.12, 0.09, 0.2, a))
-			_padlock(self, inner.get_center() + Vector2(0, 1), 0.55, Color(C_LAV_DIM, a))
+			_padlock(self, inner.get_center() + Vector2(0, 1), 0.8, Color(C_LAV_DIM, a))
+		if not selc:
+			draw_rect(inner, Color(0.02, 0.01, 0.05, 0.25 * a))     # les autres bobines un peu éteintes
 		if a > 0.5:
 			var hi := i
 			_hit(r.grow(3), func() -> void:
@@ -1147,10 +1144,31 @@ func _draw_heroes_ui(a: float) -> void:
 				else:
 					hsel = hi)
 		if selc:
-			draw_rect(r.grow(3), Color(C_TEAL, a), false, 1.5)
-			_str(f_txt, Vector2(r.position.x - 10, r.end.y + 14), "J1", 7, Color(C_TEAL, a), HORIZONTAL_ALIGNMENT_CENTER, 46)
-	_draw_team(22, 320, a)
-	_hints([["← →", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 340, a)
+			# sélection : un simple trait sous la bobine
+			draw_rect(Rect2(r.position.x - 2, r.end.y + 5, r.size.x + 4, 2.5), Color(C_TEAL, a))
+	# fiche de l'Égaré sélectionné, sous la pellicule
+	var yn := 248.0
+	if h.id != "":
+		_slant(Vector2(22, yn), h.n, 17, Color(C_TXT, a), false)
+		_str(f_txt, Vector2(22, yn + 14), h.origin, 7, Color(C_LAV, a))
+		_str(f_txt, Vector2(22, yn + 25), h.style, 7, Color(C_LAV_DIM, a))
+		if not _hero_ready(h.id):
+			_para(22, yn + 33, 118, 13, Color(C_AMBER, a))
+			_str(f_txt, Vector2(22, yn + 43), "ANIMATIONS EN TOURNAGE", 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, 118)
+		else:
+			var y := yn + 38
+			for s in h.stats:
+				_str(f_txt, Vector2(22, y), s[0], 7, Color(C_LAV, a))
+				for k in 5:
+					var c := C_AMBER if k < s[1] else Color(1, 1, 1, 0.14)
+					_para(82 + k * 15, y - 7, 12, 7, Color(c, a * c.a))
+				y += 10
+	else:
+		_slant(Vector2(22, yn), "BOBINE VIDE", 17, Color(C_LAV_DIM, a), false)
+		_str(f_txt, Vector2(22, yn + 14), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
+		_str(f_txt, Vector2(22, yn + 25), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
+	_draw_team(22, 333, a)
+	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
 
 
 # ------------------------------------------------------------------ 3. choix du monde (interface autour de l'écran)
@@ -1220,6 +1238,9 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 	if h.id == "gravel":
 		_slide_jungle(cv, h)
 		return
+	if h.id == "wu":
+		_slide_dojo(cv, h)
+		return
 	# l'époque de Nyssa : le royaume des sables, au soleil couchant
 	var sky := [Color("3a1440"), Color("a8402c"), Color("f2a24a")]
 	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 330), Vector2(0, 330)]),
@@ -1241,6 +1262,45 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 		pts.append(Vector2(SLIDE_W, SLIDE_H))
 		pts.append(Vector2(0, SLIDE_H))
 		cv.draw_colored_polygon(pts, dn[1])
+	_band(cv, 400)
+	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
+	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+
+
+## L'époque du maître Wu : un tournoi clandestin dans un entrepôt de Hong Kong, 1974
+func _slide_dojo(cv: Node2D, h: Dictionary) -> void:
+	var top := Color("12060a")
+	var low := Color("4a1210")
+	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 340), Vector2(0, 340)]),
+		PackedColorArray([top, top, low, low]))
+	# poutres de l'entrepôt
+	for x in range(-40, SLIDE_W + 40, 130):
+		cv.draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x + 60, 120), Vector2(x + 44, 120)]), Color("1e0b0c"))
+	cv.draw_rect(Rect2(0, 110, SLIDE_W, 14), Color("1e0b0c"))
+	# lanternes rouges qui se balancent
+	for i in 7:
+		var lx := 60.0 + i * 108.0 + sin(clock * 1.3 + i) * 4.0
+		var ly := 150.0 + (i % 2) * 26.0
+		cv.draw_line(Vector2(lx, 124), Vector2(lx, ly - 22), Color("2a1010"), 2.0)
+		cv.draw_circle(Vector2(lx, ly), 60, Color(1, 0.3, 0.15, 0.06))
+		cv.draw_circle(Vector2(lx, ly), 30, Color(1, 0.35, 0.2, 0.12))
+		cv.draw_rect(Rect2(lx - 16, ly - 22, 32, 44), Color("c8281e"))
+		cv.draw_rect(Rect2(lx - 16, ly - 22, 32, 44).grow(-4), Color("e8462c"))
+		cv.draw_rect(Rect2(lx - 10, ly - 26, 20, 5), Color("e8b04a"))
+		cv.draw_rect(Rect2(lx - 10, ly + 21, 20, 5), Color("e8b04a"))
+	# foule en contre-jour autour du ring
+	for i in 30:
+		var cx := float(i) * 27.0 + (i % 3) * 5.0
+		var cy := 318.0 + (i % 4) * 6.0
+		cv.draw_circle(Vector2(cx, cy - 26), 11, Color("0c0406"))
+		cv.draw_rect(Rect2(cx - 13, cy - 16, 26, 40), Color("0c0406"))
+	# ring : plancher et cordes
+	cv.draw_colored_polygon(PackedVector2Array([Vector2(60, 340), Vector2(708, 340), Vector2(768, 400), Vector2(0, 400)]), Color("6b3a1e"))
+	for k in 3:
+		var ry := 300.0 + k * 14.0
+		cv.draw_line(Vector2(40, ry), Vector2(728, ry), Color(0.85, 0.2, 0.15, 0.9), 3.0)
+	cv.draw_rect(Rect2(36, 286, 10, 60), Color("e8b04a"))
+	cv.draw_rect(Rect2(722, 286, 10, 60), Color("e8b04a"))
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
 	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
@@ -1548,7 +1608,7 @@ func _bench() -> void:
 	if not ("--fronttest" in OS.get_cmdline_user_args()):
 		return
 	_bt += get_process_delta_time()
-	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"],
+	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"], [8.45, "right", ""], [8.57, "shot", "03b_wu"], [8.59, "left", ""],
 		[8.6, "left", ""], [9.0, "ok", ""], [9.55, "shot", "04_zoom"], [10.8, "shot", "05_monde1"], [11.2, "right", ""],
 		[11.32, "shot", "06_glisse"], [12.2, "shot", "07_monde2"], [12.4, "right", ""], [13.3, "shot", "08_monde3"],
 		[13.5, "ok", ""], [13.7, "shot", "09_refus"], [14.1, "left", ""], [14.3, "left", ""], [15.1, "ok", ""], [15.55, "shot", "10_lancement"]]

@@ -66,6 +66,14 @@ const HEROES := {
 			"Chute du coude (en l'air)", "Coup de rangers (relance au sol)", "Placage d'épaule (blindé)", "Plongeon à couvert",
 			"Ramasser un objet", "Provocation : pompe rechargée (+½ barre)", "Super : Salve dévastatrice", "Super aérien : Largage",
 			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de crosse", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+	# Maître de kung-fu, tiré d'un tournoi clandestin de 1974. Coups écrits (préfixe "wu:" dans moves.gd),
+	# animations à tourner : voir docs/wu_production.md. Banc --hero=wu : il joue avec les planches de Nyssa en doublure.
+	"wu": {"name": "WU", "full": "MAÎTRE WU LIANG", "ready": false, "portrait": "res://assets/ui/wu_portrait.png", "hp": 110, "speed": 1.12, "scale": 0.98,
+		"body": [22, 64], "color": Color("e8b04a"),
+		"moves": ["Poings du serpent (5 coups)", "Envol de la grue", "Pieds du vent (en l'air)", "Rebond du singe (après une touche)",
+			"Talon de la foudre (en l'air)", "Balayage du dragon (relance au sol)", "Coup de pied volant", "Pas de l'ombre",
+			"Ramasser un objet", "Provocation : salut du poing (+½ barre)", "Super : Cent poings du dragon", "Super aérien : Chute du phénix",
+			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · frappes de paume", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 }
 
 

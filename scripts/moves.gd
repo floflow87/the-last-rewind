@@ -178,6 +178,71 @@ static func _build() -> void:
 			"super_hit": true, "otg": true, "launch_vz": 6.5, "launch_vx": 2.5,
 			"hitstop": 3, "shake": 4.0, "meter": 0, "hb": [0, 0, 0, 0]}),
 
+		# ================= MAÎTRE WU LIANG (kung-fu, tournoi clandestin 1974) =================
+		# Le plus vif : coups très rapides et peu chers, une chaîne de 5, des jongles qui n'en finissent pas.
+		# Il frappe moins fort que les autres : sa force, c'est le nombre de coups et le contrôle de l'adversaire.
+		# chaîne au sol : poing direct, revers, pied fouetté, pied retourné (frappe aussi derrière lui), pied volant
+		"wu:jab1": mv(3, 2, 8, 3, {"next": "jab2", "kb": 0.4, "hitstun": 18, "hb": [4, 44, 26, 60], "anim": "atk1", "anim_phases": [1, 3]}),
+		"wu:jab2": mv(3, 2, 8, 3, {"next": "jab3", "kb": 0.4, "hitstun": 18, "hb": [4, 44, 26, 60], "anim": "atk2", "anim_phases": [1, 3]}),
+		"wu:jab3": mv(4, 3, 9, 4, {"next": "jab4", "kb": 0.5, "hitstun": 20, "hb": [6, 54, 14, 58], "anim": "atk3", "anim_phases": [2, 4]}),
+		"wu:jab4": mv(5, 4, 10, 5, {
+			"next": "finisher", "both_sides": true, "kb": 0.6, "hitstun": 22, "juggle_vz": 2.4,
+			"hitstop": 5, "meter": 7, "hb": [-30, 52, 12, 62], "anim": "atk4", "anim_phases": [2, 5]}),
+		# 5e coup : COUP DE PIED VOLANT, il traverse l'écran et envoie valser
+		"wu:finisher": mv(7, 7, 18, 9, {
+			"move_vx": 5.5, "friction": 0.86, "launch_vz": 4.0, "launch_vx": 7.5,
+			"hitstop": 10, "shake": 4.0, "meter": 12,
+			"hb": [0, 60, 16, 64], "anim": "finisher", "anim_phases": [3, 9]}),
+		# lanceur : ENVOL DE LA GRUE, double coup de pied montant (deux touches)
+		"wu:rising": mv(4, 10, 14, 4, {
+			"air": true, "move_vz": 7.2, "move_vx": 1.0, "multihit": 5,
+			"launch_vz": 7.4, "launch_vx": 0.4, "juggle_vz": 6.8,
+			"hitstop": 5, "shake": 2.0, "meter": 8,
+			"hb": [-6, 48, 0, 104], "anim": "launcher", "anim_phases": [1, 8]}),
+		# en l'air : PIEDS DU VENT, rafale de coups de pied qui maintient l'ennemi en l'air
+		"wu:air_kick": mv(3, 12, 8, 2, {
+			"air": true, "multihit": 3, "juggle_vz": 3.0, "launch_vx": 0.5, "launch_vz": 2.0,
+			"hitstun": 20, "meter": 3, "hitstop": 2,
+			"hb": [-4, 48, -10, 46], "anim": "air_attack", "anim_phases": [1, 10]}),
+		# ↓+attaque en l'air : TALON DE LA FOUDRE, coup de hache du talon, l'ennemi rebondit très haut
+		"wu:spike": mv(4, 8, 12, 7, {
+			"air": true, "spike": true, "move_vz": -5.0, "move_vx": 1.5, "launch_vx": 0.4,
+			"hitstop": 10, "shake": 4.5, "meter": 10,
+			"hb": [-4, 44, -36, 34], "anim": "air_attack", "anim_phases": [3, 10]}),
+		# ↓+attaque au sol : BALAYAGE DU DRAGON, relève un ennemi à terre et le renvoie dans les airs
+		"wu:scoop": mv(4, 6, 12, 5, {
+			"otg": true, "otg_vz": 7.6, "launch_vz": 6.8, "launch_vx": 0.4, "juggle_vz": 7.0,
+			"move_vx": 3.0, "friction": 0.86, "both_sides": true,
+			"hitstop": 6, "shake": 2.0, "meter": 8,
+			"hb": [-20, 50, -4, 26], "anim": "scoop", "anim_phases": [2, 6]}),
+		# en course : COUP DE PIED VOLANT rasant, très long
+		"wu:dash_slide": mv(4, 16, 12, 6, {
+			"move_vx": 7.5, "friction": 0.92, "launch_vz": 4.6, "launch_vx": 5.0, "kb": 2.0,
+			"hitstop": 7, "shake": 2.5,
+			"hb": [0, 50, 14, 58], "anim": "slide", "anim_phases": [1, 7]}),
+		# super au sol : CENT POINGS DU DRAGON, rafale de poings sur place (beaucoup de petites touches), dernier coup qui projette
+		"wu:super_spin": mv(12, 42, 18, 5, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 60,
+			"multihit": 3, "depth_bonus": 28,
+			"juggle_vz": 1.6, "launch_vz": 1.6, "launch_vx": 0.8, "kb": 0.6,
+			"hitstop": 2, "shake": 2.0, "meter": 0,
+			"hb": [0, 78, 8, 72], "anim": "super_spin"}),
+		"wu:super_finish": mv(0, 1, 0, 14, {
+			"super_hit": true, "launch_vz": 5.0, "launch_vx": 9.0, "hitstop": 12, "shake": 6.0, "meter": 0,
+			"hb": [0, 84, 8, 72]}),
+		# super aérien : CHUTE DU PHÉNIX, plongeon en piqué du pied, onde de feu doré à l'impact
+		"wu:super_dive": mv(8, 90, 16, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 66,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"wu:dive_wave": mv(0, 1, 0, 30, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true,
+			"launch_vz": 9.5, "launch_vx": 3.5,
+			"hitstop": 14, "shake": 9.0, "meter": 0,
+			"hb": [0, 110, -6, 56]}),
+		# saisie : frappes de paume (rapides), la 3e envoie valser
+		"wu:grab_knee": mv(0, 1, 0, 4, {"hitstop": 4, "hitstun": 24, "kb": 0.0, "meter": 6, "shake": 1.2}),
+		"wu:grab_knee3": mv(0, 1, 0, 7, {"hitstop": 9, "launch_vz": 4.0, "launch_vx": 5.0, "meter": 10, "shake": 4.0}),
+
 		# ---------- ENNEMIS ----------
 		"e_punch": mv(22, 4, 26, 8, {
 			"hitstun": 24, "kb": 2.2, "meter": 0, "hitstop": 5,

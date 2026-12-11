@@ -30,6 +30,8 @@ var grab_away := 0            # images passées à s'éloigner (lâcher prise)
 var grab_from := 0.0          # x de l'ennemi au moment où on l'attrape (il est tiré contre le joueur)
 var grab_idle := 0            # images tenues sans rien faire : l'ennemi se libère à GRAB_FREE
 const GRAB_FREE := 125        # ≈ 2 s
+# animations propres à un héros, remplacées par une animation proche tant que ses planches n'existent pas
+const STAND_IN := {"atk4": "atk2", "scoop": "launcher"}
 # image « main tendue » au moment d'empoigner (sans traînée de lame ni tir)
 const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6]}
 const GRAB_DIST := 27.0
@@ -790,6 +792,11 @@ func _update_attack() -> void:
 		vz -= G.GRAV * (1.0 if m.name == "rising" else 0.85)
 	else:
 		vx *= m.friction
+	# Cent poings du dragon (Wu) : la rafale se termine par un dernier poing qui projette
+	if m.name == "super_spin" and hero_id == "wu" and mframe == m.startup + m.active:
+		hit_list = []
+		attack_check(Moves.get_move("super_finish"))
+		G.shake = maxf(G.shake, 6.0)
 	if move_is_active():
 		if m.multihit > 0 and (mframe - m.startup) % m.multihit == 0:
 			hit_list = []
@@ -899,7 +906,9 @@ func current_frame() -> Array:
 				return _loop("super_spin", mframe)
 			if m.name == "super_dive":
 				return _loop("superair_dive", mframe)
-			var a: Dictionary = anims[m.anim]
+			# héros sans ses planches (banc) : doublure avec une animation proche de Nyssa
+			var an: String = m.anim if anims.has(m.anim) else STAND_IN.get(m.anim, "atk1")
+			var a: Dictionary = anims[an]
 			var n: int = a.frames
 			var p0: int = m.anim_phases[0]
 			var p1: int = m.anim_phases[1]
@@ -910,7 +919,7 @@ func current_frame() -> Array:
 				i = p0 + int(float(mframe - m.startup) / m.active * (p1 - p0))
 			else:
 				i = p1 + int(float(mframe - m.startup - m.active) / max(1, m.recovery) * (n - p1))
-			return [m.anim, clampi(i, 0, n - 1)]
+			return [an, clampi(i, 0, n - 1)]
 		ST.HITSTUN:
 			return _once("hurt", anim_t)
 		ST.AIRBORNE:
