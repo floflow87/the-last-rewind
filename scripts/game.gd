@@ -570,6 +570,24 @@ func _physics_process(_d: float) -> void:
 		if frame == 100:
 			print("[coop] joueurs=%d (le ✕ d'une manette déjà en jeu ne fait pas rejoindre)" % players.size())
 			get_tree().quit()
+	if "--padj1test" in OS.get_cmdline_user_args():
+		# banc : partie lancée au clavier, puis J1 joue à la manette n°0 (croix droite maintenue, puis □)
+		if frame == 1:
+			G.slots[0].dev = G.DEV_KEYS
+			player.dev = G.DEV_KEYS
+			G.test_pads = [0]
+			set_meta("x0", player.gx)
+		if frame in [10, 70, 80]:
+			var ev := InputEventJoypadButton.new()
+			ev.device = 0
+			ev.button_index = JOY_BUTTON_DPAD_RIGHT if frame != 80 else G.padb["atk"]
+			ev.pressed = frame != 70
+			Input.parse_input_event(ev)
+		if frame == 70:
+			print("[padj1] J1 clavier + manette : avancé de %.0f px" % (player.gx - float(get_meta("x0"))))
+		if frame == 84:
+			print("[padj1] □ manette -> état=%s" % player.state)
+			get_tree().quit()
 	if frame == 90 and "--frontback" in OS.get_cmdline_user_args():
 		to_paladium()   # banc : retour au cinéma comme depuis le menu pause
 	if G.combo_timer > 0:

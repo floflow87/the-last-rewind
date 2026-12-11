@@ -96,6 +96,16 @@ func _held() -> Dictionary:
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
 		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false}
 	var pid := dev if dev >= 0 else (G.pad() if dev == G.DEV_ANY else -1)
+	if pidx == 0 and not bot and dev != G.DEV_ANY:
+		# J1 n'est jamais privé d'une commande : il garde le clavier et la première manette libre
+		# (titre validé au clavier puis manette branchée, ou l'inverse)
+		if dev == G.DEV_KEYS:
+			pid = G.free_pad(0)
+		elif G.dev_free_for(G.DEV_KEYS, 0):
+			for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump"]:
+				h[a] = G.key_held(a)
+			h.attack = G.key_held("atk")
+		return _pad_held(h, pid)
 	if dev != G.DEV_ANY and dev != G.DEV_KEYS:
 		return _pad_held(h, pid)
 	# touches personnalisables (pause > liste des coups > clavier)

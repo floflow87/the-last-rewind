@@ -102,6 +102,23 @@ func dev_of(ev: InputEvent) -> int:
 
 
 ## Ce périphérique n'appartient encore à aucun joueur ?
+## Le périphérique n'est pris par aucun autre joueur que celui du slot donné
+func dev_free_for(dev: int, slot: int) -> bool:
+	for i in slots.size():
+		if i != slot and not slots[i].bot and slots[i].dev == dev:
+			return false
+	return true
+
+
+## Première manette branchée qu'aucun autre joueur n'utilise (-1 sinon)
+var test_pads: Array = []    # banc --padj1test : manettes simulées
+func free_pad(slot: int) -> int:
+	for j in Input.get_connected_joypads() + test_pads:
+		if dev_free_for(j, slot):
+			return j
+	return -1
+
+
 func dev_free(dev: int) -> bool:
 	if slots.is_empty() or slots[0].dev == DEV_ANY:
 		return false
