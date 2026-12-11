@@ -481,7 +481,7 @@ func _fx(kind: String, x: float, y: float, z: float, life: int) -> Fx:
 
 
 var _vfx := {}
-var _add_mat: CanvasItemMaterial
+var _add_mat: ShaderMaterial
 
 
 ## Effet en planche (assets/fx/<nom>.png + .json), joué une fois en mode additif, ancré au sol en (x, y)
@@ -493,8 +493,16 @@ func fx_sheet(name: String, x: float, y: float, height: float, flip := false) ->
 		m["tex"] = load("res://assets/fx/%s" % m.file)
 		_vfx[name] = m
 	if _add_mat == null:
-		_add_mat = CanvasItemMaterial.new()
-		_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		# additif + seuil : le « noir » légèrement gris laissé par la compression ne dessine plus de rectangle
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+render_mode blend_add;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	COLOR = vec4(max(c.rgb - vec3(0.06), vec3(0.0)) / 0.94, c.a);
+}"""
+		_add_mat = ShaderMaterial.new()
+		_add_mat.shader = sh
 	var m: Dictionary = _vfx[name]
 	var f := _fx("sheet", x, y, 0, int(ceil(m.frames * 60.0 / m.fps)))
 	f.sheet = m

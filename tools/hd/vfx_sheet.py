@@ -56,8 +56,18 @@ fade = np.ones(x1 - x0, np.float32)
 if EDGE > 0:
     t = np.linspace(0, 1, x1 - x0)
     fade = np.clip(np.minimum(t, 1 - t) / EDGE, 0, 1) ** 1.5
+# fondu haut / bas (le feu qui touche le bord de la vidéo ne doit pas être coupé net)
+TOP = float(os.environ.get('TOP', '0'))
+BOT = float(os.environ.get('BOT', '0'))
+ty = np.linspace(0, 1, y1 - y0)
+vf = np.ones(y1 - y0, np.float32)
+if TOP > 0:
+    vf = np.minimum(vf, np.clip(ty / TOP, 0, 1) ** 1.6)
+if BOT > 0:
+    vf = np.minimum(vf, np.clip((1 - ty) / BOT, 0, 1) ** 1.2)
+fade2 = vf[:, None] * fade[None, :]
 for k, im in enumerate(ims):
-    c = Image.fromarray((im[y0:y1, x0:x1] * fade[None, :, None]).astype(np.uint8)).resize((fw, H), Image.LANCZOS)
+    c = Image.fromarray((im[y0:y1, x0:x1] * fade2[..., None]).astype(np.uint8)).resize((fw, H), Image.LANCZOS)
     sheet.paste(c, ((k % COLS) * fw, (k // COLS) * H))
 sheet.save(OUT, optimize=True)
 meta = {'file': os.path.basename(OUT), 'frames': len(ims), 'w': fw, 'h': H, 'cols': COLS, 'fps': FPS, 'ax': round(ax, 3)}

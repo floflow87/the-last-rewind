@@ -563,7 +563,7 @@ func _largage_impact() -> void:
 	G.shake = maxf(G.shake, 14.0)
 	G.super_flash = maxi(G.super_flash, 6)
 	# vraie explosion (planche tirée d'une vidéo, en additif), derrière lui
-	g.fx_sheet("explosion", gx, gy - 8, 190.0, facing < 0)
+	g.fx_sheet("explosion", gx, gy - 3, 205.0, facing < 0)   # juste derrière lui (tri par profondeur)
 	for i in 26:
 		var a := randf_range(PI * 1.05, TAU * 0.98)
 		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 44))
@@ -597,7 +597,7 @@ func _tick_blast_chain() -> void:
 			continue
 		var x: float = b[1]
 		if g.fx_sheet("fire_pillar", x, gy, randf_range(105.0, 130.0), randf() < 0.5) == null:
-			g.fx_sheet("fire_burst", x, gy, randf_range(70.0, 90.0), randf() < 0.5)
+			g.fx_sheet("fire_burst", x, gy + 7, randf_range(78.0, 98.0), randf() < 0.5)   # pied fondu, enfoncé sous le sol
 		for i in 5:
 			var em: Fx = g._fx("ember", x, gy, 6, randi_range(20, 32))
 			em.vel = Vector2(randf_range(-1.6, 1.6), randf_range(3.0, 6.0))
