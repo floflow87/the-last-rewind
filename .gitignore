@@ -14,3 +14,6 @@ _avant_*/
 # Système
 Thumbs.db
 .DS_Store
+
+# Export web généré
+/dist/
