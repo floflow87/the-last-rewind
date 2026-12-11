@@ -96,8 +96,7 @@ func _draw() -> void:
 		_draw_frame(p, Vector2(8 + p.pidx * 158, 6))
 	_draw_invite()
 	_draw_target()
-	if not (g.pause_menu != null and g.pause_menu.open):
-		_draw_level_info()
+	# plus de bandeau « Strate · zone · vague · chrono » en jeu (le menu pause garde ces infos)
 	_draw_combo()
 	_draw_boss()
 	if g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
