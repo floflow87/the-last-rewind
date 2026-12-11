@@ -45,6 +45,31 @@ SPEC = {
         "superair_hit": ("superair", 30, 37, "track", 14, False, False),
         "taunt":        ("provoc", 8, 27, "fixed", 12, False, False),
     },
+    # Gravel : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
+    "gravel": {
+        "idle":         ("61_gravel_attente", 0, 34, "fixed", 12, True, False, 2),
+        "walk":         ("60_gravel_marche", 25, 36, "fixed", 12, True, False),
+        "run":          ("62_gravel_course", 20, 32, "fixed", 14, True, False),
+        "atk1":         ("63_gravel_combo-sol", 17, 25, "fixed", 18, False, False),
+        "atk2":         ("63_gravel_combo-sol", 31, 40, "fixed", 18, False, False),
+        "atk3":         ("63_gravel_combo-sol", 44, 53, "fixed", 18, False, False),
+        "finisher":     ("63_gravel_combo-sol", 72, 86, "fixed", 16, False, False),
+        "launcher":     ("64_gravel_uppercut", 17, 26, "track", 16, False, False),
+        "jump":         ("64_gravel_uppercut", 28, 38, "track", 10, True, False, 2),
+        "land":         ("64_gravel_uppercut", 42, 46, "track", 16, False, False),
+        "air_attack":   ("65_gravel_attaque-aerienne", 27, 44, "track", 18, False, False, 2),
+        "slide":        ("66_gravel_placage", 18, 32, "track", 14, False, False, 2),
+        "dodge":        ("69_gravel_plongeon", 13, 33, "track", 18, False, False, 2),
+        "hurt":         ("67_gravel_touche-chute", 3, 9, "fixed", 14, False, False, 2),
+        "airborne":     ("67_gravel_touche-chute", 15, 26, "track", 12, False, False),
+        "knockdown":    ("67_gravel_touche-chute", 27, 33, "fixed", 12, False, False),
+        "getup":        ("67_gravel_touche-chute", 70, 92, "fixed", 14, False, False, 2),
+        "super_charge": ("70_gravel_barrage", 5, 16, "fixed", 12, False, False, 2),
+        "super_spin":   ("70_gravel_barrage", 18, 47, "fixed", 16, True, False, 2),
+        "superair_dive":("71_gravel_largage", 12, 27, "track", 14, True, False, 2),
+        "superair_hit": ("71_gravel_largage", 33, 48, "track", 14, False, False, 2),
+        "taunt":        ("68_gravel_provocation", 12, 35, "fixed", 12, False, False),
+    },
     "grunt": {
         "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),
         "walk":      ("40_pilleur_marche", 20, 35, "fixed", 14, True, False),
@@ -83,7 +108,7 @@ def body_anchor(im):
     glow = (g > 170) & (b > 150) & (r < 140)
     dust = (abs(r - g) < 40) & (abs(g - b) < 40) & (r > 120)
     magenta = (r > 150) & (b > 110) & (g < 90)
-    body = (al > 0) & ~white & ~dust & (luma > (45 if KIND == "nyssa" else 35))
+    body = (al > 0) & ~white & ~dust & (luma > (45 if HERO else 35))
     body &= ~glow if KIND == "nyssa" else ~magenta
     rows = np.where(body.sum(1) >= 2 * R)[0]
     if len(rows) == 0:
@@ -101,12 +126,20 @@ def drop_below(im, y):
 
 
 old = json.load(open(OLD))["anims"]
-man = {"character": KIND, "anims": {}} if KIND == "nyssa" else {"anims": {}}
-if KIND == "nyssa":
-    man["standing_height"] = 76
-for name, (vk, a, b, mode, fps, loop, pingpong) in SPEC[KIND].items():
+HERO = KIND in ("nyssa", "gravel")
+man = {"character": KIND, "anims": {}} if HERO else {"anims": {}}
+if HERO:
+    man["standing_height"] = 76 if KIND == "nyssa" else 78
+ONLY = set(os.environ.get("ONLY", "").split(",")) - {""}
+for name, sp in SPEC[KIND].items():
+    vk, a, b, mode, fps, loop, pingpong = sp[:7]
+    step = sp[7] if len(sp) > 7 else 1
+    if ONLY and name not in ONLY or not os.path.isdir(os.path.join(PROC, video(vk))):
+        if name in old:
+            man["anims"][name] = old[name]      # vidéo pas encore là : planche précédente gardée
+        continue
     f0 = body_anchor(load(vk, 0))
-    idx = list(range(a, b + 1))
+    idx = list(range(a, b + 1, step))
     if pingpong:
         idx += list(range(b - 1, a, -1))
     frames, anchors = [], []

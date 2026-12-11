@@ -184,7 +184,7 @@ func _draw_lives(p: Player, col: Color, lives_flash: int, o: Vector2) -> void:
 		if not alive:
 			draw_line(r.position + Vector2(2, 2), r.end - Vector2(2, 2), G.C_DANGER, 1.5)
 			draw_line(Vector2(r.end.x - 2, r.position.y + 2), Vector2(r.position.x + 2, r.end.y - 2), G.C_DANGER, 1.5)
-	_str(f_title, o + Vector2(36 + total * 17, 12.5), "×%d" % p.lives, 11, Color("ffd166") if not hot else G.C_DANGER, 1)
+	_str(f_title, o + Vector2(36 + total * 17, 12.5), "×%d" % p.lives, 9, Color("ffd166") if not hot else G.C_DANGER, 1)
 
 
 ## Coop : invitation à rejoindre dans le premier emplacement libre, quand un périphérique libre est branché

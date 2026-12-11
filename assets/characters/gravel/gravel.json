@@ -1,0 +1,293 @@
+{
+ "character": "gravel",
+ "anims": {
+  "idle": {
+   "file": "gravel_idle.png",
+   "frames": 18,
+   "w": 65,
+   "h": 83,
+   "origin": [
+    38.0,
+    82.0
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "gravel_walk.png",
+   "frames": 12,
+   "w": 109,
+   "h": 88,
+   "origin": [
+    58.0,
+    87.0
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "run": {
+   "file": "gravel_run.png",
+   "frames": 13,
+   "w": 115,
+   "h": 111,
+   "origin": [
+    90.0,
+    106.0
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3,
+   "scale": 0.74
+  },
+  "atk1": {
+   "file": "gravel_atk1.png",
+   "frames": 9,
+   "w": 81,
+   "h": 79,
+   "origin": [
+    39.0,
+    79.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "atk2": {
+   "file": "gravel_atk2.png",
+   "frames": 10,
+   "w": 91,
+   "h": 79,
+   "origin": [
+    39.0,
+    79.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "atk3": {
+   "file": "gravel_atk3.png",
+   "frames": 10,
+   "w": 78,
+   "h": 86,
+   "origin": [
+    39.0,
+    86.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "finisher": {
+   "file": "gravel_finisher.png",
+   "frames": 15,
+   "w": 185,
+   "h": 117,
+   "origin": [
+    82.0,
+    117.0
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 3
+  },
+  "launcher": {
+   "file": "gravel_launcher.png",
+   "frames": 10,
+   "w": 107,
+   "h": 110,
+   "origin": [
+    51.0,
+    109.0
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 3
+  },
+  "jump": {
+   "file": "gravel_jump.png",
+   "frames": 6,
+   "w": 65,
+   "h": 74,
+   "origin": [
+    21.0,
+    73.0
+   ],
+   "fps": 10,
+   "loop": true,
+   "res": 3
+  },
+  "land": {
+   "file": "gravel_land.png",
+   "frames": 5,
+   "w": 65,
+   "h": 66,
+   "origin": [
+    21.0,
+    65.0
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 3
+  },
+  "air_attack": {
+   "file": "gravel_air_attack.png",
+   "frames": 9,
+   "w": 146,
+   "h": 70,
+   "origin": [
+    66.0,
+    69.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "slide": {
+   "file": "gravel_slide.png",
+   "frames": 8,
+   "w": 177,
+   "h": 74,
+   "origin": [
+    53.0,
+    73.0
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "dodge": {
+   "file": "gravel_dodge.png",
+   "frames": 11,
+   "w": 122,
+   "h": 64,
+   "origin": [
+    40.0,
+    62.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "hurt": {
+   "file": "gravel_hurt.png",
+   "frames": 4,
+   "w": 82,
+   "h": 80,
+   "origin": [
+    51.0,
+    80.0
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "gravel_airborne.png",
+   "frames": 12,
+   "w": 126,
+   "h": 79,
+   "origin": [
+    67.0,
+    77.0
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "gravel_knockdown.png",
+   "frames": 7,
+   "w": 97,
+   "h": 43,
+   "origin": [
+    67.0,
+    36.0
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "gravel_getup.png",
+   "frames": 12,
+   "w": 93,
+   "h": 88,
+   "origin": [
+    59.0,
+    77.0
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "super_charge": {
+   "file": "gravel_super_charge.png",
+   "frames": 6,
+   "w": 82,
+   "h": 78,
+   "origin": [
+    38.0,
+    78.0
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "super_spin": {
+   "file": "gravel_super_spin.png",
+   "frames": 15,
+   "w": 165,
+   "h": 97,
+   "origin": [
+    78.0,
+    94.0
+   ],
+   "fps": 16,
+   "loop": true,
+   "res": 3
+  },
+  "superair_dive": {
+   "file": "gravel_superair_dive.png",
+   "frames": 8,
+   "w": 56,
+   "h": 100,
+   "origin": [
+    31.0,
+    99.0
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "superair_hit": {
+   "file": "gravel_superair_hit.png",
+   "frames": 8,
+   "w": 152,
+   "h": 100,
+   "origin": [
+    77.0,
+    98.0
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "taunt": {
+   "file": "gravel_taunt.png",
+   "frames": 24,
+   "w": 67,
+   "h": 84,
+   "origin": [
+    38.0,
+    83.0
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  }
+ },
+ "standing_height": 78
+}

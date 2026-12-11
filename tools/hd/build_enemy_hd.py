@@ -19,7 +19,7 @@ def alpha_flood(a, bg, thr=20):
     de compression de la vidéo (rectangles à peine plus clairs que le fond) disparaissent."""
     from PIL import ImageDraw
     d = np.sqrt(((a - bg) ** 2).sum(2))
-    near = Image.fromarray(((d < thr) * 255).astype(np.uint8))
+    near = Image.fromarray(((d < thr) * 255).astype(np.uint8)).copy()
     h, w = d.shape
     for x in range(0, w, 8):
         for y in (0, h - 1):
@@ -88,6 +88,39 @@ def build(key, cfg):
                 yy = np.arange(al.shape[0])[:, None]
                 al = np.where(steam, al * np.clip((yy - Y) / fade, 0, 1), al)
                 al[:int(Y), :head_l] = 0.0      # au-dessus des épaules, à gauche de la tête : que de la vapeur (et ses contours)
+                # tout nuage de vapeur qui touche le haut de la vidéo (donc coupé net) : effacé en entier, contour compris
+                from PIL import ImageDraw
+                cand = ((sat < 50) & (a.mean(2) > 45)) | ((al > 0) & (a.mean(2) < 70) & (sat < 60))
+                cand[int(Y) + fade:] = False
+                hy = np.where(hair.any(1))[0]
+                head_t = max(0, hy.min() - 6) if hy.size else 0
+                cand[head_t:, head_l:] = False   # jamais le casque (gris lui aussi) ; au-dessus de la tête, la vapeur part
+                mk = Image.fromarray((cand * 255).astype(np.uint8)).copy()   # copie modifiable (sinon le remplissage est ignoré)
+                for y in range(0, 16, 3):
+                    for x in range(0, mk.width, 3):
+                        if mk.getpixel((x, y)) == 255:
+                            ImageDraw.floodfill(mk, (x, y), 128)
+                gone = np.asarray(mk.filter(ImageFilter.MinFilter(1))) == 128
+                gone = np.asarray(Image.fromarray((gone * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
+                gone[int(Y) + fade:] = False
+                al = np.where(gone, 0.0, al)
+                # panache blanc collé au casque, coupé par le haut de la vidéo : il se dissipe en fondu vers le haut
+                white = (sat < 50) & (a.mean(2) > 125)
+                white[head_t + 60:] = False
+                wz = np.asarray(Image.fromarray((white * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
+                wz[head_t + 60:] = False
+                al = np.where(wz, al * np.clip((yy - head_t - 10) / 50.0, 0, 1), al)
+                # blocs de fond (violet) restés opaques autour du panache
+                dbg = np.abs(a - bg).max(2)
+                junk = (dbg < 45) & (yy < head_t + 60)
+                al = np.where(junk, 0.0, al)
+                # îlots détachés du corps en haut de l'image (morceaux de nuage) : effacés
+                body = Image.fromarray(((al > 0.08) * 255).astype(np.uint8)).copy()
+                sy, sx = np.where(hair & (al > 0.5))
+                if sy.size:
+                    ImageDraw.floodfill(body, (int(sx[len(sx) // 2]), int(sy[len(sy) // 2])), 128)
+                    lone = (np.asarray(body) == 255) & (yy < head_t + 60)
+                    al = np.where(lone, 0.0, al)
             if 'clip_right' in spec:       # câble ou effet qui sort du cadre : dessiné par le jeu
                 al[:, int(spec['clip_right']):] = 0
             rgb = despill(a, al, bg)

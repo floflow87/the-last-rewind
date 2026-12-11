@@ -122,41 +122,41 @@ static func _build() -> void:
 		# Lent mais dévastateur : moins de coups par seconde, plus de dégâts, plus de recul, plus d'allonge (le fusil).
 		# Même rôle que les coups de Nyssa (mêmes touches), mais d'autres gestes et d'autres propriétés.
 		# chaîne au sol : crosse, crochet, genou, puis grand coup de crosse qui envoie valser
-		"gravel:jab1": mv(6, 3, 12, 6, {"next": "jab2", "kb": 0.9, "hb": [4, 60, 24, 62], "anim": "atk1", "anim_phases": [2, 4]}),
-		"gravel:jab2": mv(6, 3, 13, 7, {"next": "jab3", "kb": 0.9, "hb": [4, 48, 22, 58], "anim": "atk2", "anim_phases": [2, 5]}),
-		"gravel:jab3": mv(7, 4, 14, 9, {"next": "finisher", "kb": 1.0, "hitstop": 6, "hb": [2, 46, 10, 50], "anim": "atk3", "anim_phases": [2, 4]}),
+		"gravel:jab1": mv(6, 3, 12, 6, {"next": "jab2", "kb": 0.9, "hb": [4, 60, 24, 62], "anim": "atk1", "anim_phases": [1, 3]}),
+		"gravel:jab2": mv(6, 3, 13, 7, {"next": "jab3", "kb": 0.9, "hb": [4, 48, 22, 58], "anim": "atk2", "anim_phases": [2, 4]}),
+		"gravel:jab3": mv(7, 4, 14, 9, {"next": "finisher", "kb": 1.0, "hitstop": 6, "hb": [2, 46, 10, 50], "anim": "atk3", "anim_phases": [1, 3]}),
 		"gravel:finisher": mv(11, 6, 24, 16, {
 			"move_vx": 1.6, "friction": 0.8, "launch_vz": 3.4, "launch_vx": 8.5,
 			"hitstop": 14, "shake": 7.0, "meter": 14,
-			"hb": [0, 70, 10, 66], "anim": "finisher", "anim_phases": [3, 8]}),
+			"hb": [0, 70, 10, 66], "anim": "finisher", "anim_phases": [6, 9]}),
 		# lanceur : uppercut à la crosse (monte moins haut que Nyssa, projette plus fort)
 		"gravel:rising": mv(7, 6, 18, 11, {
 			"air": true, "move_vz": 5.4, "move_vx": 0.8,
 			"launch_vz": 7.8, "launch_vx": 0.8, "juggle_vz": 6.4,
 			"hitstop": 8, "shake": 3.0, "meter": 9,
-			"hb": [-2, 50, 4, 92], "anim": "launcher", "anim_phases": [2, 7]}),
+			"hb": [-2, 50, 4, 92], "anim": "launcher", "anim_phases": [2, 5]}),
 		# en l'air : botte plongeante en diagonale (au lieu de la toupie)
 		"gravel:air_kick": mv(5, 10, 12, 9, {
 			"air": true, "move_vz": -1.6, "move_vx": 2.6, "juggle_vz": 3.6, "launch_vx": 2.2, "launch_vz": 2.4,
 			"hitstun": 22, "meter": 7, "shake": 1.5,
-			"hb": [0, 48, -24, 30], "anim": "air_attack", "anim_phases": [2, 9]}),
+			"hb": [0, 48, -24, 30], "anim": "air_attack", "anim_phases": [0, 3]}),
 		# ↓+attaque en l'air : chute du coude, très lourde
 		"gravel:spike": mv(4, 10, 14, 12, {
 			"air": true, "spike": true, "move_vz": -4.5, "launch_vx": 0.6,
 			"hitstop": 12, "shake": 6.0, "meter": 11,
-			"hb": [-14, 42, -40, 30], "anim": "air_attack", "anim_phases": [2, 9]}),
+			"hb": [-14, 42, -40, 30], "anim": "air_attack", "anim_phases": [5, 8]}),
 		# ↓+attaque au sol : coup de rangers qui relève un ennemi à terre
 		"gravel:scoop": mv(7, 6, 16, 8, {
 			"otg": true, "otg_vz": 6.6, "launch_vz": 6.0, "launch_vx": 1.4, "juggle_vz": 6.0,
 			"move_vx": 2.0, "friction": 0.82,
 			"hitstop": 8, "shake": 3.0, "meter": 9,
-			"hb": [0, 50, -4, 34], "anim": "launcher", "anim_phases": [2, 7]}),
+			"hb": [0, 50, -4, 34], "anim": "launcher", "anim_phases": [2, 5]}),
 		# en course : placage d'épaule, blindé (ne se fait pas interrompre pendant la charge)
 		"gravel:dash_slide": mv(5, 14, 16, 10, {
 			"move_vx": 6.0, "friction": 0.92, "invuln": 16,
 			"launch_vz": 3.2, "launch_vx": 6.5, "kb": 3.0,
 			"hitstop": 9, "shake": 4.0,
-			"hb": [-2, 46, 6, 62], "anim": "slide", "anim_phases": [1, 8]}),
+			"hb": [-2, 46, 6, 62], "anim": "slide", "anim_phases": [1, 6]}),
 		# super au sol : BARRAGE, la rafale de fusil à pompe qui balaie l'écran devant lui
 		"gravel:super_spin": mv(20, 24, 24, 12, {
 			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 50,

@@ -1,5 +1,7 @@
 # Sergent Gravel — fiche de production des animations
 
+**Statut (11/12/2026) : tourné et jouable.** Les 12 vidéos sont dans `BrawlProto/docs/higgsfield/animations` (`60_gravel_…` à `71_gravel_…`), les planches dans `assets/characters/gravel/` (spec `gravel` de `tools/hd/pack_hd.py`, détourage `process_e.py … 234 419`). La course est filmée plus serrée : `"scale": 0.74` dans `gravel.json`.
+
 Le commando est **déjà jouable dans le code**. Ses 12 coups sont écrits dans `scripts/moves.gd` (préfixe `gravel:`) et sa fiche est dans `scripts/globals.gd` (`HEROES.gravel` : 150 PV, vitesse ×0,84, carrure ×1,06).
 
 Il ne lui manque que ses planches d'animation. Tant qu'elles n'existent pas, il est visible au Paladium avec la mention « animations en tournage », mais on ne peut pas le choisir. Le banc `--hero=gravel` le fait jouer avec les animations de Nyssa en doublure, pour tester ses coups.
