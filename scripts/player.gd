@@ -85,16 +85,10 @@ func _held() -> Dictionary:
 	var pid := dev if dev >= 0 else (G.pad() if dev == G.DEV_ANY else -1)
 	if dev != G.DEV_ANY and dev != G.DEV_KEYS:
 		return _pad_held(h, pid)
-	h.left = Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A)
-	h.right = Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
-	h.up = Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_W)
-	h.down = Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
-	h.attack = Input.is_key_pressed(KEY_J)
-	h.jump = Input.is_key_pressed(KEY_K) or Input.is_key_pressed(KEY_SPACE)
-	h.super = Input.is_key_pressed(KEY_L)
-	h.taunt = Input.is_key_pressed(KEY_U)
-	h.dodge = Input.is_key_pressed(KEY_I) or Input.is_key_pressed(KEY_SHIFT)
-	h.pick = Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
+	# touches personnalisables (pause > liste des coups > clavier)
+	for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump"]:
+		h[a] = G.key_held(a)
+	h.attack = G.key_held("atk")
 	h.run = false
 	return _pad_held(h, pid if dev == G.DEV_ANY else -1)
 
@@ -108,12 +102,12 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 		h.right = h.right or ax > 0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_RIGHT)
 		h.up = h.up or ay < -0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_UP)
 		h.down = h.down or ay > 0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_DOWN)
-		h.attack = h.attack or Input.is_joy_button_pressed(pid, JOY_BUTTON_X)
-		h.jump = h.jump or Input.is_joy_button_pressed(pid, JOY_BUTTON_A)
-		h.super = h.super or Input.is_joy_button_pressed(pid, JOY_BUTTON_Y)
-		h.taunt = h.taunt or Input.is_joy_button_pressed(pid, JOY_BUTTON_RIGHT_SHOULDER)
-		h.dodge = h.dodge or Input.is_joy_button_pressed(pid, JOY_BUTTON_B)
-		h.pick = h.pick or Input.is_joy_button_pressed(pid, JOY_BUTTON_LEFT_SHOULDER)
+		h.attack = h.attack or G.pad_held(pid, "atk")
+		h.jump = h.jump or G.pad_held(pid, "jump")
+		h.super = h.super or G.pad_held(pid, "super")
+		h.taunt = h.taunt or G.pad_held(pid, "taunt")
+		h.dodge = h.dodge or G.pad_held(pid, "dodge")
+		h.pick = h.pick or G.pad_held(pid, "pick")
 		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 	return h
 

@@ -17,7 +17,10 @@ const ITEMS := ["REPRENDRE", "LISTE DES COUPS", "OPTIONS", "RECOMMENCER LE NIVEA
 
 var open := false
 var sel := 0
-var view := "menu"         # menu / options / confirm
+var view := "menu"         # menu / moves / remap / options / confirm
+var tab := 0               # liste des coups : 0 = clavier, 1 = manette
+var rsel := 0              # ligne choisie dans la personnalisation
+var capture := false       # en attente de la nouvelle touche
 var opt_sel := 0
 var confirm_of := ""       # "restart" ou "quit"
 var toast := ""
@@ -95,6 +98,10 @@ func _process(d: float) -> void:
 
 # ------------------------------------------------------------------ entrées
 func _input(ev: InputEvent) -> void:
+	if open and capture:
+		_capture_input(ev)
+		get_viewport().set_input_as_handled()
+		return
 	var a := _action(ev)
 	if a == "":
 		return
@@ -109,6 +116,8 @@ func _input(ev: InputEvent) -> void:
 		"menu": _menu_input(a)
 		"options": _options_input(a)
 		"confirm": _confirm_input(a)
+		"moves": _moves_input(a)
+		"remap": _remap_input(a)
 
 
 ## Traduit un évènement clavier / manette en action de menu
@@ -117,6 +126,8 @@ func _action(ev: InputEvent) -> String:
 		match ev.keycode:
 			KEY_UP, KEY_Z, KEY_W: return "up"
 			KEY_DOWN, KEY_S: return "down"
+			KEY_LEFT, KEY_Q, KEY_A: return "left"
+			KEY_RIGHT, KEY_D: return "right"
 			KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_SPACE: return "ok"
 			KEY_BACKSPACE, KEY_I: return "back"
 	elif ev is InputEventKey and ev.pressed and ev.echo and open:
@@ -128,6 +139,8 @@ func _action(ev: InputEvent) -> String:
 			JOY_BUTTON_START, JOY_BUTTON_TOUCHPAD: return "start"
 			JOY_BUTTON_DPAD_UP: return "up"
 			JOY_BUTTON_DPAD_DOWN: return "down"
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: return "left"
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: return "right"
 			JOY_BUTTON_A: return "ok"
 			JOY_BUTTON_B: return "back"
 	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_LEFT_Y:
@@ -136,6 +149,10 @@ func _action(ev: InputEvent) -> String:
 		elif absf(ev.axis_value) > 0.6 and not stick_lock:
 			stick_lock = true
 			return "down" if ev.axis_value > 0 else "up"
+	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_LEFT_X and open:
+		if absf(ev.axis_value) > 0.6 and not stick_lock:
+			stick_lock = true
+			return "right" if ev.axis_value > 0 else "left"
 	return ""
 
 
@@ -145,8 +162,12 @@ func _esc() -> void:
 			by = maxi(0, _slot_of(G.DEV_KEYS))
 			open_menu()
 		return
+	if capture:
+		capture = false
+		return
 	match view:
 		"menu": close_menu()
+		"remap": view = "moves"
 		_: view = "menu"
 
 
@@ -158,7 +179,9 @@ func _menu_input(a: String) -> void:
 		"ok":
 			match sel:
 				0: close_menu()
-				1: _toast("La liste des coups est à droite →")
+				1:
+					view = "moves"
+					tab = 1 if _pad() else 0
 				2:
 					view = "options"
 					opt_sel = 0
@@ -171,6 +194,72 @@ func _menu_input(a: String) -> void:
 				5:
 					view = "confirm"
 					confirm_of = "quit"
+
+
+func _moves_input(a: String) -> void:
+	match a:
+		"left", "right": tab = 1 - tab
+		"ok":
+			view = "remap"
+			rsel = 0
+		"back", "start": view = "menu"
+
+
+## Lignes de la personnalisation : actions modifiables + « Réinitialiser »
+func _remap_rows() -> Array:
+	return (G.BIND_PAD if tab == 1 else G.BIND_KEYS) + ["reset"]
+
+
+func _remap_input(a: String) -> void:
+	var n := _remap_rows().size()
+	match a:
+		"up": rsel = (rsel + n - 1) % n
+		"down": rsel = (rsel + 1) % n
+		"left", "right":
+			tab = 1 - tab
+			rsel = mini(rsel, _remap_rows().size() - 1)
+		"back", "start": view = "moves"
+		"ok":
+			if _remap_rows()[rsel] == "reset":
+				G.reset_binds(tab == 1)
+				_toast("Touches %s par défaut rétablies" % ("de la manette" if tab == 1 else "du clavier"))
+			else:
+				capture = true
+				t_cap = 0.0
+
+
+var t_cap := 0.0
+
+
+## Attente de la nouvelle touche : clavier dans l'onglet CLAVIER, bouton de manette dans l'onglet MANETTE.
+## Échap (ou OPTIONS / START) annule.
+func _capture_input(ev: InputEvent) -> void:
+	var act: String = _remap_rows()[rsel]
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if ev.keycode == KEY_ESCAPE:
+			return        # géré par _esc (lu au clavier dans _process)
+		if tab == 0:
+			G.set_key(act, ev.keycode)
+			capture = false
+			_toast("%s : %s" % [G.BIND_NAMES[act], G.key_name(ev.keycode)])
+	elif ev is InputEventJoypadButton and ev.pressed:
+		if ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_GUIDE]:
+			capture = false
+		elif tab == 1:
+			G.set_pad(act, ev.button_index)
+			capture = false
+			_toast("%s : %s" % [G.BIND_NAMES[act], G.pad_name(ev.button_index, _ps())])
+
+
+func _ps() -> bool:
+	return G.pad_ps() if _pad() else true
+
+
+## Périphérique affiché : celui de l'onglet en cours dans la liste des coups, sinon celui qui est branché
+func _kind() -> String:
+	if view in ["moves", "remap"]:
+		return ("ps" if _ps() else "xbox") if tab == 1 else "keys"
+	return "keys" if not _pad() else ("ps" if G.pad_ps() else "xbox")
 
 
 func _confirm_input(a: String) -> void:
@@ -286,9 +375,11 @@ func _combo(right: float, y: float, parts: Array, c: Color) -> void:
 
 # ------------------------------------------------------------------ touches selon le périphérique
 func _k(action: String) -> String:
-	if action == "down":
+	if action == "down" and _kind() != "keys":
 		return "k:↓"
-	return "k:" + G.btn(action)
+	if action == "run" and _kind() == "keys":
+		return "k:" + G.btn_for("right", "keys") + G.btn_for("right", "keys")    # double appui vers l'avant
+	return "k:" + G.btn_for(action, _kind())
 
 
 func _moves() -> Array:
@@ -320,6 +411,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2(rx, 0))
 	if view == "options":
 		_draw_options()
+	elif view == "remap":
+		_draw_remap()
 	else:
 		_draw_moves()
 	draw_set_transform(Vector2.ZERO)
@@ -430,14 +523,77 @@ func _draw_moves() -> void:
 	var x0 := r.position.x + 16
 	var x1 := r.end.x - 14
 	var y := r.position.y + 66.0
+	if view == "moves":
+		_draw_tabs(r)
 	for m in _moves():
 		var sup: bool = m[2]
 		_str(f_txt, Vector2(x0, y), m[0], 7, C_AMBER if sup else C_TXT)
 		_combo(x1, y + 1, m[1], C_AMBER if sup else C_KEY)
 		draw_line(Vector2(x0, y + 5), Vector2(x1, y + 5), Color(1, 1, 1, 0.07), 1.0)
 		y += 16.5
+	if view == "moves":
+		var pulse := 0.75 + 0.25 * sin(t * 5.0)
+		_combo_left(Vector2(x0, y + 8), _ok_key(), "Personnaliser les touches %s" % ("de la manette" if tab == 1 else "du clavier"))
+		_str(f_txt, Vector2(x1 - 120, y + 6), "◄ ► changer d'onglet", 6, Color(C_TEAL, pulse), HORIZONTAL_ALIGNMENT_RIGHT, 120)
+		return
 	var note := "Les touches s'adaptent à la manette branchée." if _pad() else "Avec une manette branchée, les touches de la manette s'affichent."
 	_str(f_txt, Vector2(x0, y + 4), note + " Les supers coûtent une barre d'Éclats.", 5, C_LAV_DIM)
+
+
+## Onglets CLAVIER / MANETTE, en haut à droite du panneau
+func _draw_tabs(r: Rect2) -> void:
+	var names := ["CLAVIER", "MANETTE"]
+	var x := r.end.x - 14.0
+	for i in [1, 0]:
+		var w := f_txt.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
+		x -= w
+		var tr := Rect2(x, r.position.y + 18, w, 15)
+		if i == tab:
+			_round_rect(tr, C_TEAL, 3)
+			_str(f_txt, Vector2(tr.position.x, tr.end.y - 4), names[i], 7, C_INK, HORIZONTAL_ALIGNMENT_CENTER, w)
+		else:
+			draw_rect(tr, Color(C_TEAL, 0.5), false, 1.0)
+			_str(f_txt, Vector2(tr.position.x, tr.end.y - 4), names[i], 7, C_LAV, HORIZONTAL_ALIGNMENT_CENTER, w)
+		x -= 4.0
+
+
+## Personnalisation des touches (onglet clavier ou manette)
+func _draw_remap() -> void:
+	var r := _panel()
+	_draw_panel_head(r, "PERSONNALISER", "TOUCHES")
+	_draw_tabs(r)
+	var x0 := r.position.x + 16
+	var x1 := r.end.x - 14
+	var y := r.position.y + 64.0
+	var rows := _remap_rows()
+	var step := 15.5 if tab == 0 else 19.0
+	for i in rows.size():
+		var act: String = rows[i]
+		if i == rsel:
+			draw_rect(Rect2(x0 - 6, y - 11, x1 - x0 + 12, step - 1), Color(C_TEAL, 0.18))
+			draw_rect(Rect2(x0 - 6, y - 11, 2, step - 1), C_TEAL)
+		if act == "reset":
+			_str(f_txt, Vector2(x0, y), "Rétablir les touches par défaut", 7, C_AMBER)
+		else:
+			_str(f_txt, Vector2(x0, y), G.BIND_NAMES[act], 7, C_TXT)
+			if capture and i == rsel:
+				var blink := 0.5 + 0.5 * sin(t * 9.0)
+				_str(f_txt, Vector2(x1 - 160, y), "Appuie sur %s…" % ("un bouton" if tab == 1 else "une touche"), 7, Color(C_AMBER, blink), HORIZONTAL_ALIGNMENT_RIGHT, 160)
+			else:
+				var lab := G.btn_for(act, _kind())
+				_key(x1 - _key_w(lab), y + 1, lab, C_KEY)
+				if tab == 0 and G.keys[act].size() > 1:
+					var alt := ""
+					for k in G.keys[act].slice(1):
+						alt += ("  " if alt != "" else "") + G.key_name(k)
+					_str(f_txt, Vector2(x1 - _key_w(lab) - 84, y - 1), "aussi : " + alt, 5, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 78)
+		draw_line(Vector2(x0, y + 4), Vector2(x1, y + 4), Color(1, 1, 1, 0.06), 1.0)
+		y += step
+	var fixed := "Déplacement : stick gauche et croix · Courir : %s (fixes)" % ("R2" if _ps() else "RT") if tab == 1 \
+		else "Courir : double appui vers l'avant · les menus gardent Entrée / Échap"
+	_str(f_txt, Vector2(x0, y + 2), fixed, 5, C_LAV_DIM)
+	var how := "Échap pour annuler" if capture else "%s pour changer · ◄ ► onglet · %s pour revenir" % [_ok_key(), _back_key()]
+	_str(f_txt, Vector2(x0, r.end.y - 10), how, 6, C_LAV_DIM)
 
 
 func _draw_options() -> void:
@@ -507,6 +663,29 @@ func _key_ev(code: Key) -> void:
 
 
 func _bench(d: float) -> void:
+	if "--remaptest" in OS.get_cmdline_user_args():
+		# banc : pause > liste des coups > personnaliser > Attaque (5e ligne) > touche H ; puis H doit attaquer en jeu
+		_bt += d
+		var had := FileAccess.file_exists(G.BINDS_PATH)
+		var steps := [[1.0, KEY_ESCAPE], [1.1, KEY_DOWN], [1.2, KEY_ENTER], [1.3, KEY_ENTER], [1.4, KEY_DOWN], [1.5, KEY_DOWN],
+			[1.6, KEY_DOWN], [1.7, KEY_DOWN], [1.8, KEY_ENTER], [1.9, KEY_H], [2.0, KEY_ESCAPE], [2.1, KEY_ESCAPE], [2.2, KEY_ESCAPE]]
+		for st in steps:
+			if _bt >= st[0] and _bt - d < st[0]:
+				await _key_ev(st[1])
+				print("[remap] touche=%s vue=%s ligne=%d attente=%s attaque=%s" % [OS.get_keycode_string(st[1]), view, rsel, capture, G.keys.atk])
+		if _bt >= 2.6 and _bt - d < 2.6:
+			var e := InputEventKey.new()
+			e.keycode = KEY_H
+			e.pressed = true
+			Input.parse_input_event(e)
+		if _bt >= 2.7 and _bt - d < 2.7:
+			var p = G.game.players[0]
+			print("[remap] en jeu, H enfoncée : attaque=%s état=%s pause=%s" % [p._held().attack, p.state, get_tree().paused])
+			G.reset_binds(false)
+			if not had:
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(G.BINDS_PATH))
+			get_tree().quit()
+		return
 	if "--pausekeys" in OS.get_cmdline_user_args():
 		# simulation de vraies touches : Échap, bas, bas, Entrée (options), Entrée (bascule), I (retour), Échap (reprendre)
 		_bt += d
@@ -528,7 +707,16 @@ func _bench(d: float) -> void:
 	_bt += d
 	if _bt > 1.0 and not open and not _bshot:
 		open_menu()
-		if arg.ends_with("options"):
+		if arg.ends_with("pad") or arg.ends_with("keys"):
+			sel = 1
+			view = "moves"
+			tab = 1 if arg.ends_with("pad") else 0
+		elif arg.ends_with("remap"):
+			sel = 1
+			view = "remap"
+			tab = 0
+			rsel = 4
+		elif arg.ends_with("options"):
 			sel = 2
 			view = "options"
 			opt_sel = 1

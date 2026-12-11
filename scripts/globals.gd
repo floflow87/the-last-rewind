@@ -77,6 +77,7 @@ const DEV_ANY := -2           # J1 en partie lancée directement (bancs) : clavi
 const DEV_KEYS := -1          # le clavier
 const PLAYER_COLORS := [Color("2ec4b6"), Color("ff5a6e"), Color("9be15d"), Color("ffc94a")]
 var slots: Array = []         # [{dev, hero, bot}] ; slots[0] = J1
+var coop_on := true           # coop activée (menu principal : HISTOIRE = solo, COOP > LOCAL = on peut rejoindre)
 var coop_bots := 0            # banc --coop=N : N joueurs de plus, pilotés par l'ordinateur
 
 
@@ -110,7 +111,7 @@ func dev_free(dev: int) -> bool:
 
 ## Un nouveau joueur rejoint la partie avec ce périphérique. Renvoie son numéro (0..3), ou -1.
 func join(dev: int) -> int:
-	if slots.size() >= MAX_PLAYERS or not dev_free(dev):
+	if not coop_on or slots.size() >= MAX_PLAYERS or not dev_free(dev):
 		return -1
 	slots.append({"dev": dev, "hero": hero, "bot": false})
 	print("[coop] J%d rejoint (%s)" % [slots.size(), "clavier" if dev == DEV_KEYS else "manette n°%d" % dev])
@@ -119,7 +120,7 @@ func join(dev: int) -> int:
 
 ## Un périphérique libre qui pourrait rejoindre (pour l'invitation du HUD) : -1 clavier, n° de manette, -99 aucun
 func free_dev() -> int:
-	if slots.size() >= MAX_PLAYERS:
+	if not coop_on or slots.size() >= MAX_PLAYERS:
 		return -99
 	for id in Input.get_connected_joypads():
 		if dev_free(id):
@@ -152,6 +153,7 @@ func reset() -> void:
 
 func _ready() -> void:
 	load_progress()
+	load_binds()
 	for id in Input.get_connected_joypads():
 		print("[manette] n°%d : %s" % [id, Input.get_joy_name(id)])
 	Input.joy_connection_changed.connect(func(id: int, ok: bool) -> void:
@@ -196,6 +198,136 @@ func world_done(id: String) -> bool:
 	return done_worlds.get(id, false)
 
 
+## Nouvelle partie : efface les Strates terminées
+func reset_progress() -> void:
+	done_worlds.clear()
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	if cf.has_section("mondes"):
+		cf.erase_section("mondes")
+	cf.save(SAVE_PATH)
+
+
+# ------------------------------------------------------------------ touches personnalisables (pause > liste des coups)
+# Clavier : chaque action a une liste de touches (la première est celle qu'on affiche).
+# Manette : un bouton par action ; le déplacement (stick L / croix) et la course (R2) restent fixes.
+const BINDS_PATH := "user://controles.cfg"
+const BIND_KEYS := ["left", "right", "up", "down", "atk", "jump", "super", "dodge", "taunt", "pick"]
+const BIND_PAD := ["atk", "jump", "super", "dodge", "taunt", "pick"]
+const BIND_NAMES := {"left": "Gauche", "right": "Droite", "up": "Haut (vers le fond)", "down": "Bas (vers l'écran)",
+	"atk": "Attaque", "jump": "Saut", "super": "Super", "dodge": "Roulade d'esquive", "taunt": "Provocation", "pick": "Ramasser"}
+const DEF_KEYS := {"left": [KEY_LEFT, KEY_Q, KEY_A], "right": [KEY_RIGHT, KEY_D], "up": [KEY_UP, KEY_Z, KEY_W],
+	"down": [KEY_DOWN, KEY_S], "atk": [KEY_J], "jump": [KEY_K, KEY_SPACE], "super": [KEY_L], "dodge": [KEY_I, KEY_SHIFT],
+	"taunt": [KEY_U], "pick": [KEY_ENTER, KEY_KP_ENTER]}
+const DEF_PAD := {"atk": JOY_BUTTON_X, "jump": JOY_BUTTON_A, "super": JOY_BUTTON_Y, "dodge": JOY_BUTTON_B,
+	"taunt": JOY_BUTTON_RIGHT_SHOULDER, "pick": JOY_BUTTON_LEFT_SHOULDER}
+var keys: Dictionary = {}
+var padb: Dictionary = {}
+
+
+func load_binds() -> void:
+	keys = DEF_KEYS.duplicate(true)
+	padb = DEF_PAD.duplicate()
+	var cf := ConfigFile.new()
+	if cf.load(BINDS_PATH) != OK:
+		return
+	for a in BIND_KEYS:
+		var v = cf.get_value("clavier", a, null)
+		if v is Array and not v.is_empty():
+			keys[a] = v
+	for a in BIND_PAD:
+		var v = cf.get_value("manette", a, null)
+		if v is int:
+			padb[a] = v
+
+
+func save_binds() -> void:
+	var cf := ConfigFile.new()
+	for a in BIND_KEYS:
+		cf.set_value("clavier", a, keys[a])
+	for a in BIND_PAD:
+		cf.set_value("manette", a, padb[a])
+	cf.save(BINDS_PATH)
+
+
+func reset_binds(pad_side: bool) -> void:
+	if pad_side:
+		padb = DEF_PAD.duplicate()
+	else:
+		keys = DEF_KEYS.duplicate(true)
+	save_binds()
+
+
+## Nouvelle touche pour une action. Si une autre action l'utilisait, elle récupère l'ancienne touche (échange).
+func set_key(action: String, code: int) -> void:
+	var old: Array = keys[action]
+	for a in BIND_KEYS:
+		if a != action and code in keys[a]:
+			var l: Array = keys[a].duplicate()
+			l.erase(code)
+			if l.is_empty():
+				l = [old[0]]
+			keys[a] = l
+	keys[action] = [code]
+	save_binds()
+
+
+func set_pad(action: String, b: int) -> void:
+	for a in BIND_PAD:
+		if a != action and padb[a] == b:
+			padb[a] = padb[action]
+	padb[action] = b
+	save_binds()
+
+
+func key_held(action: String) -> bool:
+	for k in keys.get(action, []):
+		if Input.is_key_pressed(k):
+			return true
+	return false
+
+
+func pad_held(pid: int, action: String) -> bool:
+	return padb.has(action) and Input.is_joy_button_pressed(pid, padb[action])
+
+
+func key_name(code: int) -> String:
+	match code:
+		KEY_LEFT: return "←"
+		KEY_RIGHT: return "→"
+		KEY_UP: return "↑"
+		KEY_DOWN: return "↓"
+		KEY_ENTER, KEY_KP_ENTER: return "Entrée"
+		KEY_SPACE: return "Espace"
+		KEY_SHIFT: return "Maj"
+		KEY_CTRL: return "Ctrl"
+		KEY_ALT: return "Alt"
+		KEY_TAB: return "Tab"
+		KEY_BACKSPACE: return "Retour"
+		KEY_ESCAPE: return "Échap"
+	return OS.get_keycode_string(code)
+
+
+func pad_name(b: int, ps: bool) -> String:
+	var t := {JOY_BUTTON_A: ["✕", "A"], JOY_BUTTON_B: ["○", "B"], JOY_BUTTON_X: ["□", "X"], JOY_BUTTON_Y: ["△", "Y"],
+		JOY_BUTTON_LEFT_SHOULDER: ["L1", "LB"], JOY_BUTTON_RIGHT_SHOULDER: ["R1", "RB"], JOY_BUTTON_LEFT_STICK: ["L3", "LS"],
+		JOY_BUTTON_RIGHT_STICK: ["R3", "RS"], JOY_BUTTON_BACK: ["Créer", "Vue"], JOY_BUTTON_TOUCHPAD: ["Pavé", "Pavé"],
+		JOY_BUTTON_DPAD_UP: ["Haut", "Haut"], JOY_BUTTON_DPAD_DOWN: ["Bas", "Bas"], JOY_BUTTON_DPAD_LEFT: ["Gauche", "Gauche"],
+		JOY_BUTTON_DPAD_RIGHT: ["Droite", "Droite"]}
+	return t[b][0 if ps else 1] if t.has(b) else "B%d" % b
+
+
+## Libellé d'une action pour un périphérique donné : "keys", "ps" ou "xbox" (onglets de la liste des coups)
+func btn_for(action: String, kind: String) -> String:
+	if kind == "keys":
+		if keys.has(action):
+			return key_name(keys[action][0])
+		return KEYS.get(action, "?")
+	if padb.has(action):
+		return pad_name(padb[action], kind == "ps")
+	return (PAD_PS if kind == "ps" else PAD_XBOX).get(action, "?")
+
+
 # ------------------------------------------------------------------ manette (DualSense PS5, DualShock, Xbox...)
 # Godot range les boutons à la manière SDL : bas = A (✕ sur PlayStation), droite = B (○), gauche = X (□), haut = Y (△).
 # Disposition de jeu, façon Streets of Rage 4 sur PlayStation :
@@ -236,8 +368,8 @@ func pad_ps() -> bool:
 ## Libellé de la touche d'une action, selon ce qui est branché
 func btn(action: String) -> String:
 	if pad() < 0:
-		return KEYS.get(action, "?")
-	return (PAD_PS if pad_ps() else PAD_XBOX).get(action, "?")
+		return btn_for(action, "keys")
+	return btn_for(action, "ps" if pad_ps() else "xbox")
 
 
 ## Bouton de manette enfoncé (sur la première manette)

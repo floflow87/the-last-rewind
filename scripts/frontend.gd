@@ -2,6 +2,8 @@ class_name Frontend
 extends Node2D
 ## ÉCRANS D'ACCUEIL, avant la partie :
 ##  1. logo Volta Games sur fond noir aux néons violets ;
+##  1b. le menu principal (façon Streets of Rage 4) : HISTOIRE (Reprendre / Nouvelle partie), COOP (Local / En ligne),
+##      les autres modes sont grisés pour l'instant ;
 ##  2. le Paladium, le vieux cinéma-refuge du Lore : on y choisit son Égaré (Nyssa pour l'instant) ;
 ##  3. le projecteur s'allume, la caméra s'approche de l'écran : chaque diapositive est une Strate (un monde).
 ##     On fait défiler les diapositives (← →, molette, glisser) ; un monde ne s'affiche que s'il est déverrouillé,
@@ -54,7 +56,29 @@ const SLIDE_W := 768                      # résolution de la diapositive projet
 const SLIDE_H := 576
 const SLIDE_GAP := 64                     # bande noire entre deux vues du film
 
-var state := "splash"        # splash / title / heroes / to_worlds / worlds / to_heroes / launch
+# MENU PRINCIPAL. "off" = grisé (pas encore prêt) ; "small" = petite ligne du bas.
+const MENU := [
+	{"id": "story", "n": "HISTOIRE"},
+	{"id": "arcade", "n": "ARCADE", "off": true},
+	{"id": "rush", "n": "BOSS RUSH", "off": true},
+	{"id": "duel", "n": "DUEL", "off": true},
+	{"id": "coop", "n": "COOP"},
+	{"id": "tips", "n": "CONSEILS DE COMBAT", "small": true, "off": true},
+	{"id": "extra", "n": "BONUS", "small": true, "off": true},
+	{"id": "options", "n": "OPTIONS", "small": true, "off": true},
+	{"id": "quit", "n": "QUITTER", "small": true},
+]
+const SUB := {
+	"story": [{"id": "resume", "n": "REPRENDRE"}, {"id": "new", "n": "NOUVELLE PARTIE"}],
+	"coop": [{"id": "local", "n": "LOCAL"}, {"id": "online", "n": "EN LIGNE", "off": true}],
+}
+var msel := 0                # choix du menu principal
+var msub := ""               # sous-menu ouvert : "", "story", "coop", "confirm_new", "confirm_quit"
+var ssel := 0                # choix dans le sous-menu
+var mt := 0.0                # temps depuis l'ouverture du sous-menu
+var embers: Array = []
+
+var state := "splash"        # splash / title / menu / heroes / to_worlds / worlds / to_heroes / launch
 var t := 0.0                 # temps dans l'état courant
 var clock := 0.0
 var fade := 1.0              # voile noir par-dessus tout
@@ -147,6 +171,8 @@ func _ready() -> void:
 	add_child(intro_snd)
 	for i in 40:
 		dust.append(Vector3(randf(), randf(), randf_range(0.3, 1.0)))
+	for i in 46:
+		embers.append(Vector3(randf(), randf(), randf_range(0.4, 1.0)))
 	# premier monde pas encore terminé = diapositive proposée par défaut
 	for i in WORLDS.size():
 		if _unlocked(i):
@@ -192,6 +218,14 @@ func _process(d: float) -> void:
 				_enter("title")
 		"title":
 			fade = 0.0
+		"menu":
+			fade = maxf(0.0, fade - d * 3.0)
+			mt += d
+			for i in embers.size():
+				var e: Vector3 = embers[i]
+				e.y = fmod(e.y - d * 0.05 * e.z + 1.0, 1.0)
+				e.x = fmod(e.x + sin(clock * 0.7 + i) * d * 0.01 + 1.0, 1.0)
+				embers[i] = e
 		"heroes":
 			fade = maxf(0.0, fade - d * 1.6)
 			beam = minf(1.0, beam + d * 0.8)
@@ -295,17 +329,21 @@ func _action(ev: InputEvent) -> String:
 	if not (ev is InputEventMouse):
 		last_dev = G.dev_of(ev)
 	if ev is InputEventKey and ev.pressed:
-		if ev.echo and not (ev.keycode in [KEY_LEFT, KEY_RIGHT]):
+		if ev.echo and not (ev.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]):
 			return ""
 		match ev.keycode:
 			KEY_LEFT, KEY_Q, KEY_A: return "left"
 			KEY_RIGHT, KEY_D: return "right"
+			KEY_UP, KEY_Z, KEY_W: return "up"
+			KEY_DOWN, KEY_S: return "down"
 			KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_SPACE: return "ok"
 			KEY_BACKSPACE, KEY_I: return "back"
 	elif ev is InputEventJoypadButton and ev.pressed:
 		match ev.button_index:
 			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: return "left"
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: return "right"
+			JOY_BUTTON_DPAD_UP: return "up"
+			JOY_BUTTON_DPAD_DOWN: return "down"
 			JOY_BUTTON_A, JOY_BUTTON_START: return "ok"
 			JOY_BUTTON_B: return "back"
 	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_LEFT_X:
@@ -314,11 +352,20 @@ func _action(ev: InputEvent) -> String:
 		elif absf(ev.axis_value) > 0.6 and not stick_lock:
 			stick_lock = true
 			return "right" if ev.axis_value > 0 else "left"
+	elif ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_LEFT_Y:
+		if absf(ev.axis_value) < 0.3:
+			stick_lock = false
+		elif absf(ev.axis_value) > 0.6 and not stick_lock:
+			stick_lock = true
+			return "down" if ev.axis_value > 0 else "up"
 	return ""
 
 
 func _act(a: String) -> void:
 	match state:
+		"menu":
+			if fade < 0.3:
+				_menu_act(a)
 		"splash":
 			if a == "ok" and t > 0.6:
 				_enter("title")
@@ -326,8 +373,7 @@ func _act(a: String) -> void:
 			if a == "ok" and t > 1.0:
 				# le périphérique qui lance la partie devient J1 ; les autres rejoindront avec OPTIONS / START
 				G.slots = [{"dev": last_dev, "hero": G.hero, "bot": false}]
-				_enter("heroes")
-				fade = 1.0
+				_open_menu()
 			elif a == "ok":
 				t = 1.0       # passe la bande-annonce de rembobinage
 		"heroes":
@@ -337,8 +383,7 @@ func _act(a: String) -> void:
 				"left": hsel = (hsel + HEROES.size() - 1) % HEROES.size()
 				"right": hsel = (hsel + 1) % HEROES.size()
 				"back":
-					_enter("title")
-					t = 1.0
+					_open_menu()
 				"ok":
 					if HEROES[hsel].id == "":
 						_toast("Cet Égaré n'est pas encore tombé dans Ashes City.")
@@ -361,6 +406,97 @@ func _act(a: String) -> void:
 					else:
 						G.world_id = w.id
 						_enter("launch")
+
+
+# ------------------------------------------------------------------ 1b. menu principal
+func _open_menu() -> void:
+	_enter("menu")
+	msub = ""
+	toast_t = 0.0
+	fade = 0.6
+	msel = maxi(0, msel)
+
+
+func _done_count() -> int:
+	var n := 0
+	for w in WORLDS:
+		if G.world_done(w.id):
+			n += 1
+	return n
+
+
+func _sub_off(it: Dictionary) -> bool:
+	return it.get("off", false) or (it.id == "resume" and _done_count() == 0)
+
+
+func _step(list: Array, i: int, dir: int, off: Callable) -> int:
+	for k in list.size():
+		i = (i + dir + list.size()) % list.size()
+		if not off.call(list[i]):
+			return i
+	return i
+
+
+func _menu_act(a: String) -> void:
+	if msub in ["confirm_new", "confirm_quit"]:
+		match a:
+			"ok":
+				if msub == "confirm_quit":
+					get_tree().quit()
+					return
+				G.reset_progress()
+				wsel = 0
+				slide_x = 0.0
+				_to_paladium(false)
+			"back":
+				msub = "story" if msub == "confirm_new" else ""
+				mt = 1.0
+		return
+	if msub != "":
+		var list: Array = SUB[msub]
+		match a:
+			"up": ssel = _step(list, ssel, -1, _sub_off)
+			"down": ssel = _step(list, ssel, 1, _sub_off)
+			"back", "left": msub = ""
+			"ok":
+				var it: Dictionary = list[ssel]
+				if _sub_off(it):
+					_toast("Le jeu en ligne arrive bientôt. En attendant : coop locale, jusqu'à 4 joueurs." if it.id == "online" else "Aucune partie à reprendre.")
+				elif it.id == "resume":
+					_to_paladium(false)
+				elif it.id == "new":
+					if _done_count() > 0:
+						msub = "confirm_new"
+					else:
+						_to_paladium(false)
+				elif it.id == "local":
+					_to_paladium(true)
+		return
+	match a:
+		"up": msel = _step(MENU, msel, -1, func(it): return it.get("off", false))
+		"down": msel = _step(MENU, msel, 1, func(it): return it.get("off", false))
+		"back":
+			_enter("title")
+			t = 1.0
+		"ok", "right":
+			var it: Dictionary = MENU[msel]
+			if it.id in SUB:
+				msub = it.id
+				mt = 0.0
+				ssel = _step(SUB[it.id], -1, 1, _sub_off)
+			elif it.id == "quit" and a == "ok":
+				msub = "confirm_quit"
+
+
+## Vers le Paladium : solo (HISTOIRE) ou coop locale (les autres manettes / le clavier peuvent rejoindre)
+func _to_paladium(coop: bool) -> void:
+	G.coop_on = coop
+	if not coop and G.slots.size() > 1:
+		G.slots = [G.slots[0]]
+	_enter("heroes")
+	fade = 1.0
+	if coop:
+		_toast("Coop locale : une autre manette appuie sur %s pour rejoindre" % ("OPTIONS" if G.pad_ps() else "START"))
 
 
 func _hero_ready(id: String) -> bool:
@@ -406,6 +542,12 @@ func _draw() -> void:
 	if state == "title":
 		_draw_title()
 		return
+	if state == "menu":
+		_draw_menu()
+		_draw_toast()
+		if fade > 0.0:
+			draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, fade))
+		return
 	var xf := _cam()
 	draw_set_transform_matrix(xf)
 	# la salle : un peu assombrie, la seule vraie lumière est le faisceau du projecteur
@@ -422,13 +564,17 @@ func _draw() -> void:
 		_draw_heroes_ui(1.0 - zk / 0.6)
 	if state in ["worlds", "to_worlds", "launch"] and zk > 0.6:
 		_draw_worlds_ui((zk - 0.6) / 0.4)
+	_draw_toast()
+	if fade > 0.0:
+		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, fade))
+
+
+func _draw_toast() -> void:
 	if toast_t > 0.0:
 		var a := minf(1.0, toast_t * 3.0)
 		var w := f_txt.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 24
 		_round_rect(Rect2(320 - w / 2, 300, w, 18), Color(0.05, 0.03, 0.1, 0.9 * a), 4)
 		_str(f_txt, Vector2(320 - w / 2, 312), toast, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, w)
-	if fade > 0.0:
-		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, fade))
 
 
 func _quad() -> Array:
@@ -614,7 +760,160 @@ func _draw_title() -> void:
 			draw_rect(Rect2(0, y, 640, 1.5 + (i % 2)), Color(1, 1, 1, 0.25 * rew))
 	# ---- le titre
 	var ta := clampf((t - 0.7) / 0.5, 0.0, 1.0)
-	var c := Vector2(320, 262)
+	_draw_logo(Vector2(320, 262), ta, rew)
+	# invite à appuyer, qui clignote doucement
+	var pa := clampf((t - 1.6) / 0.4, 0.0, 1.0) * (0.55 + 0.45 * sin(clock * 3.2))
+	var k: String = G.btn("ok") if G.pad() >= 0 else "Entrée"
+	var label := "Appuie pour commencer"
+	var kw := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+	var lw := f_txt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	_hints([[k, label]], 320 - (kw + 5 + lw) / 2, 336, pa)
+	# affichage du magnétoscope, en haut à gauche
+	var osd := "◀◀ REW" if rew > 0.0 else "▶ PLAY"
+	if rew > 0.0 or fmod(clock, 1.2) < 0.8 or t < 4.0:
+		draw_string(f_osd, Vector2(19, 27), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
+		draw_string(f_osd, Vector2(18, 26), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.95))
+	var secs := maxf(0.0, t - 1.0)
+	var tc := "00:%02d:%02d" % [int(secs / 60.0) % 60, int(secs) % 60] if rew == 0.0 else "--:--:--"
+	draw_string(f_osd, Vector2(19, 41), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, 0.6))
+	draw_string(f_osd, Vector2(18, 40), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.92, 0.95, 1.0, 0.85))
+	draw_string(f_osd, Vector2(560, 26), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.85))
+	# lignes de balayage
+	for y in range(0, 360, 3):
+		draw_line(Vector2(0, y), Vector2(640, y), Color(0, 0, 0, 0.08), 1.0)
+	# fondu d'entrée depuis le logo
+	if t < 0.25:
+		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, 1.0 - t / 0.25))
+
+
+# ------------------------------------------------------------------ 1b. menu principal (dessin)
+const MENU_Y := [80.0, 106.0, 127.0, 148.0, 182.0, 222.0, 234.0, 246.0, 258.0]
+
+
+func _draw_menu() -> void:
+	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
+	# l'affiche de l'équipe, décalée à droite comme la jaquette de SoR4 ; léger travelling
+	var z := 0.53 + sin(clock * 0.15) * 0.004
+	var org := Vector2(96 + sin(clock * 0.11) * 5.0, -14)
+	draw_texture_rect(tex_title, Rect2(org, Vector2(1344, 752) * z), false, Color(0.92, 0.88, 0.98))
+	# braises qui montent
+	for i in embers.size():
+		var e: Vector3 = embers[i]
+		var p := Vector2(e.x * 640, e.y * 380 - 10)
+		var fl := 0.5 + 0.5 * sin(clock * 6.0 + i)
+		draw_circle(p, 2.6 * e.z, Color(1.0, 0.45, 0.15, 0.10 * fl))
+		draw_circle(p, 0.9 * e.z, Color(1.0, 0.78, 0.4, 0.75 * fl * e.z))
+	# voile sombre à gauche pour le menu, et en bas pour le logo
+	var dk := Color(0.02, 0.01, 0.05, 0.96)
+	draw_rect(Rect2(0, 0, 112, 360), dk)
+	draw_polygon(PackedVector2Array([Vector2(112, 0), Vector2(340, 0), Vector2(340, 360), Vector2(112, 360)]),
+		PackedColorArray([dk, Color(dk, 0.0), Color(dk, 0.0), dk]))
+	draw_polygon(PackedVector2Array([Vector2(0, 230), Vector2(640, 230), Vector2(640, 360), Vector2(0, 360)]),
+		PackedColorArray([Color(0.02, 0.01, 0.05, 0.0), Color(0.02, 0.01, 0.05, 0.0), Color(0.02, 0.01, 0.05, 0.85), Color(0.02, 0.01, 0.05, 0.85)]))
+	# logo, en bas à droite de l'affiche
+	for i in 6:
+		_ell(Vector2(452, 310), 150.0 - i * 20.0, 40.0 - i * 5.0, Color(0.02, 0.01, 0.05, 0.14))
+	_base = Transform2D(0.0, Vector2(0.56, 0.56), 0.0, Vector2(452, 300))
+	draw_set_transform_matrix(_base)
+	_draw_logo(Vector2.ZERO, 1.0, 0.0)
+	_base = Transform2D.IDENTITY
+	draw_set_transform(Vector2.ZERO)
+	# ---- la liste
+	for i in MENU.size():
+		var it: Dictionary = MENU[i]
+		var y: float = MENU_Y[i]
+		var small: bool = it.get("small", false)
+		var off: bool = it.get("off", false)
+		var on := i == msel
+		var size := (12 if on else 9) if small else (27 if on else 17)
+		var col := C_TXT
+		if off:
+			col = Color(0.62, 0.58, 0.7, 0.42)
+		elif on:
+			col = Color("ffd166")
+		var x := 24.0
+		if on and not off:
+			var pulse := 0.6 + 0.4 * sin(clock * 5.0)
+			for k in 8:
+				var ang := TAU * k / 8.0
+				_slant(Vector2(x, y) + Vector2(cos(ang), sin(ang)) * 3.0, it.n, size, Color(1.0, 0.55, 0.1, 0.06 * pulse), false)
+			draw_colored_polygon(PackedVector2Array([Vector2(8, y - size * 0.72), Vector2(13, y - size * 0.72), Vector2(11, y), Vector2(6, y)]), C_TEAL)
+		_slant(Vector2(x, y), it.n, size, col, not off)
+	# ---- sous-menu
+	if msub in ["story", "coop"]:
+		_draw_submenu()
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Valider"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour"]], 24, 336, 1.0)
+	_spaced(Vector2(24, 300), "MODE HISTOIRE · STRATES %d/%d" % [_done_count(), WORLDS.size()], 5, Color(C_TEAL, 0.8), 1.4)
+	if msub in ["confirm_new", "confirm_quit"]:
+		_draw_menu_confirm()
+
+
+func _draw_submenu() -> void:
+	var list: Array = SUB[msub]
+	var k := 1.0 - pow(1.0 - clampf(mt / 0.18, 0.0, 1.0), 3.0)
+	var iy: float = MENU_Y[msel]
+	var x0 := 24.0 + f_title.get_string_size(MENU[msel].n, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 34.0 - 16.0 * (1.0 - k)
+	var r := Rect2(x0, iy - 40, 214, 30 + list.size() * 34)
+	# panneau penché, liseré turquoise
+	var sk := 10.0
+	var pts := PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x + sk, r.position.y), Vector2(r.end.x - sk, r.end.y), Vector2(r.position.x - sk, r.end.y)])
+	draw_colored_polygon(pts, Color(0.04, 0.03, 0.09, 0.94 * k))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(C_TEAL, 0.9 * k), 1.2, true)
+	draw_line(Vector2(x0 - 22, iy - 9), Vector2(x0 - 6, iy - 9), Color(C_TEAL, k), 1.2)
+	_spaced(Vector2(r.position.x + 12, r.position.y + 14), "HISTOIRE" if msub == "story" else "COOPÉRATION", 6, Color(C_TEAL, k), 1.6)
+	var y := r.position.y + 38.0
+	for i in list.size():
+		var it: Dictionary = list[i]
+		var off := _sub_off(it)
+		var on := i == ssel
+		var xx := r.position.x + 14.0 - (y - r.position.y) * 0.0
+		if on and not off:
+			draw_colored_polygon(PackedVector2Array([Vector2(xx - 6, y - 15), Vector2(r.end.x - 4, y - 15), Vector2(r.end.x - 8, y + 4), Vector2(xx - 10, y + 4)]), Color(C_TEAL, 0.22 * k))
+			draw_rect(Rect2(xx - 9, y - 15, 2, 19), Color(C_TEAL, k))
+		var col: Color = Color(0.62, 0.58, 0.7, 0.45 * k) if off else (Color("ffd166", k) if on else Color(C_TXT, k))
+		_slant(Vector2(xx, y), it.n, 16, col, not off)
+		if it.id == "online":
+			var tx := xx + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10
+			_round_rect(Rect2(tx, y - 11, 38, 10), Color(G.C_ECLAT, 0.9 * k), 2)
+			_str(f_txt, Vector2(tx, y - 3.5), "BIENTÔT", 6, Color(C_INK, k), HORIZONTAL_ALIGNMENT_CENTER, 38)
+		_str(f_txt, Vector2(xx + 2, y + 11), _sub_info(it.id), 6, Color(C_LAV, (0.55 if off else 0.9) * k))
+		y += 34.0
+
+
+func _sub_info(id: String) -> String:
+	match id:
+		"resume":
+			var n := _done_count()
+			if n == 0:
+				return "Aucune partie en cours"
+			return "%d Strate%s terminée%s · suite : %s" % [n, "s" if n > 1 else "", "s" if n > 1 else "", WORLDS[_first_unfinished()].n]
+		"new":
+			return "Repart des Ferrailles, progression effacée" if _done_count() > 0 else "Commence aux Ferrailles, en 2049"
+		"local":
+			var pads := Input.get_connected_joypads().size()
+			return "2 à 4 joueurs · %d manette%s branchée%s" % [pads, "s" if pads > 1 else "", "s" if pads > 1 else ""]
+		"online":
+			return "Rejoindre ou héberger une partie"
+	return ""
+
+
+func _draw_menu_confirm() -> void:
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.03, 0.02, 0.06, 0.6))
+	var r := Rect2(200, 140, 240, 80)
+	draw_rect(r, Color(0.05, 0.04, 0.09, 0.98))
+	draw_rect(Rect2(r.position.x, r.position.y, 3, r.size.y), G.C_DANGER)
+	draw_rect(r, Color(G.C_DANGER, 0.6), false, 1.0)
+	var q := "NOUVELLE PARTIE ?" if msub == "confirm_new" else "QUITTER LE JEU ?"
+	var n := _done_count()
+	var d := ("La Strate terminée sera effacée." if n == 1 else "Les %d Strates terminées seront effacées." % n) if msub == "confirm_new" else "À bientôt dans Ashes City."
+	_slant(r.position + Vector2(18, 27), q, 17, C_TXT)
+	_str(f_txt, r.position + Vector2(18, 43), d, 7, C_LAV)
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui"], [G.btn("back") if G.pad() >= 0 else "Échap", "Non"]], r.position.x + 18, r.position.y + 66, 1.0)
+
+
+## Logo THE LAST REWIND centré sur c (écran titre ; réduit dans le menu via _base)
+func _draw_logo(c: Vector2, ta: float, rew: float) -> void:
 	var shake := Vector2(sin(clock * 37.0), 0) * (1.6 if fmod(clock, 3.1) < 0.12 else 0.0)
 	_spaced_c(c + Vector2(0, -50), "THE  LAST", 14, Color(C_TXT, 0.92 * ta), 6.0)
 	var big := 76
@@ -639,29 +938,6 @@ func _draw_title() -> void:
 	draw_line(c + Vector2(-150, 34), c + Vector2(-92, 34), Color(C_TEAL, 0.8 * ta), 1.0)
 	draw_line(c + Vector2(92, 34), c + Vector2(150, 34), Color(C_TEAL, 0.8 * ta), 1.0)
 	_spaced_c(c + Vector2(0, 38), "THE LOST OF ASHES CITY", 9, Color(C_TEAL, ta), 2.6)
-	# invite à appuyer, qui clignote doucement
-	var pa := clampf((t - 1.6) / 0.4, 0.0, 1.0) * (0.55 + 0.45 * sin(clock * 3.2))
-	var k: String = G.btn("ok") if G.pad() >= 0 else "Entrée"
-	var label := "Appuie pour commencer"
-	var kw := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
-	var lw := f_txt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	_hints([[k, label]], 320 - (kw + 5 + lw) / 2, 336, pa)
-	# affichage du magnétoscope, en haut à gauche
-	var osd := "◀◀ REW" if rew > 0.0 else "▶ PLAY"
-	if rew > 0.0 or fmod(clock, 1.2) < 0.8 or t < 4.0:
-		draw_string(f_osd, Vector2(19, 27), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
-		draw_string(f_osd, Vector2(18, 26), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.95))
-	var secs := maxf(0.0, t - 1.0)
-	var tc := "00:%02d:%02d" % [int(secs / 60.0) % 60, int(secs) % 60] if rew == 0.0 else "--:--:--"
-	draw_string(f_osd, Vector2(19, 41), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, 0.6))
-	draw_string(f_osd, Vector2(18, 40), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.92, 0.95, 1.0, 0.85))
-	draw_string(f_osd, Vector2(560, 26), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.85))
-	# lignes de balayage
-	for y in range(0, 360, 3):
-		draw_line(Vector2(0, y), Vector2(640, y), Color(0, 0, 0, 0.08), 1.0)
-	# fondu d'entrée depuis le logo
-	if t < 0.25:
-		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, 1.0 - t / 0.25))
 
 
 ## Coop : l'équipe déjà formée (J1…J4, chacun sur son périphérique) et l'invitation pour le suivant
@@ -977,12 +1253,15 @@ func _str(f: Font, p: Vector2, s: String, size: int, c: Color, align := HORIZONT
 	draw_string(f, p, s, align, w, size, c)
 
 
+var _base := Transform2D.IDENTITY     # repère courant (le logo du menu est dessiné réduit)
+
+
 func _slant(p: Vector2, s: String, size: int, c: Color, shadow := true) -> void:
-	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
+	draw_set_transform_matrix(_base * Transform2D(0.0, Vector2.ONE, 0.21, p))
 	if shadow:
 		draw_string(f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, c.a))
 	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform_matrix(_base)
 
 
 func _spaced(p: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
@@ -1036,6 +1315,28 @@ var _done_steps := {}
 
 
 func _bench() -> void:
+	if "--frontmenu" in OS.get_cmdline_user_args():
+		_bt += get_process_delta_time()
+		var steps := [[0.2, "go", ""], [1.0, "shot", "m1_menu"], [1.1, "down", ""], [1.3, "shot", "m2_coop_choisi"], [1.4, "ok", ""], [1.8, "shot", "m3_coop"],
+			[1.9, "back", ""], [2.0, "up", ""], [2.1, "ok", ""], [2.5, "shot", "m4_histoire"], [2.6, "down", ""], [2.7, "ok", ""], [3.0, "shot", "m5_confirm"],
+			[3.1, "back", ""], [3.2, "back", ""], [3.3, "down", ""], [3.4, "down", ""], [3.6, "shot", "m6_quitter"], [3.7, "up", ""],
+			[3.9, "ok", ""], [4.1, "ok", ""], [5.2, "shot", "m7_paladium_coop"], [5.3, "back", ""], [6.2, "shot", "m8_retour_menu"]]
+		for i in steps.size():
+			var st: Array = steps[i]
+			if _bt >= st[0] and not _done_steps.has(i):
+				_done_steps[i] = true
+				if st[1] == "go":
+					G.slots = [{"dev": G.DEV_KEYS, "hero": G.hero, "bot": false}]
+					_open_menu()
+				elif st[1] == "shot":
+					if G.shots_dir != "":
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [G.shots_dir, st[2]])
+					print("[menu] %s état=%s choix=%d sous=%s/%d coop=%s" % [st[2], state, msel, msub, ssel, G.coop_on])
+				else:
+					_act(st[1])
+		if _bt > 6.4:
+			get_tree().quit()
+		return
 	# banc : sélection du Sergent Gravel et captures pendant sa bande-annonce
 	if "--frontintro" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
@@ -1065,7 +1366,7 @@ func _bench() -> void:
 	if not ("--fronttest" in OS.get_cmdline_user_args()):
 		return
 	_bt += get_process_delta_time()
-	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"],
+	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"],
 		[8.6, "left", ""], [9.0, "ok", ""], [9.55, "shot", "04_zoom"], [10.8, "shot", "05_monde1"], [11.2, "right", ""],
 		[11.32, "shot", "06_glisse"], [12.2, "shot", "07_monde2"], [12.4, "right", ""], [13.3, "shot", "08_monde3"],
 		[13.5, "ok", ""], [13.7, "shot", "09_refus"], [14.1, "left", ""], [14.3, "left", ""], [15.1, "ok", ""], [15.55, "shot", "10_lancement"]]
