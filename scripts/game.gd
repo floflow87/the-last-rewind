@@ -270,6 +270,14 @@ func _ready() -> void:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				e.gx = 217 if e.gx < 300 else 500
 			combo_script[20] = "g"
+		elif gt == "saut":
+			# double saut, puis coup de poing vers la droite et demi-tour vers la gauche en plein coup
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.gx = 222 if e.gx < 300 else 500
+			combo_script[20] = "j"
+			combo_script[36] = "j"
+			combo_script[120] = "a"
+			combo_script[124] = "l"
 		elif gt == "largage":
 			# super aérien de Gravel entre deux Pillards : ils ne doivent décoller qu'avec l'explosion au sol
 			player.meter = G.METER_MAX
@@ -630,6 +638,9 @@ func _physics_process(_d: float) -> void:
 	if "--walktest" in OS.get_cmdline_user_args() and frame >= 8:
 		var cf: Array = player.current_frame()
 		print("[walk] f=%d x=%.1f cam=%.1f face=%d %s/%d" % [frame, player.gx, cam_x, player.facing, cf[0], cf[1]])
+	if "--grabtest=saut" in OS.get_cmdline_user_args() and frame % 4 == 0 and frame >= 16 and frame < 160:
+		var en = get_tree().get_nodes_in_group("enemies")[0]
+		print("[saut] f=%d z=%.0f état=%d face=%d coup=%s | ennemi gauche état=%d" % [frame, player.gz, player.state, player.facing, player.move.name if player.move != null else "-", en.state])
 	if "--grabtest=largage" in OS.get_cmdline_user_args() and frame >= 28 and frame < 90:
 		var en = get_tree().get_nodes_in_group("enemies")[0]
 		print("[largage] f=%d joueur z=%.0f état=%d | ennemi z=%.1f état=%d" % [frame, player.gz, player.state, en.gz, en.state])

@@ -366,7 +366,7 @@ func sync_node() -> void:
 	# plus de flash blanc à l'impact (ni joueuse ni ennemis) : on tremble à la place, voir hit_shake_x()
 	(material as ShaderMaterial).set_shader_parameter("flash", 0.0)
 	var a := alpha
-	if invuln > 0 and state != ST.ATTACK and state != ST.DODGE and anim % 6 < 3:
+	if invuln > 0 and state != ST.ATTACK and state != ST.DODGE and state != ST.LAND and anim % 6 < 3:   # pas de clignotement à la réception d'un super
 		a *= 0.5
 	modulate.a = a
 	queue_redraw()

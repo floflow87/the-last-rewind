@@ -498,12 +498,14 @@ func _near_pickup():
 func air_jump() -> void:
 	# ANNULATION DE SAUT : après une touche en l'air, K relance Nyssa pour prolonger le jongle
 	air_jump_ok = false
+	if hit_confirm:
+		air_count = 0                # annulation de jongle : les coups en l'air repartent
 	hit_confirm = false
 	move = null
 	state = ST.JUMP
 	vz = 6.2
 	gz = maxf(gz, 1.0)
-	air_count = 0
+	anim_t = 0
 	buf.jump = 0
 	G.game.fx_wave(gx, gy)
 
@@ -660,8 +662,8 @@ func _physics_process(_d: float) -> void:
 				air_count += 1
 				if in_x != 0: facing = in_x
 				move_start("air_kick")
-			elif buf.jump > 0 and air_jump_ok and hit_confirm:
-				air_jump()
+			elif buf.jump > 0 and air_jump_ok:
+				air_jump()                   # double saut (une fois par envol)
 			elif gz <= 0:
 				gz = 0.0
 				vz = 0.0
@@ -775,6 +777,11 @@ func _update_attack() -> void:
 	if m.name == "super_dive":
 		update_dive()
 		return
+	# demi-tour instantané pendant un coup : le coup part du côté où le joueur se tourne
+	# (pas pendant les supers ni le placage, qui gardent leur direction)
+	if in_x != 0 and in_x != facing and not m.get("is_super", false) and m.name != "dash_slide":
+		facing = in_x
+		vx = -vx
 	gx += vx
 	if m.air:
 		gz += vz

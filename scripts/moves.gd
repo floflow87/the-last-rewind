@@ -97,7 +97,7 @@ static func _build() -> void:
 		"grab_knee": mv(0, 1, 0, 5, {"hitstop": 5, "hitstun": 26, "kb": 0.0, "meter": 6, "shake": 1.5}),
 		"grab_knee3": mv(0, 1, 0, 8, {"hitstop": 9, "launch_vz": 4.6, "launch_vx": 3.4, "meter": 10, "shake": 4.0}),
 		# projection : grosse chute, l'ennemi lancé renverse ceux qu'il percute
-		"grab_throw": mv(0, 1, 0, 12, {"hitstop": 8, "launch_vz": 5.2, "launch_vx": 5.2, "meter": 12, "shake": 5.0}),
+		"grab_throw": mv(0, 1, 0, 12, {"hitstop": 8, "launch_vz": 6.0, "launch_vx": 8.5, "meter": 12, "shake": 5.0}),
 		"thrown_body": mv(0, 1, 0, 8, {"hitstop": 6, "launch_vz": 3.6, "launch_vx": 3.0, "meter": 4, "shake": 3.0}),
 
 		# ---------- supers (coûtent 1 barre) ----------

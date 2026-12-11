@@ -51,7 +51,13 @@ func _physics_process(_d: float) -> void:
 		if gz == 0.0:
 			vz = 0.0
 			vx = 0.0
-	gx = clampf(gx, G.arena_l + 8, G.arena_r - 8)
+	if gz > 0:
+		gx = clampf(gx, G.arena_l + 8, G.arena_r - 8)   # projeté : il retombe dans l'écran
+	else:
+		gx = minf(gx, G.arena_r - 8)
+		if gx < G.arena_l - 16:
+			queue_free()                 # laissé derrière quand l'écran avance : il disparaît
+			return
 	position = Vector2(roundf(gx), roundf(gy))
 	if life > 0:
 		life -= 1
