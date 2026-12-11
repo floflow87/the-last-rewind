@@ -77,6 +77,9 @@ var msub := ""               # sous-menu ouvert : "", "story", "coop", "confirm_
 var ssel := 0                # choix dans le sous-menu
 var mt := 0.0                # temps depuis l'ouverture du sous-menu
 var embers: Array = []
+# SOURIS : zones cliquables enregistrées pendant le dessin ({r, click, hover}), survol = sélection
+var hits: Array = []
+var mouse_at := Vector2(-1, -1)      # position de la souris en pixels de jeu
 
 var state := "splash"        # splash / title / menu / heroes / to_worlds / worlds / to_heroes / launch
 var t := 0.0                 # temps dans l'état courant
@@ -298,10 +301,36 @@ func _input(ev: InputEvent) -> void:
 	if a != "":
 		_act(a)
 		return
+	# souris : survol = sélection, clic gauche = valider, clic droit = retour
+	if ev is InputEventMouse:
+		mouse_at = (make_input_local(ev) as InputEventMouse).position
+	if ev is InputEventMouseMotion:
+		var h := _hit_at(mouse_at)
+		if not h.is_empty() and h.hover.is_valid():
+			h.hover.call()
+		return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+		_act("back")
+		return
+	if state == "menu" and ev is InputEventMouseButton and ev.pressed:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_act("up")
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_act("down")
 	# glisser à la souris ou au doigt, molette : change de diapositive
 	if state != "worlds":
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and state in ["splash", "title"]:
-			_act("ok")
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			if state in ["splash", "title"]:
+				_act("ok")
+			elif not (state == "menu" and fade > 0.3) and not (state == "heroes" and fade > 0.5):
+				var h := _hit_at(mouse_at)
+				if not h.is_empty():
+					h.click.call()
+		elif state == "heroes" and ev is InputEventMouseButton and ev.pressed:
+			if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_act("left")
+			elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_act("right")
 		return
 	if ev is InputEventMouseButton:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed:
@@ -318,6 +347,10 @@ func _input(ev: InputEvent) -> void:
 					_act("right")
 				elif dx > 40:
 					_act("left")
+				elif absf(dx) < 6:
+					var h := _hit_at(mouse_at)     # simple clic : flèche, écran, aide
+					if not h.is_empty():
+						h.click.call()
 	elif ev is InputEventScreenDrag and absf(ev.relative.x) > 0.0:
 		pass   # le doigt est géré comme la souris (émulation activée par défaut)
 
@@ -535,7 +568,19 @@ func _cam() -> Transform2D:
 
 
 # ------------------------------------------------------------------ dessin principal
+func _hit(r: Rect2, click: Callable, hover := Callable()) -> void:
+	hits.append({"r": r, "click": click, "hover": hover})
+
+
+func _hit_at(p: Vector2) -> Dictionary:
+	for i in range(hits.size() - 1, -1, -1):      # le dernier dessiné est au-dessus
+		if hits[i].r.has_point(p):
+			return hits[i]
+	return {}
+
+
 func _draw() -> void:
+	hits.clear()
 	if state == "splash":
 		_draw_splash()
 		return
@@ -793,8 +838,9 @@ const MENU_Y := [80.0, 106.0, 127.0, 148.0, 182.0, 222.0, 234.0, 246.0, 258.0]
 func _draw_menu() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
 	# l'affiche de l'équipe, décalée à droite comme la jaquette de SoR4 ; léger travelling
-	var z := 0.53 + sin(clock * 0.15) * 0.004
-	var org := Vector2(96 + sin(clock * 0.11) * 5.0, -14)
+	# l'affiche entière tient dans l'écran (personne n'est coupé à droite) ; le bas passe sous le voile du logo
+	var z := 0.45
+	var org := Vector2(30 + sin(clock * 0.11) * 2.5, 2)
 	draw_texture_rect(tex_title, Rect2(org, Vector2(1344, 752) * z), false, Color(0.92, 0.88, 0.98))
 	# braises qui montent
 	for i in embers.size():
@@ -819,6 +865,8 @@ func _draw_menu() -> void:
 	_base = Transform2D.IDENTITY
 	draw_set_transform(Vector2.ZERO)
 	# ---- la liste
+	if msub in ["story", "coop"]:
+		_hit(Rect2(0, 0, 640, 360), func() -> void: msub = "")     # clic à côté : referme le sous-menu
 	for i in MENU.size():
 		var it: Dictionary = MENU[i]
 		var y: float = MENU_Y[i]
@@ -839,10 +887,22 @@ func _draw_menu() -> void:
 				_slant(Vector2(x, y) + Vector2(cos(ang), sin(ang)) * 3.0, it.n, size, Color(1.0, 0.55, 0.1, 0.06 * pulse), false)
 			draw_colored_polygon(PackedVector2Array([Vector2(8, y - size * 0.72), Vector2(13, y - size * 0.72), Vector2(11, y), Vector2(6, y)]), C_TEAL)
 		_slant(Vector2(x, y), it.n, size, col, not off)
+		if not off and msub in ["", "story", "coop"]:
+			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
+			var idx := i
+			_hit(hr, func() -> void:
+				if msub != "" and msel == idx:
+					return
+				msub = ""
+				msel = idx
+				_menu_act("ok"),
+				func() -> void:
+					if msub == "":
+						msel = idx)
 	# ---- sous-menu
 	if msub in ["story", "coop"]:
 		_draw_submenu()
-	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Valider"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour"]], 24, 336, 1.0)
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 24, 336, 1.0)
 	_spaced(Vector2(24, 300), "MODE HISTOIRE · STRATES %d/%d" % [_done_count(), WORLDS.size()], 5, Color(C_TEAL, 0.8), 1.4)
 	if msub in ["confirm_new", "confirm_quit"]:
 		_draw_menu_confirm()
@@ -861,6 +921,7 @@ func _draw_submenu() -> void:
 	pts.append(pts[0])
 	draw_polyline(pts, Color(C_TEAL, 0.9 * k), 1.2, true)
 	draw_line(Vector2(x0 - 22, iy - 9), Vector2(x0 - 6, iy - 9), Color(C_TEAL, k), 1.2)
+	_hit(r.grow(10), func() -> void: pass)
 	_spaced(Vector2(r.position.x + 12, r.position.y + 14), "HISTOIRE" if msub == "story" else "COOPÉRATION", 6, Color(C_TEAL, k), 1.6)
 	var y := r.position.y + 38.0
 	for i in list.size():
@@ -872,6 +933,13 @@ func _draw_submenu() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(xx - 6, y - 15), Vector2(r.end.x - 4, y - 15), Vector2(r.end.x - 8, y + 4), Vector2(xx - 10, y + 4)]), Color(C_TEAL, 0.22 * k))
 			draw_rect(Rect2(xx - 9, y - 15, 2, 19), Color(C_TEAL, k))
 		var col: Color = Color(0.62, 0.58, 0.7, 0.45 * k) if off else (Color("ffd166", k) if on else Color(C_TXT, k))
+		var si := i
+		_hit(Rect2(xx - 10, y - 16, r.size.x - 14, 32), func() -> void:
+			ssel = si
+			_menu_act("ok"),
+			func() -> void:
+				if not _sub_off(list[si]):
+					ssel = si)
 		_slant(Vector2(xx, y), it.n, 16, col, not off)
 		if it.id == "online":
 			var tx := xx + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10
@@ -909,7 +977,8 @@ func _draw_menu_confirm() -> void:
 	var d := ("La Strate terminée sera effacée." if n == 1 else "Les %d Strates terminées seront effacées." % n) if msub == "confirm_new" else "À bientôt dans Ashes City."
 	_slant(r.position + Vector2(18, 27), q, 17, C_TXT)
 	_str(f_txt, r.position + Vector2(18, 43), d, 7, C_LAV)
-	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui"], [G.btn("back") if G.pad() >= 0 else "Échap", "Non"]], r.position.x + 18, r.position.y + 66, 1.0)
+	_hit(Rect2(0, 0, 640, 360), func() -> void: pass)     # la fenêtre bloque les clics derrière
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Non", "back"]], r.position.x + 18, r.position.y + 66, 1.0)
 
 
 ## Logo THE LAST REWIND centré sur c (écran titre ; réduit dans le menu via _base)
@@ -1014,11 +1083,18 @@ func _draw_heroes_ui(a: float) -> void:
 		else:
 			draw_rect(inner, Color(0.12, 0.09, 0.2, a))
 			_padlock(self, inner.get_center() + Vector2(0, 1), 0.55, Color(C_LAV_DIM, a))
+		if a > 0.5:
+			var hi := i
+			_hit(r.grow(3), func() -> void:
+				if hsel == hi:
+					_act("ok")
+				else:
+					hsel = hi)
 		if selc:
 			draw_rect(r.grow(3), Color(C_TEAL, a), false, 1.5)
 			_str(f_txt, Vector2(r.position.x - 10, r.end.y + 14), "J1", 7, Color(C_TEAL, a), HORIZONTAL_ALIGNMENT_CENTER, 46)
 	_draw_team(22, 320, a)
-	_hints([["← →", "Choisir"], [G.btn("ok"), "Valider"]], 22, 340, a)
+	_hints([["← →", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 340, a)
 
 
 # ------------------------------------------------------------------ 3. choix du monde (interface autour de l'écran)
@@ -1032,10 +1108,14 @@ func _draw_worlds_ui(a: float) -> void:
 	_str(f_txt, Vector2(470, 41), "J1", 7, Color(C_TEAL, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
 	# flèches néon de part et d'autre de l'écran
 	var pulse := 0.75 + 0.25 * sin(clock * 4.0)
+	if a > 0.5:
+		_hit(Rect2(110, 60, 420, 240), func() -> void: _act("ok"))      # l'écran : lancer
 	if wsel > 0:
 		_arrow(Vector2(66, 172), -1, Color(C_TEAL, a * pulse))
+		_hit(Rect2(36, 132, 64, 80), func() -> void: _act("left"))
 	if wsel < WORLDS.size() - 1:
 		_arrow(Vector2(574, 172), 1, Color(C_TEAL, a * pulse))
+		_hit(Rect2(540, 132, 64, 80), func() -> void: _act("right"))
 	# repères des bobines : rond plein = déverrouillée, cadenas = verrouillée
 	var n := WORLDS.size()
 	var x0 := 320.0 - (n - 1) * 9.0
@@ -1047,7 +1127,7 @@ func _draw_worlds_ui(a: float) -> void:
 			_padlock(self, p, 0.3, Color(C_LAV_DIM if i != wsel else C_TXT, a))
 		if i == wsel:
 			draw_arc(p, 6.0, 0, TAU, 20, Color(C_TEAL, a), 1.0)
-	_hints([["← →" if G.pad() < 0 else "L1 R1", "Changer de bobine"], [G.btn("ok"), "Lancer"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour"]], 186, 346, a)
+	_hints([["← →" if G.pad() < 0 else "L1 R1", "Changer de bobine"], [G.btn("ok"), "Lancer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 186, 346, a)
 
 
 func _arrow(p: Vector2, dir: float, c: Color) -> void:
@@ -1302,6 +1382,9 @@ func _hints(items: Array, x: float, y: float, a: float) -> void:
 	for it in items:
 		var k: String = it[0]
 		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+		if it.size() > 2 and a > 0.5:
+			var act: String = it[2]
+			_hit(Rect2(x - 3, y - 12, w + 10 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, 17), func() -> void: _act(act))
 		_round_rect(Rect2(x, y - 9, w, 12), Color(C_TXT, a), 6)
 		if not G.draw_glyph(self, Vector2(x + w / 2, y - 3), k, 3.4, Color(C_INK, a)):
 			_str(f_txt, Vector2(x, y - 0.5), k, 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, w)
@@ -1314,7 +1397,49 @@ var _bt := 0.0
 var _done_steps := {}
 
 
+func _mouse_ev(p: Vector2, button := 0) -> void:
+	# position en pixels de jeu (640×360) -> fenêtre
+	var wp := p * Vector2(DisplayServer.window_get_size()) / Vector2(640, 360)
+	var m := InputEventMouseMotion.new()
+	m.position = wp
+	m.global_position = wp
+	Input.parse_input_event(m)
+	if button != 0:
+		for pr in [true, false]:
+			var b := InputEventMouseButton.new()
+			b.button_index = button
+			b.pressed = pr
+			b.position = wp
+			b.global_position = wp
+			Input.parse_input_event(b)
+
+
 func _bench() -> void:
+	if "--frontmouse" in OS.get_cmdline_user_args():
+		_bt += get_process_delta_time()
+		var steps := [[0.2, "go"], [0.6, "move", Vector2(40, 176)], [0.8, "click", Vector2(40, 176)], [1.1, "shot", "s1_coop"],
+			[1.2, "click", Vector2(500, 60)], [1.4, "move", Vector2(40, 78)], [1.5, "click", Vector2(40, 78)], [1.8, "shot", "s2_histoire"],
+			[1.9, "click", Vector2(160, 77)], [2.9, "shot", "s3_paladium"], [3.0, "right", Vector2(300, 200)], [3.4, "move", Vector2(40, 176)],
+			[3.5, "click", Vector2(40, 176)], [3.7, "click", Vector2(140, 176)], [4.6, "shot", "s4_paladium_coop"],
+			[4.7, "click", Vector2(65, 267)], [5.2, "shot", "s5_gravel_clic"]]
+		for i in steps.size():
+			var st: Array = steps[i]
+			if _bt >= st[0] and not _done_steps.has(i):
+				_done_steps[i] = true
+				match st[1]:
+					"go":
+						G.slots = [{"dev": G.DEV_KEYS, "hero": G.hero, "bot": false}]
+						_open_menu()
+					"move": _mouse_ev(st[2])
+					"click": _mouse_ev(st[2], MOUSE_BUTTON_LEFT)
+					"right": _mouse_ev(st[2], MOUSE_BUTTON_RIGHT)
+					"shot":
+						if G.shots_dir != "":
+							get_viewport().get_texture().get_image().save_png("%s/%s.png" % [G.shots_dir, st[2]])
+				print("[souris] %s état=%s choix=%d sous=%s/%d héros=%d coop=%s" % [str(st.slice(1)), state, msel, msub, ssel, hsel, G.coop_on])
+		if _bt > 5.4:
+			get_tree().quit()
+		return
 	if "--frontmenu" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
 		var steps := [[0.2, "go", ""], [1.0, "shot", "m1_menu"], [1.1, "down", ""], [1.3, "shot", "m2_coop_choisi"], [1.4, "ok", ""], [1.8, "shot", "m3_coop"],

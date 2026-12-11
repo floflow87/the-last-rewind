@@ -98,6 +98,10 @@ func _process(d: float) -> void:
 
 # ------------------------------------------------------------------ entrées
 func _input(ev: InputEvent) -> void:
+	if open and ev is InputEventMouse:
+		_mouse_input(ev)
+		get_viewport().set_input_as_handled()
+		return
 	if open and capture:
 		_capture_input(ev)
 		get_viewport().set_input_as_handled()
@@ -229,6 +233,51 @@ func _remap_input(a: String) -> void:
 
 
 var t_cap := 0.0
+# SOURIS : zones cliquables enregistrées au dessin ({r, click, hover})
+var hits: Array = []
+
+
+func _hit(r: Rect2, click: Callable, hover := Callable()) -> void:
+	hits.append({"r": r, "click": click, "hover": hover})
+
+
+func _send(a: String) -> void:
+	match view:
+		"menu": _menu_input(a)
+		"options": _options_input(a)
+		"confirm": _confirm_input(a)
+		"moves": _moves_input(a)
+		"remap": _remap_input(a)
+
+
+func _mouse_input(ev: InputEventMouse) -> void:
+	var p := (make_input_local(ev) as InputEventMouse).position
+	if ev is InputEventMouseButton:
+		if not ev.pressed:
+			return
+		if ev.button_index == MOUSE_BUTTON_RIGHT:
+			if capture:
+				capture = false
+			else:
+				_send("back")
+			return
+		if capture:
+			return
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_send("up")
+			return
+		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_send("down")
+			return
+		if ev.button_index != MOUSE_BUTTON_LEFT:
+			return
+	for i in range(hits.size() - 1, -1, -1):
+		if hits[i].r.has_point(p):
+			if ev is InputEventMouseButton:
+				hits[i].click.call()
+			elif hits[i].hover.is_valid() and not capture:
+				hits[i].hover.call()
+			return
 
 
 ## Attente de la nouvelle touche : clavier dans l'onglet CLAVIER, bouton de manette dans l'onglet MANETTE.
@@ -396,6 +445,7 @@ func _moves() -> Array:
 
 # ------------------------------------------------------------------ dessin
 func _draw() -> void:
+	hits.clear()
 	if not open:
 		return
 	var k_in := 1.0 - pow(1.0 - clampf(t / 0.18, 0.0, 1.0), 3.0)
@@ -442,6 +492,15 @@ func _draw_left() -> void:
 	for i in ITEMS.size():
 		var s: String = ITEMS[i]
 		var soon := false   # le Paladium existe désormais
+		var ii := i
+		_hit(Rect2(10, y - 17, 190, 22), func() -> void:
+			view = "menu"
+			capture = false
+			sel = ii
+			_menu_input("ok"),
+			func() -> void:
+				if view == "menu":
+					sel = ii)
 		if i == sel and view != "confirm":
 			var pulse := 0.85 + 0.15 * sin(t * 6.0)
 			var bx := 14.0
@@ -494,8 +553,11 @@ func _draw_confirm() -> void:
 	draw_rect(r, Color(G.C_DANGER, 0.6), false, 1.0)
 	_slant(r.position + Vector2(18, 27), q, 17, C_TXT)
 	_str(f_txt, r.position + Vector2(18, 43), "La partie en cours sera perdue." if confirm_of == "quit" else "La progression de ce niveau sera perdue.", 7, C_LAV)
+	_hit(Rect2(0, 0, G.GAME_W, G.GAME_H), func() -> void: pass)      # la fenêtre bloque les clics derrière
 	_combo_left(r.position + Vector2(18, 64), _ok_key(), "Oui")
 	_combo_left(r.position + Vector2(90, 64), _back_key(), "Non")
+	_hit(Rect2(r.position.x + 12, r.position.y + 50, 64, 20), func() -> void: _confirm_input("ok"))
+	_hit(Rect2(r.position.x + 84, r.position.y + 50, 64, 20), func() -> void: _confirm_input("back"))
 
 
 func _combo_left(p: Vector2, k: String, label: String) -> void:
@@ -534,6 +596,7 @@ func _draw_moves() -> void:
 	if view == "moves":
 		var pulse := 0.75 + 0.25 * sin(t * 5.0)
 		_combo_left(Vector2(x0, y + 8), _ok_key(), "Personnaliser les touches %s" % ("de la manette" if tab == 1 else "du clavier"))
+		_hit(Rect2(x0 - 4, y - 4, 190, 16), func() -> void: _moves_input("ok"))
 		_str(f_txt, Vector2(x1 - 120, y + 6), "◄ ► changer d'onglet", 6, Color(C_TEAL, pulse), HORIZONTAL_ALIGNMENT_RIGHT, 120)
 		return
 	var note := "Les touches s'adaptent à la manette branchée." if _pad() else "Avec une manette branchée, les touches de la manette s'affichent."
@@ -548,6 +611,11 @@ func _draw_tabs(r: Rect2) -> void:
 		var w := f_txt.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
 		x -= w
 		var tr := Rect2(x, r.position.y + 18, w, 15)
+		var ti: int = i
+		_hit(tr.grow(2), func() -> void:
+			capture = false
+			tab = ti
+			rsel = mini(rsel, _remap_rows().size() - 1))
 		if i == tab:
 			_round_rect(tr, C_TEAL, 3)
 			_str(f_txt, Vector2(tr.position.x, tr.end.y - 4), names[i], 7, C_INK, HORIZONTAL_ALIGNMENT_CENTER, w)
@@ -569,6 +637,13 @@ func _draw_remap() -> void:
 	var step := 15.5 if tab == 0 else 19.0
 	for i in rows.size():
 		var act: String = rows[i]
+		var ri := i
+		_hit(Rect2(x0 - 6, y - 11, x1 - x0 + 12, step - 1), func() -> void:
+			if capture:
+				return
+			rsel = ri
+			_remap_input("ok"),
+			func() -> void: rsel = ri)
 		if i == rsel:
 			draw_rect(Rect2(x0 - 6, y - 11, x1 - x0 + 12, step - 1), Color(C_TEAL, 0.18))
 			draw_rect(Rect2(x0 - 6, y - 11, 2, step - 1), C_TEAL)
@@ -592,7 +667,7 @@ func _draw_remap() -> void:
 	var fixed := "Déplacement : stick gauche et croix · Courir : %s (fixes)" % ("R2" if _ps() else "RT") if tab == 1 \
 		else "Courir : double appui vers l'avant · les menus gardent Entrée / Échap"
 	_str(f_txt, Vector2(x0, y + 2), fixed, 5, C_LAV_DIM)
-	var how := "Échap pour annuler" if capture else "%s pour changer · ◄ ► onglet · %s pour revenir" % [_ok_key(), _back_key()]
+	var how := "Échap ou clic droit pour annuler" if capture else "%s pour changer · ◄ ► onglet · %s pour revenir" % [_ok_key(), _back_key()]
 	_str(f_txt, Vector2(x0, r.end.y - 10), how, 6, C_LAV_DIM)
 
 
@@ -605,6 +680,11 @@ func _draw_options() -> void:
 	var opts := _options()
 	for i in opts.size():
 		var on: bool = opts[i][1]
+		var oi := i
+		_hit(Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18), func() -> void:
+			opt_sel = oi
+			_options_input("ok"),
+			func() -> void: opt_sel = oi)
 		if i == opt_sel:
 			draw_rect(Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18), Color(C_TEAL, 0.18))
 			draw_rect(Rect2(x0 - 6, y - 12, 2, 18), C_TEAL)
@@ -628,10 +708,17 @@ func _back_key() -> String:
 func _draw_hints() -> void:
 	var y := 340.0
 	var x := 310.0
-	var items := [[_ok_key(), "Valider"], [_back_key(), "Retour"], [G.btn("start"), "Reprendre"]]
+	var items := [[_ok_key(), "Valider", "ok"], [_back_key(), "Retour", "back"], [G.btn("start"), "Reprendre", "start"]]
 	for it in items:
 		var k: String = it[0]
 		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+		var ha: String = it[2]
+		if view != "confirm":
+			_hit(Rect2(x - 3, y - 12, w + 10 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, 17), func() -> void:
+				if ha == "start":
+					close_menu()
+				else:
+					_send(ha))
 		_round_rect(Rect2(x, y - 9, w, 12), C_KEY, 6)
 		if not G.draw_glyph(self, Vector2(x + w / 2, y - 3), k, 3.4, C_INK):
 			_str(f_txt, Vector2(x, y - 0.5), k, 6, C_INK, HORIZONTAL_ALIGNMENT_CENTER, w)
@@ -662,7 +749,41 @@ func _key_ev(code: Key) -> void:
 	Input.parse_input_event(r)
 
 
+func _mouse_ev(p: Vector2, button := 0) -> void:
+	var wp := p * Vector2(DisplayServer.window_get_size()) / Vector2(G.GAME_W, G.GAME_H)
+	var m := InputEventMouseMotion.new()
+	m.position = wp
+	m.global_position = wp
+	Input.parse_input_event(m)
+	if button != 0:
+		for pr in [true, false]:
+			var b := InputEventMouseButton.new()
+			b.button_index = button
+			b.pressed = pr
+			b.position = wp
+			b.global_position = wp
+			Input.parse_input_event(b)
+
+
 func _bench(d: float) -> void:
+	if "--pausemouse" in OS.get_cmdline_user_args():
+		_bt += d
+		var steps := [[1.0, "open"], [1.2, 0, Vector2(80, 128)], [1.4, 0, Vector2(570, 55)], [1.6, 0, Vector2(360, 297)],
+			[1.8, 0, Vector2(400, 92)], [2.0, "shot"], [2.1, 1, Vector2(400, 92)], [2.3, 0, Vector2(80, 150)], [2.5, "shot"],
+			[2.6, 0, Vector2(480, 336)], [2.8, "fin"]]
+		for st in steps:
+			if _bt >= st[0] and _bt - d < st[0]:
+				if st[1] is String:
+					if st[1] == "open":
+						open_menu()
+					elif st[1] == "shot" and G.shots_dir != "":
+						get_viewport().get_texture().get_image().save_png("%s/pm_%d.png" % [G.shots_dir, int(_bt * 10)])
+				else:
+					_mouse_ev(st[2], MOUSE_BUTTON_LEFT if st[1] == 0 else MOUSE_BUTTON_RIGHT)
+				print("[pause-souris] %s ouvert=%s vue=%s choix=%d onglet=%d ligne=%d attente=%s" % [str(st.slice(1)), open, view, sel, tab, rsel, capture])
+		if _bt > 3.0:
+			get_tree().quit()
+		return
 	if "--remaptest" in OS.get_cmdline_user_args():
 		# banc : pause > liste des coups > personnaliser > Attaque (5e ligne) > touche H ; puis H doit attaquer en jeu
 		_bt += d
