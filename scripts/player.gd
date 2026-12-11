@@ -30,6 +30,8 @@ var grab_away := 0            # images passées à s'éloigner (lâcher prise)
 var grab_from := 0.0          # x de l'ennemi au moment où on l'attrape (il est tiré contre le joueur)
 var grab_idle := 0            # images tenues sans rien faire : l'ennemi se libère à GRAB_FREE
 const GRAB_FREE := 125        # ≈ 2 s
+# image « main tendue » au moment d'empoigner (sans traînée de lame ni tir)
+const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6]}
 const GRAB_DIST := 27.0
 
 # entrées
@@ -924,13 +926,17 @@ func current_frame() -> Array:
 		ST.GRAB:
 			match grab_act:
 				"snatch":
-					# bras lancé puis bras tirant : il l'empoigne
-					return ["atk1", 0 if timer < 4 else 1]
+					# bras lancé vers lui (main tendue), puis ramené contre soi : il l'empoigne
+					if timer < 5:
+						return GRAB_REACH[hero_id] if GRAB_REACH.has(hero_id) else ["atk1", 1]
+					return ["atk2", 1]
 				"knee":
 					return _over("atk2", timer / 16.0)
 				"throw_f", "throw_b":
 					return _over("finisher", timer / 26.0)
-			return ["atk1", 1]           # bras tendu : elle le tient au col
+			# tenu au col contre soi ; quand il se débat, la prise vacille
+			var fight := grab_idle > GRAB_FREE - 55 and (grab_idle / 5) % 2 == 0
+			return ["atk2", 0 if fight else 1]
 		ST.PICKUP:
 			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
 			var seq := [10, 9, 8, 8, 8, 8, 9, 10]

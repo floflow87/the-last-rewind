@@ -223,7 +223,7 @@ func _physics_process(_d: float) -> void:
 			if grabber == null or not is_instance_valid(grabber) or grabber.state != ST.GRAB or grabber.held != self:
 				grabber = null
 				state = ST.IDLE
-				attack_cd = maxi(attack_cd, 40)
+				attack_cd = maxi(attack_cd, 60)
 
 		ST.KNOCKDOWN:
 			thrown_by = null
@@ -272,8 +272,11 @@ func grabbed_by(p) -> void:
 	vx = 0.0
 	vz = 0.0
 	stun = 0
+	hitstop = 0
+	hit_list = []
 	ghosts.clear()
 	token_release()
+	attack_cd = maxi(attack_cd, 75)   # coup en cours annulé, et pas de riposte immédiate en sortant de la prise
 	facing = -p.facing
 
 
@@ -547,7 +550,13 @@ func _current_frame() -> Array:
 		ST.HITSTUN:
 			return _fr("hurt", anim_t, false)
 		ST.GRABBED:
-			return _fr("hurt", 0, false)
+			# tenu : plié par la prise ; il gigote de plus en plus avant de s'arracher
+			var gi: int = grabber.grab_idle if grabber != null and is_instance_valid(grabber) and "grab_idle" in grabber else 0
+			# dernières images de la douleur : sans l'étoile d'impact dessinée dans les premières
+			var hn: int = _anims[kind]["hurt"].frames
+			if gi > 70:
+				return ["hurt", hn - 1 - (anim / 4) % 2]
+			return ["hurt", hn - 1]
 		ST.DODGE:
 			return _fr("walk", anim * 2, true)
 		ST.AIRBORNE:

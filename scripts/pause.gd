@@ -13,7 +13,7 @@ const C_INK := Color("0b0816")
 const C_KEY := Color("f4ecdf")
 const C_AMBER := Color("f6b74a")
 
-const ITEMS := ["REPRENDRE", "LISTE DES COUPS", "OPTIONS", "RECOMMENCER LE NIVEAU", "RETOUR AU PALADIUM", "QUITTER LE JEU"]
+const ITEMS := ["REPRENDRE", "LISTE DES COUPS", "OPTIONS", "RECOMMENCER", "RETOUR AU PALADIUM", "QUITTER LE JEU"]
 
 var open := false
 var sel := 0
@@ -555,7 +555,7 @@ func _dashed(r: Rect2, c: Color) -> void:
 func _draw_confirm() -> void:
 	# fenêtre modale au centre de l'écran
 	draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(0.03, 0.02, 0.06, 0.55))
-	var q: String = {"restart": "RECOMMENCER LE NIVEAU ?", "paladium": "RETOUR AU PALADIUM ?"}.get(confirm_of, "QUITTER LE JEU ?")
+	var q: String = {"restart": "RECOMMENCER ?", "paladium": "RETOUR AU PALADIUM ?"}.get(confirm_of, "QUITTER LE JEU ?")
 	var r := Rect2(G.GAME_W / 2.0 - 120, G.GAME_H / 2.0 - 40, 240, 80)
 	draw_rect(r, Color(0.05, 0.04, 0.09, 0.98))
 	draw_rect(Rect2(r.position.x, r.position.y, 3, r.size.y), G.C_DANGER)

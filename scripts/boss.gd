@@ -503,7 +503,7 @@ func _current_frame() -> Array:
 				return ["hook_out", (anim / 4) % 5]
 			return _fr("hook_back", anim_t, false)
 		"dizzy":
-			return ["hurt", 5]
+			return _fr("idle", anim / 2, true)    # sonné : debout, l'attente ralentie (les étoiles tournent au-dessus)
 	return super()
 
 
