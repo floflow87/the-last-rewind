@@ -27,12 +27,15 @@ var grab_push := 0            # images passées à pousser contre un ennemi
 var grab_hits := 0            # coups de genou portés
 var grab_act := ""            # "" (tenir) / "knee" / "throw_f" / "throw_b"
 var grab_away := 0            # images passées à s'éloigner (lâcher prise)
+var grab_from := 0.0          # x de l'ennemi au moment où on l'attrape (il est tiré contre le joueur)
+var grab_idle := 0            # images tenues sans rien faire : l'ennemi se libère à GRAB_FREE
+const GRAB_FREE := 125        # ≈ 2 s
 const GRAB_DIST := 27.0
 
 # entrées
 var in_x := 0
 var in_y := 0
-var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0}
+var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0, "grab": 0}
 var prev_held := {}
 var tap_dir := 0
 var tap_timer := 0
@@ -79,7 +82,7 @@ func _held() -> Dictionary:
 	if G.game != null and G.game.combo_script.size() > 0 and pidx == 0:
 		# banc de test : touches scriptées (a = attaque, j = saut, d = bas), tenues 3 images
 		var h0 := {"left": false, "right": false, "up": false, "down": false, "attack": false,
-			"jump": false, "super": false, "taunt": false, "dodge": false, "run": false}
+			"jump": false, "super": false, "taunt": false, "dodge": false, "run": false, "grab": false}
 		for f0 in G.game.combo_script:
 			if G.game.frame >= f0 and G.game.frame < f0 + 3:
 				var k: String = G.game.combo_script[f0]
@@ -92,9 +95,10 @@ func _held() -> Dictionary:
 				h0.dodge = "o" in k
 				h0.super = "s" in k
 				h0.taunt = "t" in k
+				h0.grab = "g" in k
 		return h0
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
-		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false}
+		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false, "grab": false}
 	var pid := dev if dev >= 0 else (G.pad() if dev == G.DEV_ANY else -1)
 	if pidx == 0 and not bot and dev != G.DEV_ANY:
 		# J1 n'est jamais privé d'une commande : il garde le clavier et la première manette libre
@@ -132,6 +136,7 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 		h.dodge = h.dodge or G.pad_held(pid, "dodge")
 		h.pick = h.pick or G.pad_held(pid, "pick")
 		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+		h.grab = h.run                   # R2 : saisir l'ennemi à portée (sinon, avec une direction : courir)
 	return h
 
 
@@ -139,7 +144,7 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 func _demo_held() -> Dictionary:
 	demo_frame += 1
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
-		"jump": false, "super": false, "taunt": false, "dodge": false, "run": false}
+		"jump": false, "super": false, "taunt": false, "dodge": false, "run": false, "grab": false}
 	var best: Fighter = null
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.state != ST.DEAD and (best == null or absf(e.gx - gx) < absf(best.gx - gx)):
@@ -194,7 +199,7 @@ func input_update(freeze: bool) -> void:
 		tap_dir = in_x
 		tap_timer = 14
 	tap_timer = maxi(0, tap_timer - 1)
-	if h.run and in_x != 0:
+	if h.run and in_x != 0 and state != ST.GRAB and _grab_target_near() == null:
 		running = true
 	if in_x == 0:
 		running = false
@@ -289,22 +294,78 @@ func _grab_target() -> Fighter:
 	return null
 
 
+## Ennemi à portée de R2 : devant OU derrière (il se retourne), un peu plus loin qu'en marchant contre lui
+## Distance de tenue : Gravel est plus large, l'ennemi tenu ne doit pas rentrer dans son corps
+func _gdist() -> float:
+	return GRAB_DIST + (10.0 if hero_id == "gravel" else 0.0)
+
+
+func _grab_target_near() -> Fighter:
+	if gz > 0.5:
+		return null
+	var best: Fighter = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.is_boss or e.entering or e.puppet:
+			continue
+		if not e.state in [ST.IDLE, ST.WALK, ST.HITSTUN] or e.gz > 2.0:
+			continue
+		if absf(e.gx - gx) < GRAB_DIST + 26.0 and absf(e.gy - gy) < 11.0:
+			if best == null or absf(e.gx - gx) < absf(best.gx - gx):
+				best = e
+	return best
+
+
+func _start_grab_near() -> bool:
+	var e := _grab_target_near()
+	if e == null:
+		return false
+	buf.grab = 0
+	facing = 1 if e.gx >= gx else -1
+	_begin_grab(e)
+	return true
+
+
 func _try_grab() -> void:
 	var e := _grab_target()
 	grab_push = grab_push + 1 if e != null else 0
 	if e == null or grab_push < 7:      # un court instant contre lui : pas de saisie par accident
 		return
 	grab_push = 0
+	_begin_grab(e)
+
+
+## Empoignade à la Streets of Rage : il tend le bras, tire l'ennemi par le col contre lui (choc, secousse),
+## puis le tient ; l'ennemi se débat et se libère au bout de ~2 s si le joueur ne fait rien
+func _begin_grab(e: Fighter) -> void:
 	held = e
 	state = ST.GRAB
 	timer = 0
 	grab_hits = 0
-	grab_act = ""
+	grab_act = "snatch"
 	grab_away = 0
+	grab_from = e.gx
 	vx = 0.0
 	running = false
 	e.grabbed_by(self)
+	e.hit_flash = 6
+	G.shake = maxf(G.shake, 2.5)
+	G.game.fx_spark(lerpf(gx, e.gx, 0.6), gy + 1, body_h * 0.62, false)
 	G.game.fx_text(gx + facing * 12, gy, 70, "SAISIE", Color.WHITE)
+
+
+## Le joueur n'a rien fait : l'ennemi s'arrache, le repousse et reprend ses distances
+func _grab_break_free() -> void:
+	var e = held
+	release_grab()
+	if e != null and is_instance_valid(e):
+		e.vx = facing * 2.6
+		e.stun = 14
+		G.game.fx_dust(e.gx, e.gy)
+		G.game.fx_text(e.gx, e.gy, 80, "LIBÉRÉ !", G.C_DANGER)
+	gx -= facing * 6.0
+	G.game.fx_dust(gx, gy)
+	G.shake = maxf(G.shake, 2.0)
+	state = ST.IDLE
 
 
 func release_grab() -> void:
@@ -340,13 +401,33 @@ func _grab_tick() -> void:
 		state = ST.IDLE
 		return
 	timer += 1
-	var front := gx + facing * GRAB_DIST
+	var front := gx + facing * _gdist()
 	match grab_act:
+		"snatch":
+			# tiré contre lui en 8 images (accélère puis se plaque), un petit choc à l'arrivée
+			var p := clampf(timer / 8.0, 0.0, 1.0)
+			held.gx = lerpf(grab_from, front, 1.0 - pow(1.0 - p, 3.0))
+			held.gy = lerpf(held.gy, gy, 0.35)
+			held.gz = sin(p * PI) * 3.0
+			if timer == 8:
+				hitstop = 4
+				G.shake = maxf(G.shake, 3.0)
+				G.game.fx_dust(front, gy)
+			if timer >= 12:
+				grab_act = ""
+				timer = 0
+				grab_idle = 0
 		"":
-			held.gx = front
+			grab_idle += 1
+			# il se débat de plus en plus avant de se libérer
+			var fight := clampf((grab_idle - (GRAB_FREE - 55)) / 55.0, 0.0, 1.0)
+			held.gx = front + (sin(grab_idle * 1.9) * 2.2 * fight if fight > 0 else 0.0)
 			held.gy = gy
 			held.gz = 0.0
+			if fight > 0 and grab_idle % 6 == 0:
+				held.hit_flash = 2
 			if buf.attack > 0:
+				grab_idle = 0
 				buf.attack = 0
 				timer = 0
 				if in_x == -facing:
@@ -363,10 +444,8 @@ func _grab_tick() -> void:
 				if grab_away > 12:
 					release_grab()
 					state = ST.WALK
-				elif timer > 150:
-					# trop long : il se dégage
-					release_grab()
-					state = ST.IDLE
+				elif grab_idle > GRAB_FREE:
+					_grab_break_free()
 		"knee":
 			held.gx = front
 			if timer == 6:
@@ -389,7 +468,7 @@ func _grab_tick() -> void:
 			var p := clampf(timer / 12.0, 0.0, 1.0)
 			if back:
 				# arc par-dessus Nyssa : de devant à derrière
-				held.gx = gx + facing * GRAB_DIST * cos(p * PI)
+				held.gx = gx + facing * _gdist() * cos(p * PI)
 				held.gz = sin(p * PI) * 26.0
 			else:
 				held.gx = front + facing * p * 8.0
@@ -430,13 +509,27 @@ func air_jump() -> void:
 
 
 func update_dive() -> void:
+	var gravel := hero_id == "gravel"
 	if mframe <= move.startup:
 		vz = 0.4
 		gz += vz
+		if gravel:
+			# il arme : étincelles qui convergent vers lui
+			if mframe % 2 == 0:
+				var a := randf() * TAU
+				var em: Fx = G.game._fx("ember", gx + cos(a) * 30.0, gy, gz + body_h * 0.5 + sin(a) * 26.0, 10)
+				em.vel = Vector2(-cos(a) * 3.0, -sin(a) * 2.6)
+			if mframe == move.startup:
+				G.game._fx("flash", gx, gy, gz + body_h * 0.5, 10).size = 22.0
 		return
 	vz = -11.0
 	gz += vz
 	gx += facing * 1.5
+	if gravel and gz > 0:
+		# chute en comète : traînée de feu et braises
+		G.game._fx("flare", gx, gy, gz + body_h * 0.75, 12).size = 22.0
+		var em: Fx = G.game._fx("ember", gx + randf_range(-8, 8), gy, gz + body_h * randf_range(0.3, 1.0), 14)
+		em.vel = Vector2(randf_range(-1.5, 1.5), randf_range(0.5, 2.0))
 	if gz <= 0:
 		gz = 0.0
 		vz = 0.0
@@ -451,6 +544,81 @@ func update_dive() -> void:
 		timer = 34
 		dive_landed = true
 		move = null
+		if gravel:
+			_largage_impact()
+
+
+## Super aérien de Gravel : l'impact de la crosse déclenche une explosion, puis une salve de piliers de feu
+## qui court sur le sol des deux côtés et frappe ce qu'elle traverse
+var blast_chain: Array = []     # [image de déclenchement, x]
+var blast_t := 0
+
+
+func _largage_impact() -> void:
+	var g = G.game
+	G.shake = maxf(G.shake, 14.0)
+	G.super_flash = maxi(G.super_flash, 6)
+	g._fx("flash", gx, gy - 8, 2, 16).size = 80.0
+	g._fx("blast", gx, gy - 8, 26, 36).size = 62.0
+	var b2: Fx = g._fx("blast", gx + facing * 22.0, gy - 8, 16, 30)
+	b2.size = 38.0
+	b2.delay = 3
+	var b3: Fx = g._fx("blast", gx - facing * 24.0, gy - 8, 14, 30)
+	b3.size = 34.0
+	b3.delay = 5
+	g._fx("crack", gx, gy - 1, 0, 90).size = 78.0
+	for i in 3:
+		var r: Fx = g._fx("ring", gx, gy, 0, 26)
+		r.size = 120.0 + i * 30.0
+		r.delay = 3 + i * 5
+		r.col = [Color(1, 0.95, 0.8, 1), Color(1.0, 0.55, 0.15, 1), Color(0.95, 0.25, 0.1, 0.9)][i]
+	for i in 26:
+		var a := randf_range(PI * 1.05, TAU * 0.98)
+		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 44))
+		em.vel = Vector2(cos(a) * randf_range(1.5, 5.0), -sin(a) * randf_range(2.5, 6.5))
+	for i in 6:
+		var sm: Fx = g._fx("smoke", gx + randf_range(-30, 30), gy - 1, randf_range(4, 20), randi_range(50, 80))
+		sm.size = randf_range(14, 24)
+		sm.vel = Vector2(randf_range(-0.3, 0.3), 0)
+		sm.delay = randi_range(4, 14)
+	blast_t = 0
+	blast_chain = []
+	for k in range(1, 5):
+		for side in [-1, 1]:
+			blast_chain.append([k * 5, gx + side * (14.0 + k * 30.0)])
+
+
+func _tick_blast_chain() -> void:
+	if blast_chain.is_empty():
+		return
+	blast_t += 1
+	var g = G.game
+	for b in blast_chain.duplicate():
+		if blast_t < b[0]:
+			continue
+		blast_chain.erase(b)
+		var x: float = b[1]
+		g._fx("pillar", x, gy, 0, 30).size = randf_range(80.0, 100.0)
+		g._fx("ring", x, gy, 0, 18).size = 34.0
+		g._fx("crack", x, gy - 1, 0, 60).size = 26.0
+		for i in 5:
+			var em: Fx = g._fx("ember", x, gy, 6, randi_range(20, 32))
+			em.vel = Vector2(randf_range(-1.6, 1.6), randf_range(3.0, 6.0))
+		G.shake = maxf(G.shake, 4.0)
+		# la flamme frappe ce qui se trouve dessus (une seule fois par pilier)
+		var m: Dictionary = Moves.get_move("dive_blast")
+		var f := facing
+		facing = 1 if x >= gx else -1
+		for t in targets():
+			if not is_instance_valid(t) or t.state == ST.DEAD or t.invuln > 0 or t is Player:
+				continue
+			if absf(t.gx - x) < 18.0 and absf(t.gy - gy) < G.DEPTH_TOL + 14.0 and t.gz < 40.0 and t.state != ST.GETUP:
+				t.take_hit(self, m)
+				g.fx_spark(t.gx, t.gy + 1, t.gz + t.body_h * 0.5, true)
+				G.combo += 1
+				G.combo_timer = G.COMBO_WINDOW
+				G.score += m.dmg * 5 + mini(G.combo, 50) * 2
+		facing = f
 
 
 # ------------------------------------------------------------------ boucle
@@ -464,13 +632,16 @@ func _physics_process(_d: float) -> void:
 	var prev_move = move
 	var prev_running := running
 	common_tick()
+	_tick_blast_chain()
 	dodge_cd = maxi(0, dodge_cd - 1)
 	var spd_x := (3.4 if running else 2.1) * spd_mul
 	var spd_y := 1.5 * spd_mul
 
 	match state:
 		ST.IDLE, ST.WALK:
-			if not try_ground_actions():
+			if buf.grab > 0 and _start_grab_near():
+				pass
+			elif not try_ground_actions():
 				vx = in_x * spd_x
 				gx += vx
 				gy += in_y * spd_y
@@ -708,7 +879,8 @@ func current_frame() -> Array:
 			return _loop("jump", anim)
 		ST.LAND:
 			if dive_landed:
-				return _over("superair_hit", 1.0 - timer / 34.0)
+				var nh: int = anims["superair_hit"].frames
+				return ["superair_hit", clampi(1 + int((1.0 - timer / 34.0) * (nh - 1)), 1, nh - 1)]
 			return _once("land", anim_t)
 		ST.ATTACK:
 			if move == null:
@@ -746,6 +918,9 @@ func current_frame() -> Array:
 			return _over("dodge", 1.0 - timer / 22.0)
 		ST.GRAB:
 			match grab_act:
+				"snatch":
+					# bras lancé puis bras tirant : il l'empoigne
+					return ["atk1", 0 if timer < 4 else 1]
 				"knee":
 					return _over("atk2", timer / 16.0)
 				"throw_f", "throw_b":

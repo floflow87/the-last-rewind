@@ -59,13 +59,13 @@ const HEROES := {
 		"moves": ["Combo des lames", "Lanceur", "Attaque aérienne (3 max)", "Rebond aérien (après une touche)",
 			"Piqué (en l'air)", "Faucheuse (relance au sol)", "Glissade", "Roulade d'esquive", "Ramasser un objet",
 			"Provocation : +½ barre de super", "Super : Tempête de lames", "Super aérien : Chute de la dune",
-			"Saisie : marcher contre un ennemi", "Saisie · coups de genou", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de genou", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 	"gravel": {"name": "GRAVEL", "full": "SERGENT GRAVEL", "ready": true, "portrait": "res://assets/ui/gravel_portrait.png", "hp": 150, "speed": 0.84, "scale": 1.06,
 		"body": [28, 70], "color": Color("8fbf4a"),
 		"moves": ["Combo de la crosse", "Uppercut au fusil", "Botte plongeante", "Relance (après une touche)",
 			"Chute du coude (en l'air)", "Coup de rangers (relance au sol)", "Placage d'épaule (blindé)", "Plongeon à couvert",
-			"Ramasser un objet", "Provocation : pompe rechargée (+½ barre)", "Super : Barrage", "Super aérien : Largage",
-			"Saisie : marcher contre un ennemi", "Saisie · coups de crosse", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+			"Ramasser un objet", "Provocation : pompe rechargée (+½ barre)", "Super : Salve dévastatrice", "Super aérien : Largage",
+			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de crosse", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 }
 
 

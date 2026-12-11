@@ -444,7 +444,7 @@ func _moves() -> Array:
 		[_k("atk"), "puis", _k("jump")], ["en l'air", _k("down"), "+", _k("atk")], ["au sol", _k("down"), "+", _k("atk")], _run_keys(),
 		[_k("dodge")], [_k("pick")], [_k("taunt")], [_k("super")], [_k("jump"), "puis", _k("super")],
 		# saisie (à la Streets of Rage) : « devant » = vers l'ennemi tenu
-		[_k("left"), "/", _k("right"), "maintenu contre lui"], ["en saisie", _k("atk"), _k("atk"), _k("atk")],
+		[_k("left"), "/", _k("right"), "maintenu contre lui"] if _kind() == "keys" else [_k("run"), "près de lui"], ["en saisie", _k("atk"), _k("atk"), _k("atk")],
 		[_k("right"), "+", _k("atk"), "·", _k("left"), "+", _k("atk")], [_k("up"), "/", _k("down"), "ou s'éloigner"]]
 	var out := []
 	for i in mini(keys.size(), n.size()):

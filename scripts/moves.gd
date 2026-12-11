@@ -157,7 +157,7 @@ static func _build() -> void:
 			"launch_vz": 3.2, "launch_vx": 6.5, "kb": 3.0,
 			"hitstop": 9, "shake": 4.0,
 			"hb": [-2, 46, 6, 62], "anim": "slide", "anim_phases": [1, 6]}),
-		# super au sol : BARRAGE, la rafale de fusil à pompe qui balaie l'écran devant lui
+		# super au sol : SALVE DÉVASTATRICE, la rafale de fusil à pompe qui balaie l'écran devant lui
 		"gravel:super_spin": mv(20, 24, 24, 12, {
 			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 50,
 			"multihit": 4, "depth_bonus": 30,
@@ -173,6 +173,10 @@ static func _build() -> void:
 			"launch_vz": 9.0, "launch_vx": 5.5,
 			"hitstop": 16, "shake": 12.0, "meter": 0,
 			"hb": [0, 136, -6, 60]}),
+		# salve de piliers de feu qui suit l'impact du Largage (chaque pilier touche une fois)
+		"dive_blast": mv(0, 1, 0, 8, {
+			"super_hit": true, "otg": true, "launch_vz": 6.5, "launch_vx": 2.5,
+			"hitstop": 3, "shake": 4.0, "meter": 0, "hb": [0, 0, 0, 0]}),
 
 		# ---------- ENNEMIS ----------
 		"e_punch": mv(22, 4, 26, 8, {

@@ -259,14 +259,21 @@ func _ready() -> void:
 			e.entering = false
 			world.add_child(e)
 			e.sync_node()
-		for f in range(10, 30, 3):
-			combo_script[f] = "r"
-		combo_script[44] = "a"
-		combo_script[64] = "a"
-		combo_script[90] = {"genou": "a", "avant": "ra", "arriere": "la", "lacher": "u"}[gt]
-		if gt == "lacher":
-			for f in range(93, 120, 3):
-				combo_script[f] = "u"
+		if gt == "r2":
+			# R2 à distance (Pillard à 45 px, derrière le joueur) : empoignade, puis on ne fait rien -> il se libère
+			player.facing = 1
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.gx = 217 if e.gx < 300 else 500
+			combo_script[20] = "g"
+		else:
+			for f in range(10, 30, 3):
+				combo_script[f] = "r"
+			combo_script[44] = "a"
+			combo_script[64] = "a"
+			combo_script[90] = {"genou": "a", "avant": "ra", "arriere": "la", "lacher": "u"}[gt]
+			if gt == "lacher":
+				for f in range(93, 120, 3):
+					combo_script[f] = "u"
 		bench_len = 230
 	if "--bosstest" in OS.get_cmdline_user_args():
 		# banc de test du boss : Nyssa immobile et increvable, Moignon déroule son pattern (phase 2 à mi-parcours)
@@ -586,6 +593,9 @@ func _physics_process(_d: float) -> void:
 	if "--walktest" in OS.get_cmdline_user_args() and frame >= 8:
 		var cf: Array = player.current_frame()
 		print("[walk] f=%d x=%.1f cam=%.1f face=%d %s/%d" % [frame, player.gx, cam_x, player.facing, cf[0], cf[1]])
+	if "--grabtest=r2" in OS.get_cmdline_user_args() and frame % 10 == 0 and frame >= 10:
+		var en = get_tree().get_nodes_in_group("enemies")[0]
+		print("[r2] f=%d joueur=%s/%s face=%d | ennemi x=%.0f état=%d (joueur x=%.0f)" % [frame, player.state, player.grab_act, player.facing, en.gx, en.state, player.gx])
 	if "--padj1test" in OS.get_cmdline_user_args():
 		# banc : partie lancée au clavier, puis J1 joue à la manette n°0 (croix droite maintenue, puis □)
 		if frame == 1:
