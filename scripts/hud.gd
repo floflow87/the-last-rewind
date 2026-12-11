@@ -295,7 +295,7 @@ func _draw_help() -> void:
 		"En l'air : J (jusqu'à 3x)   L super (sol / air)   U provocation (+1 super)",
 		"I ou Maj : roulade   ·   Entrée sur un objet au sol : le ramasser",
 		"JONGLE : J J J > K (lanceur) > J J > K (rebond) > J J > ↓+J (piqué) > J J > ↓+J (faucheuse) > K ...",
-		"F1 hitbox   F2 ralenti   R recommencer   H cacher l'aide   Échap pause",
+		"F1 hitbox   F2 ralenti   R recommencer   Échap pause",
 	]
 	if G.pad() >= 0:
 		# manette branchée : l'aide passe aux boutons de la manette

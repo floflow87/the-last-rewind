@@ -59,7 +59,7 @@ var spawn_queue: Array = []
 var spawn_timer := 0
 var go_timer := 0
 var finished := false
-var show_help := true
+var show_help := false     # encart des coups : seulement si on l'active dans Pause > Options
 var kos := 0
 var cam_x := 0.0
 var frame := 0
@@ -422,6 +422,9 @@ func try_join(ev: InputEvent) -> bool:
 		return false
 	var i := G.join(G.dev_of(ev))
 	if i < 0:
+		if G.join_error == "hero" and join_refused_t <= 0:
+			join_refused_t = 120
+			fx_text(cam_x + G.GAME_W / 2.0, 200, 120, "AUCUN ÉGARÉ LIBRE", G.C_DANGER)
 		return false
 	var p := spawn_player(i, cam_x + 50, 300)
 	p.invuln = 90
@@ -431,7 +434,11 @@ func try_join(ev: InputEvent) -> bool:
 	return true
 
 
+var join_refused_t := 0
+
+
 func _input(ev: InputEvent) -> void:
+	join_refused_t = maxi(0, join_refused_t - 1)
 	try_join(ev)
 
 
@@ -463,7 +470,6 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	match ev.keycode:
 		KEY_F1: G.debug = not G.debug
 		KEY_F2: Engine.time_scale = 0.25 if Engine.time_scale == 1.0 else 1.0
-		KEY_H: show_help = not show_help
 		KEY_R:
 			Engine.time_scale = 1.0
 			get_tree().reload_current_scene()
@@ -490,11 +496,17 @@ func _physics_process(_d: float) -> void:
 			print("[perf] lowres=%s fps=%.0f process=%.2fms physics=%.2fms pire_process=%.1fms vram=%.0fMo" % [G.lowres, _perf[3] / n, _perf[1] / n, _perf[2] / n, _perf[4],
 				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 			get_tree().quit()
-	if "--jointest" in OS.get_cmdline_user_args():
+	var jt := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--jointest"):
+			jt = a
+	if jt != "":
 		# banc : J1 au clavier, puis la manette n°1 appuie sur OPTIONS (rejoint), puis sur ✕ (saute)
 		if frame == 1:
 			G.slots[0].dev = G.DEV_KEYS
 			player.dev = G.DEV_KEYS
+			if jt.ends_with("=libre"):
+				G.slots[0].hero = "?"     # banc : J1 « libère » Nyssa, J2 doit la recevoir
 		if frame in [30, 70]:
 			var ev := InputEventJoypadButton.new()
 			ev.device = 1
@@ -502,7 +514,7 @@ func _physics_process(_d: float) -> void:
 			ev.pressed = true
 			Input.parse_input_event(ev)
 		if frame == 60:
-			print("[coop] joueurs=%d pause=%s" % [players.size(), get_tree().paused])
+			print("[coop] joueurs=%d pause=%s héros=%s refus=%s" % [players.size(), get_tree().paused, G.slots.map(func(x): return x.hero), G.join_error])
 			if G.shots_dir != "":
 				get_viewport().get_texture().get_image().save_png(G.shots_dir + "/join.png")
 		if frame == 100:

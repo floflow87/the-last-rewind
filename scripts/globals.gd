@@ -109,18 +109,43 @@ func dev_free(dev: int) -> bool:
 	return true
 
 
+## Coop : chaque Égaré ne peut être pris que par un seul joueur (les bots des bancs ne comptent pas)
+func hero_taken(id: String, except_slot := -1) -> bool:
+	for i in slots.size():
+		if i != except_slot and not slots[i].bot and slots[i].hero == id:
+			return true
+	return false
+
+
+## Premier Égaré jouable encore libre ("" s'il n'y en a plus)
+func free_hero(except_slot := -1) -> String:
+	for id in HEROES:
+		if HEROES[id].ready and not hero_taken(id, except_slot):
+			return id
+	return ""
+
+
 ## Un nouveau joueur rejoint la partie avec ce périphérique. Renvoie son numéro (0..3), ou -1.
+## -1 avec join_error = "hero" : il n'y a plus d'Égaré libre.
+var join_error := ""
+
+
 func join(dev: int) -> int:
+	join_error = ""
 	if not coop_on or slots.size() >= MAX_PLAYERS or not dev_free(dev):
 		return -1
-	slots.append({"dev": dev, "hero": hero, "bot": false})
+	var h := free_hero()
+	if h == "":
+		join_error = "hero"
+		return -1
+	slots.append({"dev": dev, "hero": h, "bot": false})
 	print("[coop] J%d rejoint (%s)" % [slots.size(), "clavier" if dev == DEV_KEYS else "manette n°%d" % dev])
 	return slots.size() - 1
 
 
 ## Un périphérique libre qui pourrait rejoindre (pour l'invitation du HUD) : -1 clavier, n° de manette, -99 aucun
 func free_dev() -> int:
-	if not coop_on or slots.size() >= MAX_PLAYERS:
+	if not coop_on or slots.size() >= MAX_PLAYERS or free_hero() == "":
 		return -99
 	for id in Input.get_connected_joypads():
 		if dev_free(id):

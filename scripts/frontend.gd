@@ -296,7 +296,11 @@ func _input(ev: InputEvent) -> void:
 			if G.dev_free(d) and ev is InputEventJoypadButton and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_A]:
 				var i := G.join(d)
 				if i >= 0:
-					_toast("J%d rejoint l'équipe !" % (i + 1))
+					_toast("J%d rejoint l'équipe avec %s !" % [i + 1, G.hero_data(G.slots[i].hero).name])
+				elif G.join_error == "hero":
+					_toast("Aucun Égaré libre : chaque joueur doit avoir le sien.")
+			elif not G.dev_free(d) and a in ["left", "right"] and state == "heroes":
+				_cycle_hero(d, 1 if a == "right" else -1)
 			return
 	if a != "":
 		_act(a)
@@ -422,8 +426,12 @@ func _act(a: String) -> void:
 						_toast("Cet Égaré n'est pas encore tombé dans Ashes City.")
 					elif not _hero_ready(HEROES[hsel].id):
 						_toast("%s est arrivé, mais ses animations sont encore en tournage." % HEROES[hsel].n)
+					elif G.hero_taken(HEROES[hsel].id, 0):
+						_toast("%s est déjà pris par un autre joueur." % HEROES[hsel].n)
 					else:
 						G.hero = HEROES[hsel].id
+						if G.slots.size() > 0:
+							G.slots[0].hero = G.hero
 						_enter("to_worlds")
 		"worlds":
 			match a:
@@ -529,7 +537,31 @@ func _to_paladium(coop: bool) -> void:
 	_enter("heroes")
 	fade = 1.0
 	if coop:
-		_toast("Coop locale : une autre manette appuie sur %s pour rejoindre" % ("OPTIONS" if G.pad_ps() else "START"))
+		var n := 0
+		for id in G.HEROES:
+			if G.HEROES[id].ready:
+				n += 1
+		if n < 2:
+			_toast("Coop locale : il faut un 2e Égaré jouable (chacun le sien). Gravel arrive bientôt.")
+		else:
+			_toast("Coop locale : une autre manette appuie sur %s pour rejoindre" % ("OPTIONS" if G.pad_ps() else "START"))
+
+
+## Coop : J2…J4 changent d'Égaré avec ← → sur leur manette, seulement parmi ceux qui sont libres et jouables
+func _cycle_hero(dev: int, dir: int) -> void:
+	for si in range(1, G.slots.size()):
+		if G.slots[si].dev != dev:
+			continue
+		var ids: Array = []
+		for h in HEROES:
+			if h.id != "" and _hero_ready(h.id) and not G.hero_taken(h.id, si):
+				ids.append(h.id)
+		if ids.size() <= 1:
+			_toast("J%d : aucun autre Égaré libre pour l'instant." % (si + 1))
+			return
+		var k := ids.find(G.slots[si].hero)
+		G.slots[si].hero = ids[(k + dir + ids.size()) % ids.size()]
+		_toast("J%d joue %s" % [si + 1, G.hero_data(G.slots[si].hero).name])
 
 
 func _hero_ready(id: String) -> bool:
