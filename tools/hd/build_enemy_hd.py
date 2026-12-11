@@ -13,9 +13,37 @@ def bgcol(a):
     b = np.concatenate([a[:12].reshape(-1,3), a[-12:].reshape(-1,3), a[:, :12].reshape(-1,3), a[:, -12:].reshape(-1,3)])
     return np.median(b, 0)
 
-def alpha_of(a, bg):
+def alpha_flood(a, bg, thr=20):
+    """Fond = tout ce qui touche le bord de l'image en passant par des pixels proches du fond (< thr).
+    Les contours sombres du personnage (enfermés dans sa silhouette) restent opaques, et les blocs
+    de compression de la vidéo (rectangles à peine plus clairs que le fond) disparaissent."""
+    from PIL import ImageDraw
     d = np.sqrt(((a - bg) ** 2).sum(2))
-    al = np.clip((d - 26) / 30, 0, 1)
+    near = Image.fromarray(((d < thr) * 255).astype(np.uint8))
+    h, w = d.shape
+    for x in range(0, w, 8):
+        for y in (0, h - 1):
+            if near.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(near, (x, y), 128)
+    for y in range(0, h, 8):
+        for x in (0, w - 1):
+            if near.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(near, (x, y), 128)
+    outside = np.asarray(near) == 128
+    # seuil fin (contours sombres opaques) près du corps ; tout fond relié au bord et à plus de 2 px du corps : effacé
+    al = np.clip((d - 7) / 16, 0, 1)
+    body = Image.fromarray(((~outside) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+    near_body = np.asarray(body) > 0
+    return np.where(outside & ~near_body, 0.0, al)
+
+
+def alpha_of(a, bg, matte=(26, 30)):
+    if matte == 'flood':
+        return alpha_flood(a, bg)
+    # matte = (seuil, rampe) : écart de couleur au fond à partir duquel un pixel devient visible, puis opaque.
+    # Fond très propre (vidéos récentes) : seuil bas, sinon les contours noirs deviennent translucides.
+    d = np.sqrt(((a - bg) ** 2).sum(2))
+    al = np.clip((d - matte[0]) / matte[1], 0, 1)
     # nettoie les poussières isolées
     m = Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
     al2 = np.asarray(m).astype(np.float32) / 255
@@ -44,8 +72,22 @@ def build(key, cfg):
         rgba = []
         for i in idx:
             a = load(v, i); bg = bgcol(a)
-            al = alpha_of(a, bg)
+            al = alpha_of(a, bg, cfg.get('matte', (26, 30)))
             al[int(anchor[1]) + 14:] = 0   # rien sous le sol (ombre)
+            if 'erase_steam' in spec:      # vapeur grise qui sort par le haut de la vidéo (coupée net) : effacée, le jeu dessine la sienne
+                Y, fade = spec['erase_steam']
+                sat = a.max(2) - a.min(2)
+                steam = (sat < 45) & (a.mean(2) > 55)
+                # la tête (casque gris) n'est pas de la vapeur : on n'efface qu'à gauche des cheveux (bruns, saturés)
+                hair = (sat > 60) & (al > 0.5)
+                hair[int(Y) + 20:] = False
+                hair[:, :200] = False
+                hx = np.where(hair.any(0))[0]
+                head_l = (hx.min() - 10) if hx.size else al.shape[1]
+                steam[:, head_l:] = False
+                yy = np.arange(al.shape[0])[:, None]
+                al = np.where(steam, al * np.clip((yy - Y) / fade, 0, 1), al)
+                al[:int(Y), :head_l] = 0.0      # au-dessus des épaules, à gauche de la tête : que de la vapeur (et ses contours)
             if 'clip_right' in spec:       # câble ou effet qui sort du cadre : dessiné par le jeu
                 al[:, int(spec['clip_right']):] = 0
             rgb = despill(a, al, bg)
@@ -58,15 +100,23 @@ def build(key, cfg):
             rgba.append(px)
         ys, xs = [], []
         for r in rgba:
-            yy, xx = np.where(r[..., 3] > 40)
+            yy, xx = np.where(r[..., 3] > (6 if cfg.get('matte') == 'flood' else 40))   # vapeur légère comprise : pas de coupe nette
             ys += [yy.min(), yy.max()]; xs += [xx.min(), xx.max()]
-        x0, x1, y0, y1 = max(0, min(xs) - 4), min(1280, max(xs) + 4), max(0, min(ys) - 4), min(720, max(ys) + 2, int(anchor[1]) + 6)
+        mg = 14 if cfg.get('matte') == 'flood' else 4   # marge : le fondu des bords ne mord pas sur le dessin
+        x0, x1, y0, y1 = max(0, min(xs) - mg), min(1280, max(xs) + mg), max(0, min(ys) - mg), min(720, max(ys) + 2, int(anchor[1]) + 6)
         w = int(round((x1 - x0) * scale)); h = int(round((y1 - y0) * scale))
         cols = max(1, min(len(rgba), 8192 // (w * R)))
         rows = (len(rgba) + cols - 1) // cols
         strip = Image.new('RGBA', (w * R * cols, h * R * rows))
         for k, r in enumerate(rgba):
-            im = Image.fromarray(r[y0:y1, x0:x1].astype(np.uint8), 'RGBA')
+            r = r[y0:y1, x0:x1].copy()
+            if cfg.get('matte') == 'flood':
+                # bords du cadre (haut, gauche, droite) : fondu sur 10 px, au cas où un effet en sortirait
+                hh, ww = r.shape[:2]
+                fy = np.clip(np.arange(hh) / 10.0, 0, 1)[:, None]
+                fx = np.clip(np.minimum(np.arange(ww), ww - 1 - np.arange(ww)) / 10.0, 0, 1)[None, :]
+                r[..., 3] *= fy * fx
+            im = Image.fromarray(r.astype(np.uint8), 'RGBA')
             # pré-multiplie pour un redimensionnement propre
             p = np.asarray(im).astype(np.float32); p[..., :3] *= p[..., 3:] / 255
             im = Image.fromarray(p.astype(np.uint8), 'RGBA').resize((w * R, h * R), Image.LANCZOS)

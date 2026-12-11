@@ -90,6 +90,8 @@ func _held() -> Dictionary:
 				h0.left = "l" in k
 				h0.up = "u" in k
 				h0.dodge = "o" in k
+				h0.super = "s" in k
+				h0.taunt = "t" in k
 		return h0
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
 		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false}

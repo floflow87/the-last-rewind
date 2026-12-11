@@ -260,7 +260,8 @@
    ],
    "fps": 14,
    "loop": true,
-   "res": 3
+   "res": 3,
+   "scale": 0.64
   },
   "superair_hit": {
    "file": "nyssa_superair_hit.png",
@@ -273,16 +274,17 @@
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 3,
+   "scale": 0.58
   },
   "taunt": {
    "file": "nyssa_taunt.png",
    "frames": 20,
-   "w": 80,
-   "h": 80,
+   "w": 65,
+   "h": 79,
    "origin": [
-    43.0,
-    80.0
+    35.0,
+    78.0
    ],
    "fps": 12,
    "loop": false,

@@ -3,39 +3,39 @@
   "idle": {
    "file": "boss_idle.png",
    "frames": 43,
-   "w": 158,
-   "h": 144,
+   "w": 165,
+   "h": 148,
    "origin": [
-    102,
-    143
+    104,
+    147
    ],
    "fps": 8,
    "loop": true,
    "res": 2,
-   "cols": 25
+   "cols": 24
   },
   "walk": {
    "file": "boss_walk.png",
    "frames": 48,
-   "w": 186,
-   "h": 146,
+   "w": 192,
+   "h": 148,
    "origin": [
-    101,
-    145
+    104,
+    147
    ],
    "fps": 12,
    "loop": true,
    "res": 2,
-   "cols": 22
+   "cols": 21
   },
   "swat": {
    "file": "boss_swat.png",
    "frames": 45,
    "w": 288,
-   "h": 142,
+   "h": 146,
    "origin": [
     161,
-    141
+    145
    ],
    "fps": 12,
    "loop": false,
@@ -50,10 +50,10 @@
    "file": "boss_attack.png",
    "frames": 45,
    "w": 288,
-   "h": 142,
+   "h": 146,
    "origin": [
     161,
-    141
+    145
    ],
    "fps": 12,
    "loop": false,
@@ -67,25 +67,25 @@
   "roar": {
    "file": "boss_roar.png",
    "frames": 34,
-   "w": 176,
+   "w": 182,
    "h": 155,
    "origin": [
-    119,
+    121,
     154
    ],
    "fps": 12,
    "loop": false,
    "res": 2,
-   "cols": 23
+   "cols": 22
   },
   "slam": {
    "file": "boss_slam.png",
    "frames": 70,
-   "w": 317,
-   "h": 227,
+   "w": 329,
+   "h": 233,
    "origin": [
-    102,
-    225
+    107,
+    231
    ],
    "fps": 12,
    "loop": false,
@@ -99,11 +99,11 @@
   "charge": {
    "file": "boss_charge.png",
    "frames": 16,
-   "w": 228,
-   "h": 142,
+   "w": 234,
+   "h": 146,
    "origin": [
-    136,
-    141
+    138,
+    145
    ],
    "fps": 12,
    "loop": false,
@@ -112,11 +112,11 @@
   "run": {
    "file": "boss_run.png",
    "frames": 48,
-   "w": 250,
-   "h": 149,
+   "w": 256,
+   "h": 153,
    "origin": [
-    146,
-    149
+    148,
+    152
    ],
    "fps": 14,
    "loop": true,
@@ -126,11 +126,11 @@
   "hook": {
    "file": "boss_hook.png",
    "frames": 12,
-   "w": 193,
-   "h": 149,
+   "w": 198,
+   "h": 153,
    "origin": [
-    100,
-    149
+    103,
+    152
    ],
    "fps": 12,
    "loop": false,
@@ -139,11 +139,11 @@
   "hook_out": {
    "file": "boss_hook_out.png",
    "frames": 5,
-   "w": 114,
-   "h": 137,
+   "w": 120,
+   "h": 141,
    "origin": [
-    69,
-    137
+    73,
+    140
    ],
    "fps": 12,
    "loop": false,
@@ -152,11 +152,11 @@
   "hook_back": {
    "file": "boss_hook_back.png",
    "frames": 8,
-   "w": 217,
-   "h": 142,
+   "w": 224,
+   "h": 147,
    "origin": [
-    100,
-    141
+    103,
+    146
    ],
    "fps": 12,
    "loop": false,
@@ -165,10 +165,10 @@
   "hurt": {
    "file": "boss_hurt.png",
    "frames": 6,
-   "w": 188,
+   "w": 195,
    "h": 149,
    "origin": [
-    112,
+    115,
     151
    ],
    "fps": 16,
@@ -178,11 +178,11 @@
   "airborne": {
    "file": "boss_airborne.png",
    "frames": 9,
-   "w": 218,
-   "h": 144,
+   "w": 222,
+   "h": 148,
    "origin": [
     174,
-    144
+    147
    ],
    "fps": 12,
    "loop": false,
@@ -191,11 +191,11 @@
   "knockdown": {
    "file": "boss_knockdown.png",
    "frames": 9,
-   "w": 206,
-   "h": 105,
+   "w": 209,
+   "h": 108,
    "origin": [
     174,
-    104
+    106
    ],
    "fps": 12,
    "loop": false,
@@ -204,11 +204,11 @@
   "getup": {
    "file": "boss_getup.png",
    "frames": 20,
-   "w": 232,
-   "h": 142,
+   "w": 236,
+   "h": 145,
    "origin": [
     174,
-    141
+    143
    ],
    "fps": 12,
    "loop": false,

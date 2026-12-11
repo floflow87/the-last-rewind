@@ -209,6 +209,18 @@ func _ready() -> void:
 			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
 		for it in seq:
 			combo_script[it[0]] = it[1]
+	if "--movetest" in OS.get_cmdline_user_args():
+		# banc : provocation puis super aérien (taille de Nyssa constante, pieds au sol)
+		show_help = false
+		posing = true
+		player.gx = 300
+		player.gy = 300
+		player.meter = G.METER_MAX
+		wave_i = waves.size()
+		combo_script[10] = "t"
+		combo_script[90] = "j"
+		combo_script[104] = "s"
+		bench_len = 220
 	var gt := ""
 	for ga in OS.get_cmdline_user_args():
 		if ga.begins_with("--grabtest"):
@@ -670,11 +682,21 @@ func _physics_process(_d: float) -> void:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if frame == 760:
 					e.hp = int(e.hp_max * 0.45)
+				if "--bossko" in OS.get_cmdline_user_args() and frame in [100, 330]:
+					# banc : renversé (puis mis KO à la 2e fois) pour vérifier les images au sol
+					e.act = ""
+					e.move = null
+					e.state = G.ST.AIRBORNE
+					e.vz = 5.0
+					e.vx = 2.0
+					e.gz = 0.5
+					if frame == 330:
+						e.hp = 0
 				if frame % 30 == 0:
 					print("[boss] f=%d act=%s t=%d etat=%s pv=%d phase2=%s dx=%d" % [frame, e.act, e.t, G.ST.keys()[e.state], e.hp, e.phase2, e.gx - player.gx])
 		G.arena_l = 0
 		G.arena_r = 640
-		if frame % 4 == 0 and G.shots_dir != "":
+		if frame % (1 if "--bossko" in OS.get_cmdline_user_args() else 4) == 0 and G.shots_dir != "":
 			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
 		if frame >= (bench_len if bench_len > 0 else (480 if victory() else (420 if combo_script.size() > 0 else 230))):
 			get_tree().quit()
