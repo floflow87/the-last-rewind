@@ -140,7 +140,8 @@ def build(key, cfg):
         w = int(round((x1 - x0) * scale)); h = int(round((y1 - y0) * scale))
         cols = max(1, min(len(rgba), 8192 // (w * R)))
         rows = (len(rgba) + cols - 1) // cols
-        strip = Image.new('RGBA', (w * R * cols, h * R * rows))
+        # largeur / hauteur multiples de 4 : sinon, compressée, la planche sort en carré noir dans le navigateur
+        strip = Image.new('RGBA', ((w * R * cols + 3) // 4 * 4, (h * R * rows + 3) // 4 * 4))
         for k, r in enumerate(rgba):
             r = r[y0:y1, x0:x1].copy()
             if cfg.get('matte') == 'flood':

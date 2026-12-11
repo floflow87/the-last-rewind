@@ -381,10 +381,10 @@ func btn_for(action: String, kind: String) -> String:
 # ------------------------------------------------------------------ manette (DualSense PS5, DualShock, Xbox...)
 # Godot range les boutons à la manière SDL : bas = A (✕ sur PlayStation), droite = B (○), gauche = X (□), haut = Y (△).
 # Disposition de jeu, façon Streets of Rage 4 sur PlayStation :
-#   □ attaque · ✕ saut · △ super · ○ roulade · L1 provocation · R1 ramasser · R2 courir · OPTIONS pause
-const PAD_PS := {"atk": "□", "jump": "✕", "super": "△", "dodge": "○", "taunt": "L1", "pick": "R1", "run": "R2",
+#   □ attaque · ✕ saut · △ super · ○ roulade · L1 provocation · R1 ramasser · L2 courir · R2 saisir · OPTIONS pause
+const PAD_PS := {"atk": "□", "jump": "✕", "super": "△", "dodge": "○", "taunt": "L1", "pick": "R1", "run": "L2", "grab": "R2",
 	"ok": "✕", "back": "○", "start": "OPTIONS", "move": "Stick L"}
-const PAD_XBOX := {"atk": "X", "jump": "A", "super": "Y", "dodge": "B", "taunt": "LB", "pick": "RB", "run": "RT",
+const PAD_XBOX := {"atk": "X", "jump": "A", "super": "Y", "dodge": "B", "taunt": "LB", "pick": "RB", "run": "LT", "grab": "RT",
 	"ok": "A", "back": "B", "start": "Start", "move": "Stick L"}
 const KEYS := {"atk": "J", "jump": "K", "super": "L", "dodge": "I", "taunt": "U", "pick": "Entrée", "run": "→→",
 	"ok": "Entrée", "back": "I", "start": "Échap", "move": "Flèches"}

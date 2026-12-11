@@ -19,7 +19,7 @@ from PIL import Image
 
 D, JS = sys.argv[1], sys.argv[2]
 LOOPS = ["walk", "run"]
-STARTS = ["jump", "land", "launcher", "air_attack"]
+STARTS = ["jump", "land", "launcher", "air_attack", "slide", "dodge", "superair_dive"]
 
 
 def pelvis(m):
@@ -41,12 +41,16 @@ for n, a in A.items():
     W = a["w"] * R
     s = a.get("scale", 1.0)
     p = [(pelvis(al[:, i * W:(i + 1) * W]) / R - a["origin"][0]) * s for i in range(a["frames"])]
-    off[n] = (p[0], float(np.mean(p)))
+    off[n] = (p[0], float(np.mean(p)), p[-1])
 base = off["idle"][1]
 for n, a in A.items():
     s = a.get("scale", 1.0)
     want = off[n][1] if n in LOOPS else off[n][0] if n in STARTS else base
     old = a["origin"][0]
     a["origin"][0] = float(round(old + want / s))
+    if n in STARTS:
+        # déplacement du corps dans la planche entre la 1re et la dernière image : le jeu l'ajoute à la position
+        # à la fin du coup, sinon le perso « revient en arrière » en repassant à l'attente
+        a["root_end"] = round(off[n][2] - off[n][0], 1)
     print(f"{n:14s} origine x {old:6.1f} -> {a['origin'][0]:6.1f}   (bassin moyen {off[n][1] - (a['origin'][0] - old) * s:+6.1f}, image 0 {off[n][0] - (a['origin'][0] - old) * s:+6.1f})")
 json.dump(man, open(os.path.join(D, JS), "w"), indent=1)

@@ -104,7 +104,8 @@
    ],
    "fps": 16,
    "loop": false,
-   "res": 3
+   "res": 3,
+   "root_end": 1.8
   },
   "jump": {
    "file": "gravel_jump.png",
@@ -117,7 +118,8 @@
    ],
    "fps": 10,
    "loop": true,
-   "res": 3
+   "res": 3,
+   "root_end": 1.2
   },
   "land": {
    "file": "gravel_land.png",
@@ -130,7 +132,8 @@
    ],
    "fps": 16,
    "loop": false,
-   "res": 3
+   "res": 3,
+   "root_end": 11.5
   },
   "air_attack": {
    "file": "gravel_air_attack.png",
@@ -143,7 +146,8 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 3,
+   "root_end": -32.7
   },
   "slide": {
    "file": "gravel_slide.png",
@@ -151,12 +155,13 @@
    "w": 177,
    "h": 74,
    "origin": [
-    43.0,
+    131.0,
     73.0
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 3,
+   "root_end": 14.5
   },
   "dodge": {
    "file": "gravel_dodge.png",
@@ -164,12 +169,13 @@
    "w": 122,
    "h": 64,
    "origin": [
-    30.0,
+    68.0,
     62.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 3,
+   "root_end": -42.2
   },
   "hurt": {
    "file": "gravel_hurt.png",
@@ -255,12 +261,13 @@
    "w": 56,
    "h": 100,
    "origin": [
-    21.0,
+    40.0,
     99.0
    ],
    "fps": 14,
    "loop": true,
-   "res": 3
+   "res": 3,
+   "root_end": 0.5
   },
   "superair_hit": {
    "file": "gravel_superair_hit.png",

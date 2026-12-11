@@ -234,6 +234,11 @@ func _ready() -> void:
 			elif f >= 121 and f <= 180:
 				combo_script[f] = "l"
 		bench_len = 230
+		if "--slidetest" in OS.get_cmdline_user_args():
+			# variante : placage d'épaule en pleine course, puis attente (le corps ne doit pas revenir en arrière)
+			for f in range(108, 220):
+				combo_script.erase(f)
+			combo_script[108] = "ra"
 	var gt := ""
 	for ga in OS.get_cmdline_user_args():
 		if ga.begins_with("--grabtest"):
@@ -265,6 +270,13 @@ func _ready() -> void:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				e.gx = 217 if e.gx < 300 else 500
 			combo_script[20] = "g"
+		elif gt == "largage":
+			# super aérien de Gravel entre deux Pillards : ils ne doivent décoller qu'avec l'explosion au sol
+			player.meter = G.METER_MAX
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.gx = 222 if e.gx < 300 else 300
+			combo_script[20] = "j"
+			combo_script[30] = "s"
 		else:
 			for f in range(10, 30, 3):
 				combo_script[f] = "r"
@@ -618,6 +630,9 @@ func _physics_process(_d: float) -> void:
 	if "--walktest" in OS.get_cmdline_user_args() and frame >= 8:
 		var cf: Array = player.current_frame()
 		print("[walk] f=%d x=%.1f cam=%.1f face=%d %s/%d" % [frame, player.gx, cam_x, player.facing, cf[0], cf[1]])
+	if "--grabtest=largage" in OS.get_cmdline_user_args() and frame >= 28 and frame < 90:
+		var en = get_tree().get_nodes_in_group("enemies")[0]
+		print("[largage] f=%d joueur z=%.0f état=%d | ennemi z=%.1f état=%d" % [frame, player.gz, player.state, en.gz, en.state])
 	if "--grabtest=r2" in OS.get_cmdline_user_args() and frame % 10 == 0 and frame >= 10:
 		var en = get_tree().get_nodes_in_group("enemies")[0]
 		print("[r2] f=%d joueur=%s/%s face=%d | ennemi x=%.0f état=%d (joueur x=%.0f)" % [frame, player.state, player.grab_act, player.facing, en.gx, en.state, player.gx])
@@ -765,7 +780,7 @@ func _physics_process(_d: float) -> void:
 					print("[boss] f=%d act=%s t=%d etat=%s pv=%d phase2=%s dx=%d" % [frame, e.act, e.t, G.ST.keys()[e.state], e.hp, e.phase2, e.gx - player.gx])
 		G.arena_l = 0
 		G.arena_r = 640
-		if frame % (1 if "--bossko" in OS.get_cmdline_user_args() else 4) == 0 and G.shots_dir != "":
+		if frame % (1 if "--bossko" in OS.get_cmdline_user_args() or ("--every" in OS.get_cmdline_user_args() and frame >= 108 and frame < 160) else 4) == 0 and G.shots_dir != "":
 			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
 		if frame >= (bench_len if bench_len > 0 else (480 if victory() else (420 if combo_script.size() > 0 else 230))):
 			get_tree().quit()

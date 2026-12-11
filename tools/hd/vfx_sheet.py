@@ -50,7 +50,7 @@ ax = (float(np.median(fx)) - x0) / (x1 - x0)
 sc = H / (y1 - y0)
 fw = max(1, int(round((x1 - x0) * sc)))
 rows = (len(ims) + COLS - 1) // COLS
-sheet = Image.new('RGB', (fw * COLS, H * rows))
+sheet = Image.new('RGB', ((fw * COLS + 3) // 4 * 4, (H * rows + 3) // 4 * 4))   # multiples de 4 (web)
 EDGE = float(os.environ.get('EDGE', '0'))    # fondu des bords gauche / droite (part de la largeur)
 fade = np.ones(x1 - x0, np.float32)
 if EDGE > 0:

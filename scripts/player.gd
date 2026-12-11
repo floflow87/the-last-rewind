@@ -122,7 +122,7 @@ func _held() -> Dictionary:
 
 func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 	if pid >= 0:
-		# manette (DualSense : □ attaque, ✕ saut, △ super, ○ roulade, L1 provocation, R1 ramasser, R2 courir)
+		# manette (DualSense : □ attaque, ✕ saut, △ super, ○ roulade, L1 provocation, R1 ramasser, L2 courir, R2 saisir)
 		var ax := Input.get_joy_axis(pid, JOY_AXIS_LEFT_X)
 		var ay := Input.get_joy_axis(pid, JOY_AXIS_LEFT_Y)
 		h.left = h.left or ax < -0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_LEFT)
@@ -135,8 +135,8 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 		h.taunt = h.taunt or G.pad_held(pid, "taunt")
 		h.dodge = h.dodge or G.pad_held(pid, "dodge")
 		h.pick = h.pick or G.pad_held(pid, "pick")
-		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5
-		h.grab = h.run                   # R2 : saisir l'ennemi à portée (sinon, avec une direction : courir)
+		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_LEFT) > 0.5      # L2 : courir
+		h.grab = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5    # R2 : saisir l'ennemi à portée
 	return h
 
 
@@ -199,7 +199,7 @@ func input_update(freeze: bool) -> void:
 		tap_dir = in_x
 		tap_timer = 14
 	tap_timer = maxi(0, tap_timer - 1)
-	if h.run and in_x != 0 and state != ST.GRAB and _grab_target_near() == null:
+	if h.run and in_x != 0:
 		running = true
 	if in_x == 0:
 		running = false
@@ -535,7 +535,8 @@ func update_dive() -> void:
 		vz = 0.0
 		vx = 0.0
 		hit_list = []
-		attack_check(Moves.get_move("dive_wave"))
+		if not gravel:
+			attack_check(Moves.get_move("dive_wave"))
 		G.shake = max(G.shake, 7.0)
 		G.game.fx_dust(gx - 24, gy)
 		G.game.fx_dust(gx + 24, gy)
@@ -550,7 +551,8 @@ func update_dive() -> void:
 
 ## Super aérien de Gravel : l'impact de la crosse déclenche une explosion, puis une salve de piliers de feu
 ## qui court sur le sol des deux côtés et frappe ce qu'elle traverse
-var blast_chain: Array = []     # [image de déclenchement, x]
+var blast_chain: Array = []     # [image de déclenchement, x] (x = "wave" : le souffle principal)
+const DIVE_WAVE_DELAY := 5      # images entre le contact au sol et le souffle (explosion à pleine taille)
 var blast_t := 0
 
 
@@ -570,10 +572,11 @@ func _largage_impact() -> void:
 		sm.vel = Vector2(randf_range(-0.3, 0.3), 0)
 		sm.delay = randi_range(4, 14)
 	blast_t = 0
-	blast_chain = []
+	# le souffle frappe quand l'explosion est à pleine taille (pas avant : on doit voir la boule de feu les projeter)
+	blast_chain = [[DIVE_WAVE_DELAY, "wave"]]
 	for k in range(1, 5):
 		for side in [-1, 1]:
-			blast_chain.append([k * 5, gx + side * (14.0 + k * 30.0)])
+			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (14.0 + k * 30.0)])
 
 
 func _tick_blast_chain() -> void:
@@ -585,6 +588,11 @@ func _tick_blast_chain() -> void:
 		if blast_t < b[0]:
 			continue
 		blast_chain.erase(b)
+		if b[1] is String:
+			hit_list = []
+			attack_check(Moves.get_move("dive_wave"))
+			G.shake = maxf(G.shake, 12.0)
+			continue
 		var x: float = b[1]
 		if g.fx_sheet("fire_pillar", x, gy, randf_range(105.0, 130.0), randf() < 0.5) == null:
 			g.fx_sheet("fire_burst", x, gy, randf_range(70.0, 90.0), randf() < 0.5)
@@ -830,6 +838,9 @@ func _update_attack() -> void:
 		G.game.fx_dust(gx, gy)
 		return
 	if mframe >= move_total():
+		# placage : le corps a avancé dans la planche, la position le rejoint (pas de retour en arrière)
+		if m.name == "dash_slide" and anims.has(m.anim) and anims[m.anim].has("root_end"):
+			gx = clampf(gx + facing * float(anims[m.anim].root_end) * vis_scale, G.arena_l + 12, G.arena_r - 12)
 		move = null
 		if gz > 0:
 			state = ST.JUMP
