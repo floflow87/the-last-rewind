@@ -221,6 +221,19 @@ func _ready() -> void:
 		combo_script[90] = "j"
 		combo_script[104] = "s"
 		bench_len = 220
+	if "--walktest" in OS.get_cmdline_user_args():
+		# banc : marche, double appui -> course, demi-tour en courant, arrêt (fluidité des départs et des demi-tours)
+		show_help = false
+		posing = true
+		player.gx = 200
+		player.gy = 300
+		wave_i = waves.size()
+		for f in range(10, 220):
+			if f <= 50 or (f >= 55 and f <= 57) or (f >= 61 and f <= 120):
+				combo_script[f] = "r"
+			elif f >= 121 and f <= 180:
+				combo_script[f] = "l"
+		bench_len = 230
 	var gt := ""
 	for ga in OS.get_cmdline_user_args():
 		if ga.begins_with("--grabtest"):
@@ -570,6 +583,9 @@ func _physics_process(_d: float) -> void:
 		if frame == 100:
 			print("[coop] joueurs=%d (le ✕ d'une manette déjà en jeu ne fait pas rejoindre)" % players.size())
 			get_tree().quit()
+	if "--walktest" in OS.get_cmdline_user_args() and frame >= 8:
+		var cf: Array = player.current_frame()
+		print("[walk] f=%d x=%.1f cam=%.1f face=%d %s/%d" % [frame, player.gx, cam_x, player.facing, cf[0], cf[1]])
 	if "--padj1test" in OS.get_cmdline_user_args():
 		# banc : partie lancée au clavier, puis J1 joue à la manette n°0 (croix droite maintenue, puis □)
 		if frame == 1:

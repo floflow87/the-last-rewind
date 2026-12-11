@@ -264,7 +264,7 @@ const DEF_KEYS := {"left": [KEY_LEFT, KEY_Q, KEY_A], "right": [KEY_RIGHT, KEY_D]
 	"down": [KEY_DOWN, KEY_S], "atk": [KEY_J], "jump": [KEY_K, KEY_SPACE], "super": [KEY_L], "dodge": [KEY_I, KEY_SHIFT],
 	"taunt": [KEY_U], "pick": [KEY_ENTER, KEY_KP_ENTER]}
 const DEF_PAD := {"atk": JOY_BUTTON_X, "jump": JOY_BUTTON_A, "super": JOY_BUTTON_Y, "dodge": JOY_BUTTON_B,
-	"taunt": JOY_BUTTON_RIGHT_SHOULDER, "pick": JOY_BUTTON_LEFT_SHOULDER}
+	"taunt": JOY_BUTTON_LEFT_SHOULDER, "pick": JOY_BUTTON_RIGHT_SHOULDER}
 var keys: Dictionary = {}
 var padb: Dictionary = {}
 
@@ -283,6 +283,11 @@ func load_binds() -> void:
 		var v = cf.get_value("manette", a, null)
 		if v is int:
 			padb[a] = v
+	# v2 : provocation passe sur L1 et ramasser sur R1 ; une ancienne sauvegarde restée sur l'ancien réglage suit
+	if int(cf.get_value("meta", "version", 1)) < 2 and padb.taunt == JOY_BUTTON_RIGHT_SHOULDER and padb.pick == JOY_BUTTON_LEFT_SHOULDER:
+		padb.taunt = JOY_BUTTON_LEFT_SHOULDER
+		padb.pick = JOY_BUTTON_RIGHT_SHOULDER
+		save_binds()
 
 
 func save_binds() -> void:
@@ -291,6 +296,7 @@ func save_binds() -> void:
 		cf.set_value("clavier", a, keys[a])
 	for a in BIND_PAD:
 		cf.set_value("manette", a, padb[a])
+	cf.set_value("meta", "version", 2)
 	cf.save(BINDS_PATH)
 
 
@@ -375,10 +381,10 @@ func btn_for(action: String, kind: String) -> String:
 # ------------------------------------------------------------------ manette (DualSense PS5, DualShock, Xbox...)
 # Godot range les boutons à la manière SDL : bas = A (✕ sur PlayStation), droite = B (○), gauche = X (□), haut = Y (△).
 # Disposition de jeu, façon Streets of Rage 4 sur PlayStation :
-#   □ attaque · ✕ saut · △ super · ○ roulade · R1 provocation · L1 ramasser · R2 courir · OPTIONS pause
-const PAD_PS := {"atk": "□", "jump": "✕", "super": "△", "dodge": "○", "taunt": "R1", "pick": "L1", "run": "R2",
+#   □ attaque · ✕ saut · △ super · ○ roulade · L1 provocation · R1 ramasser · R2 courir · OPTIONS pause
+const PAD_PS := {"atk": "□", "jump": "✕", "super": "△", "dodge": "○", "taunt": "L1", "pick": "R1", "run": "R2",
 	"ok": "✕", "back": "○", "start": "OPTIONS", "move": "Stick L"}
-const PAD_XBOX := {"atk": "X", "jump": "A", "super": "Y", "dodge": "B", "taunt": "RB", "pick": "LB", "run": "RT",
+const PAD_XBOX := {"atk": "X", "jump": "A", "super": "Y", "dodge": "B", "taunt": "LB", "pick": "RB", "run": "RT",
 	"ok": "A", "back": "B", "start": "Start", "move": "Stick L"}
 const KEYS := {"atk": "J", "jump": "K", "super": "L", "dodge": "I", "taunt": "U", "pick": "Entrée", "run": "→→",
 	"ok": "Entrée", "back": "I", "start": "Échap", "move": "Flèches"}

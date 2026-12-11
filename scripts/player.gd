@@ -118,7 +118,7 @@ func _held() -> Dictionary:
 
 func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 	if pid >= 0:
-		# manette (DualSense : □ attaque, ✕ saut, △ super, ○ roulade, R1 provocation, L1 ramasser, R2 courir)
+		# manette (DualSense : □ attaque, ✕ saut, △ super, ○ roulade, L1 provocation, R1 ramasser, R2 courir)
 		var ax := Input.get_joy_axis(pid, JOY_AXIS_LEFT_X)
 		var ay := Input.get_joy_axis(pid, JOY_AXIS_LEFT_Y)
 		h.left = h.left or ax < -0.35 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_LEFT)
@@ -462,6 +462,7 @@ func _physics_process(_d: float) -> void:
 		return
 	var prev_state := state
 	var prev_move = move
+	var prev_running := running
 	common_tick()
 	dodge_cd = maxi(0, dodge_cd - 1)
 	var spd_x := (3.4 if running else 2.1) * spd_mul
@@ -595,7 +596,7 @@ func _physics_process(_d: float) -> void:
 		air_jump_ok = true
 		hit_confirm = false
 	gx = clampf(gx, G.arena_l + 12, G.arena_r - 12)
-	if state != prev_state or move != prev_move:
+	if state != prev_state or move != prev_move or (state == ST.WALK and running != prev_running):
 		anim_t = 0
 	else:
 		anim_t += 1
@@ -702,7 +703,7 @@ func current_frame() -> Array:
 		ST.IDLE:
 			return _loop("idle", anim)
 		ST.WALK:
-			return _loop("run" if running else "walk", anim)
+			return _loop("run" if running else "walk", anim_t)    # le cycle part du début à chaque départ
 		ST.JUMP:
 			return _loop("jump", anim)
 		ST.LAND:

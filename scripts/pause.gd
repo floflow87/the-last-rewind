@@ -300,8 +300,9 @@ func _capture_input(ev: InputEvent) -> void:
 			_toast("%s : %s" % [G.BIND_NAMES[act], G.pad_name(ev.button_index, _ps())])
 
 
+## La liste des coups montre toujours une manette PS5 (✕ ○ □ △, L1 R1, R2), quelle que soit la manette branchée
 func _ps() -> bool:
-	return G.pad_ps() if _pad() else true
+	return true
 
 
 ## Périphérique affiché : celui de l'onglet en cours dans la liste des coups, sinon celui qui est branché
@@ -708,17 +709,17 @@ func _draw_options() -> void:
 
 
 func _ok_key() -> String:
-	return G.btn("ok")
+	return G.btn_for("ok", "ps") if _pad() else G.btn("ok")
 
 
 func _back_key() -> String:
-	return G.btn("back")
+	return G.btn_for("back", "ps") if _pad() else G.btn("back")
 
 
 func _draw_hints() -> void:
 	var y := 340.0
 	var x := 310.0
-	var items := [[_ok_key(), "Valider", "ok"], [_back_key(), "Retour", "back"], [G.btn("start"), "Reprendre", "start"]]
+	var items := [[_ok_key(), "Valider", "ok"], [_back_key(), "Retour", "back"], [G.btn_for("start", "ps") if _pad() else G.btn("start"), "Reprendre", "start"]]
 	for it in items:
 		var k: String = it[0]
 		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
