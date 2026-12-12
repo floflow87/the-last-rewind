@@ -353,6 +353,20 @@
    "loop": false,
    "res": 4,
    "cols": 12
+  },
+  "call": {
+   "file": "gravel_call.png",
+   "frames": 46,
+   "w": 82,
+   "h": 83,
+   "origin": [
+    29.0,
+    82.0
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 4,
+   "cols": 24
   }
  },
  "standing_height": 78

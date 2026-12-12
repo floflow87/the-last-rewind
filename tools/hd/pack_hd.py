@@ -49,6 +49,8 @@ SPEC = {
         "bar_walk":     ("91_nyssa_barre-attente-marche", 30, 49, "fixed", 18, True, False),
         "bar_swing":    ("92_nyssa_barre-coups", 5, 17, "fixed", 18, False, False),
         "bar_swing2":   ("92_nyssa_barre-coups", 33, 49, "fixed", 18, False, False),
+        # appel du renfort (Ultra) : vidéo 107, extraite à 12 i/s (sifflet entre les doigts puis garde)
+        "call":         ("107_nyssa_appel", 10, 56, "fixed", 16, False, False),
     },
     # Gravel : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
     "gravel": {
@@ -79,6 +81,8 @@ SPEC = {
         "bar_walk":     ("93_gravel_barre-attente-marche", 30, 41, "fixed", 11, True, False),
         "bar_swing":    ("94_gravel_barre-coups", 4, 13, "fixed", 18, False, False),
         "bar_swing2":   ("94_gravel_barre-coups", 22, 48, "fixed", 18, False, False, 2),
+        # appel du renfort (Ultra) : vidéo 108, extraite à 12 i/s (talkie-walkie, ordre en pointant, garde)
+        "call":         ("108_gravel_appel", 9, 54, "fixed", 16, False, False),
     },
     # Maître Wu : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
     "wu": {
@@ -112,6 +116,9 @@ SPEC = {
         "bar_walk":     ("105_wu_barre-attente-marche", 38, 50, "fixed", 12, True, False),
         "bar_swing":    ("106_wu_barre-coups", 4, 17, "fixed", 18, False, False),
         "bar_swing2":   ("106_wu_barre-coups", 35, 59, "fixed", 18, False, False),
+        # appel du renfort (Ultra) : vidéo 109 extraite à 12 i/s ; l'onde dorée masque le corps, donc dossier
+        # « _cut » = images 4-11 puis 23-44 renumérotées 0-29, fond nettoyé autour du corps à partir de 15
+        "call":         ("109_wu_appel_cut", 0, 29, "fixed", 12, False, False),
     },
     "grunt": {
         "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),

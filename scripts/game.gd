@@ -906,6 +906,23 @@ func try_rewind(p: Player) -> bool:
 	return true
 
 
+## Place la caméra en cam_x (tremblement, parallaxe, premier plan)
+func _apply_cam() -> void:
+	var s := Vector2.ZERO
+	if G.shake > 0:
+		s = Vector2(randf_range(-G.shake, G.shake), randf_range(-G.shake, G.shake) * 0.6)
+		G.shake = maxf(0, G.shake - 0.5)
+	cam.position = Vector2(roundf(cam_x + s.x), roundf(s.y))
+	# parallaxe : chaque couche avance à sa vitesse
+	for l in parallax:
+		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
+	for it in fg_items:
+		it[0].position.x = roundf(it[1] - cam_x * 0.3)
+		if it[0].position.y < 0:
+			# chaîne de grue : la charge se balance doucement
+			it[0].rotation = sin(frame * 0.025 + it[1]) * 0.07 + sin(frame * 0.061) * 0.012
+
+
 func can_ultra() -> bool:
 	return ultra_t == 0 and rewind_t == 0 and not finished and not game_over
 
@@ -917,6 +934,14 @@ func ultra_frozen(n: Node) -> bool:
 
 var ultra_targets: Array = []
 var ultra_body := 0
+var ultra_call := 0          # images du geste d'appel du héros
+var ultra_rl := 0            # images de la séquence du renfort (caméra comprise)
+var ultra_cam0 := 0.0        # caméra au moment de l'Ultra (on y revient après le renfort)
+var ultra_rfx: Fx = null     # le renfort à l'écran
+var ultra_hit := {}          # ennemis déjà frappés par le renfort
+var ultra_shells: Array = [] # obus en vol : [image d'impact, ennemi ou x]
+const ULTRA_PAN := 150.0     # la caméra recule vers le bord d'où arrive le renfort
+const ULTRA_PAN_T := 18
 
 
 ## Ultra : une vraie séquence dans l'arène. Tout se fige, le décor s'assombrit, les bandes noires glissent,
@@ -936,7 +961,16 @@ func start_ultra(p: Node2D) -> void:
 			ultra_body = 130
 		_:
 			ultra_body = 140
-	ultra_len = ULTRA_IN + ultra_body + ULTRA_OUT
+	ultra_call = 54 if p.anims.has("call") else ULTRA_IN
+	var rm: Dictionary = _renfort_meta(p.hero_id)
+	ultra_rl = 0
+	if not rm.is_empty():
+		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + ULTRA_PAN_T
+	ultra_cam0 = cam_x
+	ultra_rfx = null
+	ultra_hit = {}
+	ultra_shells = []
+	ultra_len = ultra_call + ultra_rl + ultra_body + ULTRA_OUT
 	ultra_t = ultra_len
 	p.ultra_anim = "super_charge"
 	p.ultra_fi = 0
@@ -970,21 +1004,37 @@ func _ultra_tick() -> void:
 		ultra_t = 0
 	var el := ultra_len - ultra_t
 	if ultra_t > ULTRA_OUT and is_instance_valid(p):
-		if el <= ULTRA_IN:
-			_ua(p, "super_charge", el / float(ULTRA_IN))
+		if el <= ultra_call:
+			if p.anims.has("call"):
+				_ua(p, "call", el / float(ultra_call))      # le héros appelle son renfort
+				if p.hero_id == "wu" and el == 14:
+					# claquement des paumes : l'onde dorée (retirée de la planche, elle cachait Bu)
+					G.super_flash = 8
+					G.shake = 6.0
+					for k in 3:
+						p._gold_ring(p.gx + p.facing * 8, p.gy, 70.0 + k * 50.0, k * 3, 24)
+					var fw: Fx = _fx("flash", p.gx + p.facing * 8, p.gy, 34, 12)
+					fw.size = 40.0
+			else:
+				_ua(p, "super_charge", el / float(ultra_call))
 			if el == 4:
 				for k in 3:
 					p._gold_ring(p.gx, p.gy, 50.0 + k * 34.0, k * 4, 22, p.hero_id == "wu")
 				var fl: Fx = _fx("flash", p.gx, p.gy, 30, 14)
 				fl.size = 34.0
+		elif el <= ultra_call + ultra_rl:
+			_ultra_renfort(p, el - ultra_call)
 		else:
+			var b := el - ultra_call - ultra_rl
 			match p.hero_id:
 				"nyssa":
-					_ultra_nyssa(p, el - ULTRA_IN)
+					_ultra_nyssa(p, b)
 				"gravel":
-					_ultra_gravel(p, el - ULTRA_IN)
+					_ultra_gravel(p, b)
 				_:
-					_ultra_wu(p, el - ULTRA_IN)
+					_ultra_wu(p, b)
+	_tick_shells()
+	_apply_cam()
 	if ultra_t == ULTRA_OUT:
 		# onde finale : tout ce qui est à l'écran tombe ; un boss perd un quart de sa vie
 		_ultra_dim(false)
@@ -1018,6 +1068,109 @@ func _ultra_tick() -> void:
 	if ultra_t <= 0:
 		ultra_by = null
 		ultra_targets = []
+
+
+func _renfort_meta(hero: String) -> Dictionary:
+	var jp := "res://assets/fx/renfort_%s.json" % hero
+	if not FileAccess.file_exists(jp):
+		return {}
+	return G.load_json(jp)
+
+
+## Le renfort : la caméra recule vers le bord gauche, il débarque et frappe les ennemis figés, puis la caméra revient
+func _ultra_renfort(p: Node2D, r: int) -> void:
+	var rm: Dictionary = _renfort_meta(p.hero_id)
+	var d := ultra_rl - 2 * ULTRA_PAN_T
+	var pan := maxf(0.0, ultra_cam0 - ULTRA_PAN)
+	if r <= ULTRA_PAN_T:
+		cam_x = lerpf(ultra_cam0, pan, ease(r / float(ULTRA_PAN_T), -2.0))
+	elif r > ULTRA_PAN_T + d:
+		cam_x = lerpf(pan, ultra_cam0, ease((r - ULTRA_PAN_T - d) / float(ULTRA_PAN_T), -2.0))
+	else:
+		cam_x = pan
+	if p.anims.has("call"):
+		_ua(p, "call", 1.0)
+	else:
+		_ua(p, "super_charge", 1.0)
+	var ts := _ultra_live()
+	var gy: float = p.gy
+	for e in ts:
+		gy = maxf(gy, e.gy)
+	var t := r - ULTRA_PAN_T          # images depuis l'arrivée du renfort
+	var fi: int = int(t * rm.fps / 60.0)  # image de sa planche
+	if t == 0:
+		var x0: float
+		match p.hero_id:
+			"nyssa":
+				x0 = pan - rm.w * 0.5
+			"gravel":
+				x0 = pan + 14 + rm.w * 0.5
+			_:
+				x0 = pan + 40 + rm.w * 0.5
+		ultra_rfx = fx_sheet("renfort_" + p.hero_id, x0, gy + 8, rm.h)
+		if ultra_rfx != null:
+			ultra_rfx.material = null          # personnages : mélange normal, pas l'additif des flammes
+			if p.hero_id == "nyssa":
+				ultra_rfx.vel = Vector2((G.GAME_W + ULTRA_PAN + rm.w) / float(d), 0)
+	if not is_instance_valid(ultra_rfx) or t < 0 or t >= d:
+		return
+	var rx: float = ultra_rfx.position.x
+	match p.hero_id:
+		"nyssa":
+			# la cavalière des sables traverse l'arène : chaque ennemi qu'elle dépasse prend un coup de sabre
+			if t % 3 == 0:
+				var sm: Fx = _fx("smoke", rx - rm.w * 0.35, gy + randf_range(-4, 6), randf_range(2, 10), 30)
+				sm.size = randf_range(10, 18)
+			for e in ts:
+				if not ultra_hit.has(e) and rx + rm.w * 0.15 >= e.gx:
+					ultra_hit[e] = true
+					_ultra_mark(e)
+					fx_sheet("hit_light", e.gx, e.gy + 2, 50.0, false)
+		"gravel":
+			# la jeep freine, le mortier tire : chaque tir fait tomber une salve d'obus sur les ennemis
+			var fl: Array = rm.flash
+			if fi > 0 and fi < fl.size() and fl[fi] > 400 and fl[fi - 1] <= 400 and t % int(60 / rm.fps) == 0:
+				var k := 0
+				for e in ts:
+					ultra_shells.append([frame + 22 + k * 5, e])
+					k += 1
+				for j in 2:
+					ultra_shells.append([frame + 26 + j * 7, cam_x + randf_range(200, G.GAME_W - 20)])
+				G.shake = maxf(G.shake, 4.0)
+		_:
+			# les disciples tombent du ciel et frappent le sol ensemble : l'onde dorée court jusqu'aux ennemis
+			var fl: Array = rm.flash
+			var peak := fl.find(fl.max())
+			if fi == peak and not ultra_hit.has("onde"):
+				ultra_hit["onde"] = true
+				G.shake = 10.0
+				G.super_flash = 8
+				for k in 4:
+					p._gold_ring(rx, gy, 90.0 + k * 70.0, k * 3, 30)
+				var cr: Fx = _fx("crack", rx, gy, 0, 50)
+				cr.size = 80.0
+				for e in ts:
+					ultra_shells.append([frame + 4 + int(absf(e.gx - rx) / 14.0), e, "onde"])
+
+
+## Obus et ondes en route : impact à l'heure dite, sur un ennemi (suivi) ou un point du sol
+func _tick_shells() -> void:
+	for s in ultra_shells.duplicate():
+		if frame < s[0]:
+			continue
+		ultra_shells.erase(s)
+		var tgt = s[1]
+		if tgt is Node2D:
+			if not is_instance_valid(tgt):
+				continue
+			if s.size() > 2:
+				fx_sheet("hit_heavy", tgt.gx, tgt.gy + 2, 100.0, false)
+			else:
+				fx_sheet("explosion", tgt.gx, tgt.gy + 4, 170.0, randf() < 0.5)
+			_ultra_mark(tgt)
+		else:
+			fx_sheet("explosion", tgt, (ultra_by.gy if is_instance_valid(ultra_by) else 280.0) + randf_range(-12, 12), 150.0, randf() < 0.5)
+		G.shake = maxf(G.shake, 8.0)
 
 
 func _ultra_live() -> Array:
@@ -1442,19 +1595,7 @@ func _physics_process(_d: float) -> void:
 	if locked:
 		G.arena_l = lock_x
 		G.arena_r = lock_x + G.GAME_W
-	var s := Vector2.ZERO
-	if G.shake > 0:
-		s = Vector2(randf_range(-G.shake, G.shake), randf_range(-G.shake, G.shake) * 0.6)
-		G.shake = maxf(0, G.shake - 0.5)
-	cam.position = Vector2(roundf(cam_x + s.x), roundf(s.y))
-	# parallaxe : chaque couche avance à sa vitesse
-	for l in parallax:
-		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
-	for it in fg_items:
-		it[0].position.x = roundf(it[1] - cam_x * 0.3)
-		if it[0].position.y < 0:
-			# chaîne de grue : la charge se balance doucement
-			it[0].rotation = sin(frame * 0.025 + it[1]) * 0.07 + sin(frame * 0.061) * 0.012
+	_apply_cam()
 	# la cible reste affichée 2 s après le dernier coup
 	if focus != null:
 		focus_t += 1

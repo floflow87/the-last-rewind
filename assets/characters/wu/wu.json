@@ -394,6 +394,20 @@
    "loop": false,
    "res": 4,
    "cols": 10
+  },
+  "call": {
+   "file": "wu_call.png",
+   "frames": 30,
+   "w": 83,
+   "h": 76,
+   "origin": [
+    48.0,
+    75.0
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 4,
+   "cols": 24
   }
  },
  "standing_height": 72

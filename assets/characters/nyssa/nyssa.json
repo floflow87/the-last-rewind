@@ -344,6 +344,20 @@
    "loop": false,
    "res": 4,
    "cols": 15
+  },
+  "call": {
+   "file": "nyssa_call.png",
+   "frames": 47,
+   "w": 87,
+   "h": 78,
+   "origin": [
+    42.0,
+    76.0
+   ],
+   "fps": 16,
+   "loop": false,
+   "res": 4,
+   "cols": 23
   }
  },
  "standing_height": 76

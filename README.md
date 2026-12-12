@@ -64,7 +64,7 @@ Après une touche en l'air, saut = relance du jongle.
   | 2 | Survivant (+2) | Double saut |
   | 3 | Affranchi (+3) | Jauges pleines, Ultra (L2 + R2, 3 jauges) |
 
-- **Ultras** : tout se fige, bandes de cinéma, cinématique de l'Égaré, et tous les ennemis à l'écran tombent (un boss perd un quart de sa vie).
+- **Ultras** : tout se fige, bandes de cinéma ; l'Égaré appelle son renfort, la caméra recule vers le bord d'où il débarque (cavalière des sables, jeep au mortier, disciples de Maître Bu), puis l'Égaré enchaîne sa propre séquence et tous les ennemis à l'écran tombent (un boss perd un quart de sa vie).
   Sheira : Tempête des Mille Dunes · Walker : Frappe d'artillerie · Maître Bu : le Souffle des Neuf Dragons.
 - **Rembobinage** : à la mort, 30 Éclats rembobinent la bande de quelques secondes.
 - **Bobines** : une bobine de film cachée par Strate, projetée au Paladium (F / □).
