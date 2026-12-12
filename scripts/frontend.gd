@@ -45,7 +45,7 @@ const HEROES := [
 		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
 	{"id": "wu", "n": "MAÎTRE WU LIANG", "origin": "Un tournoi clandestin, Hong Kong 1974",
 		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
-		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 158.0},
+		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 220.0},
 	{"id": ""}, {"id": ""}, {"id": ""},
 ]
 
@@ -801,7 +801,8 @@ func _draw_sel_anim(h: Dictionary, feet: Vector2) -> void:
 	var sc: float = h.art_h * SEL_H / fh
 	var col: int = m.cols
 	var fx: float = m.get("feet_x", 0.5)     # position du héros dans la largeur de la planche (le mur est à gauche)
-	var dst := Rect2(feet.x - fw * sc * fx, feet.y - fh * sc, fw * sc, fh * sc)
+	var fy: float = m.get("feet_y", 1.0)     # hauteur des pieds dans la planche (marge sous les traînées de balayage)
+	var dst := Rect2(feet.x - fw * sc * fx, feet.y - fh * sc * fy, fw * sc, fh * sc)
 	draw_texture_rect_region(m.tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
 	# fondu vers l'image suivante : la vidéo (12 i/s) paraît aussi fluide qu'à 60 i/s
 	if fi < n - 1:
@@ -1639,6 +1640,11 @@ func _bench() -> void:
 		[8.6, "left", ""], [9.0, "ok", ""], [9.55, "shot", "04_zoom"], [10.8, "shot", "05_monde1"], [11.2, "right", ""],
 		[11.32, "shot", "06_glisse"], [12.2, "shot", "07_monde2"], [12.4, "right", ""], [13.3, "shot", "08_monde3"],
 		[13.5, "ok", ""], [13.7, "shot", "09_refus"], [14.1, "left", ""], [14.3, "left", ""], [15.1, "ok", ""], [15.55, "shot", "10_lancement"]]
+	if "--frontwu" in OS.get_cmdline_user_args():
+		# banc : la vidéo d'entrée de Wu en entier au choix du héros
+		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "right", ""], [7.8, "right", ""]]
+		for k in 9:
+			steps.append([7.9 + k * 1.2, "shot", "wu_%d" % k])
 	for i in steps.size():
 		var st: Array = steps[i]
 		if _bt >= st[0] and not _done_steps.has(i):
@@ -1649,5 +1655,5 @@ func _bench() -> void:
 				print("[front] %s état=%s héros=%d monde=%d zoom=%.2f" % [st[2], state, hsel, wsel, zk])
 			else:
 				_act(st[1])
-	if _bt > 15.9:
+	if _bt > (18.0 if "--frontwu" in OS.get_cmdline_user_args() else 15.9):
 		get_tree().quit()

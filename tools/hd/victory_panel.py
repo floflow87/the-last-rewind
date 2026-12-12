@@ -30,7 +30,7 @@ def cut(a):
     al = np.minimum(al, np.maximum(np.asarray(m).astype(np.float32) / 255, (al > 0.95) * 1.0))
     if FLOOD:
         # vêtements sombres proches du violet : seul le fond RELIÉ AUX BORDS devient transparent
-        near = Image.fromarray(((d < 20) * 255).astype(np.uint8)).copy()
+        near = Image.fromarray(((d < FLOOD_T) * 255).astype(np.uint8)).copy()
         hh, ww = d.shape
         for x in range(0, ww, 16):
             for y in (0, hh - 1):
@@ -41,14 +41,37 @@ def cut(a):
                 if near.getpixel((x, y)) == 255:
                     ImageDraw.floodfill(near, (x, y), 128)
         outside = Image.fromarray(((np.asarray(near) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
-        al = np.where(np.asarray(outside) > 0, al, 1.0)
+        if SOFT:
+            # zones fermées très proches du fond (pantalon sombre) : pleines ; traînées de flou : semi-transparentes
+            # cœur plein = contours nets + tout ce qu'ils enferment ; le reste (traînées) garde un alpha doux
+            out = np.asarray(outside) > 0
+            edge = Image.fromarray(((d > 60) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+            fill = Image.fromarray(255 - np.asarray(edge)).copy()     # 255 = pas contour ; on remplit l'extérieur depuis les bords
+            for x in range(0, ww, 16):
+                for y in (0, hh - 1):
+                    if fill.getpixel((x, y)) == 255:
+                        ImageDraw.floodfill(fill, (x, y), 128)
+            for y in range(0, hh, 16):
+                for x in (0, ww - 1):
+                    if fill.getpixel((x, y)) == 255:
+                        ImageDraw.floodfill(fill, (x, y), 128)
+            core = (np.asarray(fill) != 128) & ~out                   # contours + tout ce qu'ils enferment
+            core = np.asarray(Image.fromarray((core * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))) > 0
+            soft = np.clip((d - FLOOD_T) / 70.0, 0, 1) * 0.85
+            al = np.where(out, al, np.where(core, 1.0, soft))
+        else:
+            al = np.where(np.asarray(outside) > 0, al, 1.0)
     w = al[..., None]
     fg = (a - bg * (1 - w)) / np.maximum(w, 0.05)      # retire le violet des bords
     rgb = np.clip(np.where(w > 0.98, a, fg), 0, 255)
+    if FLOOD and SOFT:
+        rgb = np.where((np.asarray(outside) > 0)[..., None], rgb, a)   # pas de retrait du violet à l'intérieur
     return np.dstack([rgb, al * 255])
 
 
 FLOOD = os.environ.get('FLOOD', '') == '1'   # détourage par remplissage depuis les bords
+SOFT = os.environ.get('SOFT', '') == '1'
+FLOOD_T = float(os.environ.get('FLOOD_T', '20'))   # écart de couleur max du fond (traînées de flou : plus haut)
 PAD_R = float(os.environ.get('PAD_R', '0'))   # marge à droite (part de la largeur du corps) pour la douille, la fumée...
 frames = [cut(np.asarray(Image.open(f).convert('RGB')).astype(np.float32)) for f in files]
 ys, xs = [], []
