@@ -211,6 +211,12 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 		_para(x, o.y + 22, 15, 6, C_CELL)
 		if fill > 0:
 			_para(x, o.y + 22, 15 * fill, 6, G.C_ECLAT if fill >= 1.0 else Color(G.C_ECLAT, 0.8))
+	# 4a · fine jauge de nargue : pleine = la prochaine provocation rend une demi-barre de super
+	var tk := 1.0 - float(p.taunt_cd) / float(p.TAUNT_CD)
+	_para(o.x + 38, o.y + 29.5, 49, 1.6, Color(C_CELL, 0.9))
+	if tk > 0.0:
+		var tc := Color(0.72, 0.55, 1.0, 0.55) if tk < 1.0 else Color(0.8, 0.62, 1.0, 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008))
+		_para(o.x + 38, o.y + 29.5, 49 * tk, 1.6, tc)
 	# 4b · Éclats en poche (à dépenser chez Marius ou pour rembobiner), qui pulse à chaque Éclat ramassé
 	if not G.game.training:
 		var pulse := clampf(1.0 - (Time.get_ticks_msec() - _bank_t) / 300.0, 0, 1)

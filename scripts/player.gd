@@ -14,6 +14,8 @@ var spd_mul := 1.0
 var anims := {}            # nom -> {tex, frames, w, h, origin, fps, loop}
 var air_count := 0
 var dodge_cd := 0
+const TAUNT_CD := 720        # 12 s entre deux nargues qui rendent de l'énergie (la nargue reste toujours possible)
+var taunt_cd := 0
 var dodge_vy := 0.0
 var anim_name := "idle"
 var anim_t := 0            # images depuis le début de l'animation courante
@@ -21,6 +23,7 @@ var dive_landed := false
 var air_jump_ok := true      # un double saut par envol, débloqué en touchant un ennemi en l'air
 var hit_confirm := false
 var pick_target = null       # objet en train d'être ramassé
+var grab_whiff := false      # R2 sans personne à portée : il fait quand même le geste d'attraper
 # COUP CHARGÉ : attaque maintenue CHARGE_FULL images, puis relâchée -> sort du héros
 const CHARGE_FULL := 42      # ≈ 0,7 s
 const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35)}
@@ -273,12 +276,12 @@ func try_ground_actions() -> bool:
 		# Entrée : se baisser pour ramasser l'objet sous ses pieds
 		buf.pick = 0
 		var pk = _near_pickup()
-		if pk != null:
-			state = ST.PICKUP
-			timer = 24
-			pick_target = pk
-			vx = 0.0
-			return true
+		state = ST.PICKUP
+		vx = 0.0
+		grab_whiff = false
+		pick_target = pk
+		timer = 24 if pk != null else 16      # rien sous ses pieds : il se baisse quand même, plus vite
+		return true
 	if buf.attack > 0 and buf_age("attack") >= 2:  # 2 images pour laisser le temps du lanceur
 		buf.attack = 0
 		if in_x != 0: facing = in_x
@@ -324,7 +327,7 @@ func _grab_target() -> Fighter:
 		if not e.state in [ST.IDLE, ST.WALK, ST.HITSTUN] or e.gz > 1.0:
 			continue
 		var dx: float = (e.gx - gx) * facing
-		if dx > 4.0 and dx < GRAB_DIST + 12.0 and absf(e.gy - gy) < 7.0:
+		if dx > 4.0 and dx < GRAB_DIST + 18.0 and absf(e.gy - gy) < 9.0:
 			return e
 	return null
 
@@ -344,7 +347,7 @@ func _grab_target_near() -> Fighter:
 			continue
 		if not e.state in [ST.IDLE, ST.WALK, ST.HITSTUN] or e.gz > 2.0:
 			continue
-		if absf(e.gx - gx) < GRAB_DIST + 26.0 and absf(e.gy - gy) < 11.0:
+		if absf(e.gx - gx) < GRAB_DIST + 34.0 and absf(e.gy - gy) < 14.0:
 			if best == null or absf(e.gx - gx) < absf(best.gx - gx):
 				best = e
 	return best
@@ -524,7 +527,7 @@ func _grab_tick() -> void:
 func _near_pickup():
 	var best = null
 	for pk in get_tree().get_nodes_in_group("pickups"):
-		if absf(pk.gx - gx) < 20 and absf(pk.gy - gy) < 11 and pk.gz < 2:
+		if absf(pk.gx - gx) < 28 and absf(pk.gy - gy) < 14 and pk.gz < 2:
 			if best == null or absf(pk.gx - gx) < absf(best.gx - gx):
 				best = pk
 	return best
@@ -576,6 +579,8 @@ func update_dive() -> void:
 		hit_list = []
 		if not gravel:
 			attack_check(Moves.get_move("dive_wave"))
+		if not gravel and hero_id != "wu":
+			_sands_impact()
 		G.shake = max(G.shake, 7.0)
 		G.game.fx_dust(gx - 24, gy)
 		G.game.fx_dust(gx + 24, gy)
@@ -824,9 +829,9 @@ func _wu_finish_fx() -> void:
 	G.shake = maxf(G.shake, 11.0)
 	G.super_flash = 14
 	# spectre du dragon d'or (vidéo Higgsfield) qui jaillit du dernier poing, traverse l'ennemi et explose
-	var dr: Fx = g.fx_sheet("wu_dragon", gx - facing * 6, gy + 2, 150.0, facing < 0)
+	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * 4, gy + 2, 170.0, facing < 0)
 	if dr != null:
-		dr.vel = Vector2(facing * 4.0, 0)     # il fonce à travers l'ennemi et sort de l'écran
+		dr.vel = Vector2(facing * 5.0, 0)     # il jaillit de son poing (queue en fondu), traverse l'ennemi et sort de l'écran
 	var f: Fx = g._fx("flash", gx + facing * 40, gy, mid, 14)
 	f.size = 44.0
 	f.gold = true
@@ -870,6 +875,24 @@ func _wu_dive_fx() -> void:
 			em.gold = i == 0
 
 
+## Retombée du super aérien de Sheira : gerbe d'impact et anneaux turquoise, centrés sur elle
+func _sands_impact() -> void:
+	var g = G.game
+	G.shake = maxf(G.shake, 11.0)
+	G.super_flash = maxi(G.super_flash, 8)
+	g.fx_sheet("hit_heavy", gx, gy + 4, 150.0, facing < 0)
+	var f: Fx = g._fx("flash", gx, gy, 14, 12)
+	f.size = 40.0
+	for k in 3:
+		_gold_ring(gx, gy, 60.0 + k * 40.0, k * 4)
+	var cr: Fx = g._fx("crack", gx, gy, 0, 60)
+	cr.size = 56.0
+	for i in 24:
+		var a := randf_range(PI * 1.05, TAU * 0.98)
+		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(24, 40))
+		em.vel = Vector2(cos(a) * randf_range(1.2, 4.0), -sin(a) * randf_range(2.0, 5.5))
+
+
 func _phoenix_impact() -> void:
 	var g = G.game
 	G.shake = maxf(G.shake, 13.0)
@@ -888,6 +911,7 @@ func _phoenix_impact() -> void:
 			p.size = 120.0 - k * 22.0
 			p.delay = 3 + k * 4
 			p.violet = true
+			p.position.x = gx + side * (14.0 + k * 16.0)     # serrés autour de lui : la retombée reste sur le héros
 	for i in 32:
 		var a := randf_range(PI * 1.05, TAU * 0.98)
 		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 46))
@@ -923,7 +947,7 @@ func _largage_impact() -> void:
 	blast_chain = [[DIVE_WAVE_DELAY, "wave"]]
 	for k in range(1, 5):
 		for side in [-1, 1]:
-			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (14.0 + k * 30.0)])
+			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (10.0 + k * 13.0)])     # serrés autour de lui
 
 
 func _tick_blast_chain() -> void:
@@ -976,6 +1000,7 @@ func _physics_process(_d: float) -> void:
 	common_tick()
 	_tick_blast_chain()
 	dodge_cd = maxi(0, dodge_cd - 1)
+	taunt_cd = maxi(0, taunt_cd - 1)
 	if weapon != "" and state in [ST.AIRBORNE, ST.KNOCKDOWN, ST.DEAD]:
 		_drop_weapon()
 	if _update_charge():
@@ -988,6 +1013,15 @@ func _physics_process(_d: float) -> void:
 		ST.IDLE, ST.WALK:
 			if buf.grab > 0 and _start_grab_near():
 				pass
+			elif buf.grab > 0:
+				# personne à portée : il fait quand même le geste d'attraper, dans le vide
+				buf.grab = 0
+				state = ST.PICKUP
+				timer = 14
+				pick_target = null
+				grab_whiff = true
+				vx = 0.0
+				if in_x != 0: facing = in_x
 			elif not try_ground_actions():
 				vx = in_x * spd_x
 				gx += vx
@@ -1053,9 +1087,10 @@ func _physics_process(_d: float) -> void:
 		ST.TAUNT:
 			# PROVOCATION : vulnérable, mais remplit une demi-barre de super
 			timer += 1
-			if timer == 36:
+			if timer == 36 and taunt_cd == 0:
 				meter = mini(G.METER_MAX, meter + G.METER_BAR / 2)
 				G.game.fx_text(gx, gy, 86, "+½ SUPER", G.C_LUEUR)
+				taunt_cd = TAUNT_CD      # la fine jauge sous l'énergie se recharge avant la prochaine
 			if timer >= 60: state = ST.IDLE
 
 		ST.DODGE:
@@ -1075,6 +1110,7 @@ func _physics_process(_d: float) -> void:
 				pick_target = null
 			if timer <= 0:
 				state = ST.IDLE
+				grab_whiff = false
 
 		ST.LAND:
 			timer -= 1
@@ -1339,6 +1375,11 @@ func current_frame() -> Array:
 			var fight := grab_idle > GRAB_FREE - 55 and (grab_idle / 5) % 2 == 0
 			return ["atk2", 0 if fight else 1]
 		ST.PICKUP:
+			if grab_whiff:
+				# bras lancé devant lui puis ramené : il attrape le vide
+				if timer > 6:
+					return GRAB_REACH[hero_id] if GRAB_REACH.has(hero_id) else ["atk1", 1]
+				return ["atk2", 1]
 			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
 			var seq := [10, 9, 8, 8, 8, 8, 9, 10]
 			if hero_id == "wu":

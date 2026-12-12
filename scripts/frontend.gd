@@ -124,6 +124,8 @@ var f_osd: SystemFont
 var tex_art: Dictionary = {}
 var tex_port: Dictionary = {}
 var tex_worlds: Dictionary = {}
+var tex_banner: Dictionary = {}     # bannière de chaque Égaré (Higgsfield), projetée au choix du héros
+var tex_tree: Texture2D = null      # fond peint de l'arbre de compétences (cabine du projectionniste)
 var sv: SubViewport
 var slide_cv: Node2D
 # entrée animée d'un héros dans la salle (vidéo Higgsfield détourée, la même que sur son écran de victoire)
@@ -213,6 +215,11 @@ func _ready() -> void:
 	for w in WORLDS:
 		if w.has("img"):
 			tex_worlds[w.id] = G.load_texture(w.img)
+	for id in ["nyssa", "gravel", "wu"]:
+		if ResourceLoader.exists("res://assets/ui/banner_%s.png" % id):
+			tex_banner[id] = G.load_texture("res://assets/ui/banner_%s.png" % id)
+	if ResourceLoader.exists("res://assets/ui/arbre_fond.png"):
+		tex_tree = G.load_texture("res://assets/ui/arbre_fond.png")
 	# la diapositive est dessinée dans sa propre image, puis projetée en perspective sur l'écran du cinéma
 	sv = SubViewport.new()
 	sv.size = Vector2i(SLIDE_W, SLIDE_H)
@@ -1435,6 +1442,16 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 		_cstr(cv, f_title, Vector2(0, 300), "?", 150, Color(C_LAV, 0.5))
 		_cstr(cv, f_txt, Vector2(0, 380), "BOBINE VIDE", 28, Color(C_LAV, 0.8))
 		return
+	if tex_banner.has(h.id):
+		# bannière peinte de son époque d'origine : le héros est dans le tiers gauche, on cadre à gauche
+		var bt: Texture2D = tex_banner[h.id]
+		var bs := float(SLIDE_H) / bt.get_height()
+		var bz := Vector2(bt.get_width(), bt.get_height()) * bs
+		cv.draw_texture_rect(bt, Rect2(Vector2(-(bz.x - SLIDE_W) * 0.2, 0), bz), false)
+		_band(cv, 400)
+		_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
+		_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+		return
 	if h.id == "gravel":
 		_slide_jungle(cv, h)
 		return
@@ -1546,12 +1563,21 @@ func _slide_jungle(cv: Node2D, h: Dictionary) -> void:
 func _slide_world(cv: Node2D, i: int) -> void:
 	var w: Dictionary = WORLDS[i]
 	if not _unlocked(i):
-		# monde caché tant que le précédent n'est pas terminé : rien de lui n'apparaît
-		_slide_static(cv)
-		_padlock(cv, Vector2(SLIDE_W / 2.0, 220), 4.0, Color(C_LAV, 0.85))
-		_cstr(cv, f_txt, Vector2(0, 340), "STRATE %d" % (i + 1), 24, Color(C_LAV_DIM, 0.9))
-		_cstr(cv, f_title, Vector2(0, 410), "VERROUILLÉE", 64, Color(C_TXT, 0.9))
-		_cstr(cv, f_txt, Vector2(0, 460), "Termine %s pour la projeter." % _prev_name(i), 22, Color(C_LAV, 0.9))
+		# Strate verrouillée : son affiche en gris, un cadenas par-dessus, et ce qu'il faut finir pour l'ouvrir
+		if tex_worlds.has(w.id):
+			var lt: Texture2D = tex_worlds[w.id]
+			var ls := maxf(float(SLIDE_W) / lt.get_width(), float(SLIDE_H) / lt.get_height())
+			var lz := Vector2(lt.get_width(), lt.get_height()) * ls
+			cv.draw_texture_rect(lt, Rect2(Vector2((SLIDE_W - lz.x) / 2, (SLIDE_H - lz.y) / 2), lz), false, Color(0.3, 0.29, 0.33))
+			cv.draw_rect(Rect2(0, 0, SLIDE_W, SLIDE_H), Color(0.08, 0.07, 0.1, 0.45))
+		else:
+			_slide_static(cv)
+		cv.draw_circle(Vector2(SLIDE_W / 2.0, 200), 74, Color(0.04, 0.03, 0.08, 0.85))
+		_padlock(cv, Vector2(SLIDE_W / 2.0, 214), 3.2, Color(C_AMBER, 0.95))
+		_band(cv, 380)
+		_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  VERROUILLÉE" % (i + 1), 22, Color(C_LAV, 0.95))
+		_cstr(cv, f_title, Vector2(0, 502), w.n, 64 if w.n.length() < 16 else 50, Color(0.62, 0.6, 0.66))
+		_cstr(cv, f_txt, Vector2(0, 540), "Termine %s pour la projeter." % _prev_name(i), 20, Color(C_LAV, 0.9))
 		return
 	if tex_worlds.has(w.id):
 		var tx: Texture2D = tex_worlds[w.id]

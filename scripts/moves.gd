@@ -132,7 +132,7 @@ static func _build() -> void:
 			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 70,
 			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
 		"dive_wave": mv(0, 1, 0, 34, {
-			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true,
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true, "small_spark": true,
 			"launch_vz": 8.5, "launch_vx": 4.5,
 			"hitstop": 14, "shake": 10.0, "meter": 0,
 			"hb": [0, 118, -6, 54]}),
@@ -193,7 +193,7 @@ static func _build() -> void:
 			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 72,
 			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
 		"gravel:dive_wave": mv(0, 1, 0, 40, {
-			"super_hit": true, "both_sides": true, "depth_bonus": 46, "otg": true,
+			"super_hit": true, "both_sides": true, "depth_bonus": 46, "otg": true, "small_spark": true,
 			"launch_vz": 9.0, "launch_vx": 5.5,
 			"hitstop": 16, "shake": 12.0, "meter": 0,
 			"hb": [0, 136, -6, 60]}),
@@ -268,7 +268,7 @@ static func _build() -> void:
 			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 66,
 			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
 		"wu:dive_wave": mv(0, 1, 0, 30, {
-			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true,
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true, "small_spark": true,
 			"launch_vz": 9.5, "launch_vx": 3.5,
 			"hitstop": 14, "shake": 9.0, "meter": 0,
 			"hb": [0, 110, -6, 56]}),

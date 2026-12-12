@@ -207,7 +207,7 @@ func attack_check(m: Dictionary = move) -> int:
 		var side: float = signf(gx - tx) if absf(gx - tx) > 1.0 else -float(facing)
 		var fx_x: float = tx + side * t.body_w * 0.25
 		var fx_z: float = clampf((maxf(hb[2], t.gz) + minf(hb[3], t.gz + t.body_h)) * 0.5, t.gz + t.body_h * 0.3, t.gz + t.body_h * 0.85)
-		G.game.fx_spark(fx_x, t.gy + 1, fx_z, m.hitstop >= 8, t)
+		G.game.fx_spark(fx_x, t.gy + 1, fx_z, m.hitstop >= 8 and not m.get("small_spark", false), t)
 	if hits > 0:
 		hitstop = m.hitstop
 		G.shake = max(G.shake, m.shake)
