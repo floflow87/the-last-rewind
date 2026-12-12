@@ -1258,8 +1258,8 @@ func _draw_menu() -> void:
 		_slant(Vector2(x, y), _mlabel(it), size, col, not off)
 		if off and it.get("unlock", false):
 			var wn := f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
-			_padlock(self, Vector2(x + wn + 14, y - size * 0.4), 0.55, Color(C_LAV_DIM, 0.8))
-			_str(f_txt, Vector2(x + wn + 24, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
+			_padlock(self, Vector2(x + wn + 9, y - size * 0.4), 0.25, Color(C_LAV_DIM, 0.8))
+			_str(f_txt, Vector2(x + wn + 15, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
 		if not off and msub in ["", "story", "coop", "options"]:
 			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
 			var idx := i
