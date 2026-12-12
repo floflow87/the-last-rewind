@@ -1012,7 +1012,14 @@ func _tick_blast_chain() -> void:
 
 
 # ------------------------------------------------------------------ boucle
+var ultra_anim := ""            # Ultra : pose imposée par la chorégraphie (game._ultra_tick)
+var ultra_fi := 0
+
+
 func _physics_process(_d: float) -> void:
+	if G.game != null and G.game.ultra_t > G.game.ULTRA_OUT:
+		sync_node()      # Ultra : le héros qui la lance est piloté par la chorégraphie, les autres sont figés
+		return
 	input_update(hitstop > 0)
 	if hitstop > 0:
 		hitstop -= 1
@@ -1333,6 +1340,8 @@ func _over(n: String, p: float) -> Array:
 ## Choisit l'animation et l'image selon l'état. Les coups sont calés sur leurs phases
 ## (préparation / frappe / récupération) pour que l'image d'impact tombe pile sur la hitbox.
 func current_frame() -> Array:
+	if ultra_anim != "" and anims.has(ultra_anim):
+		return [ultra_anim, ultra_fi]
 	match state:
 		ST.IDLE:
 			if weapon == "bar" and anims.has("bar_idle"):

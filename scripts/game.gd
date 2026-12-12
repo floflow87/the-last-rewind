@@ -84,7 +84,6 @@ const ULTRA_OUT := 34                # sortie : les bandes s'ouvrent, l'onde de 
 var ultra_t := 0
 var ultra_len := 0
 var ultra_by: Node2D = null
-var ultra_sheets := {}               # héros -> {tex, w, h, cols, frames, fps}
 var rewind_used := false
 var rewind_by: Player = null
 
@@ -98,10 +97,9 @@ func _ready() -> void:
 	training = G.mode == "training"
 	if training:
 		_build_dojo()
-	elif G.shots_dir == "":
-		Audio.music("map1", 0.8)     # Strate 1 : ouverture puis boucle sans blanc, jusqu'au boss
 	else:
 		_build_level()
+		Audio.music("map1", 0.8)     # Strate 1 : ouverture puis boucle sans blanc, jusqu'au boss
 	# sol vivant : rats qui grouillent, sous les personnages et les épaves
 	var ground_fx := Node2D.new()
 	add_child(ground_fx)
@@ -908,51 +906,97 @@ func try_rewind(p: Player) -> bool:
 	return true
 
 
-## Planche de la cinématique d'Ultra d'un héros (chargée au début de la Strate, pas au moment du coup)
-func ultra_sheet(hero: String) -> Dictionary:
-	if ultra_sheets.has(hero):
-		return ultra_sheets[hero]
-	var d := {}
-	var jp := "res://assets/fx/ultra_%s.json" % hero
-	if FileAccess.file_exists(jp):
-		d = JSON.parse_string(FileAccess.get_file_as_string(jp))
-		d.tex = G.load_texture("res://assets/fx/ultra_%s.jpg" % hero)
-	ultra_sheets[hero] = d
-	return d
-
-
 func can_ultra() -> bool:
 	return ultra_t == 0 and rewind_t == 0 and not finished and not game_over
 
 
+## Pendant l'Ultra, tout le monde est figé sauf le héros qui la lance (jusqu'à l'onde finale)
+func ultra_frozen(n: Node) -> bool:
+	return ultra_t > ULTRA_OUT and n != ultra_by
+
+
+var ultra_targets: Array = []
+var ultra_body := 0
+
+
+## Ultra : une vraie séquence dans l'arène. Tout se fige, le décor s'assombrit, les bandes noires glissent,
+## le héros enchaîne sa chorégraphie sur les ennemis figés, puis l'onde finale les balaie tous.
 func start_ultra(p: Node2D) -> void:
-	var d := ultra_sheet(p.hero_id)
 	ultra_by = p
-	var vid := 0
-	if not d.is_empty():
-		vid = int(ceil(float(d.frames) / float(d.fps) * 60.0))
-	ultra_len = ULTRA_IN + vid + ULTRA_OUT
+	ultra_targets = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.state != G.ST.DEAD and not e.entering and absf(e.gx - (cam_x + G.GAME_W * 0.5)) < G.GAME_W * 0.5 + 10:
+			ultra_targets.append(e)
+	ultra_targets.sort_custom(func(a, b): return absf(a.gx - p.gx) < absf(b.gx - p.gx))
+	var n := mini(ultra_targets.size(), 8)
+	match p.hero_id:
+		"nyssa":
+			ultra_body = 14 * n + 40
+		"gravel":
+			ultra_body = 130
+		_:
+			ultra_body = 140
+	ultra_len = ULTRA_IN + ultra_body + ULTRA_OUT
 	ultra_t = ultra_len
+	p.ultra_anim = "super_charge"
+	p.ultra_fi = 0
 	G.shake = 0.0
 	G.super_flash = 10
+	_ultra_dim(true)
 
 
-## Image de la cinématique en cours (-1 : pas de vidéo à montrer) et son opacité
-func ultra_video() -> Array:
-	var d: Dictionary = ultra_sheet(ultra_by.hero_id) if ultra_by != null else {}
-	var el := ultra_len - ultra_t - ULTRA_IN
-	var vid := ultra_len - ULTRA_IN - ULTRA_OUT
-	if d.is_empty() or el < 0 or el >= vid:
-		return [-1, 0.0]
-	var fi := mini(int(el / 60.0 * float(d.fps)), int(d.frames) - 1)
-	var a := clampf(el / 10.0, 0, 1) * clampf((vid - el) / 14.0, 0, 1)
-	return [fi, a]
+func _ultra_dim(on: bool) -> void:
+	# assombrit le décor (calques de fond et sol) sans toucher aux personnages
+	for c in get_children():
+		if c == world:
+			break
+		if c is CanvasItem:
+			c.modulate = Color(0.42, 0.36, 0.52) if on else Color.WHITE
+
+
+func _ua(p: Node2D, anim: String, k: float, loop := false) -> void:
+	# pose du héros pendant l'Ultra : k = avancement (0..1) ou image (loop)
+	if not p.anims.has(anim):
+		anim = "atk3" if p.anims.has("atk3") else "idle"
+	var nf: int = p.anims[anim].frames
+	p.ultra_anim = anim
+	p.ultra_fi = (int(k) % nf) if loop else clampi(int(k * nf), 0, nf - 1)
 
 
 func _ultra_tick() -> void:
 	ultra_t -= 1
+	var p := ultra_by
+	if not is_instance_valid(p):
+		ultra_t = 0
+	var el := ultra_len - ultra_t
+	if ultra_t > ULTRA_OUT and is_instance_valid(p):
+		if el <= ULTRA_IN:
+			_ua(p, "super_charge", el / float(ULTRA_IN))
+			if el == 4:
+				for k in 3:
+					p._gold_ring(p.gx, p.gy, 50.0 + k * 34.0, k * 4, 22, p.hero_id == "wu")
+				var fl: Fx = _fx("flash", p.gx, p.gy, 30, 14)
+				fl.size = 34.0
+		else:
+			match p.hero_id:
+				"nyssa":
+					_ultra_nyssa(p, el - ULTRA_IN)
+				"gravel":
+					_ultra_gravel(p, el - ULTRA_IN)
+				_:
+					_ultra_wu(p, el - ULTRA_IN)
 	if ultra_t == ULTRA_OUT:
-		# fin de la cinématique : tout ce qui est à l'écran tombe ; un boss perd un quart de sa vie
+		# onde finale : tout ce qui est à l'écran tombe ; un boss perd un quart de sa vie
+		_ultra_dim(false)
+		if is_instance_valid(p):
+			p.ultra_anim = ""
+			match p.hero_id:
+				"nyssa":
+					p._sands_impact()
+				"gravel":
+					p._largage_impact()
+				_:
+					p._phoenix_impact()
 		var hit: Dictionary = Moves.get_move("dive_wave").duplicate()
 		hit.super_hit = true
 		hit.small_spark = true
@@ -973,6 +1017,127 @@ func _ultra_tick() -> void:
 		G.combo_timer = 120
 	if ultra_t <= 0:
 		ultra_by = null
+		ultra_targets = []
+
+
+func _ultra_live() -> Array:
+	return ultra_targets.filter(func(e): return is_instance_valid(e))
+
+
+func _ultra_mark(e: Node2D, big := true) -> void:
+	# coup porté sur un ennemi figé : éclat, tremblement, son ; il ne tombe qu'à l'onde finale
+	fx_spark(e.gx, e.gy + 1, e.body_h * 0.55, big, e)
+	G.shake = maxf(G.shake, 5.0)
+	G.combo += 1
+	G.combo_timer = 120
+	Audio.hit(2 if big else 1, e, e.get("kind") != "skater", e.get("kind") in ["brute", "boss"])
+
+
+## Sheira : Tempête des Mille Dunes. Elle disparaît dans le sable et réapparaît contre chaque ennemi,
+## lame après lame, en alternant les côtés ; puis elle tourbillonne au centre et la tempête se lève.
+func _ultra_nyssa(p: Node2D, b: int) -> void:
+	var ts := _ultra_live()
+	var n := mini(ts.size(), 8)
+	if b < n * 14:
+		var i := b / 14
+		var tt := b % 14
+		var e: Node2D = ts[i]
+		var side := -1 if i % 2 == 0 else 1
+		if tt == 0:
+			fx_sheet("hit_light", p.gx, p.gy + 2, 46.0, randf() < 0.5)      # bouffée de sable au départ
+			for k in 4:
+				var sm: Fx = _fx("smoke", p.gx + randf_range(-10, 10), p.gy, randf_range(2, 14), 26)
+				sm.size = 12.0
+			p.gx = e.gx + side * 24.0
+			p.gy = e.gy
+			p.facing = -side
+			p._gold_ring(p.gx, p.gy, 34.0, 0, 14)
+		_ua(p, "atk3" if i % 2 == 0 else "finisher", tt / 13.0)
+		if tt == 5:
+			_ultra_mark(e)
+			fx_sheet("hit_heavy", e.gx, e.gy + 2, 90.0, p.facing < 0)
+	else:
+		var c := b - n * 14
+		if c == 0:
+			p.gx = clampf(cam_x + G.GAME_W * 0.5, 30, G.level_w - 30)
+			fx_sheet("hit_heavy", p.gx, p.gy + 4, 120.0)
+		_ua(p, "super_spin", c / 2, true)
+		if c % 6 == 0:
+			p._gold_ring(p.gx, p.gy, 60.0 + c * 3.0, 0, 20)
+			for k in 6:
+				var a := randf() * TAU
+				var em: Fx = _fx("ember", p.gx + cos(a) * 20, p.gy, randf_range(4, 30), 30)
+				em.vel = Vector2(cos(a) * 4.0, randf_range(0.5, 2.5))
+				em.gold = true
+		if c == 26:
+			for e in ts:
+				fx_sheet("hit_heavy", e.gx, e.gy + 2, 110.0, e.gx < p.gx)
+
+
+## Walker : Frappe d'artillerie. Il fait signe, les cibles sont marquées, puis le barrage tombe
+## obus après obus sur les ennemis figés ; le dernier coup est le sien.
+func _ultra_gravel(p: Node2D, b: int) -> void:
+	var ts := _ultra_live()
+	if b < 34:
+		_ua(p, "taunt", b / 33.0)
+		if b == 10:
+			for e in ts:
+				var r: Fx = _fx("ring", e.gx, e.gy, 0, 60)
+				r.size = 22.0
+				r.col = Color(1.0, 0.2, 0.15, 0.95)
+	elif b < 112:
+		_ua(p, "super_spin", (b - 34) / 3, true)
+		var c := b - 34
+		if c % 7 == 0:
+			var x: float
+			if not ts.is_empty() and (c / 7) % 3 != 2:
+				var e: Node2D = ts[(c / 7) % ts.size()]
+				x = e.gx + randf_range(-8, 8)
+				_ultra_mark(e)
+			else:
+				x = cam_x + randf_range(30, G.GAME_W - 30)
+			fx_sheet("explosion", x, p.gy + randf_range(-10, 10), randf_range(150, 200), randf() < 0.5)
+			G.shake = maxf(G.shake, 9.0)
+			for k in 6:
+				var a := randf_range(PI * 1.05, TAU * 0.98)
+				var em: Fx = _fx("ember", x, p.gy, 8, randi_range(22, 36))
+				em.vel = Vector2(cos(a) * 3.5, -sin(a) * 4.0)
+	else:
+		_ua(p, "finisher", (b - 112) / 17.0)
+
+
+## Maître Bu : le Souffle des Neuf Dragons. Il s'élève dans une aura dorée, puis ses paumes
+## libèrent un à un des dragons de lumière qui fondent sur les ennemis figés.
+func _ultra_wu(p: Node2D, b: int) -> void:
+	var ts := _ultra_live()
+	if b == 0:
+		var au := fx_sheet("wu_aura", p.gx, p.gy - 6, 200.0)
+		if au != null:
+			au.dy = 14
+	if b < 30:
+		_ua(p, "super_charge", 1.0)
+		if b % 8 == 0:
+			p._gold_ring(p.gx, p.gy, 50.0 + b * 2.0, 0, 20)
+		return
+	var c := b - 30
+	if c < 99:
+		var i := c / 11
+		var tt := c % 11
+		_ua(p, "super_spin", c / 2, true)
+		if tt == 0:
+			var dir := 1 if i % 2 == 0 else -1
+			if not ts.is_empty():
+				var e: Node2D = ts[i % ts.size()]
+				dir = 1 if e.gx >= p.gx else -1
+			p.facing = dir
+			var dr := fx_sheet("wu_dragon", p.gx + dir * 4, p.gy + 2 - (i % 3) * 6, 150.0 + (i % 3) * 20.0, dir < 0)
+			if dr != null:
+				dr.vel = Vector2(dir * 5.0, 0)
+			fx_sheet("wu_palms", p.gx + dir * 6, p.gy - 2, 70.0, dir < 0)
+		if tt == 6 and not ts.is_empty():
+			_ultra_mark(ts[i % ts.size()])
+	else:
+		_ua(p, "super_charge", 1.0)
 
 
 func _rewind_tick() -> void:

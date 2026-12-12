@@ -59,6 +59,8 @@ func collect(p) -> void:
 
 
 func _physics_process(_d: float) -> void:
+	if G.game != null and G.game.ultra_frozen(self):
+		return
 	t += 1
 	if gz > 0 or vz > 0:
 		vz -= 0.35

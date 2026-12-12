@@ -120,6 +120,9 @@ func setup(vk: String) -> void:
 
 
 func _physics_process(_d: float) -> void:
+	if G.game != null and G.game.ultra_frozen(self):
+		queue_redraw()     # Ultra : figé jusqu'à l'onde finale
+		return
 	if puppet:
 		_puppet_tick()
 		return

@@ -85,6 +85,9 @@ func setup(vk: String) -> void:
 
 # ------------------------------------------------------------------ boucle
 func _physics_process(d: float) -> void:
+	if G.game != null and G.game.ultra_frozen(self):
+		queue_redraw()
+		return
 	if puppet:
 		super(d)
 		return
