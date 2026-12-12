@@ -57,13 +57,13 @@ var mode := "story"           # "story" (histoire / coop), "arcade" (plus dur, s
 # LES ÉGARÉS JOUABLES. "ready" = planches d'animation tournées (vidéos Higgsfield) et prêtes dans assets/characters/<id>.
 # Tant qu'un héros n'est pas prêt, il reste visible au Paladium mais ne peut pas être choisi.
 const HEROES := {
-	"nyssa": {"name": "NYSSA", "full": "NYSSA DES SABLES", "ready": true, "portrait": "res://assets/ui/nyssa_portrait.png", "hp": 120, "speed": 1.0, "scale": 1.0,
+	"nyssa": {"name": "SHEIRA", "full": "SHEIRA DES SABLES", "ready": true, "portrait": "res://assets/ui/nyssa_portrait.png", "hp": 120, "speed": 1.0, "scale": 1.0,
 		"body": [24, 66], "color": Color("2ec4b6"),
 		"moves": ["Combo des lames", "Lanceur", "Attaque aérienne (3 max)", "Rebond aérien (après une touche)",
 			"Piqué (en l'air)", "Faucheuse (relance au sol)", "Glissade", "Roulade d'esquive", "Ramasser un objet",
 			"Provocation : +½ barre de super", "Super : Tempête de lames", "Super aérien : Chute de la dune",
 			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de genou", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
-	"gravel": {"name": "GRAVEL", "full": "SERGENT GRAVEL", "ready": true, "portrait": "res://assets/ui/gravel_portrait.png", "hp": 150, "speed": 0.84, "scale": 1.06,
+	"gravel": {"name": "WALKER", "full": "SERGENT WALKER", "ready": true, "portrait": "res://assets/ui/gravel_portrait.png", "hp": 150, "speed": 0.84, "scale": 1.06,
 		"body": [28, 70], "color": Color("8fbf4a"),
 		"moves": ["Combo de la crosse", "Uppercut au fusil", "Botte plongeante", "Relance (après une touche)",
 			"Chute du coude (en l'air)", "Coup de rangers (relance au sol)", "Placage d'épaule (blindé)", "Plongeon à couvert",
@@ -71,7 +71,7 @@ const HEROES := {
 			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de crosse", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 	# Maître de kung-fu, tiré d'un tournoi clandestin de 1974. Coups écrits (préfixe "wu:" dans moves.gd),
 	# animations tournées sur Higgsfield (vidéos 75 à 89) : voir docs/wu_production.md.
-	"wu": {"name": "WU", "full": "MAÎTRE WU LIANG", "ready": true, "portrait": "res://assets/ui/wu_portrait.png", "hp": 110, "speed": 1.12, "scale": 0.98,
+	"wu": {"name": "BU", "full": "MAÎTRE BU", "ready": true, "portrait": "res://assets/ui/wu_portrait.png", "hp": 110, "speed": 1.12, "scale": 0.98,
 		"body": [22, 64], "color": Color("e8b04a"),
 		"moves": ["Poings du serpent (5 coups)", "Envol de la grue", "Pieds du vent (en l'air)", "Rebond du singe (après une touche)",
 			"Talon de la foudre (en l'air)", "Balayage du dragon (relance au sol)", "Coup de pied volant", "Pas de l'ombre",
