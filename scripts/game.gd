@@ -221,6 +221,30 @@ func _ready() -> void:
 			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
 		for it in seq:
 			combo_script[it[0]] = it[1]
+	if "--divetest" in OS.get_cmdline_user_args():
+		# banc : saut puis ↓+coup (attaque plongée) sur deux pillards au sol, puis une plongée dans le vide (impact)
+		show_help = false
+		posing = true
+		player.gx = 200
+		player.gy = 300
+		wave_i = waves.size()
+		for i in 2:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 262 + i * 26
+			e.gy = 300
+			e.hp = 9999
+			e.hp_max = 9999
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			e.spd = 0.0
+			world.add_child(e)
+			e.sync_node()
+		combo_script[20] = "j"
+		combo_script[34] = "da"
+		combo_script[150] = "j"
+		combo_script[164] = "da"
+		bench_len = 260
 	if "--supertest" in OS.get_cmdline_user_args():
 		# banc : super au sol puis super aérien sur trois pillards qui ne ripostent pas
 		show_help = false

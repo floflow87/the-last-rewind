@@ -560,6 +560,17 @@ func update_dive() -> void:
 
 
 # ------------------------------------------------------------------ supers de Wu
+## Attaque plongée arrivée au sol (sans rebond de jongle) : onde de choc qui renverse autour, poussière, secousse
+func _dive_impact() -> void:
+	attack_check(Moves.get_move("dive_land"))
+	G.game.fx_dust(gx - 10, gy)
+	G.game.fx_dust(gx + 10, gy)
+	var r: Fx = G.game._fx("ring", gx, gy, 0, 16)
+	r.size = 44
+	r.col = Color(1.0, 0.82, 0.3, 0.9) if hero_id == "wu" else Color(1.0, 0.93, 0.8, 0.85)
+	G.shake = maxf(G.shake, 4.0)
+
+
 func _gold_ring(x: float, y: float, size: float, delay: int, life := 22, violet := false) -> void:
 	var r: Fx = G.game._fx("ring", x, y, 0, life)
 	r.size = size
@@ -793,7 +804,7 @@ func _physics_process(_d: float) -> void:
 				move_start("super_dive")
 			elif buf.attack > 0 and in_y > 0:
 				buf.attack = 0
-				move_start("spike")          # ↓+J en l'air : Piqué
+				move_start("spike")          # ↓+J en l'air : attaque plongée
 			elif buf.attack > 0 and air_count < 3:
 				buf.attack = 0
 				air_count += 1
@@ -919,6 +930,15 @@ func _update_attack() -> void:
 	if in_x != 0 and in_x != facing and not m.get("is_super", false) and m.name != "dash_slide":
 		facing = in_x
 		vx = -vx
+	# attaque plongée : suspendu le temps de l'élan, puis plongée en diagonale vers le sol
+	if m.spike:
+		if mframe <= m.startup:
+			vz = 0.0
+			vx *= 0.6
+		elif mframe == m.startup + 1:
+			vz = m.dive_vz
+			vx = facing * m.dive_vx
+			G.game.fx_dust(gx, gy)
 	gx += vx
 	if m.air:
 		gz += vz
@@ -935,10 +955,23 @@ func _update_attack() -> void:
 	if move_is_active():
 		if m.multihit > 0 and (mframe - m.startup) % m.multihit == 0:
 			hit_list = []
+		# plongée : on note qui était déjà en l'air avant le coup (jongle -> rebond)
+		var was_air := {}
+		if m.spike:
+			for tg in targets():
+				if is_instance_valid(tg):
+					was_air[tg] = tg.gz > 8
+		var n_before := hit_list.size()
 		if attack_check() > 0 and m.air:
 			hit_confirm = true
-			if m.spike:
-				vz = maxf(vz, 3.0)        # petit rebond de Nyssa sur l'ennemi écrasé
+			var juggle := false
+			for k in range(n_before, hit_list.size()):
+				if was_air.get(hit_list[k], false):
+					juggle = true
+			if m.spike and juggle:
+				vz = maxf(vz, 3.0)        # ennemi en l'air : petit rebond dessus, la plongée s'arrête pour enchaîner
+				vx *= 0.3
+				mframe = maxi(mframe, m.startup + m.active)
 	# ANNULATIONS au sol : chaîne -> coup suivant, saut -> lanceur, super -> super
 	if not m.air and not m.is_super and mframe >= m.cancel_from:
 		if buf.super > 0 and meter >= G.METER_BAR:
@@ -980,9 +1013,12 @@ func _update_attack() -> void:
 			move_start("super_dive")
 			return
 	if m.air and gz <= 0 and mframe > 2:
+		var dive_hit_ground: bool = m.spike and mframe > m.startup and mframe <= m.startup + m.active
 		gz = 0.0
 		vz = 0.0
 		vx = 0.0
+		if dive_hit_ground:
+			_dive_impact()
 		state = ST.LAND
 		timer = 6
 		move = null
@@ -1051,7 +1087,9 @@ func current_frame() -> Array:
 			if mframe <= m.startup:
 				i = int(float(mframe) / max(1, m.startup) * p0)
 			elif mframe <= m.startup + m.active:
-				i = p0 + int(float(mframe - m.startup) / m.active * (p1 - p0))
+				# plongée : la pose de frappe se déroule vite puis tient jusqu'au sol
+				var act: int = 10 if m.spike else m.active
+				i = p0 + int(minf(1.0, float(mframe - m.startup) / act) * (p1 - p0))
 			else:
 				i = p1 + int(float(mframe - m.startup - m.active) / max(1, m.recovery) * (n - p1))
 			return [an, clampi(i, 0, n - 1)]

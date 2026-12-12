@@ -19,7 +19,7 @@ const DEFAULT := {
 	"move_vx": 0.0, "move_vz": 0.0, "friction": 0.8, "multihit": 0,
 	"otg": false, "air": false, "both_sides": false, "depth_bonus": 0,
 	"invuln": 0, "is_super": false, "anim": "", "anim_phases": [1, 2],
-	"spike": false, "otg_vz": 0.0,
+	"spike": false, "otg_vz": 0.0, "dive_vz": 0.0, "dive_vx": 0.0,
 }
 
 static var _data := {}
@@ -79,9 +79,11 @@ static func _build() -> void:
 			"move_vx": 3.6, "friction": 0.86,
 			"hitstop": 6, "shake": 2.0, "meter": 8,
 			"hb": [0, 48, -4, 40], "anim": "launcher", "anim_phases": [2, 8]}),
-		# ↓+J en l'air : « Piqué » — écrase l'ennemi au sol, il rebondit haut (rebond au sol)
-		"spike": mv(3, 8, 12, 8, {
-			"air": true, "spike": true, "move_vz": -2.5, "launch_vx": 0.4,
+		# ↓+J en l'air : ATTAQUE PLONGÉE — courte suspension, puis plongée en diagonale jusqu'au sol.
+		# Elle frappe tout le long ; un ennemi touché rebondit (jongle) ; si rien n'est touché, impact au sol (dive_land).
+		# dive_vz / dive_vx : vitesse de plongée donnée à la fin de la suspension (voir player.gd)
+		"spike": mv(5, 60, 12, 8, {
+			"air": true, "spike": true, "dive_vz": -6.5, "dive_vx": 3.4, "launch_vx": 0.4,
 			"hitstop": 9, "shake": 4.0, "meter": 10,
 			"hb": [-8, 48, -34, 36], "anim": "air_attack", "anim_phases": [2, 10]}),
 
@@ -141,8 +143,8 @@ static func _build() -> void:
 			"hitstun": 22, "meter": 7, "shake": 1.5,
 			"hb": [0, 48, -24, 30], "anim": "air_attack", "anim_phases": [0, 3]}),
 		# ↓+attaque en l'air : chute du coude, très lourde
-		"gravel:spike": mv(4, 10, 14, 12, {
-			"air": true, "spike": true, "move_vz": -4.5, "launch_vx": 0.6,
+		"gravel:spike": mv(6, 60, 14, 12, {
+			"air": true, "spike": true, "dive_vz": -7.5, "dive_vx": 2.6, "launch_vx": 0.6,
 			"hitstop": 12, "shake": 6.0, "meter": 11,
 			"hb": [-14, 42, -40, 30], "anim": "air_attack", "anim_phases": [5, 8]}),
 		# ↓+attaque au sol : coup de rangers qui relève un ennemi à terre
@@ -174,6 +176,10 @@ static func _build() -> void:
 			"hitstop": 16, "shake": 12.0, "meter": 0,
 			"hb": [0, 136, -6, 60]}),
 		# salve de piliers de feu qui suit l'impact du Largage (chaque pilier touche une fois)
+		# impact de l'attaque plongée quand elle touche le sol sans avoir rien frappé : renverse autour
+		"dive_land": mv(0, 1, 0, 6, {
+			"both_sides": true, "depth_bonus": 12, "launch_vz": 4.5, "launch_vx": 2.4,
+			"hitstop": 6, "shake": 4.0, "meter": 5, "hb": [0, 44, -6, 34]}),
 		"dive_blast": mv(0, 1, 0, 8, {
 			"super_hit": true, "otg": true, "launch_vz": 6.5, "launch_vx": 2.5,
 			"hitstop": 3, "shake": 4.0, "meter": 0, "hb": [0, 0, 0, 0]}),
@@ -205,8 +211,8 @@ static func _build() -> void:
 			"hitstun": 20, "meter": 3, "hitstop": 2,
 			"hb": [-4, 48, -10, 46], "anim": "air_attack", "anim_phases": [0, 15]}),
 		# ↓+attaque en l'air : TALON DE LA FOUDRE, coup de hache du talon, l'ennemi rebondit très haut
-		"wu:spike": mv(4, 8, 12, 7, {
-			"air": true, "spike": true, "move_vz": -5.0, "move_vx": 1.5, "launch_vx": 0.4,
+		"wu:spike": mv(4, 60, 12, 7, {
+			"air": true, "spike": true, "dive_vz": -7.0, "dive_vx": 3.8, "launch_vx": 0.4,
 			"hitstop": 10, "shake": 4.5, "meter": 10,
 			"hb": [-4, 44, -36, 34], "anim": "spike", "anim_phases": [3, 10]}),
 		# ↓+attaque au sol : BALAYAGE DU DRAGON, relève un ennemi à terre et le renvoie dans les airs

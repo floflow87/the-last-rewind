@@ -207,7 +207,7 @@ func attack_check(m: Dictionary = move) -> int:
 			G.combo += hits
 			G.combo_timer = G.COMBO_WINDOW
 			meter = min(G.METER_MAX, meter + roundi(m.meter * hits * G.METER_GAIN))
-			if gz > 0 and m.air:
+			if gz > 0 and m.air and not m.spike:   # (la plongée, elle, continue jusqu'au sol)
 				vz = max(vz, 2.4)   # suspension en l'air quand on touche
 	return hits
 
