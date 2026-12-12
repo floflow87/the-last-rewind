@@ -36,7 +36,7 @@ const PROPS := [
 	[420, 262, "barrel", ""], [470, 330, "crate", "can"], [1020, 300, "barrel", "chicken"],
 	[1330, 258, "crate", ""], [1380, 268, "barrel", ""], [1900, 336, "barrel", "can"],
 	[3180, 262, "crate", "chicken"], [3400, 320, "barrel", ""], [3850, 266, "barrel", "can"],
-	[3900, 340, "crate", ""], [4300, 262, "barrel", ""], [4340, 272, "barrel", "chicken"],
+	[3900, 340, "crate", "reel"], [4300, 262, "barrel", ""], [4340, 272, "barrel", "chicken"],
 	[4880, 330, "crate", "can"], [5400, 262, "barrel", ""], [5600, 336, "barrel", "chicken"],
 	[6030, 270, "crate", "can"], [6120, 260, "barrel", ""],
 ]
@@ -73,6 +73,12 @@ var game_over := false
 var combo_script: Dictionary = {}    # banc de test : image -> touches pressées
 var victory_t := 0                   # images écoulées sur l'écran de victoire
 var freed_hero := {}                 # Égaré libéré par cette Strate (affiché sur l'écran de victoire)
+# REMBOBINAGE : au coup fatal, si on a assez d'Éclats en poche, le temps recule de 5 s (une fois par Strate)
+const REWIND_LEN := 66               # images de l'effet VHS
+var rewind_snaps: Array = []         # une photo du combat toutes les 5 images, les 5 dernières secondes
+var rewind_t := 0                    # images restantes de l'effet
+var rewind_used := false
+var rewind_by: Player = null
 
 
 func _ready() -> void:
@@ -110,7 +116,8 @@ func _ready() -> void:
 		_build_foreground()
 	for pr in ([] if training else PROPS):
 		var o := Prop.new()
-		o.setup(pr[2], pr[3])
+		# la bobine cachée de la Strate (une seule fois : déjà retrouvée, la caisse est vide)
+		o.setup(pr[2], "" if pr[3] == "reel" and (G.reels.has(G.world_id) or G.mode != "story") else pr[3])
 		o.gx = pr[0]
 		o.gy = pr[1]
 		world.add_child(o)
@@ -818,7 +825,6 @@ func try_join(ev: InputEvent) -> bool:
 		return false
 	var p := spawn_player(i, cam_x + 50, 300)
 	p.invuln = 90
-	p.lives = 3
 	fx_text(p.gx, p.gy, 90, "J%d REJOINT !" % (i + 1), G.PLAYER_COLORS[i])
 	get_viewport().set_input_as_handled()
 	return true
@@ -830,6 +836,129 @@ var join_refused_t := 0
 func _input(ev: InputEvent) -> void:
 	join_refused_t = maxi(0, join_refused_t - 1)
 	try_join(ev)
+
+
+# ------------------------------------------------------------------ rembobinage
+func _rewind_snap() -> void:
+	var s := {"p": [], "e": []}
+	for p in players:
+		s.p.append([p, p.gx, p.gy, p.hp, p.meter])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.state != G.ST.DEAD:
+			s.e.append([e, e.gx, e.gy, e.hp])
+	rewind_snaps.append(s)
+	if rewind_snaps.size() > 60:
+		rewind_snaps.pop_front()
+
+
+## Appelé au coup fatal d'un joueur : vrai si le temps recule à la place
+func try_rewind(p: Player) -> bool:
+	if rewind_used or training or G.demo or rewind_snaps.size() < 12 or G.bank < G.REWIND_COST:
+		return false
+	G.spend_shards(G.REWIND_COST)
+	rewind_used = true
+	rewind_by = p
+	rewind_t = REWIND_LEN
+	world.process_mode = Node.PROCESS_MODE_DISABLED     # tout se fige, puis recule
+	G.shake = 0.0
+	return true
+
+
+func _rewind_tick() -> void:
+	rewind_t -= 1
+	var n := rewind_snaps.size()
+	# on remonte les photos de plus en plus vite, de la plus récente à la plus ancienne
+	var k := 1.0 - float(rewind_t) / REWIND_LEN
+	var idx := clampi(int(round((n - 1) * (1.0 - k * k * (3.0 - 2.0 * k)))), 0, n - 1)
+	var s: Dictionary = rewind_snaps[idx]
+	for r in s.p + s.e:
+		var f = r[0]
+		if is_instance_valid(f):
+			f.gx = r[1]
+			f.gy = r[2]
+			f.gz = 0.0
+			f.position = Vector2(roundf(f.gx), roundf(f.gy))
+			f.queue_redraw()
+	if rewind_t > 0:
+		return
+	# fin : on repart de la plus ancienne photo
+	for r in s.p:
+		var p: Player = r[0]
+		if not is_instance_valid(p):
+			continue
+		p.hp = maxi(r[3], int(p.hp_max * 0.5))
+		p.meter = r[4]
+		p.state = G.ST.IDLE
+		p.move = null
+		p.vz = 0.0
+		p.vx = 0.0
+		p.timer = 0
+		p.alpha = 1.0
+		p.invuln = 90
+	for r in s.e:
+		var e = r[0]
+		if is_instance_valid(e) and e.state != G.ST.DEAD:
+			e.hp = r[3]
+			e.state = G.ST.IDLE
+			e.move = null
+			e.vz = 0.0
+			e.vx = 0.0
+	rewind_snaps.clear()
+	world.process_mode = Node.PROCESS_MODE_INHERIT
+	if is_instance_valid(rewind_by):
+		fx_text(rewind_by.gx, rewind_by.gy, 86, "-%d ÉCLATS" % G.REWIND_COST, G.C_ECLAT)
+
+
+## Banc : une caisse contient la bobine des Ferrailles ; on la casse, la bobine tombe, on la ramasse
+func _reeltest_tick() -> void:
+	if frame == 1:
+		show_help = false
+		posing = true
+		wave_i = waves.size()
+		bench_len = 200
+		player.gx = 200
+		player.gy = 300
+		var o := Prop.new()
+		o.setup("crate", "reel")
+		o.gx = 236
+		o.gy = 300
+		world.add_child(o)
+		o.sync_node()
+	if frame % 26 == 5 and frame < 120 and player.state != G.ST.ATTACK:
+		player.facing = 1
+		player.move_start("jab3")
+	if frame == 170:
+		for pk in get_tree().get_nodes_in_group("pickups"):
+			if pk.kind == "reel":
+				pk.collect(player)
+	if frame in [150, 180]:
+		print("[bobine] f=%d bobines=%s au_sol=%d" % [frame, G.reels.keys(), get_tree().get_nodes_in_group("pickups").filter(func(p): return p.kind == "reel").size()])
+
+
+## Banc : l'Égaré avance, prend un coup fatal à f=200 et le temps recule
+func _rewindtest_tick() -> void:
+	if frame == 1:
+		show_help = false
+		posing = true
+		wave_i = waves.size()
+		bench_len = 360
+		player.gx = 140
+		player.gy = 300
+		for i in 2:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 420 + i * 40
+			e.gy = 290 + i * 20
+			world.add_child(e)
+	if frame > 10 and frame < 200 and rewind_t == 0 and not rewind_used:
+		player.gx += 1.2
+		player.facing = 1
+	if frame == 200:
+		player.hp = 0
+		player.state = G.ST.DEAD
+		player.timer = 70
+	if frame % 20 == 0:
+		print("[rewind] f=%d x=%.0f pv=%d état=%s poche=%d utilisé=%s" % [frame, player.gx, player.hp, G.ST.keys()[player.state], G.bank, rewind_used])
 
 
 func check_game_over() -> void:
@@ -944,6 +1073,18 @@ func _physics_process(_d: float) -> void:
 			get_tree().quit()
 	if frame == 90 and "--frontback" in OS.get_cmdline_user_args():
 		to_paladium()   # banc : retour au cinéma comme depuis le menu pause
+	if "--rewindtest" in OS.get_cmdline_user_args():
+		_rewindtest_tick()
+	if "--reeltest" in OS.get_cmdline_user_args():
+		_reeltest_tick()
+	if rewind_t > 0:
+		_rewind_tick()
+		hud.queue_redraw()
+		if posing and G.shots_dir != "" and frame % 3 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
+		return
+	if frame % 5 == 0 and not finished and not training:
+		_rewind_snap()
 	if G.combo_timer > 0:
 		G.combo_timer -= 1
 		if G.combo_timer == 0:

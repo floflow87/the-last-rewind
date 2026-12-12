@@ -242,6 +242,99 @@ func load_progress() -> void:
 	if cf.load(SAVE_PATH) == OK:
 		for k in cf.get_section_keys("mondes") if cf.has_section("mondes") else PackedStringArray():
 			done_worlds[k] = bool(cf.get_value("mondes", k, false))
+		bank = int(cf.get_value("eclats", "poche", 0))
+		for k in cf.get_section_keys("ameliorations") if cf.has_section("ameliorations") else PackedStringArray():
+			upgrades[k] = cf.get_value("ameliorations", k, {})
+		for k in cf.get_section_keys("bobines") if cf.has_section("bobines") else PackedStringArray():
+			reels[k] = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--bank="):              # banc : Éclats en poche (en mémoire seulement)
+			bank = int(a.substr(7))
+		elif a.begins_with("--upg="):             # banc : --upg=nyssa:2:barre:jauge
+			var pa := a.substr(6).split(":")
+			upgrades[pa[0]] = {"rang": int(pa[1]), "barre": "barre" in pa, "jauge": "jauge" in pa}
+		elif a.begins_with("--reels="):
+			for r in a.substr(8).split(","):
+				reels[r] = true
+
+
+# ------------------------------------------------------------------ économie des Éclats
+# Les Éclats ramassés vont dans la poche, gardée d'une partie à l'autre. On les dépense chez Marius,
+# le projectionniste du Paladium (améliorations par héros), ou en combat pour rembobiner le temps.
+const RANKS := [["ÉGARÉ", 1, 60], ["SURVIVANT", 2, 150], ["AFFRANCHI", 3, 300]]   # nom, vies en plus, prix
+const PRICE_BAR := 40          # commencer chaque Strate avec une barre de fer
+const PRICE_GAUGE := 80        # commencer chaque Strate avec ses jauges d'énergie pleines
+const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate)
+var bank := 0                  # Éclats en poche
+var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
+var reels := {}                # bobines de film retrouvées (id -> true)
+
+
+func upgrade(h: String) -> Dictionary:
+	var u: Dictionary = upgrades.get(h, {})
+	return {"rang": int(u.get("rang", 0)), "barre": bool(u.get("barre", false)), "jauge": bool(u.get("jauge", false))}
+
+
+func add_shards(n: int) -> void:
+	bank += n
+	_save_eco()
+
+
+func spend_shards(n: int) -> bool:
+	if bank < n:
+		return false
+	bank -= n
+	_save_eco()
+	return true
+
+
+func buy(h: String, what: String) -> bool:
+	var u := upgrade(h)
+	var price := 0
+	match what:
+		"rang":
+			if u.rang >= RANKS.size():
+				return false
+			price = RANKS[u.rang][2]
+		"barre":
+			if u.barre:
+				return false
+			price = PRICE_BAR
+		"jauge":
+			if u.jauge:
+				return false
+			price = PRICE_GAUGE
+	if not spend_shards(price):
+		return false
+	if what == "rang":
+		u.rang += 1
+	else:
+		u[what] = true
+	upgrades[h] = u
+	_save_eco()
+	return true
+
+
+func find_reel(id: String) -> bool:
+	if reels.has(id):
+		return false
+	reels[id] = true
+	_save_eco()
+	return true
+
+
+## Les bancs (--shots) et la démo ne touchent pas à la sauvegarde
+func _save_eco() -> void:
+	if demo or shots_dir != "":
+		return
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	cf.set_value("eclats", "poche", bank)
+	for h in upgrades:
+		cf.set_value("ameliorations", h, upgrades[h])
+	for r in reels:
+		cf.set_value("bobines", r, true)
+	cf.save(SAVE_PATH)
 
 
 func mark_world_done(id: String) -> void:
@@ -258,13 +351,16 @@ func world_done(id: String) -> bool:
 	return done_worlds.get(id, false)
 
 
-## Nouvelle partie : efface les Strates terminées
+## Nouvelle partie : efface les Strates terminées, la poche d'Éclats et les améliorations (les films restent)
 func reset_progress() -> void:
 	done_worlds.clear()
+	bank = 0
+	upgrades.clear()
 	var cf := ConfigFile.new()
 	cf.load(SAVE_PATH)
-	if cf.has_section("mondes"):
-		cf.erase_section("mondes")
+	for s in ["mondes", "eclats", "ameliorations"]:
+		if cf.has_section(s):
+			cf.erase_section(s)
 	cf.save(SAVE_PATH)
 
 

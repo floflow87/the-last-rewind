@@ -25,7 +25,10 @@ func setup(k: String, x: float, y: float) -> void:
 		vz = randf_range(3.0, 5.0)
 		vx = randf_range(-1.2, 1.2)
 		life = 60 * 12
-	if not _tex.has(k):
+	if k == "reel":
+		vz = 4.0
+		vx = randf_range(-0.6, 0.6)
+	if not _tex.has(k) and k != "reel":
 		# images Higgsfield, 3 fois plus détaillées que leur taille à l'écran
 		_tex[k] = G.load_texture("res://assets/props/%s_hd.png" % k)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -37,8 +40,15 @@ func collect(p) -> void:
 		p.take_weapon("bar", uses)
 		queue_free()
 		return
+	if kind == "reel":
+		G.find_reel(G.world_id)
+		G.game.fx_text(gx, gy, 40, "BOBINE RETROUVÉE !", G.C_ECLAT)
+		G.game.fx_text(gx, gy, 24, "À voir au Paladium", Color("cbc2f7"))
+		queue_free()
+		return
 	if kind == "eclat":
 		G.shards += 1
+		G.add_shards(1)
 		G.score += 100
 		p.meter = mini(G.METER_MAX, p.meter + 15)
 		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_STATIQUE)
@@ -79,6 +89,18 @@ func _draw() -> void:
 	var a := 1.0 if (t / 20) % 4 != 0 else 0.75
 	if life > 0 and life < 120 and (t / 4) % 2 == 0:
 		a = 0.3
+	if kind == "reel":
+		# bobine de film : dessinée, elle tourne sur elle-même dans un halo ambré
+		var c := Vector2(0, -10 - gz + bob)
+		draw_colored_polygon(PackedVector2Array([Vector2(-12, 0), Vector2(0, -3), Vector2(12, 0), Vector2(0, 3)]), Color(0, 0, 0, 0.4))
+		draw_circle(c, 13.0 + sin(t * 0.12) * 1.5, Color(G.C_ECLAT, 0.22))
+		draw_circle(c, 9.5, Color("2a1e14"))
+		draw_circle(c, 8.5, G.C_ECLAT)
+		for k in 5:
+			draw_circle(c + Vector2.from_angle(t * 0.06 + k * TAU / 5) * 4.8, 2.0, Color("2a1e14"))
+		draw_circle(c, 1.6, Color("2a1e14"))
+		draw_line(c + Vector2(8, 3), c + Vector2(16, 8), Color("3b2a1a"), 2.0)     # bout de pellicule
+		return
 	var tex: Texture2D = _tex[kind]
 	var sz := tex.get_size() / 3.0
 	var top := Vector2(-sz.x / 2.0, -sz.y - gz - 1 + bob)

@@ -74,6 +74,17 @@ func _ready() -> void:
 	body_w = float(hd.body[0]) * vis_scale
 	body_h = float(hd.body[1]) * vis_scale
 	meter = 0                  # la jauge se remplit en combattant
+	# améliorations achetées chez Marius (pas au dojo ni en démo)
+	if not G.demo and not ("--training" in OS.get_cmdline_user_args()) and G.mode != "training":
+		var u := G.upgrade(hero_id)
+		lives = 3 + int(G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)
+		if pidx == 0:
+			G.lives = lives
+		if u.jauge:
+			meter = G.METER_MAX
+		if u.barre:
+			weapon = "bar"
+			weapon_uses = BAR_USES
 	# planches du héros ; tant que les siennes n'existent pas (vidéos pas encore tournées), on prend celles de Nyssa
 	base = "res://assets/characters/%s/" % hero_id
 	var jp := base + hero_id + ".json"
@@ -1071,6 +1082,8 @@ func _physics_process(_d: float) -> void:
 			_grab_tick()
 
 		ST.DEAD:
+			if timer == 70 and lives > 0 and G.game.try_rewind(self):
+				return                                  # le temps recule à la place
 			timer -= 1
 			alpha = maxf(0.3, timer / 70.0)
 			if timer <= 0 and lives <= 1:

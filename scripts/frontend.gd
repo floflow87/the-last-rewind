@@ -135,12 +135,52 @@ var intro_snd: AudioStreamPlayer      # son de la vidéo d'entrée du héros aff
 var intro_sfx: Dictionary = {}        # héros -> son de sa vidéo d'entrée
 var intro_id := ""                    # héros dont la vidéo est en cours
 var esc_prev := false
+# COMPTOIR DE MARIUS (améliorations) et SALLE DES FILMS (bobines retrouvées), ouverts depuis le choix de l'Égaré
+var booth := ""              # "" / "shop" / "films" / "film" (projection en cours)
+var bsel := 0
+var film_i := 0
+var film_card := 0
+var film_t := 0.0
+var buy_flash := 0.0
+
+## Les bobines : une cachée dans chaque Strate (dans un décor cassable). Des intertitres façon cinéma muet.
+const FILMS := [
+	{"id": "ferrailles", "n": "LA DÉCHIRURE", "cards": [
+		"14 novembre 2049, 3 h 12.\nSous Vespéra, le Pendule du consortium Kairos\ndépasse sa limite.",
+		"Il devait puiser l'énergie d'autres passés,\nd'autres futurs.\nIl en a aspiré des rues entières.",
+		"La ville est recousue à la hâte.\nUn mur de statique se dresse tout autour.\nPersonne n'entre. Personne ne sort.",
+		"Vingt ans plus tard, on l'appelle\nASHES CITY."]},
+	{"id": "neon", "n": "LA MEUTE CHROMÉE", "cards": [
+		"Un club de motards des années 80\nest arrivé entier, motos comprises.",
+		"Ils tiennent les seules routes praticables\net vendent l'essence au prix du sang.",
+		"Reine Châssis ne parie jamais.\nElle encaisse."]},
+	{"id": "basport", "n": "L'EAU ET LE SANG", "cards": [
+		"La Marée Noire garde la seule usine\nqui rend l'eau de mer potable.",
+		"Une journée d'eau coûte un Éclat.\nUne dette se rembourse sur les docks.",
+		"Le Capitaine Sel a une ancre en guise de poing\net une très longue mémoire."]},
+	{"id": "jardins", "n": "LES FILS DE L'ARÈNE", "cards": [
+		"Pour les gladiateurs des Jardins,\nla Déchirure est un jugement des dieux.",
+		"Seuls les plus forts méritent de vivre.\nLes autres finissent sur le sable.",
+		"Mais qui rachète, chaque nuit,\nles combattants vaincus ?"]},
+	{"id": "dore", "n": "LE MARCHÉ DU PARRAIN", "cards": [
+		"Don Aurelio Valcroze tient la Bourse aux Éclats,\nla seule banque d'Ashes City.",
+		"Il propose toujours un marché d'abord.\nUn laissez-passer contre une tête.",
+		"Ce qu'il sait du Cœur,\nil ne le dira qu'à genoux."]},
+	{"id": "kairos", "n": "LE PENDULE", "cards": [
+		"Le Pendule n'est pas mort.\nIl bat encore, sous la ville.",
+		"Il attire les vies les plus intenses,\ncelles qui ont survécu à l'impossible.",
+		"Ce n'est pas un hasard.\nKairos l'a réglé ainsi.\nIl se bâtit une armée de légendes."]},
+	{"id": "coeur", "n": "MARIUS", "cards": [
+		"Le vieux projectionniste du Paladium\nn'a jamais dit d'où il venait.",
+		"Parce qu'il ne s'en souvient plus.\nChaque rembobinage lui a pris un souvenir.",
+		"Marius est le tout premier Égaré.\nLa preuve de ce qui attend ceux qui restent."]},
+]
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		var keep := a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero")
+		var keep := a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=")
 		if a.begins_with("--") and not keep:
 			# bancs de test du jeu : on file directement dans la partie
 			set_process(false)
@@ -242,6 +282,10 @@ func _process(d: float) -> void:
 	t += d
 	clock += d
 	toast_t = maxf(0.0, toast_t - d)
+	film_t += d
+	buy_flash = maxf(0.0, buy_flash - d)
+	if booth != "" and state != "heroes":
+		booth = ""
 	match state:
 		"splash":
 			fade = 0.0
@@ -410,8 +454,12 @@ func _action(ev: InputEvent) -> String:
 			KEY_DOWN, KEY_S: return "down"
 			KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_SPACE: return "ok"
 			KEY_BACKSPACE, KEY_I: return "back"
+			KEY_M: return "shop"
+			KEY_F: return "films"
 	elif ev is InputEventJoypadButton and ev.pressed:
 		match ev.button_index:
+			JOY_BUTTON_Y: return "shop"
+			JOY_BUTTON_X: return "films"
 			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: return "left"
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: return "right"
 			JOY_BUTTON_DPAD_UP: return "up"
@@ -451,7 +499,12 @@ func _act(a: String) -> void:
 		"heroes":
 			if fade > 0.5:
 				return
+			if booth != "":
+				_booth_act(a)
+				return
 			match a:
+				"shop", "films":
+					_open_booth(a)
 				"left": hsel = (hsel + HEROES.size() - 1) % HEROES.size()
 				"right": hsel = (hsel + 1) % HEROES.size()
 				"up", "down": hsel = (hsel + 3) % HEROES.size()    # pellicule sur deux lignes de trois
@@ -712,6 +765,8 @@ func _draw() -> void:
 		_vignette(zk)
 	if state in ["heroes", "to_worlds", "to_heroes"] and zk < 0.6:
 		_draw_heroes_ui(1.0 - zk / 0.6)
+		if state == "heroes" and booth != "":
+			_draw_booth()
 	if state in ["worlds", "to_worlds", "launch"] and zk > 0.6:
 		_draw_worlds_ui((zk - 0.6) / 0.4)
 	_draw_toast()
@@ -723,8 +778,10 @@ func _draw_toast() -> void:
 	if toast_t > 0.0:
 		var a := minf(1.0, toast_t * 3.0)
 		var w := f_txt.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 24
-		_round_rect(Rect2(320 - w / 2, 300, w, 18), Color(0.05, 0.03, 0.1, 0.9 * a), 4)
-		_str(f_txt, Vector2(320 - w / 2, 312), toast, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, w)
+		var cx := 451.0 if booth in ["shop", "films"] and state == "heroes" else 320.0     # au-dessus du guichet
+		var ty := 6.0 if booth in ["shop", "films"] and state == "heroes" else 300.0
+		_round_rect(Rect2(cx - w / 2, ty, w, 18), Color(0.05, 0.03, 0.1, 0.9 * a), 4)
+		_str(f_txt, Vector2(cx - w / 2, ty + 12), toast, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, w)
 
 
 func _quad() -> Array:
@@ -1295,6 +1352,11 @@ func _draw_heroes_ui(a: float) -> void:
 		_str(f_txt, Vector2(22, yn + 25), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
 	_draw_team(22, 333, a)
 	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
+	if booth == "":
+		_hints([[_kshop(), "Comptoir de Marius", "shop"], [_kfilms(), "Films", "films"]], 430, 349, a)
+	# poche d'Éclats, en haut à droite
+	_eclat_icon(Vector2(560, 24), 5.0, a)
+	_str(f_title, Vector2(570, 29), "%d ÉCLATS" % G.bank, 11, Color(C_AMBER, a))
 
 
 # ------------------------------------------------------------------ 3. choix du monde (interface autour de l'écran)
@@ -1576,6 +1638,255 @@ func _cstr(cv: Node2D, f: Font, p: Vector2, s: String, size: int, c: Color) -> v
 
 
 ## Égaré pas encore libéré : il faut d'abord terminer sa Strate
+# ------------------------------------------------------------------ comptoir de Marius / salle des films
+const SHOP_ROWS := [
+	["rang", "ÉGARÉ", "+1 vie à chaque Strate"],
+	["rang", "SURVIVANT", "+2 vies à chaque Strate"],
+	["rang", "AFFRANCHI", "+3 vies à chaque Strate"],
+	["barre", "BARRE DE FER", "Commence chaque Strate une barre en main"],
+	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie"],
+]
+
+
+func _kshop() -> String:
+	return "M" if G.pad() < 0 else ("△" if G.pad_ps() else "Y")
+
+
+func _kfilms() -> String:
+	return "F" if G.pad() < 0 else ("□" if G.pad_ps() else "X")
+
+
+func _eclat_icon(c: Vector2, r: float, a := 1.0) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -r * 1.3), c + Vector2(r * 0.8, 0), c + Vector2(0, r * 1.3), c + Vector2(-r * 0.8, 0)])
+	draw_colored_polygon(pts, Color(C_AMBER, a))
+	draw_colored_polygon(PackedVector2Array([pts[0], pts[1], c]), Color(1, 0.89, 0.64, a))
+
+
+func _open_booth(which: String) -> void:
+	var h: Dictionary = HEROES[hsel]
+	if which == "shop" and (h.id == "" or _hero_locked(h) or not _hero_ready(h.id)):
+		_toast("Marius n'a rien à vendre à un Égaré qui n'est pas encore là.")
+		return
+	booth = which
+	bsel = 0
+
+
+func _shop_state(h: String, i: int) -> String:
+	var u := G.upgrade(h)
+	match SHOP_ROWS[i][0]:
+		"rang":
+			if i < u.rang:
+				return "acquis"
+			return "ouvert" if i == u.rang else "verrou"
+		_:
+			return "acquis" if u[SHOP_ROWS[i][0]] else "ouvert"
+
+
+func _shop_price(i: int) -> int:
+	match SHOP_ROWS[i][0]:
+		"rang": return G.RANKS[i][2]
+		"barre": return G.PRICE_BAR
+	return G.PRICE_GAUGE
+
+
+func _booth_act(a: String) -> void:
+	if a != "ok":
+		toast_t = 0.0          # le message précédent ne reste pas sur le panneau suivant
+	match booth:
+		"shop":
+			match a:
+				"up": bsel = (bsel + SHOP_ROWS.size() - 1) % SHOP_ROWS.size()
+				"down": bsel = (bsel + 1) % SHOP_ROWS.size()
+				"back", "shop": booth = ""
+				"films": booth = "films"; bsel = 0
+				"ok": _buy(bsel)
+		"films":
+			match a:
+				"up": bsel = (bsel + FILMS.size() - 1) % FILMS.size()
+				"down": bsel = (bsel + 1) % FILMS.size()
+				"back", "films": booth = ""
+				"shop": _open_booth("shop")
+				"ok":
+					if G.reels.has(FILMS[bsel].id):
+						booth = "film"
+						film_i = bsel
+						film_card = 0
+						film_t = 0.0
+					else:
+						_toast("Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
+		"film":
+			match a:
+				"ok", "right":
+					film_card += 1
+					film_t = 0.0
+					if film_card >= FILMS[film_i].cards.size():
+						booth = "films"
+				"left":
+					film_card = maxi(0, film_card - 1)
+					film_t = 0.0
+				"back":
+					booth = "films"
+
+
+const WORLD_NAMES := {"ferrailles": "les Ferrailles", "neon": "Néon-Boulevard", "basport": "le Bas-Port", "jardins": "les Jardins Suspendus",
+	"dore": "le Quartier Doré", "kairos": "la Cité Kairos", "coeur": "le Cœur"}
+
+
+func _world_name(id: String) -> String:
+	return WORLD_NAMES.get(id, id)
+
+
+func _buy(i: int) -> void:
+	var h: Dictionary = HEROES[hsel]
+	var st := _shop_state(h.id, i)
+	if st == "acquis":
+		_toast("Déjà acquis.")
+	elif st == "verrou":
+		_toast("Marius veut d'abord te voir %s." % SHOP_ROWS[G.upgrade(h.id).rang][1])
+	elif G.bank < _shop_price(i):
+		_toast("Pas assez d'Éclats : il en manque %d." % (_shop_price(i) - G.bank))
+	elif G.buy(h.id, SHOP_ROWS[i][0]):
+		buy_flash = 0.6
+		_toast("%s : %s !" % [h.n, SHOP_ROWS[i][1]])
+
+
+func _booth_frame(title: String, sub: String) -> Rect2:
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.01, 0.05, 0.55))
+	var r := Rect2(278, 34, 346, 292)
+	_round_rect(r.grow(1.5), Color(C_AMBER, 0.55), 5)
+	_round_rect(r, Color(0.05, 0.035, 0.1, 0.97), 4)
+	_spaced(Vector2(r.position.x + 16, r.position.y + 18), "LE PALADIUM · GUICHET", 6, C_TEAL, 2.0)
+	_slant(Vector2(r.position.x + 14, r.position.y + 44), title, 22, C_AMBER)
+	_str(f_txt, Vector2(r.position.x + 16, r.position.y + 58), sub, 7, C_LAV)
+	_eclat_icon(Vector2(r.end.x - 70, r.position.y + 16), 4.5)
+	_str(f_title, Vector2(r.end.x - 62, r.position.y + 21), "%d" % G.bank, 11, Color(C_AMBER).lerp(Color.WHITE, buy_flash / 0.6))
+	return r
+
+
+func _draw_booth() -> void:
+	if booth == "film":
+		_draw_film()
+		return
+	if booth == "shop":
+		var h: Dictionary = HEROES[hsel]
+		var r := _booth_frame("COMPTOIR DE MARIUS", "Le vieux projectionniste échange tes Éclats contre de quoi tenir.")
+		var u := G.upgrade(h.id)
+		var pp := Rect2(r.position.x + 16, r.position.y + 66, 24, 24)
+		draw_texture_rect(tex_port[h.id], pp, false)
+		draw_rect(pp, Color(C_TEAL, 0.8), false, 1.0)
+		_str(f_title, Vector2(pp.end.x + 8, pp.position.y + 11), h.n, 10, C_TXT)
+		_str(f_txt, Vector2(pp.end.x + 8, pp.position.y + 21), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else SHOP_ROWS[u.rang - 1][1].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV_DIM)
+		for i in SHOP_ROWS.size():
+			var y := r.position.y + 100 + i * 34 + (6 if i >= 3 else 0)
+			var row := Rect2(r.position.x + 12, y, r.size.x - 24, 28)
+			var sel := i == bsel
+			var st := _shop_state(h.id, i)
+			_round_rect(row, Color(0.12, 0.09, 0.22, 0.95) if sel else Color(0.08, 0.06, 0.15, 0.8), 3)
+			if sel:
+				draw_rect(Rect2(row.position.x, row.position.y, 2.5, row.size.y), C_TEAL)
+				if buy_flash > 0:
+					_round_rect(row, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
+			# pastilles de rang : trois chevrons
+			var ic := Vector2(row.position.x + 16, row.position.y + 14)
+			var col := C_AMBER if st == "acquis" else (C_TXT if st == "ouvert" else C_LAV_DIM)
+			if SHOP_ROWS[i][0] == "rang":
+				for k in i + 1:
+					var cy := ic.y + 4 - k * 4.5 + i * 2.2
+					draw_polyline(PackedVector2Array([Vector2(ic.x - 6, cy), Vector2(ic.x, cy - 4), Vector2(ic.x + 6, cy)]), col, 2.0)
+			elif SHOP_ROWS[i][0] == "barre":
+				draw_line(ic + Vector2(-8, 5), ic + Vector2(8, -5), Color(0.25, 0.18, 0.14), 4.0)
+				draw_line(ic + Vector2(-8, 5), ic + Vector2(8, -5), Color(0.85, 0.5, 0.25) if st != "verrou" else C_LAV_DIM, 2.0)
+			else:
+				for k in 3:
+					_para(ic.x - 9 + k * 6.5, ic.y - 3, 5, 6, col)
+			_str(f_title, Vector2(row.position.x + 32, row.position.y + 13), SHOP_ROWS[i][1], 10, C_TXT if st != "verrou" else C_LAV_DIM)
+			_str(f_txt, Vector2(row.position.x + 32, row.position.y + 23), SHOP_ROWS[i][2], 6, C_LAV if st != "verrou" else C_LAV_DIM)
+			var rx := row.end.x - 10
+			match st:
+				"acquis":
+					_str(f_title, Vector2(rx - 60, row.position.y + 18), "ACQUIS", 9, C_TEAL, HORIZONTAL_ALIGNMENT_RIGHT, 60)
+				"verrou":
+					_padlock(self, Vector2(rx - 6, row.position.y + 14), 0.32, C_LAV_DIM)
+				_:
+					var price := _shop_price(i)
+					var ok := G.bank >= price
+					_str(f_title, Vector2(rx - 60, row.position.y + 18), "%d" % price, 11, C_AMBER if ok else Color("e0606a"), HORIZONTAL_ALIGNMENT_RIGHT, 50)
+					_eclat_icon(Vector2(rx - 3, row.position.y + 14), 3.5, 1.0 if ok else 0.5)
+			var ri := i
+			_hit(row, func() -> void:
+				if bsel == ri:
+					_buy(ri)
+				else:
+					bsel = ri)
+		_hints([[G.btn("ok"), "Acheter", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Fermer", "back"], [_kfilms(), "Films", "films"]], r.position.x + 14, r.end.y - 9, 1.0)
+		return
+	# salle des films
+	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. Marius les projette pour toi.")
+	var found := 0
+	for f in FILMS:
+		if G.reels.has(f.id):
+			found += 1
+	_str(f_txt, Vector2(r.end.x - 116, r.position.y + 76), "%d / %d BOBINES" % [found, FILMS.size()], 7, C_TEAL, HORIZONTAL_ALIGNMENT_RIGHT, 100)
+	for i in FILMS.size():
+		var f: Dictionary = FILMS[i]
+		var got: bool = G.reels.has(f.id)
+		var row := Rect2(r.position.x + 12, r.position.y + 84 + i * 26, r.size.x - 24, 23)
+		var sel := i == bsel
+		_round_rect(row, Color(0.12, 0.09, 0.22, 0.95) if sel else Color(0.08, 0.06, 0.15, 0.8), 3)
+		if sel:
+			draw_rect(Rect2(row.position.x, row.position.y, 2.5, row.size.y), C_TEAL)
+		# petite bobine dessinée
+		var c := Vector2(row.position.x + 15, row.get_center().y)
+		draw_circle(c, 8, C_AMBER if got else Color(0.25, 0.2, 0.35))
+		for k in 5:
+			draw_circle(c + Vector2.from_angle(k * TAU / 5 + clock * (1.5 if sel and got else 0.0)) * 4.6, 1.8, Color(0.05, 0.035, 0.1))
+		draw_circle(c, 1.4, Color(0.05, 0.035, 0.1))
+		_str(f_txt, Vector2(row.position.x + 30, row.position.y + 9), "BOBINE %d" % (i + 1), 6, C_LAV_DIM)
+		_str(f_title, Vector2(row.position.x + 30, row.position.y + 19), f.n if got else "? ? ?", 9, C_TXT if got else C_LAV_DIM)
+		if got:
+			_str(f_title, Vector2(row.end.x - 90, row.position.y + 16), "PROJETER ▶", 8, C_AMBER if sel else C_LAV, HORIZONTAL_ALIGNMENT_RIGHT, 80)
+		else:
+			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+		var ri := i
+		_hit(row, func() -> void:
+			if bsel == ri:
+				_booth_act("ok")
+			else:
+				bsel = ri)
+	_hints([[G.btn("ok"), "Projeter", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Fermer", "back"], [_kshop(), "Comptoir", "shop"]], r.position.x + 14, r.end.y - 9, 1.0)
+
+
+## Projection d'une bobine : intertitres de cinéma muet, pellicule qui sautille, grain et rayures
+func _draw_film() -> void:
+	var f: Dictionary = FILMS[film_i]
+	var flick := 0.9 + 0.1 * sin(clock * 37.0) * sin(clock * 13.0)
+	var jump := Vector2(0, round(sin(clock * 21.0) * 0.6))
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.03))
+	var k := clampf(film_t / 0.5, 0, 1)
+	var a := k * flick
+	var fr := Rect2(46, 36, 548, 270).grow(0)
+	fr.position += jump
+	draw_rect(fr, Color(C_TXT, 0.75 * a), false, 1.0)
+	draw_rect(fr.grow(-5), Color(C_TXT, 0.45 * a), false, 1.0)
+	for cnr in [fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]:
+		draw_circle(cnr, 3.0, Color(C_TXT, 0.75 * a))
+	_spaced_c(Vector2(320, fr.position.y + 26) + jump, "BOBINE %d · %s" % [film_i + 1, f.n], 7, Color(C_AMBER, a), 2.0)
+	var lines: PackedStringArray = f.cards[film_card].split("\n")
+	var y0 := 182.0 - lines.size() * 12.0
+	for i in lines.size():
+		_str(f_txt, Vector2(60, y0 + i * 24) + jump, lines[i], 14, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, 520)
+	# grain et rayures
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(clock * 24.0)
+	for i in 70:
+		draw_rect(Rect2(rng.randf() * 640, rng.randf() * 360, 1, 1), Color(1, 1, 1, rng.randf() * 0.35))
+	for i in 2:
+		var sx := rng.randf() * 640
+		draw_line(Vector2(sx, 0), Vector2(sx + rng.randf_range(-3, 3), 360), Color(1, 1, 1, 0.08), 1.0)
+	_str(f_txt, Vector2(0, fr.end.y - 12) + jump, "%d / %d" % [film_card + 1, f.cards.size()], 7, Color(C_LAV_DIM, a), HORIZONTAL_ALIGNMENT_CENTER, 640)
+	_hints([[G.btn("ok"), "Suite", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Quitter la salle", "back"]], 240, 340, 1.0)
+
+
 func _hero_locked(h: Dictionary) -> bool:
 	return h.has("lock") and not G.world_done(WORLDS[h.lock].id) and not ("--unlockall" in OS.get_cmdline_user_args())
 
@@ -1774,7 +2085,8 @@ func _bench() -> void:
 				get_viewport().get_texture().get_image().save_png(G.shots_dir + "/11_retour.png")
 			get_tree().quit()
 		return
-	if not ("--fronttest" in OS.get_cmdline_user_args() or "--frontlocked" in OS.get_cmdline_user_args()):
+	var shop_bench := "--frontshop" in OS.get_cmdline_user_args()
+	if not ("--fronttest" in OS.get_cmdline_user_args() or "--frontlocked" in OS.get_cmdline_user_args() or shop_bench):
 		return
 	_bt += get_process_delta_time()
 	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"], [8.45, "right", ""], [8.57, "shot", "03b_wu"], [8.59, "left", ""],
@@ -1785,6 +2097,12 @@ func _bench() -> void:
 		# banc : les Égarés verrouillés (flic, mécano, barbare) au choix du héros, puis refus
 		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "down", ""], [8.4, "shot", "l1_flic"],
 			[8.5, "right", ""], [8.6, "right", ""], [9.4, "shot", "l2_barbare"], [9.5, "ok", ""], [9.8, "shot", "l3_refus"]]
+	if shop_bench:
+		# banc : comptoir de Marius (achat du rang 1 puis refus faute d'Éclats), salle des films, projection
+		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "shot", "s0_heros"], [7.7, "shop", ""], [8.2, "shot", "s1_comptoir"],
+			[8.3, "ok", ""], [8.5, "shot", "s2_achat"], [8.6, "down", ""], [8.7, "down", ""], [8.8, "ok", ""], [9.0, "shot", "s3_refus"],
+			[9.1, "films", ""], [9.5, "shot", "s4_films"], [9.6, "ok", ""], [10.4, "shot", "s5_projection"], [10.5, "ok", ""], [11.2, "shot", "s6_carte2"],
+			[11.3, "back", ""], [11.4, "back", ""], [11.8, "shot", "s7_ferme"]]
 	if "--frontwu" in OS.get_cmdline_user_args():
 		# banc : la vidéo d'entrée de Wu en entier au choix du héros
 		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "right", ""], [7.8, "right", ""]]
@@ -1800,5 +2118,5 @@ func _bench() -> void:
 				print("[front] %s état=%s héros=%d monde=%d zoom=%.2f" % [st[2], state, hsel, wsel, zk])
 			else:
 				_act(st[1])
-	if _bt > (18.0 if "--frontwu" in OS.get_cmdline_user_args() else (10.2 if "--frontlocked" in OS.get_cmdline_user_args() else 15.9)):
+	if _bt > (18.0 if "--frontwu" in OS.get_cmdline_user_args() else (10.2 if "--frontlocked" in OS.get_cmdline_user_args() else (12.0 if shop_bench else 15.9))):
 		get_tree().quit()

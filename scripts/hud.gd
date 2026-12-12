@@ -109,6 +109,38 @@ func _draw() -> void:
 		_draw_help()
 	if Engine.time_scale < 1.0:
 		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
+	if g.rewind_t > 0:
+		_draw_rewind(g.rewind_t)
+
+
+## Rembobinage : l'image d'une vieille cassette qu'on rembobine (teinte froide, lignes, bande de tracking, ◀◀)
+func _draw_rewind(rt: int) -> void:
+	var k: float = 1.0 - float(rt) / 66.0
+	var W := float(G.GAME_W)
+	var H := float(G.GAME_H)
+	var a := minf(1.0, minf(k * 6.0, float(rt) / 8.0))
+	draw_rect(Rect2(0, 0, W, H), Color(0.12, 0.1, 0.35, 0.35 * a))
+	for y in range(0, int(H), 3):
+		draw_rect(Rect2(0, y, W, 1), Color(0, 0, 0, 0.22 * a))
+	# bandes de tracking qui remontent l'écran
+	var t := Time.get_ticks_msec()
+	for i in 2:
+		var by := fposmod(H - (t * 0.35 + i * 170.0), H + 40) - 20
+		draw_rect(Rect2(0, by, W, 7 + i * 4), Color(1, 1, 1, 0.08 * a))
+		for j in 26:
+			var nx := fposmod(sin(j * 12.9898 + t * 0.01 + i) * 43758.5453, 1.0) * W
+			draw_rect(Rect2(nx, by + randf() * 8, randf_range(4, 22), 1), Color(1, 1, 1, 0.45 * a))
+	# ◀◀ REMBOBINAGE + compteur de bande qui recule
+	var blink := (t / 250) % 2 == 0
+	var p := Vector2(22, H - 30)
+	for i in 2:
+		var x := p.x + i * 11
+		draw_colored_polygon(PackedVector2Array([Vector2(x, p.y - 7), Vector2(x, p.y + 7), Vector2(x - 11, p.y)]), Color(C_TXT, a if blink else a * 0.6))
+	_str(f_title, p + Vector2(18, 7), "REMBOBINAGE", 16, Color(C_TXT, a), 2)
+	var secs: float = 5.0 * (1.0 - k)
+	_str(f_num, Vector2(W - 120, H - 22), "-00:00:0%d:%02d" % [int(secs), int(fmod(secs, 1.0) * 30)], 9, Color(C_TXT, a), 1)
+	_shard_icon(Vector2(W - 120, 22), 5)
+	_str(f_num, Vector2(W - 110, 26), "-%d ÉCLATS" % G.REWIND_COST, 9, Color(G.C_ECLAT, a), 1)
 
 
 ## Entraînement : bandeau du dojo, dégâts du dernier combo, meilleur combo de la séance
@@ -179,7 +211,29 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 		_para(x, o.y + 22, 15, 6, C_CELL)
 		if fill > 0:
 			_para(x, o.y + 22, 15 * fill, 6, G.C_ECLAT if fill >= 1.0 else Color(G.C_ECLAT, 0.8))
+	# 4b · Éclats en poche (à dépenser chez Marius ou pour rembobiner), qui pulse à chaque Éclat ramassé
+	if not G.game.training:
+		var pulse := clampf(1.0 - (Time.get_ticks_msec() - _bank_t) / 300.0, 0, 1)
+		_shard_icon(Vector2(o.x + 99, o.y + 25), 3.6 + pulse * 1.5)
+		_str(f_num, o + Vector2(105, 28), str(G.bank), 7, G.C_ECLAT.lerp(Color.WHITE, pulse), 0)
+		if G.bank != _bank_seen:
+			if G.bank > _bank_seen:
+				_bank_t = Time.get_ticks_msec()
+			_bank_seen = G.bank
 	_draw_lives(p, col, int(gh.flash), Vector2(o.x, o.y + 36))
+
+
+var _bank_seen := -1
+var _bank_t := 0
+
+
+## Éclat : un losange de verre ambré
+func _shard_icon(c: Vector2, r: float) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -r * 1.3), c + Vector2(r * 0.8, 0), c + Vector2(0, r * 1.3), c + Vector2(-r * 0.8, 0)])
+	draw_colored_polygon(pts, G.C_ECLAT)
+	draw_colored_polygon(PackedVector2Array([pts[0], pts[1], c]), Color("ffe3a3"))
+	pts.append(pts[0])
+	draw_polyline(pts, C_INK, 1.0)
 
 
 ## Vies : un bandeau sous le cadre, une tête de Nyssa par essai (grisée quand il est perdu)
