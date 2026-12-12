@@ -1152,7 +1152,7 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 		"gravel":
 			# au début de la Strate : un commando (torse nu, treillis, lunettes) lance trois missiles depuis son camion
 			if t == 0:
-				var f := fx_sheet("renfort_gravel", pan + 40 + rm.w * 0.5, p.gy + 8, rm.h)
+				var f := _renfort_fx("renfort_gravel", rm, pan, pan + 40 + rm.w * 0.5, p.gy + 8)
 				if f != null:
 					f.material = null
 					f.life += int(rm.get("hold", 0))     # option : reste sur la dernière image
@@ -1160,6 +1160,8 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 					ultra_rfx = f
 			var fi0: int = int((t - 1) * rm.fps / 60.0)
 			if is_instance_valid(ultra_rfx) and fi != fi0 and fi in rm.get("launch", []):
+				G.shake = maxf(G.shake, 6.0)
+			if is_instance_valid(ultra_rfx) and not rm.get("full", false) and fi != fi0 and fi in rm.get("launch", []):
 				# un missile par départ (la planche en montre trois) : il file hors de l'écran vers l'arène
 				var ms := _missile(ultra_rfx.position.x + rm.w * 0.47, ultra_rfx.position.y, rm.h * 0.97, Vector2(7.0, 4.2), 60, 14.0)
 				ms.delay = 6
@@ -1168,7 +1170,7 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 		_:
 			# les disciples tombent du ciel et frappent le sol ensemble : l'onde dorée court jusqu'aux ennemis
 			if t == 0:
-				var f := fx_sheet("renfort_wu", pan + 40 + rm.w * 0.5, gy + 8, rm.h)
+				var f := _renfort_fx("renfort_wu", rm, pan, pan + 40 + rm.w * 0.5, gy + 8)
 				if f != null:
 					f.material = null
 					ultra_rfx = f
@@ -1252,6 +1254,17 @@ func _ground_fire(x: float, y: float, h: float, life: int, delay: int) -> void:
 	f.life = life
 	f.life_max = life
 	f.delay = delay
+
+
+func _renfort_fx(name: String, rm: Dictionary, pan: float, x: float, y: float) -> Fx:
+	# planche « plein écran » : le cadre de la vidéo est exactement l'écran du jeu, rien n'est coupé
+	if not rm.get("full", false):
+		return fx_sheet(name, x, y, rm.h)
+	var f := fx_sheet(name, pan + G.GAME_W * 0.5, G.GAME_H, G.GAME_H)
+	if f != null:
+		f.dy = -2.0
+		f.z_index = 5
+	return f
 
 
 func _ultra_hide(on: bool) -> void:
