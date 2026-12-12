@@ -477,11 +477,45 @@ func _draw_victory() -> void:
 	if rk[0] == "S":
 		bx = _badge(bx, 268, "RANG S", G.C_STATIQUE)
 	_badge(bx, 268, "+%d ÉCLATS" % G.shards, G.C_ECLAT)
+	if not g.freed_hero.is_empty() and t > tt + 62:
+		_draw_freed(g.freed_hero, t - tt - 62)
 	draw_string(ThemeDB.fallback_font, Vector2(x0, 300), "Prochaine Strate :", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("cfc3e6"))
 	_str(f_title, Vector2(x0 + 78, 300), "NÉON-BOULEVARD", 9, G.C_NEON, 0)
 	if t > TALLY_END:
 		_button(Vector2(x0, 330), G.btn("ok") if G.pad() >= 0 else "J", "Rejouer le niveau")
 		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Retour au Paladium")
+
+
+## Carte « Égaré libéré » : le nouveau héros jouable gagné en terminant la Strate pour la première fois.
+## Elle tombe sous le rang avec un éclair blanc, son portrait sort du gris comme au choix des héros.
+var _freed_tex: Texture2D = null
+
+func _draw_freed(h: Dictionary, t: int) -> void:
+	if _freed_tex == null:
+		_freed_tex = load(h.portrait)
+	var k := clampf(t / 14.0, 0, 1)
+	var pop := 1.0 + 0.25 * (1.0 - k) * (1.0 - k)
+	var c := Vector2(590, 246)
+	var w := 92.0 * pop
+	var hh := 112.0 * pop
+	var r := Rect2(c.x - w / 2, c.y - hh / 2 + (1.0 - k) * -30, w, hh)
+	# rayons ambre derrière la carte
+	var rot := t * 0.012
+	for i in 10:
+		var a := rot + i * TAU / 10
+		var p1 := r.get_center() + Vector2(cos(a - 0.09), sin(a - 0.09)) * 78
+		var p2 := r.get_center() + Vector2(cos(a + 0.09), sin(a + 0.09)) * 78
+		draw_colored_polygon(PackedVector2Array([r.get_center(), p1, p2]), Color(G.C_ECLAT, 0.12 * k))
+	_para(r.position.x, r.position.y, r.size.x, r.size.y, Color(G.C_NUIT, 0.94))
+	var pr := Rect2(r.position.x + 12, r.position.y + 14, r.size.x - 24, r.size.x - 24)
+	var gray := clampf((t - 16) / 24.0, 0, 1)        # le portrait passe du grisé verrouillé aux couleurs
+	draw_texture_rect(_freed_tex, pr, false, Color(0.32, 0.3, 0.38).lerp(Color.WHITE, gray))
+	draw_rect(pr, G.C_ECLAT, false, 1.5)
+	_str(f_num, Vector2(r.position.x, r.position.y + 10), "ÉGARÉ LIBÉRÉ !", 6, G.C_ECLAT, 0, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_str(f_title, Vector2(r.position.x, r.end.y - 9), h.n, 9, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# éclair à l'arrivée
+	if t < 8:
+		draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(1, 1, 1, 0.35 * (1.0 - t / 8.0)))
 
 
 func _badge(x: float, y: float, txt: String, c: Color) -> float:

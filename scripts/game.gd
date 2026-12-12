@@ -72,6 +72,7 @@ var bench_len := 0                  # durée d'un banc de test (0 = durée par d
 var game_over := false
 var combo_script: Dictionary = {}    # banc de test : image -> touches pressées
 var victory_t := 0                   # images écoulées sur l'écran de victoire
+var freed_hero := {}                 # Égaré libéré par cette Strate (affiché sur l'écran de victoire)
 
 
 func _ready() -> void:
@@ -188,6 +189,11 @@ func _ready() -> void:
 	if "--victory" in OS.get_cmdline_user_args():
 		# banc de test de l'écran de victoire (valeurs de partie fictives)
 		show_help = false
+		for fa in OS.get_cmdline_user_args():        # --freed=flic : montre la carte « Égaré libéré »
+			if fa.begins_with("--freed="):
+				for h in Frontend.HEROES:
+					if h.id == fa.get_slice("=", 1):
+						freed_hero = h
 		posing = true
 		finished = true
 		wave_i = waves.size()
@@ -979,6 +985,10 @@ func _physics_process(_d: float) -> void:
 			if wave_i >= waves.size():
 				finished = true
 				if not G.demo and G.mode == "story":
+					if not G.world_done(G.world_id):
+						for h in Frontend.HEROES:       # première victoire ici : un Égaré est peut-être libéré
+							if h.has("lock") and Frontend.WORLDS[h.lock].id == G.world_id:
+								freed_hero = h
 					G.mark_world_done(G.world_id)   # la Strate suivante s'allume au Paladium
 	go_timer = maxi(0, go_timer - 1)
 
