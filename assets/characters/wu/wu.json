@@ -357,11 +357,11 @@
   "bar_walk": {
    "file": "wu_bar_walk.png",
    "frames": 13,
-   "w": 95,
-   "h": 94,
+   "w": 106,
+   "h": 77,
    "origin": [
-    54.0,
-    93.0
+    48.75,
+    74.5
    ],
    "fps": 12,
    "loop": true,
