@@ -815,6 +815,8 @@ func blade_move(m: Dictionary) -> bool:
 	return hero_id == "nyssa" and weapon == "" and m.get("weapon", "") != "bar" and not m.get("throw", false)
 
 
+const GRAVEL_SHOTS := [0, 4, 9, 13]      # images de la Salve où part un coup de feu
+var _shot_fi := -1
 const FIST_DX := 34.0      # Bu : distance de ses poings tendus au centre de son corps (planche super_spin)
 
 
@@ -1269,6 +1271,12 @@ func _update_attack() -> void:
 		_spell_fx(m)
 		if hero_id == "gravel" and mframe == m.startup + 1:
 			_mortar_blast(m)
+	# Salve de Walker : un coup de fusil à pompe à chaque éclair de bouche de sa planche (images 0, 4, 9 et 13)
+	if m.name == "super_spin" and hero_id == "gravel" and mframe > m.startup:
+		var fi: int = current_frame()[1]
+		if fi != _shot_fi and fi in GRAVEL_SHOTS:
+			Audio.cue("shotgun", -2.0, 0.05)
+		_shot_fi = fi
 	# Cent poings du dragon (Wu) : aura, rafale de poings fantômes, dernier poing qui libère un dragon d'or
 	if m.name == "super_spin" and hero_id == "wu":
 		_wu_spin_fx(m)

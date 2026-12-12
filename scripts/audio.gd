@@ -64,7 +64,9 @@ func _scan_cues(dir: String) -> void:
 		seen[fn] = true
 		var n := fn.get_basename().to_lower().replace(" ", "_").replace("-", "_").replace("é", "e").replace("è", "e")
 		var key := ""
-		if "sword" in n:
+		if "shotgun" in n or "fusil" in n:
+			key = "shotgun"            # coup de fusil à pompe de Walker
+		elif "sword" in n:
 			key = "sword"              # lame qui fend l'air (chaque coup de sabre)
 		elif "melee" in n:
 			key = "melee"              # lame qui touche (à la place de l'impact de poing)
