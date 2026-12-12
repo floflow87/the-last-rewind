@@ -797,9 +797,9 @@ func _wu_spin_fx(m: Dictionary) -> void:
 		if mframe == 1:
 			# sort (vidéo Higgsfield) : souffle d'or et violet qui converge, cercle de runes, colonne de feu derrière lui
 			# (dessinée un peu plus bas que sa profondeur : le cercle entoure ses pieds, la colonne reste derrière lui)
-			_aura_fx = g.fx_sheet("wu_aura", gx, gy - 6, 140.0)
+			_aura_fx = g.fx_sheet("wu_aura", gx, gy - 6, 190.0)
 			if _aura_fx != null:
-				_aura_fx.dy = 20.0
+				_aura_fx.dy = 14.0
 		if mframe == m.startup:
 			var f: Fx = g._fx("flash", gx + facing * 10, gy, mid, 12)
 			f.size = 30.0
