@@ -30,6 +30,8 @@ var waves := [
 	{"trigger": 6720, "list": ["boss", "thief", "grunt_r", "brute_v", "skater", "grunt_r"]},
 ]
 # objets cassables : [x, profondeur, type, nourriture dedans]
+# barres de fer posées au sol dans Les Ferrailles (3 au plus par niveau) : [x, profondeur]
+const BARS := [[900, 322], [2480, 300], [4720, 332]]
 const PROPS := [
 	[420, 262, "barrel", ""], [470, 330, "crate", "can"], [1020, 300, "barrel", "chicken"],
 	[1330, 258, "crate", ""], [1380, 268, "barrel", ""], [1900, 336, "barrel", "can"],
@@ -52,6 +54,7 @@ const ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE D
 	"13_grue": "LA GRUE", "14_station": "LA STATION",
 	"30_int_garage": "L'ATELIER", "31_int_entrepot": "LE REPAIRE DU ROI"}
 var wave_i := 0
+var training := false              # mode ENTRAÎNEMENT : le dojo, des mannequins, ni vagues ni défaite
 var tour := false                   # banc --tour : la caméra parcourt tout le niveau
 var locked := false
 var lock_x := 0.0
@@ -75,35 +78,48 @@ func _ready() -> void:
 	randomize()
 	G.reset()
 	G.game = self
-	_build_level()
+	if "--training" in OS.get_cmdline_user_args():
+		G.mode = "training"
+	training = G.mode == "training"
+	if training:
+		_build_dojo()
+	else:
+		_build_level()
 	# sol vivant : rats qui grouillent, sous les personnages et les épaves
 	var ground_fx := Node2D.new()
 	add_child(ground_fx)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
-	for w in WRECKS:
+	for w in ([] if training else WRECKS):
 		var wr := Wreck.new()
 		wr.setup(w[2], w[0], w[1], w[3], w[4], w[5])
 		world.add_child(wr)
 		var col := RatColony.new()
 		col.setup(Vector2(w[0], w[1]), randi_range(6, 9), 75.0, Vector2(0, 26))
 		ground_fx.add_child(col)
-	for n in RAT_NESTS:
+	for n in ([] if training else RAT_NESTS):
 		var col := RatColony.new()
 		col.setup(Vector2(n[0], n[1]), randi_range(4, 6), 55.0)
 		ground_fx.add_child(col)
 	fg = Node2D.new()
 	fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(fg)
-	_build_foreground()
-	for pr in PROPS:
+	if not training:
+		_build_foreground()
+	for pr in ([] if training else PROPS):
 		var o := Prop.new()
 		o.setup(pr[2], pr[3])
 		o.gx = pr[0]
 		o.gy = pr[1]
 		world.add_child(o)
 		o.sync_node()
+	for b in ([] if training else BARS.slice(0, 3)):
+		var pk := Pickup.new()
+		pk.setup("bar", b[0], b[1])
+		pk.vz = 0.0
+		pk.placed = true
+		world.add_child(pk)
 	cam = Camera2D.new()
 	cam.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	add_child(cam)
@@ -117,7 +133,8 @@ func _ready() -> void:
 
 	# le boss de la Strate est décodé dès le chargement du niveau (pas d'à-coup quand il arrive)
 	var t_pre := Time.get_ticks_msec()
-	Enemy.preload_kind("boss")
+	if not training:
+		Enemy.preload_kind("boss")
 	print("[chargement] planches du boss : %d ms" % (Time.get_ticks_msec() - t_pre))
 	G.init_slots()
 	for i in G.slots.size():
@@ -128,6 +145,8 @@ func _ready() -> void:
 		G.mode = "rush"
 	if "--arcade" in OS.get_cmdline_user_args():
 		G.mode = "arcade"
+	if training:
+		_setup_training()
 	if G.mode == "rush":
 		# BOSS RUSH : on démarre devant l'antre du boss, jauge de super pleine
 		waves = [{"trigger": 6600, "list": ["boss", "grunt_r", "thief"]}]
@@ -221,6 +240,64 @@ func _ready() -> void:
 			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
 		for it in seq:
 			combo_script[it[0]] = it[1]
+	if "--trainingtest" in OS.get_cmdline_user_args():
+		# banc : au dojo, on marche vers les mannequins, combo au sol, super, puis on attend leur retour en place
+		posing = true
+		for k in 40:
+			combo_script[10 + k * 2] = "r"
+		for k in 6:
+			combo_script[100 + k * 9] = "a"
+		combo_script[200] = "s"
+		bench_len = 420
+	if "--bartest" in OS.get_cmdline_user_args():
+		# banc : ramasser une barre de fer à ses pieds puis 9 coups (elle casse au 8e) sur deux pillards
+		show_help = false
+		posing = true
+		player.gx = 200
+		player.gy = 300
+		wave_i = waves.size()
+		var bar := Pickup.new()
+		bar.setup("bar", 204, 300)
+		bar.vz = 0.0
+		world.add_child(bar)
+		for i in 2:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 268 + i * 30
+			e.gy = 300
+			e.hp = 9999
+			e.hp_max = 9999
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			e.spd = 0.0
+			world.add_child(e)
+			e.sync_node()
+		combo_script[20] = "p"
+		for k in 9:
+			combo_script[60 + k * 26] = "a"
+		bench_len = 330
+	if "--chargetest" in OS.get_cmdline_user_args():
+		# banc : attaque maintenue ≈ 0,9 s puis relâchée (coup chargé) sur trois pillards alignés
+		show_help = false
+		posing = true
+		player.gx = 180
+		player.gy = 300
+		wave_i = waves.size()
+		for i in 3:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 250 + i * 40
+			e.gy = 300 + (i - 1) * 3
+			e.hp = 9999
+			e.hp_max = 9999
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			e.spd = 0.0
+			world.add_child(e)
+			e.sync_node()
+		for f in range(10, 66, 2):
+			combo_script[f] = "a"
+		bench_len = 170
 	if "--divetest" in OS.get_cmdline_user_args():
 		# banc : saut puis ↓+coup (attaque plongée) sur deux pillards au sol, puis une plongée dans le vide (impact)
 		show_help = false
@@ -434,6 +511,85 @@ func _proptest_tick() -> void:
 	if frame % 26 == 5 and player.state != G.ST.ATTACK:
 		player.facing = 1
 		player.move_start("jab3" if frame > 60 else "jab1")
+
+
+## ENTRAÎNEMENT : le dojo caché dans l'ancien cinéma, un seul écran (décor peint par Higgsfield)
+func _build_dojo() -> void:
+	G.level_w = G.GAME_W
+	zones = []
+	bg = Node2D.new()
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(bg)
+	var sp := Sprite2D.new()
+	sp.texture = G.load_texture("res://assets/levels/dojo/dojo.png")
+	sp.centered = false
+	sp.scale = Vector2.ONE * (float(G.GAME_W) / sp.texture.get_width())
+	bg.add_child(sp)
+
+
+## Trois mannequins qui encaissent sans riposter, vie et super des joueurs toujours pleines
+const DUMMY_X := [330.0, 420.0, 510.0]
+const DUMMY_Y := [300.0, 270.0, 330.0]
+var dummies: Array = []
+var train_best := 0                 # meilleur combo de la séance
+var train_dmg := 0                  # dégâts du combo en cours / du dernier combo
+var _train_new := true
+
+
+func _setup_training() -> void:
+	waves = []
+	wave_i = 0
+	for i in players.size():
+		players[i].gx = 150 - i * 20
+		players[i].gy = 300 - 16 + ((i * 22) % 48)
+		players[i].meter = G.METER_MAX
+	for i in DUMMY_X.size():
+		dummies.append(_spawn_dummy(i))
+
+
+func _spawn_dummy(i: int) -> Enemy:
+	var e := Enemy.new()
+	e.setup("grunt")
+	e.gx = DUMMY_X[i]
+	e.gy = DUMMY_Y[i]
+	e.hp = 9999
+	e.hp_max = 9999
+	e.attack_cd = 1 << 30
+	e.cd_mul = 99999.0
+	e.spd = 0.0
+	e.facing = -1
+	world.add_child(e)
+	e.sync_node()
+	return e
+
+
+func _training_tick() -> void:
+	for p in players:
+		p.hp = p.hp_max
+		p.meter = G.METER_MAX
+	var dealt := 0
+	for i in dummies.size():
+		var e: Enemy = dummies[i]
+		if not is_instance_valid(e) or e.state == G.ST.DEAD:
+			dummies[i] = _spawn_dummy(i)
+			continue
+		dealt += maxi(0, e.get_meta("prev_hp", e.hp) - e.hp)
+		# il ne tombe jamais à zéro, et remis sur pied il revient à sa place
+		if e.hp < 4000:
+			e.hp = e.hp_max
+		e.set_meta("prev_hp", e.hp)
+		if e.state == G.ST.IDLE and absf(e.gx - DUMMY_X[i]) > 4.0:
+			e.gx += signf(DUMMY_X[i] - e.gx) * minf(1.5, absf(DUMMY_X[i] - e.gx))
+			e.facing = -1
+	# dégâts du combo : on repart de zéro au premier coup d'un nouveau combo
+	if dealt > 0:
+		if _train_new:
+			train_dmg = 0
+			_train_new = false
+		train_dmg += dealt
+	if G.combo == 0:
+		_train_new = true
+	train_best = maxi(train_best, G.combo)
 
 
 ## Le niveau est fait de couches : ciel, ville lointaine, montagnes de ferraille, sol, rue
@@ -880,6 +1036,8 @@ func _physics_process(_d: float) -> void:
 	bg.modulate = Color(1 - dark, 1 - dark, 1 - dark * 0.7)
 	hud.queue_redraw()
 
+	if training:
+		_training_tick()
 	if posing:
 		if combo_script.size() > 0 and frame % 4 == 0:
 			for e in get_tree().get_nodes_in_group("enemies"):

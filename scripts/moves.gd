@@ -19,7 +19,7 @@ const DEFAULT := {
 	"move_vx": 0.0, "move_vz": 0.0, "friction": 0.8, "multihit": 0,
 	"otg": false, "air": false, "both_sides": false, "depth_bonus": 0,
 	"invuln": 0, "is_super": false, "anim": "", "anim_phases": [1, 2],
-	"spike": false, "otg_vz": 0.0, "dive_vz": 0.0, "dive_vx": 0.0,
+	"spike": false, "otg_vz": 0.0, "dive_vz": 0.0, "dive_vx": 0.0, "travel": 0.0, "weapon": "",
 }
 
 static var _data := {}
@@ -58,6 +58,22 @@ static func _build() -> void:
 			"launch_vz": 4.2, "launch_vx": 6.0,
 			"hitstop": 10, "shake": 5.0, "meter": 12,
 			"hb": [-10, 62, 4, 60], "anim": "finisher", "anim_phases": [2, 8]}),
+
+		# ---------- BARRE DE FER (arme ramassée, 8 coups) : plus d'allonge qu'un coup à mains nues ----------
+		"bar_swing": mv(7, 5, 13, 12, {
+			"next": "bar_swing2", "kb": 1.4, "hitstop": 7, "shake": 2.5, "meter": 7, "weapon": "bar",
+			"hb": [0, 82, 8, 62], "anim": "atk2", "anim_phases": [2, 4]}),
+		"bar_swing2": mv(8, 5, 18, 14, {
+			"next": "bar_swing", "launch_vz": 3.2, "launch_vx": 5.5, "hitstop": 9, "shake": 4.0, "meter": 9, "weapon": "bar",
+			"hb": [0, 86, 4, 64], "anim": "atk3", "anim_phases": [2, 4]}),
+
+		# ---------- COUP CHARGÉ (attaque maintenue ≈ 0,7 s puis relâchée) : un sort par héros ----------
+		# travel : la zone de frappe avance avec le sort (portée max en pixels)
+		# Sheira : LAME DES DUNES, croissant de sable qui file au sol et fauche tout sur sa ligne
+		"charge_spell": mv(9, 22, 16, 11, {
+			"travel": 190.0, "multihit": 0, "kb": 1.2, "launch_vz": 3.8, "launch_vx": 4.5,
+			"hitstop": 7, "shake": 4.0, "meter": 8, "depth_bonus": 6,
+			"hb": [0, 190, 0, 62], "anim": "finisher", "anim_phases": [2, 8]}),
 
 		# ---------- lanceur (attaque + saut) ----------
 		"rising": mv(5, 7, 14, 8, {
@@ -131,6 +147,11 @@ static func _build() -> void:
 			"move_vx": 1.6, "friction": 0.8, "launch_vz": 3.4, "launch_vx": 8.5,
 			"hitstop": 14, "shake": 7.0, "meter": 14,
 			"hb": [0, 70, 10, 66], "anim": "finisher", "anim_phases": [6, 9]}),
+		# coup chargé : MORTIER, grenade lancée en cloche qui explose plus loin (renverse en zone)
+		"gravel:charge_spell": mv(22, 4, 18, 18, {
+			"launch_vz": 6.5, "launch_vx": 3.5, "both_sides": false, "depth_bonus": 18,
+			"hitstop": 12, "shake": 8.0, "meter": 8,
+			"hb": [74, 146, -6, 72], "anim": "finisher", "anim_phases": [6, 9]}),
 		# lanceur : uppercut à la crosse (monte moins haut que Nyssa, projette plus fort)
 		"gravel:rising": mv(7, 6, 18, 11, {
 			"air": true, "move_vz": 5.4, "move_vx": 0.8,
@@ -199,6 +220,11 @@ static func _build() -> void:
 			"move_vx": 5.5, "friction": 0.86, "launch_vz": 4.0, "launch_vx": 7.5,
 			"hitstop": 10, "shake": 4.0, "meter": 12,
 			"hb": [0, 60, 16, 64], "anim": "finisher", "anim_phases": [3, 10]}),
+		# coup chargé : PAUME DU DRAGON CÉLESTE, boule d'énergie dorée qui traverse et touche plusieurs fois
+		"wu:charge_spell": mv(10, 24, 14, 5, {
+			"travel": 200.0, "multihit": 8, "kb": 0.8, "launch_vz": 3.0, "launch_vx": 3.0, "juggle_vz": 2.5,
+			"hitstun": 26, "hitstop": 4, "shake": 3.0, "meter": 5, "depth_bonus": 4,
+			"hb": [0, 200, 6, 66], "anim": "finisher", "anim_phases": [3, 10]}),
 		# lanceur : ENVOL DE LA GRUE, double coup de pied montant (deux touches)
 		"wu:rising": mv(4, 10, 14, 4, {
 			"air": true, "move_vz": 7.2, "move_vx": 1.0, "multihit": 5,

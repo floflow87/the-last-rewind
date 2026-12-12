@@ -99,6 +99,8 @@ func _draw() -> void:
 	# plus de bandeau « Strate · zone · vague · chrono » en jeu (le menu pause garde ces infos)
 	_draw_combo()
 	_draw_boss()
+	if g.training:
+		_draw_training()
 	if g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
 		_str(f_title, Vector2(G.GAME_W - 110, G.GAME_H / 2.0 - 20), "GO >>", 30, G.C_LUEUR, 2)
 	if g.game_over:
@@ -107,6 +109,19 @@ func _draw() -> void:
 		_draw_help()
 	if Engine.time_scale < 1.0:
 		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
+
+
+## Entraînement : bandeau du dojo, dégâts du dernier combo, meilleur combo de la séance
+func _draw_training() -> void:
+	var g = G.game
+	var x := G.GAME_W - 168.0
+	var y := 8.0 + _coop_dy()
+	_para(x, y, 160, 44, Color(0.04, 0.03, 0.08, 0.82))
+	_para(x, y, 3, 44, G.C_STATIQUE)
+	_str(f_title, Vector2(x + 9, y + 13), "ENTRAÎNEMENT · DOJO", 9, Color("ffd166"), 1)
+	_str(f_num, Vector2(x + 9, y + 26), "Dégâts du combo  %d" % g.train_dmg, 7, C_TXT, 1)
+	_str(f_num, Vector2(x + 9, y + 37), "Meilleur combo  %d" % g.train_best, 7, C_TXT, 1)
+	_str(f_num, Vector2(0, G.GAME_H - 6), "Vie et super illimitées · Pause pour quitter le dojo", 6, Color(C_TXT, 0.7), 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 
 
 # ------------------------------------------------------------------ 1 à 5 : cadre de la joueuse
@@ -185,6 +200,13 @@ func _draw_lives(p: Player, col: Color, lives_flash: int, o: Vector2) -> void:
 			draw_line(r.position + Vector2(2, 2), r.end - Vector2(2, 2), G.C_DANGER, 1.5)
 			draw_line(Vector2(r.end.x - 2, r.position.y + 2), Vector2(r.position.x + 2, r.end.y - 2), G.C_DANGER, 1.5)
 	_str(f_title, o + Vector2(36 + total * 17, 12.5), "×%d" % p.lives, 9, Color("ffd166") if not hot else G.C_DANGER, 1)
+	if p.weapon == "bar":
+		# arme en main : petite barre et coups restants, en rouge sur les deux derniers
+		var bx := o.x + w + 8
+		_para(bx, o.y, 58, 17, Color(0.04, 0.03, 0.08, 0.85))
+		draw_line(Vector2(bx + 6, o.y + 11), Vector2(bx + 28, o.y + 6), Color(0.25, 0.18, 0.14), 4.0)
+		draw_line(Vector2(bx + 6, o.y + 11), Vector2(bx + 28, o.y + 6), Color(0.85, 0.5, 0.25), 2.0)
+		_str(f_title, Vector2(bx + 33, o.y + 12.5), "×%d" % p.weapon_uses, 9, G.C_DANGER if p.weapon_uses <= 2 else Color("ffd166"), 0)
 
 
 ## Coop : invitation à rejoindre dans le premier emplacement libre, quand un périphérique libre est branché

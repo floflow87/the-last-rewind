@@ -1,6 +1,6 @@
 class_name Pickup
 extends Node2D
-## OBJET AU SOL : nourriture (vie) ou Éclat (super + score). Nyssa se baisse pour le ramasser (J dessus).
+## OBJET AU SOL : nourriture (vie), Éclat (super + score) ou arme (barre de fer). On se baisse pour le ramasser.
 
 const HEAL := {"chicken": 60, "can": 25}
 static var _tex: Dictionary = {}
@@ -12,6 +12,8 @@ var vz := 3.0
 var vx := 0.0
 var t := 0
 var life := -1               # les Éclats finissent par s'éteindre
+var uses := 8                # barre de fer : coups restants
+var placed := false          # posé dans le niveau (pas lâché) : il attend plus loin, hors de l'écran
 
 
 func setup(k: String, x: float, y: float) -> void:
@@ -31,6 +33,10 @@ func setup(k: String, x: float, y: float) -> void:
 
 
 func collect(p) -> void:
+	if kind == "bar":
+		p.take_weapon("bar", uses)
+		queue_free()
+		return
 	if kind == "eclat":
 		G.shards += 1
 		G.score += 100
@@ -53,7 +59,7 @@ func _physics_process(_d: float) -> void:
 			vx = 0.0
 	if gz > 0:
 		gx = clampf(gx, G.arena_l + 8, G.arena_r - 8)   # projeté : il retombe dans l'écran
-	else:
+	elif not placed:
 		gx = minf(gx, G.arena_r - 8)
 		if gx < G.arena_l - 16:
 			queue_free()                 # laissé derrière quand l'écran avance : il disparaît
@@ -83,5 +89,19 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(top, sz), false, Color(1, 1, 1, a))
 		if (t / 6) % 5 == 0:
 			draw_line(c + Vector2(-6, -5), c + Vector2(-3, -5), Color(1, 1, 1, a))
+		return
+	if kind == "bar":
+		# barre de fer couchée au sol, plus grande que la nourriture (≈ 46 px), reflet qui passe
+		var bs := tex.get_size() * (58.0 / tex.get_width())
+		var bt := Vector2(-bs.x / 2.0, -bs.y - gz - 1 + bob)
+		draw_colored_polygon(PackedVector2Array([Vector2(-30, 0), Vector2(0, -3), Vector2(30, 0), Vector2(0, 3)]), Color(0, 0, 0, 0.4))
+		# halo ambré qui pulse : on la repère comme un objet à ramasser, pas comme un débris du décor
+		var glow := 0.25 + 0.2 * sin(t * 0.12)
+		for d in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 1.5), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)]:
+			draw_texture_rect(tex, Rect2(bt + d, bs), false, Color(1.0, 0.78, 0.35, glow * 1.6))
+		draw_texture_rect(tex, Rect2(bt, bs), false)
+		var sh := fmod(t * 0.9, 150.0) - 36.0
+		if sh > -28.0 and sh < 28.0:
+			draw_line(Vector2(sh - 2, bt.y + 1), Vector2(sh + 2, bt.y + bs.y - 1), Color(1, 0.95, 0.8, 0.7), 2.0)
 		return
 	draw_texture_rect(tex, Rect2(top, sz), false, Color(1, 1, 1, a))

@@ -21,6 +21,15 @@ var dive_landed := false
 var air_jump_ok := true      # un double saut par envol, débloqué en touchant un ennemi en l'air
 var hit_confirm := false
 var pick_target = null       # objet en train d'être ramassé
+# COUP CHARGÉ : attaque maintenue CHARGE_FULL images, puis relâchée -> sort du héros
+const CHARGE_FULL := 42      # ≈ 0,7 s
+const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35)}
+var charge_t := 0
+# ARME : barre de fer ramassée au sol, BAR_USES coups puis elle casse ; lâchée si on est renversé
+const BAR_USES := 8
+var weapon := ""
+var weapon_uses := 0
+static var _bar_tex: Texture2D
 # SAISIE (à la Streets of Rage) : marcher contre un ennemi debout l'attrape
 var held: Fighter = null      # ennemi tenu
 var grab_push := 0            # images passées à pousser contre un ennemi
@@ -100,6 +109,7 @@ func _held() -> Dictionary:
 				h0.super = "s" in k
 				h0.taunt = "t" in k
 				h0.grab = "g" in k
+				h0.pick = "p" in k
 		return h0
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
 		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false, "grab": false}
@@ -254,6 +264,9 @@ func try_ground_actions() -> bool:
 	if buf.attack > 0 and buf_age("attack") >= 2:  # 2 images pour laisser le temps du lanceur
 		buf.attack = 0
 		if in_x != 0: facing = in_x
+		if weapon == "bar" and not (in_y > 0 and in_x == 0):
+			move_start("bar_swing")      # arme en main : coups de barre (allonge plus longue)
+			return true
 		if in_y > 0 and in_x == 0:
 			move_start("scoop")          # ↓+J : Faucheuse (relève un ennemi à terre)
 			return true
@@ -560,6 +573,175 @@ func update_dive() -> void:
 
 
 # ------------------------------------------------------------------ supers de Wu
+## ARME
+func take_weapon(kind: String, uses: int) -> void:
+	if weapon != "":
+		_drop_weapon(false)
+	weapon = kind
+	weapon_uses = uses
+	G.game.fx_text(gx, gy, body_h + 10, "BARRE DE FER", Color(1.0, 0.75, 0.4))
+
+
+## La barre s'use d'un coup à chaque frappe ; au dernier, elle casse
+func _bar_tick(m: Dictionary) -> void:
+	if mframe == m.startup + 1:
+		weapon_uses -= 1
+		var tr: Fx = G.game._fx("ring", gx + facing * 46, gy, body_h * 0.55, 8)
+		tr.size = 30
+		tr.col = Color(1.0, 0.85, 0.6, 0.55)
+	if mframe == m.startup + m.active and weapon_uses <= 0 and weapon == "bar":
+		weapon = ""
+		var x := gx + facing * 40
+		G.game.fx_text(x, gy, body_h + 6, "CASSÉE !", Color(1.0, 0.5, 0.3))
+		for k in 8:
+			var e: Fx = G.game._fx("ember", x, gy, body_h * 0.6, 22)
+			e.vel = Vector2(randf_range(-2.2, 2.2), randf_range(1.0, 3.5))
+		G.shake = maxf(G.shake, 2.0)
+
+
+## Renversé (ou mort) avec l'arme : elle tombe au sol avec ses coups restants
+func _drop_weapon(fly := true) -> void:
+	if weapon == "":
+		return
+	var pk := Pickup.new()
+	pk.uses = weapon_uses
+	pk.setup(weapon, gx, gy)
+	if fly:
+		pk.vz = 4.0
+		pk.vx = -facing * 1.6
+	else:
+		pk.vz = 0.0
+	G.game.world.add_child(pk)
+	weapon = ""
+	weapon_uses = 0
+
+
+## Barre tenue en main : posée sur l'épaule au repos, balancée en arc pendant un coup
+func _draw_weapon() -> void:
+	if weapon != "bar":
+		return
+	if _bar_tex == null:
+		_bar_tex = G.load_texture("res://assets/props/bar_hd.png")
+	var ang := -2.35                     # repos : sur l'épaule, pointe vers l'arrière et le haut
+	if state == ST.ATTACK and move != null and move.weapon == "bar":
+		var m: Dictionary = move
+		if mframe <= m.startup:
+			ang = lerpf(-2.35, -2.75, float(mframe) / m.startup)              # armé
+		elif mframe <= m.startup + m.active:
+			ang = lerpf(-2.75, 0.45, float(mframe - m.startup) / m.active)    # balayage
+		else:
+			ang = lerpf(0.45, -2.35, clampf(float(mframe - m.startup - m.active) / m.recovery, 0.0, 1.0))
+	elif state == ST.JUMP or state == ST.ATTACK:
+		ang = -1.2
+	var s := (50.0 * vis_scale) / _bar_tex.get_width()
+	var pivot := Vector2(facing * 6.0, -body_h * 0.56 - roundf(gz))
+	if state == ST.ATTACK and move != null and move.weapon == "bar" and mframe > move.startup and mframe <= move.startup + move.active + 3:
+		# traînée du balayage : éventail clair entre l'armé et la position actuelle
+		var reach := 48.0 * vis_scale
+		var steps := 7
+		var a0 := -2.75
+		for k in steps:
+			var t0 := lerpf(a0, ang, float(k) / steps)
+			var t1 := lerpf(a0, ang, float(k + 1) / steps)
+			var d0 := Vector2(cos(t0) * facing, sin(t0))
+			var d1 := Vector2(cos(t1) * facing, sin(t1))
+			var al := 0.08 + 0.42 * float(k) / steps
+			draw_colored_polygon(PackedVector2Array([pivot + d0 * reach * 0.35, pivot + d0 * reach, pivot + d1 * reach, pivot + d1 * reach * 0.35]),
+				Color(1.0, 0.88, 0.65, al))
+	var tr := Transform2D(0.0, Vector2(facing, 1), 0.0, pivot) * Transform2D(ang, Vector2(s, s), 0.0, Vector2.ZERO)
+	draw_set_transform_matrix(tr)
+	var sz := _bar_tex.get_size()
+	draw_texture_rect(_bar_tex, Rect2(Vector2(-sz.x * 0.12, -sz.y * 0.5), sz), false)
+	draw_set_transform(Vector2.ZERO)
+
+
+## COUP CHARGÉ : on garde l'attaque enfoncée (au sol, debout, en marchant ou après un premier coup), le héros
+## s'illumine ; relâchée une fois la charge pleine, elle lance le sort. Renvoie true si le sort vient de partir.
+func _update_charge() -> bool:
+	var holding: bool = prev_held.get("attack", false)
+	var jab: bool = state == ST.ATTACK and move != null and move.name in ["jab1", "jab2", "jab3"]
+	var can: bool = gz <= 0 and weapon == "" and (state == ST.IDLE or state == ST.WALK or jab)
+	if holding and can:
+		charge_t += 1
+		var col: Color = CHARGE_COL.get(hero_id, Color(1, 0.8, 0.4))
+		if charge_t > 10 and charge_t % 3 == 0:
+			var mo: Fx = G.game._fx("mote", gx + randf_range(-16, 16), gy, randf_range(0, 20), 26)
+			mo.col = col
+			mo.vel = Vector2(randf_range(-0.3, 0.3), randf_range(1.2, 2.2))
+		if charge_t == CHARGE_FULL:
+			var fl: Fx = G.game._fx("flash", gx, gy, body_h * 0.55, 12)
+			fl.size = 22
+			fl.gold = hero_id == "wu"
+			var r: Fx = G.game._fx("ring", gx, gy, 0, 18)
+			r.size = 34
+			r.col = Color(col, 0.9)
+		if charge_t > CHARGE_FULL and charge_t % 12 == 0:
+			var r2: Fx = G.game._fx("ring", gx, gy, 0, 14)
+			r2.size = 24
+			r2.col = Color(col, 0.6)
+		return false
+	var fire: bool = not holding and charge_t >= CHARGE_FULL and can
+	charge_t = 0
+	if fire:
+		buf.attack = 0
+		if in_x != 0:
+			facing = in_x
+		move_start("charge_spell")
+		return true
+	return false
+
+
+## Sort du coup chargé : effet propre au héros, lancé à la fin de l'élan
+func _spell_fx(m: Dictionary) -> void:
+	var g = G.game
+	var col: Color = CHARGE_COL.get(hero_id, Color(1, 0.8, 0.4))
+	if mframe == 1:
+		var r: Fx = g._fx("ring", gx, gy, 0, m.startup + 6)
+		r.size = 40
+		r.col = Color(col, 0.95)
+	if hero_id == "gravel" and mframe == 4:
+		# la grenade part tôt et vole pendant le reste de l'élan
+		var gr: Fx = g._fx("grenade", gx + facing * 10, gy, body_h * 0.7, m.startup - 3)
+		gr.dir = facing
+		gr.travel = 100.0 * vis_scale
+		gr.size = 40.0
+	if mframe != m.startup:
+		return
+	G.shake = maxf(G.shake, 2.5)
+	match hero_id:
+		"gravel":
+			pass
+		"wu":
+			var ch: Fx = g._fx("chi", gx + facing * 14, gy, body_h * 0.8, m.active + 4)
+			ch.dir = facing
+			ch.travel = m.travel * vis_scale
+			ch.size = 20.0
+			_gold_ring(gx + facing * 14, gy, 40, 0, 16)
+		_:
+			var sb: Fx = g._fx("sandblade", gx + facing * 12, gy, 0, m.active + 4)
+			sb.dir = facing
+			sb.travel = m.travel * vis_scale
+			sb.size = 34.0
+			for i in 6:
+				var d: Fx = g._fx("dust", gx + facing * (10 + i * 8), gy, 0, 20)
+				d.delay = i * 2
+
+
+## Mortier de Walker : explosion à l'arrivée de la grenade
+func _mortar_blast(m: Dictionary) -> void:
+	var x := gx + facing * 110.0 * vis_scale
+	var g = G.game
+	g.fx_sheet("explosion", x, gy + 4, 130, facing < 0)
+	var r: Fx = g._fx("ring", x, gy, 0, 20)
+	r.size = 70
+	r.col = Color(1.0, 0.6, 0.2, 0.9)
+	var cr: Fx = g._fx("crack", x, gy, 0, 50)
+	cr.size = 34
+	for i in 10:
+		var e: Fx = g._fx("ember", x, gy, 10, 30)
+		e.vel = Vector2(randf_range(-2.5, 2.5), randf_range(2.0, 5.0))
+
+
 ## Attaque plongée arrivée au sol (sans rebond de jongle) : onde de choc qui renverse autour, poussière, secousse
 func _dive_impact() -> void:
 	attack_check(Moves.get_move("dive_land"))
@@ -779,6 +961,11 @@ func _physics_process(_d: float) -> void:
 	common_tick()
 	_tick_blast_chain()
 	dodge_cd = maxi(0, dodge_cd - 1)
+	if weapon != "" and state in [ST.AIRBORNE, ST.KNOCKDOWN, ST.DEAD]:
+		_drop_weapon()
+	if _update_charge():
+		sync_node()
+		return
 	var spd_x := (3.4 if running else 2.1) * spd_mul
 	var spd_y := 1.5 * spd_mul
 
@@ -945,6 +1132,12 @@ func _update_attack() -> void:
 		vz -= G.GRAV * (1.0 if m.name == "rising" else 0.85)
 	else:
 		vx *= m.friction
+	if m.weapon == "bar":
+		_bar_tick(m)
+	if m.name == "charge_spell":
+		_spell_fx(m)
+		if hero_id == "gravel" and mframe == m.startup + 1:
+			_mortar_blast(m)
 	# Cent poings du dragon (Wu) : aura, rafale de poings fantômes, dernier poing qui libère un dragon d'or
 	if m.name == "super_spin" and hero_id == "wu":
 		_wu_spin_fx(m)
@@ -991,7 +1184,8 @@ func _update_attack() -> void:
 		if m.next != "" and buf.attack > 0:
 			buf.attack = 0
 			if in_x != 0: facing = in_x
-			move_start(m.next)
+			# la barre vient de casser : on repart à mains nues
+			move_start("jab1" if m.weapon == "bar" and weapon == "" else m.next)
 			return
 	# enchaînements aériens
 	if m.air and mframe > m.startup + m.active and gz > 6:
@@ -1141,6 +1335,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * k, k))
 	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], w, h), src_rect(a, fr[1]))
 	draw_set_transform(Vector2.ZERO)
+	_draw_weapon()
 	if G.game != null and G.game.players.size() > 1:
 		_draw_tag()
 	draw_debug_boxes()

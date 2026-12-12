@@ -20,6 +20,7 @@ var flip := false
 var gold := false            # variante dorée (supers de Wu)
 var violet := false          # variante violette (sorts de Wu)
 var dir := 1.0               # sens (poings fantômes, dragon)
+var travel := 0.0            # distance parcourue sur la durée de vie (sorts chargés qui filent)
 
 
 func _ready() -> void:
@@ -44,6 +45,9 @@ func _physics_process(_d: float) -> void:
 	elif kind == "smoke":
 		gz += 0.45
 		position.x += vel.x
+	elif kind == "mote":
+		position.x += vel.x
+		gz += vel.y
 	if life <= 0:
 		queue_free()
 	queue_redraw()
@@ -233,6 +237,48 @@ func _draw() -> void:
 				var an := -rot * 0.5 + TAU * (i * 2 % 5) / 5.0
 				star.append(c + Vector2(cos(an) * r * 0.7, sin(an) * r * 0.7 * 0.26))
 			draw_polyline(star, Color(0.8, 0.5, 1.0, 0.7 * a), 1.5)
+		# ---------------- coups chargés (sorts) ----------------
+		"mote":
+			# grain de lumière qui monte autour d'un héros qui charge
+			var a := sin(t * PI)
+			draw_circle(c, 2.6, Color(col, 0.35 * a))
+			draw_circle(c, 1.2, Color(1, 1, 1, 0.9 * a))
+		"sandblade":
+			# LAME DES DUNES (Sheira) : croissant de sable qui file au ras du sol, sillage de poussière
+			var p := c + Vector2(dir * travel * t, 0)
+			var a := minf(1.0, (1.0 - t) * 3.0)
+			for layer in 3:
+				var rr: float = size * (1.0 - layer * 0.16)
+				var colr: Color = [Color(0.72, 0.5, 0.25, 0.55), Color(0.95, 0.78, 0.45, 0.85), Color(1.0, 0.96, 0.82, 0.95)][layer]
+				colr.a *= a
+				var pts := PackedVector2Array()
+				for i in 17:
+					var an := -PI * 0.5 + PI * i / 16.0
+					pts.append(p + Vector2(dir * cos(an) * rr * 0.45, sin(an) * rr - rr * 0.6))
+				draw_polyline(pts, colr, 7.0 - layer * 2.0)
+			for i in 6:
+				var k := float(i) / 6.0
+				var q := p - Vector2(dir * (14.0 + k * 50.0), 4.0 + sin(ang + i * 1.7 + t * 20.0) * 6.0)
+				draw_circle(q, 5.0 * (1.0 - k), Color(0.85, 0.68, 0.4, 0.35 * a * (1.0 - k)))
+		"chi":
+			# PAUME DU DRAGON CÉLESTE (Bu) : boule d'énergie dorée qui file, spirale et traînée
+			var p := c + Vector2(dir * travel * t, 0)
+			var a := minf(1.0, (1.0 - t) * 3.0)
+			draw_line(p - Vector2(dir * 46.0, 0), p, Color(1.0, 0.72, 0.2, 0.35 * a), 16.0)
+			draw_line(p - Vector2(dir * 30.0, 0), p, Color(1.0, 0.88, 0.45, 0.6 * a), 8.0)
+			draw_circle(p, size * 0.62, Color(1.0, 0.7, 0.2, 0.4 * a))
+			draw_circle(p, size * 0.42, Color(1.0, 0.86, 0.4, 0.9 * a))
+			draw_circle(p, size * 0.22, Color(1, 1, 0.92, a))
+			for i in 3:
+				var an := ang + t * 26.0 + TAU * i / 3.0
+				draw_arc(p, size * 0.8, an, an + 1.4, 8, Color(1.0, 0.9, 0.55, 0.8 * a), 2.0)
+		"grenade":
+			# MORTIER (Walker) : grenade lancée en cloche jusqu'au point d'impact
+			var p := c + Vector2(dir * travel * t, -sin(t * PI) * size)
+			draw_circle(p, 3.2, Color(0.22, 0.28, 0.14))
+			draw_circle(p + Vector2(-1, -1), 1.2, Color(0.6, 0.7, 0.4))
+			if int(t * 20.0) % 2 == 0:
+				draw_circle(p + Vector2(0, -4), 1.6, Color(1.0, 0.6, 0.2))
 		"orb":
 			# orbe de sort violet qui file vers l'avant en laissant une traînée
 			var a := 1.0 - t

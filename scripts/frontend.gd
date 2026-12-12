@@ -65,6 +65,7 @@ const MENU := [
 	{"id": "coop", "n": "COOP"},
 	{"id": "arcade", "n": "ARCADE", "unlock": true},      # "unlock" : ouvert quand l'histoire est terminée
 	{"id": "rush", "n": "BOSS RUSH", "unlock": true},
+	{"id": "training", "n": "ENTRAÎNEMENT"},               # le dojo : mannequins, vie et super illimitées
 	{"id": "duel", "n": "DUEL", "off": true},
 	{"id": "tips", "n": "CONSEILS DE COMBAT", "small": true, "off": true},
 	{"id": "extra", "n": "BONUS", "small": true, "off": true},
@@ -571,7 +572,7 @@ func _menu_act(a: String) -> void:
 				msub = it.id
 				mt = 0.0
 				ssel = _step(SUB[it.id], -1, 1, _sub_off)
-			elif it.id in ["arcade", "rush"] and a == "ok" and not _menu_off(it):
+			elif it.id in ["arcade", "rush", "training"] and a == "ok" and not _menu_off(it):
 				G.mode = it.id
 				_to_paladium(false)
 			elif it.id == "options":
@@ -935,7 +936,7 @@ func _draw_title() -> void:
 
 
 # ------------------------------------------------------------------ 1b. menu principal (dessin)
-const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 222.0, 234.0, 246.0, 258.0]
+const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 190.0, 236.0, 248.0, 260.0, 272.0]
 
 
 func _draw_menu() -> void:

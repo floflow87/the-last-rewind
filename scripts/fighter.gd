@@ -115,6 +115,11 @@ func move_is_active() -> bool:
 ## Hitbox monde du coup en cours : [gauche, droite, z bas, z haut]
 func move_hitbox(m: Dictionary = move) -> Array:
 	var hb: Array = (m.hb as Array).map(func(v): return v * vis_scale)
+	if m.travel > 0.0 and m == move and mframe > m.startup:
+		# sort qui file : la zone de frappe est une bande de 56 px qui avance avec lui
+		var front: float = m.travel * vis_scale * clampf(float(mframe - m.startup) / m.active, 0.0, 1.0)
+		hb[1] = maxf(hb[0] + 30.0, front + 18.0)
+		hb[0] = maxf(hb[0], front - 38.0)
 	var l: float
 	var r: float
 	if m.both_sides:
