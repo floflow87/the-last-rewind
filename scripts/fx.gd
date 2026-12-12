@@ -24,6 +24,8 @@ var follow: Node2D = null    # éclat d'impact : reste collé à l'ennemi touch�
 var follow_dx := 0.0
 var follow_dz := 0.0         # hauteur de l'éclat au-dessus des pieds de l'ennemi
 var dy := 0.0                # planche : décalage vertical du dessin (sans changer l'ordre de profondeur)
+var loop := false            # planche jouée en boucle sur toute la vie (feu au sol), fondu à la fin
+var fly := false             # planche qui vole (missile) : boucle, monte/descend avec vel.y, tournée dans le sens du vol
 var travel := 0.0            # distance parcourue sur la durée de vie (sorts chargés qui filent)
 
 
@@ -43,6 +45,13 @@ func _physics_process(_d: float) -> void:
 		gz += 0.6
 	elif kind == "sheet":
 		position.x += vel.x
+		if fly:
+			gz += vel.y
+			if life % 2 == 0 and G.game != null:
+				var dv := Vector2(vel.x, vel.y).normalized()
+				var back: float = height * float(sheet.w) / float(sheet.h) * 0.45
+				var sm: Fx = G.game._fx("smoke", position.x - dv.x * back, position.y - 2, gz - dv.y * back, 40)
+				sm.size = height * 0.28
 		if is_instance_valid(follow):
 			position = Vector2(roundf(follow.gx + follow_dx), roundf(follow.gy) + 3)
 			dy = height * 0.5 - follow.gz - follow_dz
@@ -81,6 +90,10 @@ func _draw() -> void:
 			# planche tirée d'une vidéo sur fond noir : en mode additif le noir disparaît, le feu éclaire
 			var n: int = sheet.frames
 			var i := mini(int((life_max - life) * sheet.fps / 60.0), n - 1)
+			if fly or loop:
+				i = int((life_max - life) * sheet.fps / 60.0) % n
+			if loop:
+				modulate.a = clampf(life / 14.0, 0.0, 1.0) * clampf((life_max - life) / 6.0, 0.0, 1.0)
 			var w: float = sheet.w
 			var h: float = sheet.h
 			var src := Rect2((i % int(sheet.cols)) * w, (i / int(sheet.cols)) * h, w, h)
@@ -89,6 +102,10 @@ func _draw() -> void:
 			if flip:
 				ax = 1.0 - ax
 			var dst := Rect2(-w * k * ax, -h * k + dy, w * k, h * k)
+			if fly:
+				# missile : centré sur sa position en vol, pointe dans le sens de la vitesse
+				draw_set_transform(Vector2(0, -gz), atan2(-vel.y, vel.x))
+				dst = Rect2(-w * k * 0.5, -h * k * 0.5, w * k, h * k)
 			if flip:
 				dst = Rect2(dst.position.x + dst.size.x, dst.position.y, -dst.size.x, dst.size.y)
 			draw_texture_rect_region(tex, dst, src)

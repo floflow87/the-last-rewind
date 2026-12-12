@@ -15,7 +15,7 @@ from PIL import Image
 SRC, OUT, H = sys.argv[1], sys.argv[2], int(sys.argv[3])
 COLS = int(sys.argv[4]) if len(sys.argv) > 4 else 8
 FPS = int(sys.argv[5]) if len(sys.argv) > 5 else 24
-files = sorted(f for f in os.listdir(SRC) if f.endswith('.png'))
+files = sorted(f for f in os.listdir(SRC) if f.endswith(('.png', '.jpg')))
 a = int(sys.argv[6]) if len(sys.argv) > 6 else 0
 b = int(sys.argv[7]) if len(sys.argv) > 7 else len(files) - 1
 STEP = int(sys.argv[8]) if len(sys.argv) > 8 else 1

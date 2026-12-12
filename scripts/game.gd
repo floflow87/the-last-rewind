@@ -965,7 +965,7 @@ func start_ultra(p: Node2D) -> void:
 	var rm: Dictionary = _renfort_meta(p.hero_id)
 	ultra_rl = 0
 	if not rm.is_empty():
-		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + ULTRA_PAN_T
+		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + int(rm.get("hold", 0)) + ULTRA_PAN_T
 	ultra_rfxs = []
 	ultra_cam0 = cam_x
 	ultra_rfx = null
@@ -1155,12 +1155,14 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 				var f := fx_sheet("renfort_gravel", pan + 40 + rm.w * 0.5, p.gy + 8, rm.h)
 				if f != null:
 					f.material = null
+					f.life += int(rm.get("hold", 0))     # option : reste sur la dernière image
+					f.life_max = f.life
 					ultra_rfx = f
-			if is_instance_valid(ultra_rfx) and fi > 0 and fi < rm.flash.size() and rm.flash[fi] > 400 and rm.flash[fi - 1] <= 400 and t % int(60 / rm.fps) == 0:
+			var fi0: int = int((t - 1) * rm.fps / 60.0)
+			if is_instance_valid(ultra_rfx) and fi != fi0 and fi in rm.get("launch", []):
 				# un missile par départ (la planche en montre trois) : il file hors de l'écran vers l'arène
-				var ms: Fx = _fx("missile", ultra_rfx.position.x + rm.w * 0.48, ultra_rfx.position.y, rm.h * 0.98, 60)
-				ms.vel = Vector2(7.0, 5.0)
-				ms.delay = 7
+				var ms := _missile(ultra_rfx.position.x + rm.w * 0.47, ultra_rfx.position.y, rm.h * 0.97, Vector2(7.0, 4.2), 60, 14.0)
+				ms.delay = 6
 				ms.size = 40.0
 				G.shake = maxf(G.shake, 6.0)
 		_:
@@ -1220,6 +1222,36 @@ func _tick_shells() -> void:
 		else:
 			fx_sheet("explosion", tgt, (ultra_by.gy if is_instance_valid(ultra_by) else 280.0) + randf_range(-12, 12), 150.0, randf() < 0.5)
 		G.shake = maxf(G.shake, 8.0)
+
+
+func _missile(x: float, y: float, z: float, v: Vector2, life: int, h: float) -> Fx:
+	# missile peint (vidéo Higgsfield) ; à défaut, le missile dessiné
+	var f := fx_sheet("missile", x, y, h)
+	if f == null:
+		f = _fx("missile", x, y, z, life)
+		f.size = h
+	else:
+		f.material = null
+		f.fly = true
+		f.gz = z
+		f.life = life
+		f.life_max = life
+	f.vel = v
+	return f
+
+
+func _ground_fire(x: float, y: float, h: float, life: int, delay: int) -> void:
+	# flamme au sol peinte (vidéo Higgsfield), en boucle ; à défaut, la flamme dessinée
+	var f := fx_sheet("ground_fire", x, y, h, randf() < 0.5)
+	if f == null:
+		var pl: Fx = _fx("pillar", x, y, 0, life)
+		pl.size = h
+		pl.delay = delay
+		return
+	f.loop = true
+	f.life = life
+	f.life_max = life
+	f.delay = delay
 
 
 func _ultra_hide(on: bool) -> void:
@@ -1306,9 +1338,7 @@ func _ultra_gravel(p: Node2D, b: int) -> void:
 		var hi: float = xs.max() if not xs.is_empty() else cam_x + G.GAME_W - 80.0
 		var x: float = lerpf(lo, hi, [0.15, 0.85, 0.5][k]) if hi - lo > 40.0 else lo + [-50.0, 50.0, 0.0][k]
 		var y: float = lerpf(y0, y1, 0.5)
-		var ms: Fx = _fx("missile", x - 22 * 7.0, y, 22 * 12.0, 22)
-		ms.vel = Vector2(7.0, -12.0)
-		ms.size = 52.0
+		_missile(x - 22 * 7.0, y, 22 * 12.0, Vector2(7.0, -12.0), 22, 34.0)
 		ultra_shells.append([frame + 22, x, "frappe"])
 	if b == 52:
 		_ultra_fire(true)
@@ -1318,10 +1348,8 @@ func _ultra_gravel(p: Node2D, b: int) -> void:
 			var ry: float = lerpf(y0 - 18, y1 + 22, row / 2.0)
 			var x := cam_x + randf_range(0, 18)
 			while x < cam_x + G.GAME_W + 10:
-				var pl: Fx = _fx("pillar", x, ry + randf_range(-4, 4), 0, randi_range(40, 60))
-				pl.size = randf_range(46, 86)
-				pl.delay = randi_range(0, 16)
-				x += randf_range(18, 30)
+				_ground_fire(x, ry + randf_range(-4, 4), randf_range(40, 70), randi_range(40, 60), randi_range(0, 16))
+				x += randf_range(26, 40)
 		if randf() < 0.8:
 			fx_sheet("fire_burst", cam_x + randf_range(40, G.GAME_W - 40), y1 + 6, randf_range(110, 160), randf() < 0.5)
 

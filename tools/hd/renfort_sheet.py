@@ -10,6 +10,7 @@ from PIL import Image
 
 SRC, NAME, A, B, SCALE = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), float(sys.argv[5])
 FPS = int(sys.argv[6]) if len(sys.argv) > 6 else 12
+FEATHER = 0.09   # fondu près des bords de la vidéo : ce qu'elle coupe (fumée, flamme) s'efface au lieu de trancher
 COLS = 8
 
 def mask(a):
@@ -41,9 +42,13 @@ y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
 w, h = round((x1 - x0) * SCALE), round((y1 - y0) * SCALE)
 rows = (len(arrs) + COLS - 1) // COLS
 sheet = Image.new("RGBA", (w * COLS, h * rows))
+H0, W0 = arrs[0].shape[:2]
+fy = np.minimum(np.arange(H0), H0 - 1 - np.arange(H0)) / (H0 * FEATHER)
+fxr = np.minimum(np.arange(W0), W0 - 1 - np.arange(W0)) / (H0 * FEATHER)
+edge = np.clip(np.minimum(fy[:, None], fxr[None, :]), 0, 1) ** 1.5
 flash, cx = [], []
 for i, (a, fg) in enumerate(zip(arrs, fgs)):
-    rgba = np.dstack([a, (fg * 255).astype(np.uint8)])[y0:y1, x0:x1]
+    rgba = np.dstack([a, (fg * edge * 255).astype(np.uint8)])[y0:y1, x0:x1]
     im = Image.fromarray(rgba, "RGBA").resize((w, h), Image.LANCZOS)
     sheet.paste(im, ((i % COLS) * w, (i // COLS) * h))
     r, g, b = [a[..., k].astype(int) for k in range(3)]
