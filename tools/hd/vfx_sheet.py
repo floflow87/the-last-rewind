@@ -43,6 +43,15 @@ y0, y1 = ys.min(), ys.max() + 1
 if os.environ.get('Y1'):                    # ligne du sol imposée (ce qui est dessous est coupé)
     y1 = int(os.environ['Y1'])
 x0, x1 = xs.min(), xs.max() + 1
+# marge autour de la zone lumineuse : les lueurs faibles des bords ne sont pas coupées net
+PAD = float(os.environ.get('PAD', '0'))
+if PAD > 0:
+    Hs, Ws = lum[0].shape
+    px, py = int((x1 - x0) * PAD), int((y1 - y0) * PAD)
+    x0, x1 = max(0, x0 - px), min(Ws, x1 + px)
+    y0 = max(0, y0 - py)
+    if not os.environ.get('Y1'):
+        y1 = min(Hs, y1 + py)
 # ancre : centre horizontal de la source (moyenne des pixels lumineux sur la 1re image vraiment allumée)
 first = next(l for l in lum if (l > 120).sum() > 40)
 fy, fx = np.where(first > 120)

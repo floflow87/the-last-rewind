@@ -81,7 +81,7 @@ const MENU := [
 	{"id": "arcade", "n": "ARCADE", "unlock": true},      # "unlock" : ouvert quand l'histoire est terminée
 	{"id": "rush", "n": "BOSS RUSH", "unlock": true},
 	{"id": "duel", "n": "DUEL", "off": true},
-	{"id": "training", "n": "DOJO", "small": true},       # l'entraînement : mannequins, vie et super illimitées
+	{"id": "training", "n": "DOJO"},                      # l'entraînement : mannequins, vie et super illimitées
 	{"id": "extra", "n": "BONUS", "small": true, "off": true},
 	{"id": "options", "n": "OPTIONS", "small": true},
 	{"id": "quit", "n": "QUITTER", "small": true},
@@ -1009,7 +1009,7 @@ func _draw_title() -> void:
 
 
 # ------------------------------------------------------------------ 1b. menu principal (dessin)
-const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 215.0, 227.0, 239.0, 251.0]
+const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 190.0, 227.0, 239.0, 251.0]
 
 
 func _draw_menu() -> void:
@@ -1352,7 +1352,7 @@ func _draw_heroes_ui(a: float) -> void:
 	_draw_team(22, 333, a)
 	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
 	if booth == "":
-		_hints([[_kshop(), "Comptoir de Marius", "shop"], [_kfilms(), "Films", "films"]], 430, 349, a)
+		_hints([[_kshop(), "Comptoir du projectionniste", "shop"], [_kfilms(), "Films", "films"]], 430, 349, a)
 	# poche d'Éclats, en haut à droite
 	_eclat_icon(Vector2(560, 24), 5.0, a)
 	_str(f_title, Vector2(570, 29), "%d ÉCLATS" % G.bank, 11, Color(C_AMBER, a))
@@ -1661,11 +1661,11 @@ func _shop_at(t: int, c: int) -> int:
 
 
 func _kshop() -> String:
-	return "M" if G.pad() < 0 else ("△" if G.pad_ps() else "Y")
+	return "M / △" if G.pad() < 0 else ("△" if G.pad_ps() else "Y")      # clavier : la touche manette est rappelée aussi
 
 
 func _kfilms() -> String:
-	return "F" if G.pad() < 0 else ("□" if G.pad_ps() else "X")
+	return "F / □" if G.pad() < 0 else ("□" if G.pad_ps() else "X")
 
 
 func _eclat_icon(c: Vector2, r: float, a := 1.0) -> void:
@@ -1677,7 +1677,7 @@ func _eclat_icon(c: Vector2, r: float, a := 1.0) -> void:
 func _open_booth(which: String) -> void:
 	var h: Dictionary = HEROES[hsel]
 	if which == "shop" and (h.id == "" or _hero_locked(h) or not _hero_ready(h.id)):
-		_toast("Marius n'a rien à vendre à un Égaré qui n'est pas encore là.")
+		_toast("Le projectionniste n'a rien à vendre à un Égaré qui n'est pas encore là.")
 		return
 	booth = which
 	bsel = 0
@@ -1758,9 +1758,9 @@ func _buy(i: int) -> void:
 	if st == "acquis":
 		_toast("Déjà acquis.")
 	elif st == "bientot":
-		_toast("Marius prépare encore cette bobine-là. Bientôt !")
+		_toast("Le projectionniste prépare encore cette bobine-là. Bientôt !")
 	elif st == "verrou":
-		_toast("Marius veut d'abord te voir %s." % G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0])
+		_toast("Le projectionniste veut d'abord te voir %s." % G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0])
 	elif G.bank < _shop_price(i):
 		_toast("Pas assez d'Éclats : il en manque %d." % (_shop_price(i) - G.bank))
 	elif G.buy(h.id, SHOP_ROWS[i][0]):
@@ -1787,7 +1787,7 @@ func _draw_booth() -> void:
 		return
 	if booth == "shop":
 		var h: Dictionary = HEROES[hsel]
-		var r := _booth_frame("COMPTOIR DE MARIUS", "Le vieux projectionniste échange tes Éclats contre de quoi tenir.")
+		var r := _booth_frame("LE PROJECTIONNISTE", "Le vieux projectionniste échange tes Éclats contre de quoi tenir.")
 		var u := G.upgrade(h.id)
 		var pp := Rect2(r.position.x + 16, r.position.y + 66, 24, 24)
 		draw_texture_rect(tex_port[h.id], pp, false)
@@ -1881,7 +1881,7 @@ func _draw_booth() -> void:
 		_hints([[G.btn("ok"), "Acheter", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Fermer", "back"], [_kfilms(), "Films", "films"]], r.position.x + 14, r.end.y - 9, 1.0)
 		return
 	# salle des films
-	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. Marius les projette pour toi.")
+	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. Le projectionniste les projette pour toi.")
 	var found := 0
 	for f in FILMS:
 		if G.reels.has(f.id):

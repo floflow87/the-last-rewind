@@ -54,7 +54,7 @@ Après une touche en l'air, saut = relance du jongle.
 ## Progression
 
 - **Éclats** : ramassés en Strate, gardés d'une partie à l'autre.
-- **Comptoir de Marius** (M / △ au choix du héros) : un arbre de compétences par Égaré, en trois paliers.
+- **Comptoir du projectionniste** (M / △ au choix du héros) : un arbre de compétences par Égaré, en trois paliers.
 
   | Palier | Rang (vies en plus) | Compétences |
   |---|---|---|

@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/select_panel.png-67efee6265f12637247be776addc
 
 [params]
 
-compress/mode=4
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
