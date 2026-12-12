@@ -292,6 +292,10 @@ func _ready() -> void:
 		dust.append(Vector3(randf(), randf(), randf_range(0.3, 1.0)))
 	for i in 46:
 		embers.append(Vector3(randf(), randf(), randf_range(0.4, 1.0)))
+	# l'Égaré affiché dans la salle : le dernier choisi (Sheira au départ), même si Walker a la première case
+	for i in HEROES.size():
+		if HEROES[i].id == G.hero:
+			hsel = i
 	# premier monde pas encore terminé = diapositive proposée par défaut
 	for i in WORLDS.size():
 		if _unlocked(i):

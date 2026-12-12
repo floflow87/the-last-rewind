@@ -113,6 +113,13 @@ func _process(d: float) -> void:
 	if m.get("refade", false) and _player.get_playback_position() < 1.0:
 		_fade_in += d
 		_vol = minf(_vol, clampf(_fade_in / 0.8, 0, 1))
+	elif m.get("loop", false) and not _player.playing and _player.stream != null:
+		# filet de sécurité (le web ignore parfois la boucle du WAV) : la piste repart à son point de boucle
+		var from := 0.0
+		var w := _player.stream as AudioStreamWAV
+		if w != null and w.loop_mode != AudioStreamWAV.LOOP_DISABLED and w.mix_rate > 0:
+			from = float(w.loop_begin) / w.mix_rate
+		_player.play(from)
 	if not m.is_empty():
 		_player.volume_db = m.db + linear_to_db(maxf(_vol, 0.0001))
 
@@ -135,6 +142,13 @@ func sfx(st: AudioStream, pitch := 1.0, db := 0.0) -> void:
 	v.pitch_scale = pitch
 	v.volume_db = db
 	v.play()
+
+
+## Coup donné dans le vide : le même son de coup, plus grave et plus discret
+func whiff(force: int) -> void:
+	var lst: Array = _hits[["leger", "moyen", "lourd"][clampi(force, 0, 2)]]
+	if not lst.is_empty():
+		sfx(lst.pick_random(), randf_range(0.8, 0.9), -9.0 if force == 0 else -7.0)
 
 
 ## Coup qui touche un ennemi. force : 0 léger, 1 moyen, 2 lourd. male : cri de douleur d'homme.

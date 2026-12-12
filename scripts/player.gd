@@ -1243,6 +1243,9 @@ func _update_attack() -> void:
 					was_air[tg] = tg.gz > 8
 		var n_before := hit_list.size()
 		var landed := attack_check()
+		# coup dans le vide : le son du coup part quand même (un peu plus sourd)
+		if mframe == m.startup + 1 and hit_list.is_empty() and not m.is_super:
+			Audio.whiff(2 if m.hitstop >= 10 else (1 if m.hitstop >= 7 else 0))
 		if landed > 0 and m.get("weapon", "") == "bar" and not _bar_wore:
 			weapon_uses -= 1         # usure : un coup de barre qui touche
 			_bar_wore = true
