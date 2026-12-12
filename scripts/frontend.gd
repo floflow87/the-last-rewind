@@ -64,6 +64,22 @@ const HEROES := [
 		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 4},
 ]
 
+# MARIUS, le projectionniste : ses répliques (accueil au Paladium, briefing de chaque Strate)
+const MARIUS_HELLO := "Encore un Égaré... Bienvenue au Paladium. Ici, la Déchirure ne t'atteint pas."
+const MARIUS_BACK := "Te revoilà. Si tu as ramené des Éclats, passe au comptoir : j'ai de quoi t'aider."
+const MARIUS_BRIEF := {
+	"ferrailles": "Les Ferrailles, 2049. Les Rats de Ferraille ont fait de la casse leur royaume. Fouille les caisses : une bobine y traîne.",
+	"neon": "Néon-Boulevard, les années 80. La Meute Chromée tient le trottoir. Ne te fie pas aux lumières.",
+	"basport": "Le Bas-Port, les années 50. La Marée Noire tient les quais, et le brouillard couvre tout le reste.",
+	"jardins": "Les Jardins Suspendus. Les Fils de l'Arène se battent pour la foule. Ne leur offre pas le spectacle.",
+	"dore": "Le Quartier Doré, les années 30. La Maison Valcroze achète tout ce qui brille, les Égarés compris.",
+	"kairos": "La Cité Kairos, 2080. Le Consortium a voulu dompter le temps. On voit où ça nous a menés.",
+	"coeur": "Le Cœur, hors du temps. Le Pendule y bat la mesure. Personne n'en est revenu pour me raconter.",
+}
+const MARIUS_LOCKED := "Pas encore. Termine d'abord %s, et je chargerai cette bobine."
+const MARIUS_SOON := "Cette bobine-là n'est pas encore développée. Reviens me voir bientôt."
+const MARIUS_TYPE := 55.0          # lettres par seconde (le texte s'écrit)
+
 # image du hub (1344×752) : elle remplit la hauteur de l'écran
 const BG_S := 360.0 / 752.0
 # l'écran du cinéma, en perspective, dans l'image source (haut-gauche, haut-droite, bas-droite, bas-gauche)
@@ -126,6 +142,13 @@ var tex_port: Dictionary = {}
 var tex_worlds: Dictionary = {}
 var tex_banner: Dictionary = {}     # bannière de chaque Égaré (Higgsfield), projetée au choix du héros
 var tex_tree: Texture2D = null      # fond peint de l'arbre de compétences (cabine du projectionniste)
+var tex_marius_face: Texture2D = null    # avatar de Marius (boîtes de dialogue)
+var tex_marius_full: Texture2D = null    # Marius en pied, près du projecteur
+var say := ""                       # réplique de Marius en cours (hub, comptoir)
+var say_t := 0.0                    # temps restant
+var say_age := 0.0                  # temps écoulé (texte qui s'écrit)
+var brief_w := -1                   # Strate dont le briefing est affiché
+var brief_age := 0.0
 var sv: SubViewport
 var slide_cv: Node2D
 # entrée animée d'un héros dans la salle (vidéo Higgsfield détourée, la même que sur son écran de victoire)
@@ -224,6 +247,9 @@ func _ready() -> void:
 			tex_banner[id] = G.load_texture("res://assets/ui/banner_%s.png" % id)
 	if ResourceLoader.exists("res://assets/ui/arbre_fond.png"):
 		tex_tree = G.load_texture("res://assets/ui/arbre_fond.png")
+	# Marius : images 1024 px réduites une fois au chargement (dessinées en petit, sans scintillement)
+	tex_marius_face = _shrunk("res://assets/ui/marius_avatar.png", 256)
+	tex_marius_full = _shrunk("res://assets/ui/marius_full.png", 400)
 	# la diapositive est dessinée dans sa propre image, puis projetée en perspective sur l'écran du cinéma
 	sv = SubViewport.new()
 	sv.size = Vector2i(SLIDE_W, SLIDE_H)
@@ -266,6 +292,7 @@ func _ready() -> void:
 	if G.skip_splash or "--frontintro" in args:
 		G.skip_splash = false
 		_enter("heroes")
+		_marius(MARIUS_BACK, 6.0)
 
 
 func _go_game() -> void:
@@ -293,6 +320,9 @@ func _process(d: float) -> void:
 	t += d
 	clock += d
 	toast_t = maxf(0.0, toast_t - d)
+	say_t = maxf(0.0, say_t - d)
+	say_age += d
+	brief_age += d
 	film_t += d
 	buy_flash = maxf(0.0, buy_flash - d)
 	if booth != "" and state != "heroes":
@@ -679,6 +709,7 @@ func _to_paladium(coop: bool) -> void:
 		G.slots = [G.slots[0]]
 	_enter("heroes")
 	fade = 1.0
+	_marius(MARIUS_HELLO if _done_count() == 0 and G.bank == 0 else MARIUS_BACK, 7.0)
 	if coop:
 		var n := 0
 		for id in G.HEROES:
@@ -775,6 +806,7 @@ func _draw() -> void:
 	_draw_beam()
 	_draw_projection()
 	if zk < 0.99:
+		_draw_marius_in_room()
 		_draw_hero_in_room()
 	draw_set_transform(Vector2.ZERO)
 	# voile sombre sur les bords quand on est face à l'écran
@@ -786,9 +818,79 @@ func _draw() -> void:
 			_draw_booth()
 	if state in ["worlds", "to_worlds", "launch"] and zk > 0.6:
 		_draw_worlds_ui((zk - 0.6) / 0.4)
+	if state == "heroes" and say_t > 0.0 and booth != "film":
+		var sr := Rect2(334, 4, 234, 50) if booth in ["shop", "films"] else Rect2(394, 218, 236, 60)
+		_draw_marius_box(sr, say, say_age, minf(1.0, say_t * 3.0) * (1.0 - zk))
 	_draw_toast()
 	if fade > 0.0:
 		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, fade))
+
+
+## Marius parle (hub du Paladium, comptoir) : sa boîte de dialogue remplace la bulle d'info
+func _marius(s: String, dur := 3.6) -> void:
+	if s != say or say_t <= 0.0:
+		say_age = 0.0
+	say = s
+	say_t = dur
+	toast_t = 0.0
+
+
+func _brief_text(i: int) -> String:
+	if not _unlocked(i):
+		return MARIUS_LOCKED % (_world_name(WORLDS[i - 1].id) if _unlocked(i - 1) else "la Strate précédente")
+	if not WORLDS[i].get("ready", false):
+		return MARIUS_SOON
+	return MARIUS_BRIEF.get(WORLDS[i].id, "")
+
+
+## Boîte de dialogue de Marius : avatar encadré à gauche, nom en ambre, réplique qui s'écrit
+func _draw_marius_box(r: Rect2, txt: String, age: float, a: float) -> void:
+	if a <= 0.01 or txt == "":
+		return
+	_round_rect(r, Color(0.05, 0.03, 0.1, 0.92 * a), 4)
+	draw_rect(r.grow(-0.5), Color(C_AMBER, 0.55 * a), false, 1.0)
+	var fs := r.size.y - 10.0
+	var fr := Rect2(r.position + Vector2(5, 5), Vector2(fs, fs))
+	draw_rect(fr, Color(0.16, 0.09, 0.2, a))
+	if tex_marius_face:
+		# l'avatar est cadré sur le visage (la casquette et la barbe)
+		var sw := float(tex_marius_face.get_width())
+		draw_texture_rect_region(tex_marius_face, fr, Rect2(sw * 0.1, sw * 0.0, sw * 0.8, sw * 0.8), Color(1, 1, 1, a))
+	draw_rect(fr, Color(C_AMBER, 0.8 * a), false, 1.0)
+	var x := fr.end.x + 7
+	var w := r.end.x - x - 6
+	_spaced(Vector2(x, r.position.y + 12), "MARIUS · LE PROJECTIONNISTE", 6, Color(C_AMBER, a), 1.1)
+	var n := mini(txt.length(), int(age * MARIUS_TYPE))
+	draw_multiline_string(f_txt, Vector2(x, r.position.y + 24), txt.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, w, 8, 4, Color(C_TXT, a))
+
+
+## Marius en pied dans la salle, à côté de son projecteur
+func _draw_marius_in_room() -> void:
+	if tex_marius_full == null:
+		return
+	var feet := Vector2(268, 292)
+	var hgt := 118.0 + sin(clock * 1.3) * 0.6      # il respire, doucement
+	var tw := float(tex_marius_full.get_width())
+	var th := float(tex_marius_full.get_height())
+	var w := hgt * tw / th
+	_ell(feet + Vector2(4, 0), 20, 4, Color(0, 0, 0, 0.4))
+	# un peu dans la pénombre : seule la lumière du projecteur l'éclaire de côté
+	draw_texture_rect(tex_marius_full, Rect2(feet.x - w * 0.47, feet.y - hgt * 0.985, w, hgt), false, Color(0.86, 0.8, 0.86))
+
+
+func _shrunk(path: String, h: int) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	var t := G.load_texture(path)
+	var img := t.get_image()
+	if img == null:
+		return t
+	if img.is_compressed():
+		img.decompress()
+	var k := float(h) / img.get_height()
+	if k < 1.0:
+		img.resize(int(round(img.get_width() * k)), h, Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(img)
 
 
 func _draw_toast() -> void:
@@ -1406,6 +1508,10 @@ func _draw_worlds_ui(a: float) -> void:
 			_padlock(self, p, 0.3, Color(C_LAV_DIM if i != wsel else C_TXT, a))
 		if i == wsel:
 			draw_arc(p, 6.0, 0, TAU, 20, Color(C_TEAL, a), 1.0)
+	if brief_w != wsel:
+		brief_w = wsel
+		brief_age = 0.0
+	_draw_marius_box(Rect2(196, 6, 268, 50), _brief_text(wsel), brief_age, a)
 	_hints([["← →" if G.pad() < 0 else "L1 R1", "Changer de bobine"], [G.btn("ok"), "Lancer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 186, 346, a)
 
 
@@ -1714,7 +1820,7 @@ func _eclat_icon(c: Vector2, r: float, a := 1.0) -> void:
 func _open_booth(which: String) -> void:
 	var h: Dictionary = HEROES[hsel]
 	if which == "shop" and (h.id == "" or _hero_locked(h) or not _hero_ready(h.id)):
-		_toast("Le projectionniste n'a rien à vendre à un Égaré qui n'est pas encore là.")
+		_marius("Je n'ai rien à vendre à un Égaré qui n'est pas encore là.")
 		return
 	booth = which
 	bsel = 0
@@ -1795,9 +1901,9 @@ func _buy(i: int) -> void:
 	if st == "acquis":
 		_toast("Déjà acquis.")
 	elif st == "bientot":
-		_toast("Le projectionniste prépare encore cette bobine-là. Bientôt !")
+		_marius("Je prépare encore cette bobine-là. Bientôt !")
 	elif st == "verrou":
-		_toast("Le projectionniste veut d'abord te voir %s." % G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0])
+		_marius("Je veux d'abord te voir %s." % G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0])
 	elif G.bank < _shop_price(i):
 		_toast("Pas assez d'Éclats : il en manque %d." % (_shop_price(i) - G.bank))
 	elif G.buy(h.id, SHOP_ROWS[i][0]):
