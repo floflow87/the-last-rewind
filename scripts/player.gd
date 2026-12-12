@@ -969,9 +969,9 @@ func _largage_impact() -> void:
 	blast_t = 0
 	# le souffle frappe quand l'explosion est à pleine taille (pas avant : on doit voir la boule de feu les projeter)
 	blast_chain = [[DIVE_WAVE_DELAY, "wave"]]
-	for k in range(1, 5):
+	for k in range(1, 4):
 		for side in [-1, 1]:
-			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (10.0 + k * 13.0)])     # serrés autour de lui
+			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (8.0 + k * 11.0)])     # serrés autour de lui
 
 
 func _tick_blast_chain() -> void:

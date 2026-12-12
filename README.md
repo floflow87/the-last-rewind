@@ -43,8 +43,10 @@ Histoire, Coop, Arcade, Boss Rush, Duel, et le **Dojo** (entraînement, tout dé
 | Saut | K | ✕ / A |
 | Super (1 jauge) | L | △ / Y |
 | Roulade | I | ○ / B |
-| Provocation | U | L1 / LB |
+| Provocation (rend ½ super, une fois par recharge de la fine jauge violette) | U | L1 / LB |
 | Ramasser | Entrée | R1 / RB |
+| Saisir | contre l'ennemi | R2 / RT |
+| **Ultra** (3 jauges pleines, compétence achetée) | L + I | L2 + R2 / LT + RT |
 | Courir | double appui avant | double appui avant |
 | Pause | Échap | Options / Start |
 
@@ -54,7 +56,7 @@ Après une touche en l'air, saut = relance du jongle.
 ## Progression
 
 - **Éclats** : ramassés en Strate, gardés d'une partie à l'autre.
-- **Comptoir du projectionniste** (M / △ au choix du héros) : un arbre de compétences par Égaré, en trois paliers.
+- **Comptoir du projectionniste** (M / △ au choix du héros) : un arbre de compétences par Égaré, en trois paliers, en plein écran dans sa cabine.
 
   | Palier | Rang (vies en plus) | Compétences |
   |---|---|---|
@@ -62,6 +64,8 @@ Après une touche en l'air, saut = relance du jongle.
   | 2 | Survivant (+2) | Double saut |
   | 3 | Affranchi (+3) | Jauges pleines, Ultra (L2 + R2, 3 jauges) |
 
+- **Ultras** : tout se fige, bandes de cinéma, cinématique de l'Égaré, et tous les ennemis à l'écran tombent (un boss perd un quart de sa vie).
+  Sheira : Tempête des Mille Dunes · Walker : Frappe d'artillerie · Maître Bu : le Souffle des Neuf Dragons.
 - **Rembobinage** : à la mort, 30 Éclats rembobinent la bande de quelques secondes.
 - **Bobines** : une bobine de film cachée par Strate, projetée au Paladium (F / □).
 - Une nouvelle partie remet tout à zéro, sauf les films retrouvés.
@@ -79,7 +83,7 @@ Après une touche en l'air, saut = relance du jongle.
 |---|---|
 | `--hero=nyssa\|gravel\|wu` | héros joué |
 | `--combotest` | route de jongle |
-| `--supertest`, `--chargetest`, `--bartest` | super, coup chargé, barre de fer |
+| `--supertest`, `--chargetest`, `--bartest`, `--ultratest` | super, coup chargé, barre de fer, Ultra |
 | `--training --trainingtest` | Dojo |
 | `--front --fronttest` / `--frontshop` | menus / comptoir de Marius |
 | `--bank=N`, `--upg=heros:rang:charge:dsaut`, `--reels=id,id` | données de progression en mémoire |
