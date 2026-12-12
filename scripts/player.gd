@@ -516,6 +516,8 @@ func air_jump() -> void:
 
 func update_dive() -> void:
 	var gravel := hero_id == "gravel"
+	if hero_id == "wu":
+		_wu_dive_fx()
 	if mframe <= move.startup:
 		vz = 0.4
 		gz += vz
@@ -553,6 +555,125 @@ func update_dive() -> void:
 		move = null
 		if gravel:
 			_largage_impact()
+		elif hero_id == "wu":
+			_phoenix_impact()
+
+
+# ------------------------------------------------------------------ supers de Wu
+func _gold_ring(x: float, y: float, size: float, delay: int, life := 22) -> void:
+	var r: Fx = G.game._fx("ring", x, y, 0, life)
+	r.size = size
+	r.col = Color(1.0, 0.82, 0.3, 0.95)
+	r.delay = delay
+
+
+func _wu_spin_fx(m: Dictionary) -> void:
+	var g = G.game
+	var mid := gz + body_h * 0.55
+	G.super_flash = maxi(G.super_flash, 11)      # le décor reste sombre pendant toute la rafale
+	if mframe <= m.startup:
+		# il concentre son souffle : étincelles d'or qui convergent, cercle au sol
+		for i in 2:
+			var a := randf() * TAU
+			var em: Fx = g._fx("ember", gx + cos(a) * 34.0, gy, mid + sin(a) * 30.0, 10)
+			em.vel = Vector2(-cos(a) * 3.4, -sin(a) * 3.0)
+			em.gold = true
+		if mframe == 1:
+			_gold_ring(gx, gy, 46.0, 0, m.startup + 4)
+		if mframe == m.startup:
+			var f: Fx = g._fx("flash", gx + facing * 10, gy, mid, 12)
+			f.size = 30.0
+			f.gold = true
+			_gold_ring(gx, gy, 90.0, 0)
+			G.shake = maxf(G.shake, 5.0)
+		return
+	if mframe < m.startup + m.active:
+		# rafale : trois poings fantômes par image, à hauteurs variées, devant lui
+		for i in 3:
+			var fx: Fx = g._fx("fist", gx + facing * randf_range(14, 40), gy + randf_range(-3, 3), gz + body_h * randf_range(0.35, 0.85), randi_range(5, 8))
+			fx.size = randf_range(22, 40)
+			fx.dir = facing
+		if mframe % 6 == 0:
+			_gold_ring(gx + facing * 30, gy, 40.0, 0, 12)
+		if mframe % 3 == 0:
+			var em: Fx = g._fx("ember", gx + facing * randf_range(30, 60), gy, gz + body_h * randf_range(0.4, 0.8), 14)
+			em.vel = Vector2(facing * randf_range(1.5, 3.5), randf_range(-0.5, 2.0))
+			em.gold = true
+
+
+func _wu_finish_fx() -> void:
+	var g = G.game
+	var mid := gz + body_h * 0.55
+	G.shake = maxf(G.shake, 11.0)
+	G.super_flash = 14
+	var d: Fx = g._fx("dragon", gx + facing * 18, gy + 1, mid, 40)
+	d.size = 280.0
+	d.dir = facing
+	var f: Fx = g._fx("flash", gx + facing * 40, gy, mid, 14)
+	f.size = 44.0
+	f.gold = true
+	for k in 3:
+		_gold_ring(gx + facing * 40, gy, 70.0 + k * 45.0, k * 4)
+	for i in 22:
+		var a := randf_range(-0.7, 0.7)
+		var em: Fx = g._fx("ember", gx + facing * 40, gy, mid, randi_range(20, 34))
+		em.vel = Vector2(facing * cos(a) * randf_range(3.0, 7.0), sin(a) * randf_range(2.0, 5.0) + 1.0)
+		em.gold = true
+
+
+func _wu_dive_fx() -> void:
+	var g = G.game
+	var mid := gz + body_h * 0.5
+	G.super_flash = maxi(G.super_flash, 11)
+	if mframe <= move.startup:
+		# il s'élève : flammes dorées qui convergent, ailes qui s'ouvrent
+		var em: Fx = g._fx("ember", gx + randf_range(-30, 30), gy, mid + randf_range(-26, 26), 10)
+		em.vel = Vector2(randf_range(-1, 1), 2.5)
+		em.gold = true
+		var w: Fx = g._fx("wings", gx, gy - 1, mid + 10, 3)
+		w.size = 30.0 + 70.0 * float(mframe) / move.startup
+		w.dir = facing
+		if mframe == move.startup:
+			var f: Fx = g._fx("flash", gx, gy, mid, 12)
+			f.size = 30.0
+			f.gold = true
+		return
+	if gz > 0:
+		# piqué de feu : ailes de phénix déployées, traînée de comète dorée
+		var w: Fx = g._fx("wings", gx - facing * 6, gy - 1, gz + body_h * 0.7, 3)
+		w.size = 100.0
+		w.dir = facing
+		var fl: Fx = g._fx("flare", gx, gy, gz + body_h * 0.6, 12)
+		fl.size = 36.0
+		fl.gold = true
+		for i in 2:
+			var em: Fx = g._fx("ember", gx + randf_range(-14, 14), gy, gz + body_h * randf_range(0.3, 1.0), 16)
+			em.vel = Vector2(randf_range(-2.0, 2.0), randf_range(0.5, 3.0))
+			em.gold = i == 0
+
+
+func _phoenix_impact() -> void:
+	var g = G.game
+	G.shake = maxf(G.shake, 13.0)
+	G.super_flash = 14
+	g.fx_sheet("fire_burst", gx, gy + 6, 150.0, facing < 0)
+	var f: Fx = g._fx("flash", gx, gy, 14, 14)
+	f.size = 46.0
+	f.gold = true
+	for k in 4:
+		_gold_ring(gx, gy, 80.0 + k * 50.0, k * 4, 26)
+	var cr: Fx = g._fx("crack", gx, gy, 0, 70)
+	cr.size = 70.0
+	for side in [-1, 1]:
+		for k in 3:
+			var p: Fx = g._fx("pillar", gx + side * (30.0 + k * 34.0), gy, 0, 26)
+			p.size = 120.0 - k * 22.0
+			p.delay = 3 + k * 4
+	for i in 32:
+		var a := randf_range(PI * 1.05, TAU * 0.98)
+		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 46))
+		em.vel = Vector2(cos(a) * randf_range(1.5, 5.5), -sin(a) * randf_range(2.5, 7.0))
+		em.gold = i % 2 == 0
 
 
 ## Super aérien de Gravel : l'impact de la crosse déclenche une explosion, puis une salve de piliers de feu
@@ -792,11 +913,13 @@ func _update_attack() -> void:
 		vz -= G.GRAV * (1.0 if m.name == "rising" else 0.85)
 	else:
 		vx *= m.friction
-	# Cent poings du dragon (Wu) : la rafale se termine par un dernier poing qui projette
-	if m.name == "super_spin" and hero_id == "wu" and mframe == m.startup + m.active:
-		hit_list = []
-		attack_check(Moves.get_move("super_finish"))
-		G.shake = maxf(G.shake, 6.0)
+	# Cent poings du dragon (Wu) : aura, rafale de poings fantômes, dernier poing qui libère un dragon d'or
+	if m.name == "super_spin" and hero_id == "wu":
+		_wu_spin_fx(m)
+		if mframe == m.startup + m.active:
+			hit_list = []
+			attack_check(Moves.get_move("super_finish"))
+			_wu_finish_fx()
 	if move_is_active():
 		if m.multihit > 0 and (mframe - m.startup) % m.multihit == 0:
 			hit_list = []

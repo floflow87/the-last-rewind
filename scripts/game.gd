@@ -220,6 +220,30 @@ func _ready() -> void:
 			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
 		for it in seq:
 			combo_script[it[0]] = it[1]
+	if "--supertest" in OS.get_cmdline_user_args():
+		# banc : super au sol puis super aérien sur trois pillards qui ne ripostent pas
+		show_help = false
+		posing = true
+		player.gx = 230
+		player.gy = 300
+		player.meter = G.METER_MAX
+		wave_i = waves.size()
+		for i in 3:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 268 + i * 22
+			e.gy = 296 + i * 5
+			e.hp = 9999
+			e.hp_max = 9999
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			e.spd = 0.0
+			world.add_child(e)
+			e.sync_node()
+		combo_script[20] = "s"
+		combo_script[200] = "j"
+		combo_script[214] = "s"
+		bench_len = 330
 	if "--movetest" in OS.get_cmdline_user_args():
 		# banc : provocation puis super aérien (taille de Nyssa constante, pieds au sol)
 		show_help = false

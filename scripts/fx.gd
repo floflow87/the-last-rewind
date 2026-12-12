@@ -17,6 +17,8 @@ var sheet := {}              # kind "sheet" : planche d'effet (feu, explosion) j
 var tex: Texture2D
 var height := 100.0          # hauteur de l'effet en pixels de jeu
 var flip := false
+var gold := false            # variante dorée (supers de Wu)
+var dir := 1.0               # sens (poings fantômes, dragon)
 
 
 func _ready() -> void:
@@ -98,7 +100,7 @@ func _draw() -> void:
 		"flash":
 			# éclair blanc de l'impact, bordé d'orange
 			var e := 1.0 - pow(1.0 - t, 3.0)
-			_ellipse(c, size * (0.4 + 1.1 * e) * 1.25, size * (0.4 + 1.1 * e) * 0.55, Color(1.0, 0.55, 0.15, 0.55 * (1 - t)))
+			_ellipse(c, size * (0.4 + 1.1 * e) * 1.25, size * (0.4 + 1.1 * e) * 0.55, (Color(1.0, 0.82, 0.3) if gold else Color(1.0, 0.55, 0.15)) * Color(1, 1, 1, 0.55 * (1 - t)))
 			_ellipse(c, size * (0.3 + 0.9 * e), size * (0.3 + 0.9 * e) * 0.45, Color(1, 0.97, 0.85, (1 - t) * (1 - t)))
 		"blast":
 			# boule de feu : fumée sombre qui gonfle, flammes orange, cœur jaune-blanc qui s'éteint
@@ -140,7 +142,7 @@ func _draw() -> void:
 					draw_colored_polygon(left + right, colr)
 				_ellipse(c, 14.0 * (1 - t), 4.0 * (1 - t), Color(1.0, 0.8, 0.4, 0.8 * (1 - t)))
 		"ember":
-			var ec := Color(1.0, 0.75 - 0.4 * t, 0.2, 1 - t)
+			var ec := Color(1.0, 0.92 - 0.25 * t, 0.45, 1 - t) if gold else Color(1.0, 0.75 - 0.4 * t, 0.2, 1 - t)
 			draw_line(c, c - Vector2(vel.x, -vel.y) * 2.2, ec, 2.0)
 			draw_circle(c, 1.2, Color(1, 0.95, 0.7, 1 - t))
 		"smoke":
@@ -158,8 +160,67 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([c, mid, c + d * l]), Color(1.0, 0.5, 0.1, 0.85 * a * (1 - t)), 1.0)
 		"flare":
 			# traînée de comète pendant la chute
-			_ellipse(c, size * (1 - t) * 0.55, size * (1 - t), Color(1.0, 0.5 + 0.3 * (1 - t), 0.1, 0.7 * (1 - t)))
+			_ellipse(c, size * (1 - t) * 0.55, size * (1 - t), Color(1.0, (0.75 if gold else 0.5) + 0.2 * (1 - t), 0.1 + (0.2 if gold else 0.0), 0.7 * (1 - t)))
 			_ellipse(c, size * (1 - t) * 0.25, size * (1 - t) * 0.6, Color(1, 0.95, 0.75, 0.8 * (1 - t)))
+
+
+		# ---------------- supers de Wu ----------------
+		"fist":
+			# poing fantôme doré : traînée de vitesse terminée par un impact de lumière
+			var a := 1.0 - t
+			var tip := c + Vector2(dir * size * (0.4 + 0.6 * minf(1.0, t * 3.0)), 0)
+			draw_line(tip - Vector2(dir * size, 0), tip, Color(1.0, 0.78, 0.3, 0.4 * a), 11.0)
+			draw_line(tip - Vector2(dir * size * 0.7, 0), tip, Color(1.0, 0.95, 0.7, 0.8 * a), 3.0)
+			draw_circle(tip, 8.0 * a + 2.0, Color(1.0, 0.85, 0.4, 0.75 * a))
+			draw_circle(tip, 2.8 * a + 0.8, Color(1, 1, 0.92, a))
+		"dragon":
+			# dragon d'or qui jaillit du dernier poing : ruban ondulant, tête en avant, s'efface en fin de course
+			var grow := 1.0 - pow(1.0 - minf(1.0, t * 1.6), 3.0)
+			var fade := clampf((1.0 - t) * 2.5, 0.0, 1.0)
+			var n := 28
+			var body := PackedVector2Array()
+			for i in n + 1:
+				var k := float(i) / n
+				var x := dir * size * grow * k
+				var y := sin(k * 7.0 - t * 22.0) * 16.0 * k - k * 30.0 * grow
+				body.append(c + Vector2(x, y))
+			for i in n:
+				var k := float(i) / n
+				var w := 4.0 + 16.0 * k
+				draw_line(body[i], body[i + 1], Color(0.95, 0.45, 0.08, 0.5 * fade), w + 8.0)
+				if i % 3 == 0:
+					var sp := body[i] + Vector2(0, -w * 0.6)
+					draw_line(sp, sp + Vector2(-dir * 7.0, -9.0), Color(1.0, 0.85, 0.4, 0.9 * fade), 2.5)
+				draw_line(body[i], body[i + 1], Color(1.0, 0.8, 0.25, 0.9 * fade), w)
+				draw_line(body[i], body[i + 1], Color(1, 0.98, 0.8, fade), maxf(1.0, w * 0.35))
+			var head := body[n]
+			draw_circle(head, 19.0, Color(0.95, 0.45, 0.08, 0.6 * fade))
+			draw_circle(head, 15.0, Color(1.0, 0.8, 0.25, 0.95 * fade))
+			draw_colored_polygon(PackedVector2Array([head + Vector2(dir * 8, -8), head + Vector2(dir * 30, 0), head + Vector2(dir * 8, 9)]), Color(1.0, 0.85, 0.35, fade))
+			draw_circle(head + Vector2(dir * 6.0, -5.0), 3.5, Color(1, 1, 0.95, fade))
+			for side in [-1.0, 1.0]:
+				draw_line(head + Vector2(-dir * 4.0, -10.0 * side), head + Vector2(-dir * 30.0, -22.0 * side - 8.0), Color(1.0, 0.9, 0.5, fade), 3.5)
+			# moustaches du dragon
+			for sgn in [-1.0, 1.0]:
+				draw_line(head + Vector2(dir * 14.0, 4.0 * sgn), head + Vector2(dir * 44.0, 14.0 * sgn + sin(t * 30.0 + sgn) * 6.0), Color(1, 0.95, 0.6, 0.85 * fade), 2.0)
+		"wings":
+			# ailes de phénix : plumes de feu effilées qui rayonnent vers le haut et l'arrière
+			var a := 1.0 - t
+			for side in [1.0, -1.0]:          # aile du fond puis aile de devant
+				var reach: float = size * (0.75 if side > 0 else 1.0)
+				for f in 8:
+					var k := f / 7.0
+					var an: float = lerpf(PI * 0.42, PI * 0.95, k) + side * 0.12 + sin(ang + k * 4.0) * 0.05
+					var dvec := Vector2(cos(an) * dir, -sin(an))
+					var ln := reach * (0.55 + 0.45 * sin(k * PI * 0.9 + 0.3))
+					var nrm := Vector2(-dvec.y, dvec.x)
+					for layer in 3:
+						var wk: float = [1.0, 0.65, 0.3][layer]
+						var colr: Color = [Color(0.85, 0.18, 0.04, 0.6), Color(1.0, 0.55, 0.1, 0.8), Color(1.0, 0.93, 0.6, 0.9)][layer]
+						colr.a *= a * (0.75 if side > 0 else 1.0)
+						var bw := 7.0 * wk
+						var tip := c + dvec * ln * (1.0 - layer * 0.15)
+						draw_colored_polygon(PackedVector2Array([c + nrm * bw, tip, c - nrm * bw]), colr)
 
 
 func _ellipse(p: Vector2, rx: float, ry: float, col_: Color) -> void:
