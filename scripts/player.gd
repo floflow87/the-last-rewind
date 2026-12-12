@@ -810,6 +810,11 @@ func _gold_ring(x: float, y: float, size: float, delay: int, life := 22, violet 
 var _aura_fx: Fx = null
 
 
+## Coup porté avec une lame : les sabres de Sheira (pas quand elle tient la barre de fer)
+func blade_move(m: Dictionary) -> bool:
+	return hero_id == "nyssa" and weapon == "" and m.get("weapon", "") != "bar" and not m.get("throw", false)
+
+
 const FIST_DX := 34.0      # Bu : distance de ses poings tendus au centre de son corps (planche super_spin)
 
 
@@ -1282,8 +1287,10 @@ func _update_attack() -> void:
 					was_air[tg] = tg.gz > 8
 		var n_before := hit_list.size()
 		var landed := attack_check()
-		# coup dans le vide : le son du coup part quand même (un peu plus sourd)
-		if mframe == m.startup + 1 and hit_list.is_empty() and not m.is_super:
+		# coup de lame : la lame fend l'air à chaque coup ; sinon, coup dans le vide : le son du coup part quand même
+		if mframe == m.startup + 1 and blade_move(m):
+			Audio.cue("sword", -4.0, 0.08)
+		elif mframe == m.startup + 1 and hit_list.is_empty() and not m.is_super:
 			Audio.whiff(2 if m.hitstop >= 10 else (1 if m.hitstop >= 7 else 0))
 		if landed > 0 and m.get("weapon", "") == "bar" and not _bar_wore:
 			weapon_uses -= 1         # usure : un coup de barre qui touche

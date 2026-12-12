@@ -238,7 +238,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		# son : impact selon la force du coup, cri de douleur si c'est un homme (la patineuse ne crie pas en homme)
 		var force := 2 if (m.hitstop >= 10 or m.get("super_hit", false)) else (1 if m.hitstop >= 7 else 0)
 		var k: String = get("kind") if get("kind") != null else ""
-		Audio.hit(force, self, k != "skater", k in ["brute", "boss"], hp <= 0 or m.get("launch_vz", 0.0) > 0.0)
+		var blade: bool = att.has_method("blade_move") and att.blade_move(m)
+		Audio.hit(force, self, k != "skater", k in ["brute", "boss"], hp <= 0 or m.get("launch_vz", 0.0) > 0.0, blade)
 	hitstop = m.hitstop
 	hit_flash = 8
 	facing = -dir

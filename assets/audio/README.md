@@ -12,6 +12,8 @@ Bruitages reconnus à leur nom (n'importe où dans `sfx/`, majuscules, espaces e
 
 | Nom contient | Joué quand |
 |---|---|
+| `sword` | chaque coup de sabre de Sheira (la lame fend l'air) |
+| `melee` | un coup de sabre qui touche (remplace l'impact de poing) |
 | `metal` | on frappe un fût en métal |
 | `metal` + `casse` / `break` | le fût casse |
 | `food` | on ramasse et mange de la nourriture |
