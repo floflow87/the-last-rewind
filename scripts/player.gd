@@ -580,6 +580,9 @@ func _wu_spin_fx(m: Dictionary) -> void:
 			em.gold = true
 		if mframe == 1:
 			_gold_ring(gx, gy, 46.0, 0, m.startup + 4)
+			# cercle de sort violet sous ses pieds, pendant toute la rafale
+			var rn: Fx = g._fx("rune", gx, gy - 1, 0, m.startup + m.active + 8)
+			rn.size = 52.0
 		if mframe == m.startup:
 			var f: Fx = g._fx("flash", gx + facing * 10, gy, mid, 12)
 			f.size = 30.0
@@ -593,12 +596,19 @@ func _wu_spin_fx(m: Dictionary) -> void:
 			var fx: Fx = g._fx("fist", gx + facing * randf_range(14, 40), gy + randf_range(-3, 3), gz + body_h * randf_range(0.35, 0.85), randi_range(5, 8))
 			fx.size = randf_range(22, 40)
 			fx.dir = facing
+			fx.violet = i == 1
 		if mframe % 6 == 0:
 			_gold_ring(gx + facing * 30, gy, 40.0, 0, 12)
+		if mframe % 4 == 0:
+			# sorts violets : orbes qui filent devant lui
+			var ob: Fx = g._fx("orb", gx + facing * 16, gy + randf_range(-2, 2), gz + body_h * randf_range(0.3, 0.9), 14)
+			ob.size = randf_range(60, 95)
+			ob.dir = facing
 		if mframe % 3 == 0:
 			var em: Fx = g._fx("ember", gx + facing * randf_range(30, 60), gy, gz + body_h * randf_range(0.4, 0.8), 14)
 			em.vel = Vector2(facing * randf_range(1.5, 3.5), randf_range(-0.5, 2.0))
-			em.gold = true
+			em.violet = randf() < 0.5
+			em.gold = not em.violet
 
 
 func _wu_finish_fx() -> void:
@@ -656,7 +666,7 @@ func _phoenix_impact() -> void:
 	var g = G.game
 	G.shake = maxf(G.shake, 13.0)
 	G.super_flash = 14
-	g.fx_sheet("fire_burst", gx, gy + 6, 150.0, facing < 0)
+	g.fx_sheet("fire_burst", gx, gy + 6, 150.0, facing < 0, true)
 	var f: Fx = g._fx("flash", gx, gy, 14, 14)
 	f.size = 46.0
 	f.gold = true
@@ -669,11 +679,13 @@ func _phoenix_impact() -> void:
 			var p: Fx = g._fx("pillar", gx + side * (30.0 + k * 34.0), gy, 0, 26)
 			p.size = 120.0 - k * 22.0
 			p.delay = 3 + k * 4
+			p.violet = true
 	for i in 32:
 		var a := randf_range(PI * 1.05, TAU * 0.98)
 		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 46))
 		em.vel = Vector2(cos(a) * randf_range(1.5, 5.5), -sin(a) * randf_range(2.5, 7.0))
-		em.gold = i % 2 == 0
+		em.violet = i % 3 != 0
+		em.gold = not em.violet
 
 
 ## Super aérien de Gravel : l'impact de la crosse déclenche une explosion, puis une salve de piliers de feu

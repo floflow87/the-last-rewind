@@ -541,10 +541,11 @@ func _fx(kind: String, x: float, y: float, z: float, life: int) -> Fx:
 
 var _vfx := {}
 var _add_mat: ShaderMaterial
+var _violet_mat: ShaderMaterial
 
 
 ## Effet en planche (assets/fx/<nom>.png + .json), joué une fois en mode additif, ancré au sol en (x, y)
-func fx_sheet(name: String, x: float, y: float, height: float, flip := false) -> Fx:
+func fx_sheet(name: String, x: float, y: float, height: float, flip := false, violet := false) -> Fx:
 	if not _vfx.has(name):
 		if not FileAccess.file_exists("res://assets/fx/%s.json" % name):
 			return null
@@ -566,13 +567,29 @@ void fragment() {
 }"""
 		_add_mat = ShaderMaterial.new()
 		_add_mat.shader = sh
+	if violet and _violet_mat == null:
+		# même détourage, mais la flamme est recolorée en violet (cœur lavande presque blanc)
+		var sv := Shader.new()
+		sv.code = """shader_type canvas_item;
+render_mode blend_mix;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float l = max(c.r, max(c.g, c.b));
+	float a = clamp((l - 0.07) / 0.45, 0.0, 1.0);
+	float h = clamp((c.g + c.b * 0.5) / max(l, 0.3), 0.0, 1.0);
+	vec3 col = mix(vec3(0.42, 0.08, 0.75), vec3(0.78, 0.45, 1.0), smoothstep(0.1, 0.6, h));
+	col = mix(col, vec3(0.97, 0.9, 1.0), smoothstep(0.7, 1.0, h));
+	COLOR = vec4(col, a * COLOR.a);
+}"""
+		_violet_mat = ShaderMaterial.new()
+		_violet_mat.shader = sv
 	var m: Dictionary = _vfx[name]
 	var f := _fx("sheet", x, y, 0, int(ceil(m.frames * 60.0 / m.fps)))
 	f.sheet = m
 	f.tex = m.tex
 	f.height = height
 	f.flip = flip
-	f.material = _add_mat
+	f.material = _violet_mat if violet else _add_mat
 	return f
 
 

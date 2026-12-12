@@ -18,6 +18,7 @@ var tex: Texture2D
 var height := 100.0          # hauteur de l'effet en pixels de jeu
 var flip := false
 var gold := false            # variante dorée (supers de Wu)
+var violet := false          # variante violette (sorts de Wu)
 var dir := 1.0               # sens (poings fantômes, dragon)
 
 
@@ -127,7 +128,7 @@ func _draw() -> void:
 			if h > 2.0:
 				for layer in 3:
 					var wk: float = [1.0, 0.72, 0.38][layer]
-					var colr: Color = [Color(0.6, 0.07, 0.04, 0.75), Color(1.0, 0.42, 0.08, 0.95), Color(1.0, 0.9, 0.5, 0.95)][layer]
+					var colr: Color = ([Color(0.35, 0.05, 0.6, 0.75), Color(0.68, 0.3, 1.0, 0.95), Color(0.95, 0.85, 1.0, 0.95)] if violet else [Color(0.6, 0.07, 0.04, 0.75), Color(1.0, 0.42, 0.08, 0.95), Color(1.0, 0.9, 0.5, 0.95)])[layer]
 					colr.a *= 1.0 - t * 0.7
 					var hh := h * (1.0 - layer * 0.18)
 					var left := PackedVector2Array()
@@ -140,9 +141,11 @@ func _draw() -> void:
 						right.append(c + Vector2(sway + w, -hh * k))
 					right.reverse()
 					draw_colored_polygon(left + right, colr)
-				_ellipse(c, 14.0 * (1 - t), 4.0 * (1 - t), Color(1.0, 0.8, 0.4, 0.8 * (1 - t)))
+				_ellipse(c, 14.0 * (1 - t), 4.0 * (1 - t), (Color(0.85, 0.6, 1.0) if violet else Color(1.0, 0.8, 0.4)) * Color(1, 1, 1, 0.8 * (1 - t)))
 		"ember":
 			var ec := Color(1.0, 0.92 - 0.25 * t, 0.45, 1 - t) if gold else Color(1.0, 0.75 - 0.4 * t, 0.2, 1 - t)
+			if violet:
+				ec = Color(0.8 - 0.2 * t, 0.45, 1.0, 1 - t)
 			draw_line(c, c - Vector2(vel.x, -vel.y) * 2.2, ec, 2.0)
 			draw_circle(c, 1.2, Color(1, 0.95, 0.7, 1 - t))
 		"smoke":
@@ -169,9 +172,11 @@ func _draw() -> void:
 			# poing fantôme doré : traînée de vitesse terminée par un impact de lumière
 			var a := 1.0 - t
 			var tip := c + Vector2(dir * size * (0.4 + 0.6 * minf(1.0, t * 3.0)), 0)
-			draw_line(tip - Vector2(dir * size, 0), tip, Color(1.0, 0.78, 0.3, 0.4 * a), 11.0)
-			draw_line(tip - Vector2(dir * size * 0.7, 0), tip, Color(1.0, 0.95, 0.7, 0.8 * a), 3.0)
-			draw_circle(tip, 8.0 * a + 2.0, Color(1.0, 0.85, 0.4, 0.75 * a))
+			var halo := Color(0.62, 0.25, 1.0) if violet else Color(1.0, 0.78, 0.3)
+			var core := Color(0.92, 0.8, 1.0) if violet else Color(1.0, 0.95, 0.7)
+			draw_line(tip - Vector2(dir * size, 0), tip, halo * Color(1, 1, 1, 0.4 * a), 11.0)
+			draw_line(tip - Vector2(dir * size * 0.7, 0), tip, core * Color(1, 1, 1, 0.8 * a), 3.0)
+			draw_circle(tip, 8.0 * a + 2.0, halo * Color(1, 1, 1, 0.75 * a))
 			draw_circle(tip, 2.8 * a + 0.8, Color(1, 1, 0.92, a))
 		"dragon":
 			# dragon d'or qui jaillit du dernier poing : ruban ondulant, tête en avant, s'efface en fin de course
@@ -203,6 +208,38 @@ func _draw() -> void:
 			# moustaches du dragon
 			for sgn in [-1.0, 1.0]:
 				draw_line(head + Vector2(dir * 14.0, 4.0 * sgn), head + Vector2(dir * 44.0, 14.0 * sgn + sin(t * 30.0 + sgn) * 6.0), Color(1, 0.95, 0.6, 0.85 * fade), 2.0)
+		"rune":
+			# cercle de sort violet à plat sur le sol : double anneau, glyphes qui tournent, lueur qui pulse
+			var a := minf(1.0, t * 6.0) * minf(1.0, (1.0 - t) * 4.0)
+			var r := size * (0.85 + 0.15 * minf(1.0, t * 5.0))
+			var rot := ang + t * 6.0
+			_ellipse(c, r * 1.05, r * 0.28, Color(0.5, 0.15, 0.9, 0.18 * a))
+			for rr in [r, r * 0.72]:
+				var pts := PackedVector2Array()
+				for i in 41:
+					var an := TAU * i / 40.0
+					pts.append(c + Vector2(cos(an) * rr, sin(an) * rr * 0.26))
+				draw_polyline(pts, Color(0.75, 0.45, 1.0, 0.9 * a), 2.0)
+			for i in 8:
+				var an := rot + TAU * i / 8.0
+				var p := c + Vector2(cos(an) * r * 0.86, sin(an) * r * 0.86 * 0.26)
+				var q := Vector2(cos(an + 1.3), sin(an + 1.3) * 0.26) * 5.0
+				draw_line(p - q, p + q, Color(0.95, 0.85, 1.0, a), 2.0)
+				draw_line(p, p + Vector2(0, -4.0 - 2.0 * sin(t * 20.0 + i)), Color(0.85, 0.6, 1.0, 0.8 * a), 1.5)
+			# étoile à 5 branches inscrite
+			var star := PackedVector2Array()
+			for i in 6:
+				var an := -rot * 0.5 + TAU * (i * 2 % 5) / 5.0
+				star.append(c + Vector2(cos(an) * r * 0.7, sin(an) * r * 0.7 * 0.26))
+			draw_polyline(star, Color(0.8, 0.5, 1.0, 0.7 * a), 1.5)
+		"orb":
+			# orbe de sort violet qui file vers l'avant en laissant une traînée
+			var a := 1.0 - t
+			var p := c + Vector2(dir * size * t, -sin(t * PI) * 10.0)
+			draw_line(p - Vector2(dir * 22.0, 0), p, Color(0.6, 0.25, 1.0, 0.5 * a), 6.0)
+			draw_circle(p, 7.0, Color(0.55, 0.2, 1.0, 0.55 * a))
+			draw_circle(p, 4.0, Color(0.9, 0.75, 1.0, a))
+			draw_circle(p, 1.8, Color(1, 1, 1, a))
 		"wings":
 			# ailes de phénix : plumes de feu effilées qui rayonnent vers le haut et l'arrière
 			var a := 1.0 - t
