@@ -261,6 +261,7 @@ func _ready() -> void:
 	wsel = mini(wsel, _first_unfinished())
 	slide_x = wsel
 	if "--frontgo" in args:
+		G.intro_pending = "--frontnew" in args   # banc : lancement comme une nouvelle partie en Histoire
 		_enter("launch")   # banc : lancement direct de la partie depuis le projecteur
 	if G.skip_splash or "--frontintro" in args:
 		G.skip_splash = false
@@ -334,7 +335,10 @@ func _process(d: float) -> void:
 			beam = 1.0 + t * 2.0
 			fade = clampf((t - 0.35) / 0.5, 0.0, 1.0)
 			if t > 0.95:
-				get_tree().change_scene_to_file("res://scenes/main.tscn")
+				# nouvelle partie en Histoire : la cinématique d'intro, puis directement l'Arène 01
+				var intro: bool = G.intro_pending and G.mode == "story" and G.world_id == WORLDS[0].id
+				G.intro_pending = false
+				get_tree().change_scene_to_file("res://scenes/intro.tscn" if intro else "res://scenes/main.tscn")
 				set_process(false)
 	# le film glisse d'une vue à l'autre ; l'obturateur se ferme un instant au milieu du trajet
 	var prev := slide_x
@@ -608,6 +612,7 @@ func _menu_act(a: String) -> void:
 				wsel = 0
 				slide_x = 0.0
 				_to_paladium(false)
+				G.intro_pending = true
 			"back":
 				msub = "story" if msub == "confirm_new" else ""
 				mt = 1.0
@@ -637,6 +642,7 @@ func _menu_act(a: String) -> void:
 						msub = "confirm_new"
 					else:
 						_to_paladium(false)
+						G.intro_pending = true
 				elif it.id == "local":
 					_to_paladium(true)
 		return
@@ -665,6 +671,7 @@ func _menu_act(a: String) -> void:
 
 ## Vers le Paladium : solo (HISTOIRE) ou coop locale (les autres manettes / le clavier peuvent rejoindre)
 func _to_paladium(coop: bool) -> void:
+	G.intro_pending = false     # remis à vrai juste après, pour une NOUVELLE PARTIE en Histoire seulement
 	if msub != "":
 		G.mode = "story"     # HISTOIRE et COOP passent par un sous-menu ; ARCADE et BOSS RUSH non
 	G.coop_on = coop

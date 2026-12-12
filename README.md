@@ -35,6 +35,8 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 
 Histoire, Coop, Arcade, Boss Rush, Duel, et le **Dojo** (entraînement, tout débloqué).
 
+Une **nouvelle partie** en Histoire s'ouvre sur la cinématique d'intro (`assets/video/intro_story.ogv`, Theora, environ 91 s, scène `scenes/intro.tscn`), puis enchaîne en fondu au noir sur l'Arène 01, Les Ferrailles. Échap ou Start la passe ; elle n'est jouée ni en reprise ni en Arcade.
+
 ## Commandes
 
 | Action | Clavier | Manette PlayStation / Xbox |
@@ -86,6 +88,7 @@ Après une touche en l'air, saut = relance du jongle.
 | `--supertest`, `--chargetest`, `--bartest`, `--ultratest` | super, coup chargé, barre de fer, Ultra |
 | `--training --trainingtest` | Dojo |
 | `--front --fronttest` / `--frontshop` | menus / comptoir de Marius |
+| `--frontgo --frontnew` ; `res://scenes/intro.tscn -- --introtest` | nouvelle partie avec cinématique ; indication, touche, Échap, fondu |
 | `--bank=N`, `--upg=heros:rang:charge:dsaut`, `--reels=id,id` | données de progression en mémoire |
 
 ## Organisation

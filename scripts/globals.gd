@@ -54,6 +54,7 @@ var game: Node = null          # le contrôleur de jeu (pour créer des effets)
 # Paladium (écran de titre / hub) : progression sauvegardée et retour sans repasser par le logo
 const SAVE_PATH := "user://progression.cfg"
 var skip_splash := false
+var intro_pending := false   # nouvelle partie en Histoire : la cinématique d'intro passe avant l'Arène 01
 var hero := "nyssa"
 var mode := "story"           # "story" (histoire / coop), "arcade" (plus dur, sans Paladium), "rush" (droit au boss)
 
