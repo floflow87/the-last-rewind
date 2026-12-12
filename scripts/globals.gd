@@ -57,7 +57,7 @@ var mode := "story"           # "story" (histoire / coop), "arcade" (plus dur, s
 # LES ÉGARÉS JOUABLES. "ready" = planches d'animation tournées (vidéos Higgsfield) et prêtes dans assets/characters/<id>.
 # Tant qu'un héros n'est pas prêt, il reste visible au Paladium mais ne peut pas être choisi.
 const HEROES := {
-	"nyssa": {"name": "NYSSA", "full": "NYSSA DES SABLES", "ready": true, "portrait": "res://assets/characters/nyssa/portrait.png", "hp": 120, "speed": 1.0, "scale": 1.0,
+	"nyssa": {"name": "NYSSA", "full": "NYSSA DES SABLES", "ready": true, "portrait": "res://assets/ui/nyssa_portrait.png", "hp": 120, "speed": 1.0, "scale": 1.0,
 		"body": [24, 66], "color": Color("2ec4b6"),
 		"moves": ["Combo des lames", "Lanceur", "Attaque aérienne (3 max)", "Rebond aérien (après une touche)",
 			"Piqué (en l'air)", "Faucheuse (relance au sol)", "Glissade", "Roulade d'esquive", "Ramasser un objet",

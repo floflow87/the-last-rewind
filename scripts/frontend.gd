@@ -39,7 +39,7 @@ const WORLDS := [
 const HEROES := [
 	{"id": "nyssa", "n": "NYSSA DES SABLES", "origin": "Un royaume antique qui n'a jamais existé",
 		"style": "Deux sabres courbes · rapide · tout en esquives", "stats": [["VITESSE", 4], ["PUISSANCE", 2], ["PORTÉE", 3]],
-		"art": "res://assets/ui/nyssa_art.png", "portrait": "res://assets/characters/nyssa/portrait.png", "art_h": 206.0},
+		"art": "res://assets/ui/nyssa_art.png", "portrait": "res://assets/ui/nyssa_portrait.png", "art_h": 206.0},
 	{"id": "gravel", "n": "SERGENT GRAVEL", "origin": "Une guerre dans la jungle, en 1985",
 		"style": "Fusil à pompe · lent · chaque coup fait mal", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
