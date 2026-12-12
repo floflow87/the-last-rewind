@@ -142,6 +142,7 @@ var tex_port: Dictionary = {}
 var tex_worlds: Dictionary = {}
 var tex_banner: Dictionary = {}     # bannière de chaque Égaré (Higgsfield), projetée au choix du héros
 var tex_tree: Texture2D = null      # fond peint de l'arbre de compétences (cabine du projectionniste)
+var tex_skill: Dictionary = {}           # icônes des compétences (Higgsfield), détourées en médaillon rond
 var tex_marius_face: Texture2D = null    # avatar de Marius (boîtes de dialogue)
 var tex_marius_full: Texture2D = null    # Marius en pied, près du projecteur
 var say := ""                       # réplique de Marius en cours (hub, comptoir)
@@ -250,6 +251,10 @@ func _ready() -> void:
 	# Marius : images 1024 px réduites une fois au chargement (dessinées en petit, sans scintillement)
 	tex_marius_face = _shrunk("res://assets/ui/marius_avatar.png", 256)
 	tex_marius_full = _shrunk("res://assets/ui/marius_full.png", 400)
+	for id in ["charge", "barre", "dsaut", "jauge", "ultra"]:
+		var ip := "res://assets/ui/skills/%s.png" % id
+		if ResourceLoader.exists(ip):
+			tex_skill[id] = _shrunk(ip, 96)
 	# la diapositive est dessinée dans sa propre image, puis projetée en perspective sur l'écran du cinéma
 	sv = SubViewport.new()
 	sv.size = Vector2i(SLIDE_W, SLIDE_H)
@@ -751,6 +756,7 @@ func _prev_name(i: int) -> String:
 func _toast(s: String) -> void:
 	toast = s
 	toast_t = 2.4
+	say_t = 0.0       # une seule bulle à la fois
 
 
 # ------------------------------------------------------------------ caméra (zoom vers l'écran)
@@ -1785,17 +1791,19 @@ func _cstr(cv: Node2D, f: Font, p: Vector2, s: String, size: int, c: Color) -> v
 
 ## Égaré pas encore libéré : il faut d'abord terminer sa Strate
 # ------------------------------------------------------------------ comptoir de Marius / salle des films
-# arbre de compétences : [quoi, nom, description, palier (rang requis - 1), colonne]
+# arbre de compétences : [quoi, nom, description, palier (rang requis - 1), colonne (-1 gauche, 0 pellicule des rangs, 1 droite)]
 const SHOP_ROWS := [
-	["rang", "ÉGARÉ", "+1 vie à chaque Strate", 0, 0],
-	["charge", "COUP CHARGÉ", "Maintiens l'attaque puis relâche : le sort de ton Égaré", 0, 1],
-	["barre", "BARRE DE FER", "Commence chaque Strate une barre de fer en main", 0, 2],
-	["rang", "SURVIVANT", "+2 vies à chaque Strate", 1, 0],
-	["dsaut", "DOUBLE SAUT", "Saute une seconde fois en plein vol", 1, 1],
-	["rang", "AFFRANCHI", "+3 vies à chaque Strate", 2, 0],
-	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie", 2, 1],
-	["ultra", "ULTRA", "L2 + R2 avec les 3 jauges pleines : l'attaque ultime de ton Égaré", 2, 2],
+	["rang", "ÉGARÉ", "Premier rang de la pellicule.", 0, 0],
+	["charge", "COUP CHARGÉ", "Maintiens l'attaque puis relâche : le sort de ton Égaré.", 0, -1],
+	["barre", "BARRE DE FER", "Commence chaque Strate une barre de fer en main.", 0, 1],
+	["rang", "SURVIVANT", "Deuxième rang de la pellicule.", 1, 0],
+	["dsaut", "DOUBLE SAUT", "Saute une seconde fois en plein vol.", 1, 1],
+	["rang", "AFFRANCHI", "Dernier rang de la pellicule.", 2, 0],
+	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie pleines.", 2, -1],
+	["ultra", "ULTRA", "L2 + R2 avec les 3 jauges pleines : l'attaque ultime de ton Égaré.", 2, 1],
 ]
+const TIER_NAMES := [["PALIER I", "LES BASES"], ["PALIER II", "LA MOBILITÉ"], ["PALIER III", "LA PUISSANCE"]]
+const SKILL_NAMES := {"charge": "Coup chargé", "barre": "Barre de fer", "dsaut": "Double saut", "jauge": "Jauges pleines", "ultra": "Ultra"}
 
 
 ## case de l'arbre au palier t, colonne c (la plus proche si la colonne n'existe pas à ce palier)
@@ -1828,6 +1836,7 @@ func _open_booth(which: String) -> void:
 		return
 	booth = which
 	bsel = 0
+	say_t = 0.0      # l'accueil du hub ne suit pas dans la cabine
 
 
 func _shop_state(h: String, i: int) -> String:
@@ -1856,8 +1865,8 @@ func _booth_act(a: String) -> void:
 	match booth:
 		"shop":
 			match a:
-				"up": bsel = _shop_at((SHOP_ROWS[bsel][3] + 2) % 3, SHOP_ROWS[bsel][4])
-				"down": bsel = _shop_at((SHOP_ROWS[bsel][3] + 1) % 3, SHOP_ROWS[bsel][4])
+				"up": bsel = _shop_at(mini(2, SHOP_ROWS[bsel][3] + 1), SHOP_ROWS[bsel][4])     # palier III en haut
+				"down": bsel = _shop_at(maxi(0, SHOP_ROWS[bsel][3] - 1), SHOP_ROWS[bsel][4])
 				"left": bsel = _shop_at(SHOP_ROWS[bsel][3], SHOP_ROWS[bsel][4] - 1)
 				"right": bsel = _shop_at(SHOP_ROWS[bsel][3], SHOP_ROWS[bsel][4] + 1)
 				"back", "shop": booth = ""
@@ -1938,13 +1947,18 @@ func _tree_frame(h: Dictionary) -> Rect2:
 		draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.01, 0.05, 0.18))
 	else:
 		draw_rect(Rect2(0, 0, 640, 360), Color(0.03, 0.02, 0.07, 0.97))
-	# l'Égaré dont on regarde l'arbre, dans le faisceau du projecteur
-	var feet := Vector2(108, 336)
+	# Marius, en pied derrière son comptoir, dans le faisceau du projecteur
+	var feet := Vector2(106, 326)
 	for i in 6:
 		var k := 1.0 - i / 6.0
-		_ell(feet + Vector2(0, -1), 46.0 * k + 10, 9.0 * k + 3, Color(1, 0.8, 0.55, 0.05))
-	_ell(feet, 34, 6, Color(0, 0, 0, 0.5))
-	_draw_hero_still(h, feet)
+		_ell(feet + Vector2(0, -1), 44.0 * k + 10, 8.0 * k + 3, Color(1, 0.8, 0.55, 0.05))
+	_ell(feet, 32, 6, Color(0, 0, 0, 0.5))
+	if tex_marius_full:
+		var mh := 222.0 + sin(clock * 1.3) * 0.8
+		var mw := mh * tex_marius_full.get_width() / tex_marius_full.get_height()
+		draw_texture_rect(tex_marius_full, Rect2(feet.x - mw * 0.47, feet.y - mh * 0.985, mw, mh), false)
+	else:
+		_draw_hero_still(h, feet)
 	var u := G.upgrade(h.id)
 	_spaced(Vector2(18, 24), "LE PALADIUM · CABINE", 6, C_TEAL, 2.0)
 	_slant(Vector2(16, 50), h.n, 18, C_TXT)
@@ -1955,6 +1969,237 @@ func _tree_frame(h: Dictionary) -> Rect2:
 	_eclat_icon(Vector2(r.end.x - 56, r.position.y + 14), 4.5)
 	_str(f_title, Vector2(r.end.x - 48, r.position.y + 19), "%d" % G.bank, 12, Color(C_AMBER).lerp(Color.WHITE, buy_flash / 0.6))
 	return r
+
+
+## ARBRE DE COMPÉTENCES : trois paliers de bas en haut, les rangs sur la pellicule au centre,
+## les compétences en médaillons de part et d'autre, la fiche de la case choisie à droite.
+const TREE_Y := [266.0, 191.0, 118.0]       # centre de chaque palier (I, II, III)
+const TREE_X := {-1: 305.0, 0: 370.5, 1: 440.0}
+
+
+func _tree_cell(i: int) -> Rect2:
+	var y: float = TREE_Y[SHOP_ROWS[i][3]]
+	var x: float = TREE_X[SHOP_ROWS[i][4]]
+	if SHOP_ROWS[i][0] == "rang":
+		return Rect2(x - 33, y - 18, 66, 36)
+	return Rect2(x - 13.5, y - 13.5, 27, 27)
+
+
+func _draw_tree(h: Dictionary, frame: Rect2) -> void:
+	var u := G.upgrade(h.id)
+	var pane := Rect2(205, 80, 406, 227)
+	_round_rect(pane, Color(0.09, 0.07, 0.15, 0.96), 3)
+	# la pellicule des rangs : bande sombre, perforations, fil lumineux du tronc
+	var strip := Rect2(346, pane.position.y, 49, pane.size.y)
+	draw_rect(strip, Color(0.04, 0.03, 0.07, 0.95))
+	var y := strip.position.y + 3
+	while y < strip.end.y - 4:
+		draw_rect(Rect2(strip.position.x + 3, y, 3, 5), Color(0.2, 0.17, 0.3))
+		draw_rect(Rect2(strip.end.x - 6, y, 3, 5), Color(0.2, 0.17, 0.3))
+		y += 9
+	draw_rect(Rect2(369.5, strip.position.y, 2, strip.size.y), Color(0.18, 0.15, 0.28))
+	# lumière qui descend sous le rang choisi
+	if SHOP_ROWS[bsel][0] == "rang":
+		var c := _tree_cell(bsel)
+		draw_polygon(PackedVector2Array([Vector2(c.position.x + 24, c.end.y), Vector2(c.end.x - 24, c.end.y), Vector2(c.end.x - 30, pane.end.y), Vector2(c.position.x + 30, pane.end.y)]),
+			PackedColorArray([Color(C_AMBER, 0.55), Color(C_AMBER, 0.55), Color(C_AMBER, 0.0), Color(C_AMBER, 0.0)]))
+	# séparations et noms des paliers
+	for t in 3:
+		var ty: float = TREE_Y[t]
+		if t < 2:
+			draw_line(Vector2(214, ty - 37), Vector2(476, ty - 37), Color(0.22, 0.19, 0.32), 1.0)
+			# flèche du tronc vers le palier suivant
+			var ay := ty - 37
+			draw_colored_polygon(PackedVector2Array([Vector2(370.5, ay - 3), Vector2(374, ay + 2), Vector2(367, ay + 2)]), Color(0.32, 0.28, 0.45))
+		var lit: bool = t <= u.rang
+		_str(f_title, Vector2(214, ty - 2), TIER_NAMES[t][0], 11, C_TXT if lit else C_LAV)
+		_spaced(Vector2(214, ty + 7), TIER_NAMES[t][1], 5, Color(C_LAV_DIM, 0.95), 1.4)
+		if t == u.rang and u.rang < 3:
+			_spaced(Vector2(214, ty + 16), "▸ À DÉBLOQUER", 5, C_TEAL, 1.4)
+	# liaisons en pointillés, médaillon -> rang
+	for i in SHOP_ROWS.size():
+		if SHOP_ROWS[i][0] == "rang":
+			continue
+		var c := _tree_cell(i)
+		var rc := _tree_cell(_shop_at(SHOP_ROWS[i][3], 0))
+		var cy := c.get_center().y
+		var x0 := c.end.x if SHOP_ROWS[i][4] < 0 else rc.end.x
+		var x1 := rc.position.x if SHOP_ROWS[i][4] < 0 else c.position.x
+		var col := Color(C_AMBER, 0.85) if SHOP_ROWS[i][0] == "ultra" or _shop_state(h.id, i) == "acquis" else Color(C_LAV_DIM, 0.6)
+		draw_dashed_line(Vector2(x0 + 2, cy), Vector2(x1 - 2, cy), col, 1.0, 3.0)
+	# les cases
+	for i in SHOP_ROWS.size():
+		var c := _tree_cell(i)
+		var st := _shop_state(h.id, i)
+		var sel := i == bsel
+		var mono := _mono()
+		if SHOP_ROWS[i][0] == "rang":
+			var fill := Color(0.06, 0.18, 0.18, 0.98) if sel else Color(0.12, 0.1, 0.2, 0.98)
+			var edge := C_TEAL if sel else (C_AMBER if st == "acquis" else Color(0.3, 0.27, 0.42))
+			if sel:
+				for k in 3:
+					_round_rect(c.grow(2.0 + k * 1.5), Color(C_TEAL, 0.12 - k * 0.035), 4)
+			_round_rect(c, fill, 3)
+			draw_rect(c.grow(-0.5), edge, false, 1.2 if sel else 1.0)
+			if sel and buy_flash > 0:
+				_round_rect(c, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
+			var nc := C_TXT if sel or st == "acquis" else (C_LAV if st == "ouvert" else C_LAV_DIM)
+			_str(f_title, Vector2(c.position.x, c.get_center().y + 1), SHOP_ROWS[i][1], 11, nc, HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
+			var sub := "ACQUIS" if st == "acquis" else "◆ %d · +1 vie" % _shop_price(i)
+			_str(mono, Vector2(c.position.x, c.end.y - 6), sub, 6, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.95) if sel else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
+		else:
+			var ctr := c.get_center()
+			var ultra: bool = SHOP_ROWS[i][0] == "ultra"
+			if sel:
+				for k in 3:
+					draw_circle(ctr, 15.5 + k * 1.6, Color(C_TEAL, 0.14 - k * 0.04))
+			elif ultra:
+				draw_circle(ctr, 16.5, Color(C_AMBER, 0.12))
+			draw_circle(ctr, 13.5, Color(0.1, 0.08, 0.17))
+			var ic: Texture2D = tex_skill.get(SHOP_ROWS[i][0])
+			var tint := Color.WHITE if st in ["acquis", "ouvert"] else Color(0.55, 0.52, 0.65)
+			if ic:
+				draw_texture_rect(ic, Rect2(ctr - Vector2(11, 11), Vector2(22, 22)), false, tint)
+			var ring := C_TEAL if sel else (C_AMBER if ultra or st == "acquis" else (Color(C_LAV, 0.8) if st == "ouvert" else Color(0.32, 0.29, 0.44)))
+			draw_arc(ctr, 13.5, 0, TAU, 40, ring, 1.6 if sel or ultra else 1.1, true)
+			if sel and buy_flash > 0:
+				draw_circle(ctr, 13.5, Color(C_AMBER, 0.35 * buy_flash / 0.6))
+			if st in ["verrou", "bientot"]:
+				var bp := ctr + Vector2(9.5, 9.5)
+				draw_circle(bp, 4.6, Color(0.1, 0.08, 0.17))
+				draw_arc(bp, 4.6, 0, TAU, 16, Color(0.32, 0.29, 0.44), 0.8, true)
+				_padlock(self, bp + Vector2(0, 1.6), 0.2, C_LAV)
+			elif st == "acquis":
+				var bp := ctr + Vector2(9.5, 9.5)
+				draw_circle(bp, 4.6, C_TEAL)
+				draw_polyline(PackedVector2Array([bp + Vector2(-2.2, 0), bp + Vector2(-0.6, 1.8), bp + Vector2(2.4, -1.8)]), C_INK, 1.2, true)
+			var lc := C_AMBER if ultra else (C_TXT if sel or st != "verrou" else C_LAV)
+			_str(f_title, Vector2(ctr.x - 40, c.end.y + 10), SHOP_ROWS[i][1], 8, lc, HORIZONTAL_ALIGNMENT_CENTER, 80)
+			_str(mono, Vector2(ctr.x - 40, c.end.y + 19), "ACQUIS" if st == "acquis" else "◆ %d" % _shop_price(i), 5, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.85) if ultra else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, 80)
+		var ri := i
+		_hit(c.grow(3), func() -> void:
+			if bsel == ri:
+				_buy(ri)
+			else:
+				bsel = ri)
+	_draw_tree_card(h, Rect2(491, pane.position.y, pane.end.x - 491, pane.size.y))
+
+
+## Fiche de la case choisie : palier, nom, description, progression, prix et bouton
+func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
+	draw_line(r.position, Vector2(r.position.x, r.end.y), Color(C_TEAL, 0.9), 1.2)
+	var i := bsel
+	var st := _shop_state(h.id, i)
+	var t: int = SHOP_ROWS[i][3]
+	var rang: bool = SHOP_ROWS[i][0] == "rang"
+	var mono := _mono()
+	var x := r.position.x + 11
+	var w := r.size.x - 20
+	_spaced(Vector2(x, r.position.y + 16), "%s · %s" % [["PALIER I", "PALIER II", "PALIER III"][t], "RANG" if rang else "COMPÉTENCE"], 5, C_LAV_DIM, 1.5)
+	var nm: String = SHOP_ROWS[i][1]
+	var fs := 20
+	while fs > 11 and f_title.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 6:
+		fs -= 1
+	_slant(Vector2(x, r.position.y + 40), nm, fs, C_TEAL)
+	var toks := [[SHOP_ROWS[i][2], false]]
+	if rang:
+		var lives: int = G.RANKS[t][1]
+		toks.append(["\n+%d vie%s à chaque Strate." % [lives, "s" if lives > 1 else ""], true])
+		var opened := []
+		for j in SHOP_ROWS.size():
+			if SHOP_ROWS[j][3] == t and SHOP_ROWS[j][0] != "rang":
+				opened.append(SKILL_NAMES[SHOP_ROWS[j][0]])
+		if not opened.is_empty():
+			toks.append(["\n\nDébloque ", false])
+			for k in opened.size():
+				toks.append([opened[k], true])
+				toks.append([" et " if k == opened.size() - 2 else (", " if k < opened.size() - 2 else "."), false])
+	else:
+		toks.append(["\n\nDemande le rang ", false])
+		toks.append([G.RANKS[t][0].capitalize(), true])
+		toks.append([".", false])
+	_rich(Vector2(x, r.position.y + 56), w, toks, 7, C_TXT, 10.0)
+	# progression de l'arbre de cet Égaré
+	var got := 0
+	for j in SHOP_ROWS.size():
+		if _shop_state(h.id, j) == "acquis":
+			got += 1
+	_spaced(Vector2(x, r.end.y - 45), "PROGRESSION %d / %d" % [got, SHOP_ROWS.size()], 5, C_LAV_DIM, 1.5)
+	_round_rect(Rect2(x, r.end.y - 39, w, 3), Color(0.2, 0.17, 0.3), 1.5)
+	if got > 0:
+		_round_rect(Rect2(x, r.end.y - 39, w * got / SHOP_ROWS.size(), 3), C_TEAL, 1.5)
+	# prix et bouton
+	var by := r.end.y - 16
+	match st:
+		"acquis":
+			_str(f_title, Vector2(x, by + 4), "ACQUIS", 11, C_TEAL)
+		"bientot":
+			_str(f_title, Vector2(x, by + 4), "BIENTÔT", 11, Color("e0607e"))
+		"verrou":
+			_padlock(self, Vector2(x + 4, by + 1), 0.3, C_LAV_DIM)
+			var need: String = G.RANKS[t if not rang else maxi(0, t - 1)][0].capitalize()
+			_str(f_txt, Vector2(x + 12, by + 3), "%s requis" % need, 7, C_LAV_DIM)
+		_:
+			var price := _shop_price(i)
+			var ok := G.bank >= price
+			_eclat_icon(Vector2(x + 4, by), 3.6, 1.0 if ok else 0.5)
+			_str(mono, Vector2(x + 12, by + 5), "%d" % price, 13, C_AMBER if ok else Color("e0606a"))
+			var k := G.btn("ok")
+			var lab := "Débloquer"
+			var lw := f_bold().get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+			var kw := maxf(12.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 6)
+			var bx := r.end.x - 8 - lw - 4 - kw
+			_round_rect(Rect2(bx, by - 6, kw, 12), C_TXT, 6)
+			if not G.draw_glyph(self, Vector2(bx + kw / 2, by), k, 3.4, C_INK):
+				_str(f_txt, Vector2(bx, by + 2.5), k, 6, C_INK, HORIZONTAL_ALIGNMENT_CENTER, kw)
+			_str(f_bold(), Vector2(bx + kw + 4, by + 2.5), lab, 7, C_TXT if ok else C_LAV_DIM)
+			_hit(Rect2(bx - 2, by - 8, kw + lw + 10, 16), func() -> void: _buy(bsel))
+
+
+## Texte à mots en gras (morceaux [texte, gras]) ; "\n" force un retour à la ligne
+func _rich(p: Vector2, w: float, toks: Array, size: int, c: Color, lh: float) -> void:
+	var x := 0.0
+	var y := 0.0
+	for tk in toks:
+		var f: Font = f_bold() if tk[1] else f_txt
+		var parts: PackedStringArray = (tk[0] as String).split("\n")
+		for pi in parts.size():
+			if pi > 0:
+				x = 0.0
+				y += lh
+			var words: PackedStringArray = parts[pi].split(" ")
+			for wi in words.size():
+				var word: String = words[wi] + (" " if wi < words.size() - 1 else "")
+				if word == "":
+					continue
+				var ww := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+				if x > 0.0 and x + ww - (f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x if word.ends_with(" ") else 0.0) > w:
+					x = 0.0
+					y += lh
+					if word.strip_edges() == "":
+						continue
+				draw_string(f, p + Vector2(x, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+				x += ww
+
+
+var _f_bold: SystemFont
+var _f_mono: SystemFont
+
+
+func f_bold() -> SystemFont:
+	if _f_bold == null:
+		_f_bold = SystemFont.new()
+		_f_bold.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
+		_f_bold.font_weight = 800
+	return _f_bold
+
+
+func _mono() -> SystemFont:
+	if _f_mono == null:
+		_f_mono = SystemFont.new()
+		_f_mono.font_names = PackedStringArray(["Consolas", "Lucida Console", "Courier New"])
+		_f_mono.font_weight = 400
+	return _f_mono
 
 
 ## L'Égaré debout, dans sa garde (dernière image de son entrée, sinon son illustration)
@@ -1984,90 +2229,7 @@ func _draw_booth() -> void:
 	if booth == "shop":
 		var h: Dictionary = HEROES[hsel]
 		var r := _tree_frame(h)
-		# ARBRE : le tronc des rangs à gauche, les compétences de chaque palier à droite (sur le tableau peint)
-		var bw := 116.0
-		var bh := 44.0
-		var cells := []
-		for i in SHOP_ROWS.size():
-			var t: int = SHOP_ROWS[i][3]
-			var c: int = SHOP_ROWS[i][4]
-			cells.append(Rect2(r.position.x + 12 + c * (bw + 12), r.position.y + 44 + t * 62, bw, bh))
-		# liaisons : tronc vertical entre rangs, branches horizontales vers les compétences
-		for t in 3:
-			var ri := _shop_at(t, 0)
-			var lit := _shop_state(h.id, ri) == "acquis"
-			if t < 2:
-				var a0: Rect2 = cells[ri]
-				draw_line(Vector2(a0.position.x + 20, a0.end.y), Vector2(a0.position.x + 20, a0.end.y + 18), Color(C_AMBER, 0.9) if lit else Color(C_LAV_DIM, 0.5), 2.0)
-			for i in SHOP_ROWS.size():
-				if SHOP_ROWS[i][3] == t and SHOP_ROWS[i][4] > 0:
-					var pr: Rect2 = cells[_shop_at(t, SHOP_ROWS[i][4] - 1)]
-					var y := pr.get_center().y
-					draw_line(Vector2(pr.end.x, y), Vector2(cells[i].position.x, y), Color(C_AMBER, 0.9) if lit else Color(C_LAV_DIM, 0.5), 2.0)
-		for t in 3:
-			_str(f_txt, Vector2(r.position.x + 12, r.position.y + 41 + t * 62), "PALIER %d" % (t + 1), 5, Color(C_LAV_DIM, 0.9))
-		for i in SHOP_ROWS.size():
-			var row: Rect2 = cells[i]
-			var sel := i == bsel
-			var st := _shop_state(h.id, i)
-			_round_rect(row, Color(0.14, 0.1, 0.25, 0.98) if sel else Color(0.08, 0.06, 0.15, 0.92), 3)
-			if st == "acquis":
-				draw_rect(row, Color(C_AMBER, 0.75), false, 1.0)
-			if sel:
-				draw_rect(row.grow(1.5), C_TEAL, false, 1.5)
-				if buy_flash > 0:
-					_round_rect(row, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
-			var ic := Vector2(row.position.x + 13, row.position.y + 15)
-			var col := C_AMBER if st == "acquis" else (C_TXT if st == "ouvert" else C_LAV_DIM)
-			match SHOP_ROWS[i][0]:
-				"rang":
-					for k in SHOP_ROWS[i][3] + 1:
-						var cy: float = ic.y + 4 - k * 4.0
-						draw_polyline(PackedVector2Array([Vector2(ic.x - 5, cy), Vector2(ic.x, cy - 3.5), Vector2(ic.x + 5, cy)]), col, 1.8)
-				"barre":
-					draw_line(ic + Vector2(-6, 5), ic + Vector2(6, -5), Color(0.25, 0.18, 0.14), 3.5)
-					draw_line(ic + Vector2(-6, 5), ic + Vector2(6, -5), Color(0.85, 0.5, 0.25) if st != "verrou" else C_LAV_DIM, 1.8)
-				"charge":
-					draw_circle(ic, 4.0, Color(1.0, 0.3, 0.25) if st != "verrou" else C_LAV_DIM)
-					for k in 8:
-						var an := TAU * k / 8.0
-						draw_line(ic + Vector2(cos(an), sin(an)) * 5.5, ic + Vector2(cos(an), sin(an)) * 8.0, col, 1.2)
-				"ultra":
-					var uc := Color(1.0, 0.35, 0.75) if st != "verrou" else C_LAV_DIM
-					var pts := PackedVector2Array()
-					for k in 10:
-						var an := -PI / 2 + TAU * k / 10.0
-						pts.append(ic + Vector2(cos(an), sin(an)) * (7.0 if k % 2 == 0 else 3.0))
-					draw_colored_polygon(pts, uc)
-				"dsaut":
-					for k in 2:
-						draw_polyline(PackedVector2Array([Vector2(ic.x - 5, ic.y + 5 - k * 5), Vector2(ic.x, ic.y - k * 5), Vector2(ic.x + 5, ic.y + 5 - k * 5)]), col, 1.8)
-				_:
-					for k in 3:
-						_para(ic.x - 8 + k * 5.5, ic.y - 3, 4, 6, col)
-			_str(f_title, Vector2(row.position.x + 26, row.position.y + 19), SHOP_ROWS[i][1], 10, C_TXT if st != "verrou" else C_LAV_DIM)
-			var by := row.position.y + 36
-			match st:
-				"acquis":
-					_str(f_title, Vector2(row.position.x + 24, by), "ACQUIS", 8, C_TEAL)
-				"bientot":
-					_str(f_title, Vector2(row.position.x + 24, by), "BIENTÔT", 8, Color("e0607e"))
-				"verrou":
-					_padlock(self, Vector2(row.position.x + 28, by - 3), 0.24, C_LAV_DIM)
-					_str(f_txt, Vector2(row.position.x + 36, by), G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else maxi(0, SHOP_ROWS[i][3] - 1)][0].capitalize() + " requis", 6, C_LAV_DIM)
-				_:
-					var price := _shop_price(i)
-					var ok := G.bank >= price
-					_eclat_icon(Vector2(row.position.x + 28, by - 3), 3.0, 1.0 if ok else 0.5)
-					_str(f_title, Vector2(row.position.x + 35, by), "%d" % price, 9, C_AMBER if ok else Color("e0606a"))
-			var ri := i
-			_hit(row, func() -> void:
-				if bsel == ri:
-					_buy(ri)
-				else:
-					bsel = ri)
-		# description de la case choisie
-		_str(f_txt, Vector2(r.position.x + 12, r.position.y + 236), SHOP_ROWS[bsel][2], 8, C_LAV)
+		_draw_tree(h, r)
 		_hints([[_kfilms(), "Films", "films"]], 492, 349, 1.0)
 		return
 	# salle des films
@@ -2352,7 +2514,7 @@ func _bench() -> void:
 	if shop_bench:
 		# banc : comptoir de Marius (achat du rang 1 puis refus faute d'Éclats), salle des films, projection
 		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "shot", "s0_heros"], [7.7, "shop", ""], [8.2, "shot", "s1_comptoir"],
-			[8.3, "ok", ""], [8.5, "shot", "s2_achat"], [8.6, "down", ""], [8.7, "down", ""], [8.8, "ok", ""], [9.0, "shot", "s3_refus"],
+			[8.3, "ok", ""], [8.5, "shot", "s2_achat"], [8.6, "up", ""], [8.7, "up", ""], [8.8, "ok", ""], [8.95, "shot", "s3_refus"], [8.97, "left", ""], [9.06, "shot", "s3b_jauges"],
 			[9.1, "films", ""], [9.5, "shot", "s4_films"], [9.6, "ok", ""], [10.4, "shot", "s5_projection"], [10.5, "ok", ""], [11.2, "shot", "s6_carte2"],
 			[11.3, "back", ""], [11.4, "back", ""], [11.8, "shot", "s7_ferme"]]
 	if "--frontwu" in OS.get_cmdline_user_args():
