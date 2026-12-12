@@ -28,7 +28,7 @@ func setup(k: String, x: float, y: float) -> void:
 	if k == "reel":
 		vz = 4.0
 		vx = randf_range(-0.6, 0.6)
-	if not _tex.has(k) and k != "reel":
+	if not _tex.has(k):
 		# images Higgsfield, 3 fois plus détaillées que leur taille à l'écran
 		_tex[k] = G.load_texture("res://assets/props/%s_hd.png" % k)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -92,16 +92,15 @@ func _draw() -> void:
 	if life > 0 and life < 120 and (t / 4) % 2 == 0:
 		a = 0.3
 	if kind == "reel":
-		# bobine de film : dessinée, elle tourne sur elle-même dans un halo ambré
-		var c := Vector2(0, -10 - gz + bob)
+		# bobine de film (image Higgsfield) dans un halo ambré qui pulse, reflet qui passe de temps en temps
+		var rs := 26.0
+		var c := Vector2(0, -rs * 0.5 - 2 - gz + bob)
 		draw_colored_polygon(PackedVector2Array([Vector2(-12, 0), Vector2(0, -3), Vector2(12, 0), Vector2(0, 3)]), Color(0, 0, 0, 0.4))
-		draw_circle(c, 13.0 + sin(t * 0.12) * 1.5, Color(G.C_ECLAT, 0.22))
-		draw_circle(c, 9.5, Color("2a1e14"))
-		draw_circle(c, 8.5, G.C_ECLAT)
-		for k in 5:
-			draw_circle(c + Vector2.from_angle(t * 0.06 + k * TAU / 5) * 4.8, 2.0, Color("2a1e14"))
-		draw_circle(c, 1.6, Color("2a1e14"))
-		draw_line(c + Vector2(8, 3), c + Vector2(16, 8), Color("3b2a1a"), 2.0)     # bout de pellicule
+		draw_circle(c, 15.0 + sin(t * 0.12) * 1.5, Color(G.C_ECLAT, 0.22))
+		var rt: Texture2D = _tex["reel"]
+		draw_texture_rect(rt, Rect2(c - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false)
+		if (t / 6) % 12 == 0:
+			draw_line(c + Vector2(-7, -6), c + Vector2(-3, -6), Color(1, 1, 1, 0.9))
 		return
 	var tex: Texture2D = _tex[kind]
 	var sz := tex.get_size() / 3.0

@@ -816,6 +816,7 @@ func _wu_spin_fx(m: Dictionary) -> void:
 		_aura_fx.position.x = gx        # le cercle suit Bu quand il avance pendant la rafale
 	var mid := gz + body_h * 0.55
 	G.super_flash = maxi(G.super_flash, 11)      # le décor reste sombre pendant toute la rafale
+	g.super_frame = maxi(g.super_frame, 12)      # et l'écran entier passe dans le cadre du super
 	if mframe <= m.startup:
 		# il concentre son souffle : étincelles d'or qui convergent, cercle au sol
 		for i in 2:
@@ -852,10 +853,15 @@ func _wu_finish_fx() -> void:
 	var mid := gz + body_h * 0.55
 	G.shake = maxf(G.shake, 11.0)
 	G.super_flash = 14
-	# spectre du dragon d'or (vidéo Higgsfield) qui jaillit du dernier poing, traverse l'ennemi et explose
-	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * 4, gy + 2, 170.0, facing < 0)
+	G.game.super_frame = 70        # tout l'écran passe dans le cadre du super
+	# spectre du dragon d'or (vidéo Higgsfield), à la taille de l'écran : il sort du dernier poing de Bu et
+	# déroule tout son corps depuis lui (la queue reste accrochée à son poing), puis il file et sort de l'écran
+	var dh := 290.0
+	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * 6, gy + 2, dh, facing < 0)
 	if dr != null:
-		dr.vel = Vector2(facing * 5.0, 0)     # il jaillit de son poing (queue en fondu), traverse l'ennemi et sort de l'écran
+		dr.dy = dh * (1.0 - 161.0 / 300.0) - mid      # le corps du dragon à hauteur de poitrine
+		dr.vel = Vector2(facing * 6.0, 0)
+		dr.launch_at = 52                    # immobile le temps que le corps se déploie en entier
 	var f: Fx = g._fx("flash", gx + facing * 40, gy, mid, 14)
 	f.size = 44.0
 	f.gold = true
@@ -1347,6 +1353,8 @@ func current_frame() -> Array:
 		return [ultra_anim, ultra_fi]
 	match state:
 		ST.IDLE:
+			if weapon == "bar" and hero_id == "wu" and anims.has("bar_swing"):
+				return ["bar_swing", 0]                     # Bu : la barre empoignée à deux mains, en garde
 			if weapon == "bar" and anims.has("bar_idle"):
 				return _loop("bar_idle", anim)              # barre sur l'épaule, lames / fusil rangés
 			return _loop("idle", anim)
@@ -1426,9 +1434,9 @@ func current_frame() -> Array:
 			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
 			var seq := [10, 9, 8, 8, 8, 8, 9, 10]
 			if hero_id == "wu":
-				# Bu : fin de sa roulade, accroupi les mains en avant (son relevé fait le poirier)
-				seq = [17, 16, 15, 14, 14, 14, 15, 16, 17]
-				return ["dodge", seq[clampi(int((1.0 - timer / 24.0) * seq.size()), 0, seq.size() - 1)]]
+				# Bu : il fléchit les jambes puis se penche, la main vers le sol, et se redresse
+				var bend := [["launcher", 1], ["launcher", 0], ["scoop", 0], ["scoop", 0], ["scoop", 0], ["launcher", 0], ["launcher", 1]]
+				return bend[clampi(int((1.0 - timer / 24.0) * bend.size()), 0, bend.size() - 1)]
 			return ["getup", seq[clampi(int((1.0 - timer / 24.0) * seq.size()), 0, seq.size() - 1)]]
 	return _loop("idle", anim)
 

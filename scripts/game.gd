@@ -82,6 +82,8 @@ var rewind_t := 0                    # images restantes de l'effet
 const ULTRA_IN := 28                 # entrée : gel, assombrissement, bandes qui se referment, titre
 const ULTRA_OUT := 34                # sortie : les bandes s'ouvrent, l'onde de choc balaie l'écran
 var ultra_t := 0
+var super_frame := 0      # super de Bu : cadre de cinéma sur tout l'écran tant qu'il est > 0
+var super_frame_in := 0   # images écoulées depuis l'ouverture du cadre (les bandes glissent depuis les bords)
 var ultra_len := 0
 var ultra_by: Node2D = null
 var rewind_used := false
@@ -1666,6 +1668,11 @@ func _physics_process(_d: float) -> void:
 			G.combo = 0
 	G.best_combo = maxi(G.best_combo, G.combo)
 	G.super_flash = maxi(0, G.super_flash - 1)
+	if super_frame > 0:
+		super_frame -= 1
+		super_frame_in += 1
+	else:
+		super_frame_in = 0
 
 	if tour:
 		wave_i = waves.size()

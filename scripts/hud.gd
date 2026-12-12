@@ -109,6 +109,8 @@ func _draw() -> void:
 		_draw_help()
 	if g.ultra_t > 0:
 		_draw_ultra(g)
+	elif g.super_frame > 0:
+		_draw_super_frame(g)
 	if Engine.time_scale < 1.0:
 		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
 	if g.rewind_t > 0:
@@ -634,6 +636,22 @@ func _go_word(p: Vector2, s: String, size: int, c: Color, sk: Transform2D) -> vo
 
 ## ULTRA : pas de vidéo, la séquence se joue dans l'arène ; les bandes noires donnent l'effet de cinéma
 const ULTRA_NAMES := {"nyssa": "TEMPÊTE DES MILLE DUNES", "gravel": "FRAPPE D'ARTILLERIE", "wu": "LE SOUFFLE DES NEUF DRAGONS"}
+## Super de Bu : tout l'écran devient un cadre de cinéma (bandes noires, filet doré, nom du coup)
+func _draw_super_frame(g) -> void:
+	var k := minf(clampf(g.super_frame_in / 8.0, 0, 1), clampf(g.super_frame / 10.0, 0, 1))
+	var W := float(G.GAME_W)
+	var Hh := float(G.GAME_H)
+	var bh := 30.0 * k
+	draw_rect(Rect2(0, 0, W, bh), Color(0, 0, 0, 0.95))
+	draw_rect(Rect2(0, Hh - bh, W, bh), Color(0, 0, 0, 0.95))
+	var gold := Color(G.C_ECLAT, 0.9 * k)
+	draw_line(Vector2(0, bh), Vector2(W, bh), gold, 1.0)
+	draw_line(Vector2(0, Hh - bh), Vector2(W, Hh - bh), gold, 1.0)
+	# filet sur les côtés : le cadre fait tout le tour de l'écran
+	draw_rect(Rect2(3, bh + 3, W - 6, Hh - bh * 2 - 6), Color(G.C_ECLAT, 0.35 * k), false, 1.0)
+	_str(f_title, Vector2(0, Hh - bh * 0.5 + 4), "CENT POINGS DU DRAGON", 10, Color(G.C_ECLAT, k), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+
+
 func _draw_ultra(g) -> void:
 	var el: int = g.ultra_len - g.ultra_t
 	var k_in := clampf(el / 12.0, 0, 1)

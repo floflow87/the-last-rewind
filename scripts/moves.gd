@@ -210,14 +210,14 @@ static func _build() -> void:
 		# Le plus vif : coups très rapides et peu chers, une chaîne de 5, des jongles qui n'en finissent pas.
 		# Il frappe moins fort que les autres : sa force, c'est le nombre de coups et le contrôle de l'adversaire.
 		# chaîne au sol : poing direct, revers, pied fouetté, pied retourné (frappe aussi derrière lui), pied volant
-		"wu:jab1": mv(3, 2, 8, 3, {"next": "jab2", "kb": 0.4, "hitstun": 18, "hb": [4, 44, 26, 60], "anim": "atk1", "anim_phases": [1, 5]}),
-		"wu:jab2": mv(3, 2, 8, 3, {"next": "jab3", "kb": 0.4, "hitstun": 18, "hb": [4, 44, 26, 60], "anim": "atk2", "anim_phases": [3, 8]}),
-		"wu:jab3": mv(4, 3, 9, 4, {"next": "jab4", "kb": 0.5, "hitstun": 20, "hb": [6, 54, 14, 58], "anim": "atk3", "anim_phases": [2, 5]}),
-		"wu:jab4": mv(5, 4, 10, 5, {
+		"wu:jab1": mv(4, 2, 10, 3, {"next": "jab2", "kb": 0.4, "hitstun": 18, "hb": [4, 44, 26, 60], "anim": "atk1", "anim_phases": [1, 5]}),
+		"wu:jab2": mv(4, 2, 10, 3, {"next": "jab3", "kb": 0.4, "hitstun": 18, "hb": [4, 44, 26, 60], "anim": "atk2", "anim_phases": [3, 8]}),
+		"wu:jab3": mv(5, 3, 11, 4, {"next": "jab4", "kb": 0.5, "hitstun": 20, "hb": [6, 54, 14, 58], "anim": "atk3", "anim_phases": [2, 5]}),
+		"wu:jab4": mv(6, 4, 12, 5, {
 			"next": "finisher", "both_sides": true, "kb": 0.6, "hitstun": 22, "juggle_vz": 2.4,
 			"hitstop": 5, "meter": 7, "hb": [-30, 52, 12, 62], "anim": "atk4", "anim_phases": [8, 13]}),
 		# 5e coup : COUP DE PIED VOLANT, il traverse l'écran et envoie valser
-		"wu:finisher": mv(7, 7, 18, 9, {
+		"wu:finisher": mv(8, 7, 20, 9, {
 			"move_vx": 5.5, "friction": 0.86, "launch_vz": 4.0, "launch_vx": 7.5,
 			"hitstop": 10, "shake": 4.0, "meter": 12,
 			"hb": [0, 60, 16, 64], "anim": "finisher", "anim_phases": [3, 10]}),

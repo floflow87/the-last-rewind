@@ -26,6 +26,7 @@ var follow_dz := 0.0         # hauteur de l'éclat au-dessus des pieds de l'enne
 var dy := 0.0                # planche : décalage vertical du dessin (sans changer l'ordre de profondeur)
 var loop := false            # planche jouée en boucle sur toute la vie (feu au sol), fondu à la fin
 var fly := false             # planche qui vole (missile) : boucle, monte/descend avec vel.y, tournée dans le sens du vol
+var launch_at := 0           # planche : la vitesse ne s'applique qu'à partir de cette image (dragon qui se déploie)
 var travel := 0.0            # distance parcourue sur la durée de vie (sorts chargés qui filent)
 
 
@@ -44,7 +45,8 @@ func _physics_process(_d: float) -> void:
 	if kind == "text":
 		gz += 0.6
 	elif kind == "sheet":
-		position.x += vel.x
+		if life_max - life >= launch_at:
+			position.x += vel.x
 		if fly:
 			gz += vel.y
 			if life % 2 == 0 and G.game != null:
