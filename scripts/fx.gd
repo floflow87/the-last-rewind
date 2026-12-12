@@ -61,7 +61,7 @@ func _physics_process(_d: float) -> void:
 		gz += vel.y
 		if life % 2 == 0 and G.game != null:
 			var sm: Fx = G.game._fx("smoke", position.x - vel.x * 2.0, position.y - 2, gz - vel.y * 2.0, 34)
-			sm.size = 9.0
+			sm.size = 9.0 * size / 20.0
 	elif kind == "smoke":
 		gz += 0.45
 		position.x += vel.x
@@ -186,12 +186,16 @@ func _draw() -> void:
 			draw_circle(c + Vector2(-r * 0.15, -r * 0.45), r * 0.55, Color(0.93, 0.80, 0.58, a * 0.7))
 		"missile":
 			# missile : corps gris, ogive rouge, flamme et lueur à la queue
+			# size = échelle (20 = missile de base)
+			var k := size / 20.0
 			var dv := Vector2(vel.x, -vel.y).normalized()
 			var nn := Vector2(-dv.y, dv.x)
-			draw_colored_polygon(PackedVector2Array([c + dv * 9.0, c + nn * 2.2 - dv * 7.0, c - nn * 2.2 - dv * 7.0]), Color(0.62, 0.64, 0.6))
-			draw_circle(c + dv * 7.0, 1.8, Color(0.85, 0.2, 0.15))
-			draw_circle(c - dv * 9.0, 4.0 + randf() * 2.0, Color(1.0, 0.55, 0.15, 0.85))
-			draw_circle(c - dv * 8.0, 2.2, Color(1.0, 0.95, 0.7))
+			draw_circle(c - dv * 12.0 * k, (6.0 + randf() * 3.0) * k, Color(1.0, 0.4, 0.1, 0.35))
+			draw_colored_polygon(PackedVector2Array([c + dv * 11.0 * k, c + nn * 2.6 * k + dv * 6.0 * k, c + nn * 2.6 * k - dv * 8.0 * k, c - nn * 2.6 * k - dv * 8.0 * k, c - nn * 2.6 * k + dv * 6.0 * k]), Color(0.62, 0.64, 0.6))
+			draw_colored_polygon(PackedVector2Array([c - dv * 8.0 * k + nn * 2.6 * k, c - dv * 11.0 * k + nn * 4.5 * k, c - dv * 11.0 * k - nn * 4.5 * k, c - dv * 8.0 * k - nn * 2.6 * k]), Color(0.42, 0.45, 0.4))
+			draw_circle(c + dv * 9.0 * k, 2.2 * k, Color(0.85, 0.2, 0.15))
+			draw_circle(c - dv * 11.0 * k, (4.0 + randf() * 2.0) * k, Color(1.0, 0.55, 0.15, 0.85))
+			draw_circle(c - dv * 10.0 * k, 2.2 * k, Color(1.0, 0.95, 0.7))
 		"crack":
 			# fissures rougeoyantes en étoile, à plat sur le sol
 			var grow := minf(1.0, t * 5.0)

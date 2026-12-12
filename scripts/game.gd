@@ -1096,9 +1096,11 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 		if r == 1:
 			cam_x = pan
 			G.super_flash = 10
+			_ultra_hide(true)             # ni Walker ni les ennemis : c'est un autre lieu
 		elif r == ultra_rl - 1:
 			cam_x = ultra_cam0
 			G.super_flash = 10
+			_ultra_hide(false)
 	elif r <= ULTRA_PAN_T:
 		cam_x = lerpf(ultra_cam0, pan, ease(r / float(ULTRA_PAN_T), -2.0))
 	elif r > ULTRA_PAN_T + d:
@@ -1148,18 +1150,19 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 					sd.vel = Vector2(randf_range(0.5, 2.0), randf_range(0.0, 0.3))
 					sd.delay = randi_range(0, 14)
 		"gravel":
-			# au début de la Strate : la jeep du commando freine, le lance-missiles tire vers l'arène
+			# au début de la Strate : un commando (torse nu, treillis, lunettes) lance trois missiles depuis son camion
 			if t == 0:
 				var f := fx_sheet("renfort_gravel", pan + 40 + rm.w * 0.5, p.gy + 8, rm.h)
 				if f != null:
 					f.material = null
 					ultra_rfx = f
 			if is_instance_valid(ultra_rfx) and fi > 0 and fi < rm.flash.size() and rm.flash[fi] > 400 and rm.flash[fi - 1] <= 400 and t % int(60 / rm.fps) == 0:
-				for q in 3:
-					var ms: Fx = _fx("missile", ultra_rfx.position.x + rm.w * 0.12, ultra_rfx.position.y, rm.h * 0.62, 70)
-					ms.vel = Vector2(5.5 + q * 0.8, 3.2 + q * 0.4)
-					ms.delay = q * 4
-				G.shake = maxf(G.shake, 5.0)
+				# un missile par départ (la planche en montre trois) : il file hors de l'écran vers l'arène
+				var ms: Fx = _fx("missile", ultra_rfx.position.x + rm.w * 0.48, ultra_rfx.position.y, rm.h * 0.98, 60)
+				ms.vel = Vector2(7.0, 5.0)
+				ms.delay = 7
+				ms.size = 40.0
+				G.shake = maxf(G.shake, 6.0)
 		_:
 			# les disciples tombent du ciel et frappent le sol ensemble : l'onde dorée court jusqu'aux ennemis
 			if t == 0:
@@ -1199,9 +1202,31 @@ func _tick_shells() -> void:
 			else:
 				fx_sheet("explosion", tgt.gx, tgt.gy + 4, 170.0, randf() < 0.5)
 			_ultra_mark(tgt)
+		elif s.size() > 2:
+			# frappe de missile : explosion énorme, gerbes autour, tout ennemi proche est touché
+			var gy0: float = ultra_by.gy if is_instance_valid(ultra_by) else 280.0
+			fx_sheet("explosion", tgt, gy0 + 6, 260.0, randf() < 0.5)
+			for q in 4:
+				var ex := fx_sheet("explosion", tgt + randf_range(-90, 90), gy0 + randf_range(-16, 20), randf_range(140, 190), randf() < 0.5)
+				if ex != null:
+					ex.delay = 3 + q * 3
+			var cr: Fx = _fx("crack", tgt, gy0 + 6, 0, 60)
+			cr.size = 90.0
+			for e in _ultra_live():
+				if absf(e.gx - tgt) < 130.0:
+					_ultra_mark(e)
+			G.super_flash = 8
+			G.shake = 14.0
 		else:
 			fx_sheet("explosion", tgt, (ultra_by.gy if is_instance_valid(ultra_by) else 280.0) + randf_range(-12, 12), 150.0, randf() < 0.5)
 		G.shake = maxf(G.shake, 8.0)
+
+
+func _ultra_hide(on: bool) -> void:
+	# coupe vers un autre lieu : héros et ennemis disparaissent le temps du plan
+	for n in get_tree().get_nodes_in_group("players") + get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(n):
+			n.visible = not on
 
 
 func _ultra_live() -> Array:
@@ -1271,24 +1296,23 @@ func _ultra_gravel(p: Node2D, b: int) -> void:
 		_ua(p, "super_spin", b / 3, true)
 	else:
 		_ua(p, "finisher", (b - 100) / 29.0)
-	if b < 84 and b % 6 == 0:
-		# un missile tombe en diagonale depuis le haut de l'écran ; il explose 18 images plus tard
-		var k := b / 6
-		var tgt
-		var x: float
-		if not ts.is_empty() and k % 3 != 2:
-			tgt = ts[k % ts.size()]
-			x = tgt.gx
-		else:
-			x = cam_x + randf_range(40, G.GAME_W - 20)
-			tgt = x
-		var y: float = tgt.gy if tgt is Node2D else randf_range(y0 - 10, y1 + 10)
-		var ms: Fx = _fx("missile", x - 18 * 6.0, y, 18 * 11.0, 18)
-		ms.vel = Vector2(6.0, -11.0)
-		ultra_shells.append([frame + 18, tgt])
-	if b == 30:
+	if b in [2, 16, 30]:
+		# les trois missiles du commando retombent sur la zone des ennemis, un par tiers de l'arène
+		var k: int = [2, 16, 30].find(b)
+		var xs: Array = []
+		for e in ts:
+			xs.append(e.gx)
+		var lo: float = xs.min() if not xs.is_empty() else cam_x + 200.0
+		var hi: float = xs.max() if not xs.is_empty() else cam_x + G.GAME_W - 80.0
+		var x: float = lerpf(lo, hi, [0.15, 0.85, 0.5][k]) if hi - lo > 40.0 else lo + [-50.0, 50.0, 0.0][k]
+		var y: float = lerpf(y0, y1, 0.5)
+		var ms: Fx = _fx("missile", x - 22 * 7.0, y, 22 * 12.0, 22)
+		ms.vel = Vector2(7.0, -12.0)
+		ms.size = 52.0
+		ultra_shells.append([frame + 22, x, "frappe"])
+	if b == 52:
 		_ultra_fire(true)
-	if b >= 30 and b % 24 == 6:
+	if b >= 52 and b % 20 == 12:
 		# l'arène en feu : des rangées de flammes sur tout le sol
 		for row in 3:
 			var ry: float = lerpf(y0 - 18, y1 + 22, row / 2.0)
@@ -1564,6 +1588,14 @@ func _physics_process(_d: float) -> void:
 		_rewindtest_tick()
 	if "--reeltest" in OS.get_cmdline_user_args():
 		_reeltest_tick()
+	if "--ultratest" in OS.get_cmdline_user_args() and frame == 2:
+		# loin dans la Strate, pour que le retour au début se voie
+		var ox := 1200.0
+		locked = false
+		player.gx += ox
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.gx += ox
+		cam_x = player.gx - G.GAME_W * 0.3
 	if "--ultratest" in OS.get_cmdline_user_args() and frame == 30:
 		player.meter = G.METER_MAX
 		player.buf.ultra = G.BUFFER_FRAMES
@@ -1704,8 +1736,8 @@ func _physics_process(_d: float) -> void:
 						e.hp = 0
 				if frame % 30 == 0:
 					print("[boss] f=%d act=%s t=%d etat=%s pv=%d phase2=%s dx=%d" % [frame, e.act, e.t, G.ST.keys()[e.state], e.hp, e.phase2, e.gx - player.gx])
-		G.arena_l = 0
-		G.arena_r = 640
+		G.arena_l = cam_x if "--ultratest" in OS.get_cmdline_user_args() else 0.0
+		G.arena_r = G.arena_l + 640
 		if frame % (1 if "--bossko" in OS.get_cmdline_user_args() or ("--every" in OS.get_cmdline_user_args() and frame >= 108 and frame < 160) else 4) == 0 and G.shots_dir != "":
 			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
 		if frame >= (bench_len if bench_len > 0 else (480 if victory() else (420 if combo_script.size() > 0 else 230))):
