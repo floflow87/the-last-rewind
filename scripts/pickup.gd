@@ -51,7 +51,7 @@ func collect(p) -> void:
 		G.add_shards(1)
 		G.score += 100
 		p.meter = mini(G.METER_MAX, p.meter + 15)
-		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_STATIQUE)
+		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_ECLAT)
 	else:
 		p.hp = mini(p.hp_max, p.hp + HEAL[kind])
 		G.game.fx_text(gx, gy, 30, "+%d" % HEAL[kind], Color(0.4, 1, 0.5))
@@ -105,9 +105,9 @@ func _draw() -> void:
 	var sz := tex.get_size() / 3.0
 	var top := Vector2(-sz.x / 2.0, -sz.y - gz - 1 + bob)
 	if kind == "eclat":
-		# cristal de Résonance : halo turquoise qui pulse, éclat blanc de temps en temps
+		# cristal de Résonance : halo jaune orangé qui pulse (couleur de la cover), éclat blanc de temps en temps
 		var c := top + sz * 0.5
-		draw_circle(c, 7.0 + sin(t * 0.15), Color(G.C_STATIQUE, 0.18 * a))
+		draw_circle(c, 7.0 + sin(t * 0.15), Color(1.0, 0.62, 0.18, 0.22 * a))
 		draw_texture_rect(tex, Rect2(top, sz), false, Color(1, 1, 1, a))
 		if (t / 6) % 5 == 0:
 			draw_line(c + Vector2(-6, -5), c + Vector2(-3, -5), Color(1, 1, 1, a))

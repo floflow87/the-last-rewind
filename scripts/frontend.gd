@@ -1638,13 +1638,26 @@ func _cstr(cv: Node2D, f: Font, p: Vector2, s: String, size: int, c: Color) -> v
 
 ## Égaré pas encore libéré : il faut d'abord terminer sa Strate
 # ------------------------------------------------------------------ comptoir de Marius / salle des films
+# arbre de compétences : [quoi, nom, description, palier (rang requis - 1), colonne]
 const SHOP_ROWS := [
-	["rang", "ÉGARÉ", "+1 vie à chaque Strate"],
-	["rang", "SURVIVANT", "+2 vies à chaque Strate"],
-	["rang", "AFFRANCHI", "+3 vies à chaque Strate"],
-	["barre", "BARRE DE FER", "Commence chaque Strate une barre en main"],
-	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie"],
+	["rang", "ÉGARÉ", "+1 vie à chaque Strate", 0, 0],
+	["charge", "COUP CHARGÉ", "Maintiens l'attaque puis relâche : le sort de ton Égaré", 0, 1],
+	["barre", "BARRE DE FER", "Commence chaque Strate une barre de fer en main", 0, 2],
+	["rang", "SURVIVANT", "+2 vies à chaque Strate", 1, 0],
+	["dsaut", "DOUBLE SAUT", "Saute une seconde fois en plein vol", 1, 1],
+	["rang", "AFFRANCHI", "+3 vies à chaque Strate", 2, 0],
+	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie", 2, 1],
+	["ultra", "ULTRA", "L2 + R2 avec les 3 jauges pleines : l'attaque ultime de ton Égaré", 2, 2],
 ]
+
+
+## case de l'arbre au palier t, colonne c (la plus proche si la colonne n'existe pas à ce palier)
+func _shop_at(t: int, c: int) -> int:
+	var best := -1
+	for i in SHOP_ROWS.size():
+		if SHOP_ROWS[i][3] == t and (best < 0 or absi(SHOP_ROWS[i][4] - c) < absi(SHOP_ROWS[best][4] - c)):
+			best = i
+	return best
 
 
 func _kshop() -> String:
@@ -1672,20 +1685,22 @@ func _open_booth(which: String) -> void:
 
 func _shop_state(h: String, i: int) -> String:
 	var u := G.upgrade(h)
-	match SHOP_ROWS[i][0]:
-		"rang":
-			if i < u.rang:
-				return "acquis"
-			return "ouvert" if i == u.rang else "verrou"
-		_:
-			return "acquis" if u[SHOP_ROWS[i][0]] else "ouvert"
+	var t: int = SHOP_ROWS[i][3]
+	if SHOP_ROWS[i][0] == "rang":
+		if t < u.rang:
+			return "acquis"
+		return "ouvert" if t == u.rang else "verrou"
+	if u[SHOP_ROWS[i][0]]:
+		return "acquis"
+	if SHOP_ROWS[i][0] == "ultra" and not G.ULTRA_READY:
+		return "bientot"
+	return "ouvert" if u.rang > t else "verrou"
 
 
 func _shop_price(i: int) -> int:
-	match SHOP_ROWS[i][0]:
-		"rang": return G.RANKS[i][2]
-		"barre": return G.PRICE_BAR
-	return G.PRICE_GAUGE
+	if SHOP_ROWS[i][0] == "rang":
+		return G.RANKS[SHOP_ROWS[i][3]][2]
+	return G.SKILLS[SHOP_ROWS[i][0]].prix
 
 
 func _booth_act(a: String) -> void:
@@ -1694,8 +1709,10 @@ func _booth_act(a: String) -> void:
 	match booth:
 		"shop":
 			match a:
-				"up": bsel = (bsel + SHOP_ROWS.size() - 1) % SHOP_ROWS.size()
-				"down": bsel = (bsel + 1) % SHOP_ROWS.size()
+				"up": bsel = _shop_at((SHOP_ROWS[bsel][3] + 2) % 3, SHOP_ROWS[bsel][4])
+				"down": bsel = _shop_at((SHOP_ROWS[bsel][3] + 1) % 3, SHOP_ROWS[bsel][4])
+				"left": bsel = _shop_at(SHOP_ROWS[bsel][3], SHOP_ROWS[bsel][4] - 1)
+				"right": bsel = _shop_at(SHOP_ROWS[bsel][3], SHOP_ROWS[bsel][4] + 1)
 				"back", "shop": booth = ""
 				"films": booth = "films"; bsel = 0
 				"ok": _buy(bsel)
@@ -1740,8 +1757,10 @@ func _buy(i: int) -> void:
 	var st := _shop_state(h.id, i)
 	if st == "acquis":
 		_toast("Déjà acquis.")
+	elif st == "bientot":
+		_toast("Marius prépare encore cette bobine-là. Bientôt !")
 	elif st == "verrou":
-		_toast("Marius veut d'abord te voir %s." % SHOP_ROWS[G.upgrade(h.id).rang][1])
+		_toast("Marius veut d'abord te voir %s." % G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0])
 	elif G.bank < _shop_price(i):
 		_toast("Pas assez d'Éclats : il en manque %d." % (_shop_price(i) - G.bank))
 	elif G.buy(h.id, SHOP_ROWS[i][0]):
@@ -1774,49 +1793,91 @@ func _draw_booth() -> void:
 		draw_texture_rect(tex_port[h.id], pp, false)
 		draw_rect(pp, Color(C_TEAL, 0.8), false, 1.0)
 		_str(f_title, Vector2(pp.end.x + 8, pp.position.y + 11), h.n, 10, C_TXT)
-		_str(f_txt, Vector2(pp.end.x + 8, pp.position.y + 21), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else SHOP_ROWS[u.rang - 1][1].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV_DIM)
+		_str(f_txt, Vector2(pp.end.x + 8, pp.position.y + 21), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else G.RANKS[u.rang - 1][0].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV_DIM)
+		# ARBRE : le tronc des rangs à gauche, les compétences de chaque palier à droite
+		var bw := 100.0
+		var bh := 38.0
+		var cells := []
 		for i in SHOP_ROWS.size():
-			var y := r.position.y + 100 + i * 34 + (6 if i >= 3 else 0)
-			var row := Rect2(r.position.x + 12, y, r.size.x - 24, 28)
+			var t: int = SHOP_ROWS[i][3]
+			var c: int = SHOP_ROWS[i][4]
+			cells.append(Rect2(r.position.x + 12 + c * (bw + 7), r.position.y + 96 + t * 56, bw, bh))
+		# liaisons : tronc vertical entre rangs, branches horizontales vers les compétences
+		for t in 3:
+			var ri := _shop_at(t, 0)
+			var lit := _shop_state(h.id, ri) == "acquis"
+			if t < 2:
+				var a0: Rect2 = cells[ri]
+				draw_line(Vector2(a0.position.x + 20, a0.end.y), Vector2(a0.position.x + 20, a0.end.y + 18), Color(C_AMBER, 0.9) if lit else Color(C_LAV_DIM, 0.5), 2.0)
+			for i in SHOP_ROWS.size():
+				if SHOP_ROWS[i][3] == t and SHOP_ROWS[i][4] > 0:
+					var pr: Rect2 = cells[_shop_at(t, SHOP_ROWS[i][4] - 1)]
+					var y := pr.get_center().y
+					draw_line(Vector2(pr.end.x, y), Vector2(cells[i].position.x, y), Color(C_AMBER, 0.9) if lit else Color(C_LAV_DIM, 0.5), 2.0)
+		for t in 3:
+			_str(f_txt, Vector2(r.end.x - 14, r.position.y + 96 + t * 56 + 23), "PALIER %d" % (t + 1), 5, Color(C_LAV_DIM, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 0)
+		for i in SHOP_ROWS.size():
+			var row: Rect2 = cells[i]
 			var sel := i == bsel
 			var st := _shop_state(h.id, i)
-			_round_rect(row, Color(0.12, 0.09, 0.22, 0.95) if sel else Color(0.08, 0.06, 0.15, 0.8), 3)
+			_round_rect(row, Color(0.14, 0.1, 0.25, 0.98) if sel else Color(0.08, 0.06, 0.15, 0.92), 3)
+			if st == "acquis":
+				draw_rect(row, Color(C_AMBER, 0.75), false, 1.0)
 			if sel:
-				draw_rect(Rect2(row.position.x, row.position.y, 2.5, row.size.y), C_TEAL)
+				draw_rect(row.grow(1.5), C_TEAL, false, 1.5)
 				if buy_flash > 0:
 					_round_rect(row, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
-			# pastilles de rang : trois chevrons
-			var ic := Vector2(row.position.x + 16, row.position.y + 14)
+			var ic := Vector2(row.position.x + 12, row.position.y + 13)
 			var col := C_AMBER if st == "acquis" else (C_TXT if st == "ouvert" else C_LAV_DIM)
-			if SHOP_ROWS[i][0] == "rang":
-				for k in i + 1:
-					var cy := ic.y + 4 - k * 4.5 + i * 2.2
-					draw_polyline(PackedVector2Array([Vector2(ic.x - 6, cy), Vector2(ic.x, cy - 4), Vector2(ic.x + 6, cy)]), col, 2.0)
-			elif SHOP_ROWS[i][0] == "barre":
-				draw_line(ic + Vector2(-8, 5), ic + Vector2(8, -5), Color(0.25, 0.18, 0.14), 4.0)
-				draw_line(ic + Vector2(-8, 5), ic + Vector2(8, -5), Color(0.85, 0.5, 0.25) if st != "verrou" else C_LAV_DIM, 2.0)
-			else:
-				for k in 3:
-					_para(ic.x - 9 + k * 6.5, ic.y - 3, 5, 6, col)
-			_str(f_title, Vector2(row.position.x + 32, row.position.y + 13), SHOP_ROWS[i][1], 10, C_TXT if st != "verrou" else C_LAV_DIM)
-			_str(f_txt, Vector2(row.position.x + 32, row.position.y + 23), SHOP_ROWS[i][2], 6, C_LAV if st != "verrou" else C_LAV_DIM)
-			var rx := row.end.x - 10
+			match SHOP_ROWS[i][0]:
+				"rang":
+					for k in SHOP_ROWS[i][3] + 1:
+						var cy: float = ic.y + 4 - k * 4.0
+						draw_polyline(PackedVector2Array([Vector2(ic.x - 5, cy), Vector2(ic.x, cy - 3.5), Vector2(ic.x + 5, cy)]), col, 1.8)
+				"barre":
+					draw_line(ic + Vector2(-6, 5), ic + Vector2(6, -5), Color(0.25, 0.18, 0.14), 3.5)
+					draw_line(ic + Vector2(-6, 5), ic + Vector2(6, -5), Color(0.85, 0.5, 0.25) if st != "verrou" else C_LAV_DIM, 1.8)
+				"charge":
+					draw_circle(ic, 4.0, Color(1.0, 0.3, 0.25) if st != "verrou" else C_LAV_DIM)
+					for k in 8:
+						var an := TAU * k / 8.0
+						draw_line(ic + Vector2(cos(an), sin(an)) * 5.5, ic + Vector2(cos(an), sin(an)) * 8.0, col, 1.2)
+				"ultra":
+					var uc := Color(1.0, 0.35, 0.75) if st != "verrou" else C_LAV_DIM
+					var pts := PackedVector2Array()
+					for k in 10:
+						var an := -PI / 2 + TAU * k / 10.0
+						pts.append(ic + Vector2(cos(an), sin(an)) * (7.0 if k % 2 == 0 else 3.0))
+					draw_colored_polygon(pts, uc)
+				"dsaut":
+					for k in 2:
+						draw_polyline(PackedVector2Array([Vector2(ic.x - 5, ic.y + 5 - k * 5), Vector2(ic.x, ic.y - k * 5), Vector2(ic.x + 5, ic.y + 5 - k * 5)]), col, 1.8)
+				_:
+					for k in 3:
+						_para(ic.x - 8 + k * 5.5, ic.y - 3, 4, 6, col)
+			_str(f_title, Vector2(row.position.x + 24, row.position.y + 16), SHOP_ROWS[i][1], 9, C_TXT if st != "verrou" else C_LAV_DIM)
+			var by := row.position.y + 31
 			match st:
 				"acquis":
-					_str(f_title, Vector2(rx - 60, row.position.y + 18), "ACQUIS", 9, C_TEAL, HORIZONTAL_ALIGNMENT_RIGHT, 60)
+					_str(f_title, Vector2(row.position.x + 24, by), "ACQUIS", 8, C_TEAL)
+				"bientot":
+					_str(f_title, Vector2(row.position.x + 24, by), "BIENTÔT", 8, Color("e0607e"))
 				"verrou":
-					_padlock(self, Vector2(rx - 6, row.position.y + 14), 0.32, C_LAV_DIM)
+					_padlock(self, Vector2(row.position.x + 28, by - 3), 0.24, C_LAV_DIM)
+					_str(f_txt, Vector2(row.position.x + 36, by), G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else maxi(0, SHOP_ROWS[i][3] - 1)][0].capitalize() + " requis", 6, C_LAV_DIM)
 				_:
 					var price := _shop_price(i)
 					var ok := G.bank >= price
-					_str(f_title, Vector2(rx - 60, row.position.y + 18), "%d" % price, 11, C_AMBER if ok else Color("e0606a"), HORIZONTAL_ALIGNMENT_RIGHT, 50)
-					_eclat_icon(Vector2(rx - 3, row.position.y + 14), 3.5, 1.0 if ok else 0.5)
+					_eclat_icon(Vector2(row.position.x + 28, by - 3), 3.0, 1.0 if ok else 0.5)
+					_str(f_title, Vector2(row.position.x + 35, by), "%d" % price, 9, C_AMBER if ok else Color("e0606a"))
 			var ri := i
 			_hit(row, func() -> void:
 				if bsel == ri:
 					_buy(ri)
 				else:
 					bsel = ri)
+		# description de la case choisie
+		_str(f_txt, Vector2(r.position.x + 14, r.position.y + 272), SHOP_ROWS[bsel][2], 7, C_LAV)
 		_hints([[G.btn("ok"), "Acheter", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Fermer", "back"], [_kfilms(), "Films", "films"]], r.position.x + 14, r.end.y - 9, 1.0)
 		return
 	# salle des films

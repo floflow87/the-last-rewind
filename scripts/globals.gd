@@ -252,7 +252,9 @@ func load_progress() -> void:
 			bank = int(a.substr(7))
 		elif a.begins_with("--upg="):             # banc : --upg=nyssa:2:barre:jauge
 			var pa := a.substr(6).split(":")
-			upgrades[pa[0]] = {"rang": int(pa[1]), "barre": "barre" in pa, "jauge": "jauge" in pa}
+			upgrades[pa[0]] = {"rang": int(pa[1])}
+			for s in SKILLS:
+				upgrades[pa[0]][s] = s in pa
 		elif a.begins_with("--reels="):
 			for r in a.substr(8).split(","):
 				reels[r] = true
@@ -264,6 +266,18 @@ func load_progress() -> void:
 const RANKS := [["ÉGARÉ", 1, 60], ["SURVIVANT", 2, 150], ["AFFRANCHI", 3, 300]]   # nom, vies en plus, prix
 const PRICE_BAR := 40          # commencer chaque Strate avec une barre de fer
 const PRICE_GAUGE := 80        # commencer chaque Strate avec ses jauges d'énergie pleines
+# ARBRE DE COMPÉTENCES (par Égaré) : le tronc, ce sont les rangs ; chaque compétence demande un rang minimum
+#   palier 1 ÉGARÉ     : coup chargé, barre de fer
+#   palier 2 SURVIVANT : double saut
+#   palier 3 AFFRANCHI : jauges pleines
+const SKILLS := {
+	"charge": {"rang": 1, "prix": 50},
+	"barre": {"rang": 1, "prix": PRICE_BAR},
+	"dsaut": {"rang": 2, "prix": 90},
+	"jauge": {"rang": 3, "prix": PRICE_GAUGE},
+	"ultra": {"rang": 3, "prix": 250},     # palier 3, au bout de l'arbre : L2 + R2 avec les 3 jauges pleines
+}
+const ULTRA_READY := false     # les Ultras ne sont pas encore animés : la case est visible, pas encore achetable
 const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate)
 var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
@@ -272,7 +286,20 @@ var reels := {}                # bobines de film retrouvées (id -> true)
 
 func upgrade(h: String) -> Dictionary:
 	var u: Dictionary = upgrades.get(h, {})
-	return {"rang": int(u.get("rang", 0)), "barre": bool(u.get("barre", false)), "jauge": bool(u.get("jauge", false))}
+	var d := {"rang": int(u.get("rang", 0))}
+	for s in SKILLS:
+		d[s] = bool(u.get(s, false))
+	return d
+
+
+## Compétence achetée ? (le Dojo, la démo et les bancs de test ont tout)
+func has_skill(h: String, s: String) -> bool:
+	if demo or (game != null and game.training) or shots_dir != "":
+		return true
+	for a in OS.get_cmdline_user_args():
+		if a.ends_with("test"):
+			return true
+	return bool(upgrade(h).get(s, false))
 
 
 func add_shards(n: int) -> void:
@@ -296,14 +323,10 @@ func buy(h: String, what: String) -> bool:
 			if u.rang >= RANKS.size():
 				return false
 			price = RANKS[u.rang][2]
-		"barre":
-			if u.barre:
+		_:
+			if not SKILLS.has(what) or u[what] or u.rang < SKILLS[what].rang or (what == "ultra" and not ULTRA_READY):
 				return false
-			price = PRICE_BAR
-		"jauge":
-			if u.jauge:
-				return false
-			price = PRICE_GAUGE
+			price = SKILLS[what].prix
 	if not spend_shards(price):
 		return false
 	if what == "rang":

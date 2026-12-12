@@ -1,0 +1,102 @@
+# THE LAST REWIND — The Lost of Ashes City
+
+Beat'em up 2D en coop (1 à 4 joueurs), dans l'esprit de *Streets of Rage 4*.
+Moteur : **Godot 4.7.2**. Version jouable dans le navigateur : <https://play.thelastrewind.com>.
+
+## L'histoire
+
+Une Déchirure a fracturé le temps. Des morceaux d'époques se sont échoués les uns sur les autres et forment **Ashes City**,
+une ville en **Strates**. Ceux qu'elle a aspirés, les **Égarés**, se retrouvent au **Paladium**, un vieux cinéma refuge
+tenu par **Marius**, le projectionniste, le premier des Égarés. Chaque Strate est tenue par une faction ;
+les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
+
+| Strate | Époque | Faction |
+|---|---|---|
+| Les Ferrailles | 2049 | Les Rats de Ferraille |
+| Néon-Boulevard | années 80 | La Meute Chromée |
+| Le Bas-Port | années 50 | La Marée Noire |
+| Les Jardins Suspendus | Antiquité parallèle | Les Fils de l'Arène |
+| Le Quartier Doré | années 30 | La Maison Valcroze |
+| La Cité Kairos | 2080 | Le Consortium Kairos |
+| Le Cœur | — | — |
+
+## Les Égarés
+
+| Héros | Style |
+|---|---|
+| **Sheira des Sables** | deux sabres courbes, rapide, tout en esquives |
+| **Sergent Walker** | fusil à pompe et crosse, lourd, explosif |
+| **Maître Bu** | kung-fu à mains nues, enchaînements sans fin, dragon d'or |
+| Le Flic Machine | débloqué en finissant la Strate 3 |
+| La Mécano | débloquée en finissant la Strate 4 |
+| La Barbare | débloquée en finissant la Strate 5 |
+
+## Modes
+
+Histoire, Coop, Arcade, Boss Rush, Duel, et le **Dojo** (entraînement, tout débloqué).
+
+## Commandes
+
+| Action | Clavier | Manette PlayStation / Xbox |
+|---|---|---|
+| Attaque (maintenir = coup chargé) | J | □ / X |
+| Saut | K | ✕ / A |
+| Super (1 jauge) | L | △ / Y |
+| Roulade | I | ○ / B |
+| Provocation | U | L1 / LB |
+| Ramasser | Entrée | R1 / RB |
+| Courir | double appui avant | double appui avant |
+| Pause | Échap | Options / Start |
+
+Saut puis attaque : coups aériens ; ↓ + attaque en l'air : plongée ; ↓ + attaque au sol : relève un ennemi à terre.
+Après une touche en l'air, saut = relance du jongle.
+
+## Progression
+
+- **Éclats** : ramassés en Strate, gardés d'une partie à l'autre.
+- **Comptoir de Marius** (M / △ au choix du héros) : un arbre de compétences par Égaré, en trois paliers.
+
+  | Palier | Rang (vies en plus) | Compétences |
+  |---|---|---|
+  | 1 | Égaré (+1) | Coup chargé, Barre de fer |
+  | 2 | Survivant (+2) | Double saut |
+  | 3 | Affranchi (+3) | Jauges pleines, Ultra (L2 + R2, 3 jauges) |
+
+- **Rembobinage** : à la mort, 30 Éclats rembobinent la bande de quelques secondes.
+- **Bobines** : une bobine de film cachée par Strate, projetée au Paladium (F / □).
+- Une nouvelle partie remet tout à zéro, sauf les films retrouvés.
+
+## Lancer le projet
+
+- Ouvrir le dossier dans Godot 4.7.2, ou lancer `Lancer The Last Rewind.bat`.
+- Build web : `ci/build-web.sh` (télécharge Godot et ses modèles d'export, sort dans `dist/`).
+
+### Bancs de test
+
+`godot --path . -- <options>` ; ajouter `--shots=<dossier>` pour enregistrer des captures.
+
+| Option | Teste |
+|---|---|
+| `--hero=nyssa\|gravel\|wu` | héros joué |
+| `--combotest` | route de jongle |
+| `--supertest`, `--chargetest`, `--bartest` | super, coup chargé, barre de fer |
+| `--training --trainingtest` | Dojo |
+| `--front --fronttest` / `--frontshop` | menus / comptoir de Marius |
+| `--bank=N`, `--upg=heros:rang:charge:dsaut`, `--reels=id,id` | données de progression en mémoire |
+
+## Organisation
+
+```
+assets/characters/   planches des héros (res 4) et JSON d'animation
+assets/fx/           effets en planches (vidéos sur fond noir, jouées en additif)
+assets/audio/        musiques et bruitages
+scripts/             logique du jeu (game, player, enemy, hud, frontend, pause…)
+tools/hd/            chaîne vidéo -> planches (extraction, détourage, assemblage)
+docs/                notes de production des héros
+ci/                  build web
+```
+
+Les personnages, décors et effets viennent de vidéos et d'images générées avec Higgsfield,
+puis découpées en planches par les outils de `tools/hd/`.
+
+© Volta Games

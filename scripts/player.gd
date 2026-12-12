@@ -25,6 +25,13 @@ var pick_target = null       # objet en train d'être ramassé
 const CHARGE_FULL := 42      # ≈ 0,7 s
 const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35)}
 var charge_t := 0
+var _skills := {}            # compétences achetées chez Marius (lues une fois)
+
+
+func _skill(s: String) -> bool:
+	if not _skills.has(s):
+		_skills[s] = G.has_skill(hero_id, s)
+	return _skills[s]
 # ARME : barre de fer ramassée au sol, BAR_USES coups puis elle casse ; lâchée si on est renversé
 const BAR_USES := 8
 var weapon := ""
@@ -671,7 +678,7 @@ func _draw_weapon() -> void:
 func _update_charge() -> bool:
 	var holding: bool = prev_held.get("attack", false)
 	var jab: bool = state == ST.ATTACK and move != null and move.name in ["jab1", "jab2", "jab3"]
-	var can: bool = gz <= 0 and weapon == "" and (state == ST.IDLE or state == ST.WALK or jab)
+	var can: bool = gz <= 0 and weapon == "" and (state == ST.IDLE or state == ST.WALK or jab) and _skill("charge")
 	if holding and can:
 		charge_t += 1
 		var col: Color = CHARGE_COL.get(hero_id, Color(1, 0.8, 0.4))
@@ -1005,8 +1012,8 @@ func _physics_process(_d: float) -> void:
 				air_count += 1
 				if in_x != 0: facing = in_x
 				move_start("air_kick")
-			elif buf.jump > 0 and air_jump_ok:
-				air_jump()                   # double saut (une fois par envol)
+			elif buf.jump > 0 and air_jump_ok and _skill("dsaut"):
+				air_jump()                   # double saut (une fois par envol, compétence achetée chez Marius)
 			elif gz <= 0:
 				gz = 0.0
 				vz = 0.0
@@ -1354,8 +1361,18 @@ func _draw() -> void:
 		shake_x = 3.0 if Engine.get_physics_frames() % 2 == 0 else -3.0
 	# certaines vidéos sont cadrées plus large : 'scale' les ramène à la taille de l'attente
 	var k: float = vis_scale * float(a.get("scale", 1.0))
+	var tint := Color.WHITE
+	if charge_t >= CHARGE_FULL:
+		# coup chargé prêt : le héros tremble et s'entoure d'un léger halo rouge qui pulse
+		shake_x = randf_range(-1.3, 1.3)
+		var pulse := 0.75 + 0.25 * sin(charge_t * 0.35)
+		draw_set_transform(Vector2(0, -roundf(gz) - body_h * 0.5), 0.0, Vector2(1.0, 1.9))
+		for i in 7:
+			draw_circle(Vector2.ZERO, body_w * (0.7 + i * 0.16), Color(1.0, 0.1, 0.08, 0.085 * pulse))
+		draw_set_transform(Vector2.ZERO)
+		tint = Color(1.0, 0.82, 0.8).lerp(Color.WHITE, 0.5 - 0.5 * pulse)
 	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * k, k))
-	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], w, h), src_rect(a, fr[1]))
+	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], w, h), src_rect(a, fr[1]), tint)
 	draw_set_transform(Vector2.ZERO)
 	_draw_weapon()
 	if G.game != null and G.game.players.size() > 1:
