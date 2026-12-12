@@ -101,7 +101,8 @@ func _draw() -> void:
 		"flash":
 			# éclair blanc de l'impact, bordé d'orange
 			var e := 1.0 - pow(1.0 - t, 3.0)
-			_ellipse(c, size * (0.4 + 1.1 * e) * 1.25, size * (0.4 + 1.1 * e) * 0.55, (Color(1.0, 0.82, 0.3) if gold else Color(1.0, 0.55, 0.15)) * Color(1, 1, 1, 0.55 * (1 - t)))
+			var fc := Color(0.65, 0.3, 1.0) if violet else (Color(1.0, 0.82, 0.3) if gold else Color(1.0, 0.55, 0.15))
+			_ellipse(c, size * (0.4 + 1.1 * e) * 1.25, size * (0.4 + 1.1 * e) * 0.55, fc * Color(1, 1, 1, 0.55 * (1 - t)))
 			_ellipse(c, size * (0.3 + 0.9 * e), size * (0.3 + 0.9 * e) * 0.45, Color(1, 0.97, 0.85, (1 - t) * (1 - t)))
 		"blast":
 			# boule de feu : fumée sombre qui gonfle, flammes orange, cœur jaune-blanc qui s'éteint

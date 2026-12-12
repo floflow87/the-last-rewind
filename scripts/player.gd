@@ -560,10 +560,10 @@ func update_dive() -> void:
 
 
 # ------------------------------------------------------------------ supers de Wu
-func _gold_ring(x: float, y: float, size: float, delay: int, life := 22) -> void:
+func _gold_ring(x: float, y: float, size: float, delay: int, life := 22, violet := false) -> void:
 	var r: Fx = G.game._fx("ring", x, y, 0, life)
 	r.size = size
-	r.col = Color(1.0, 0.82, 0.3, 0.95)
+	r.col = Color(0.72, 0.38, 1.0, 0.95) if violet else Color(1.0, 0.82, 0.3, 0.95)
 	r.delay = delay
 
 
@@ -669,9 +669,9 @@ func _phoenix_impact() -> void:
 	g.fx_sheet("fire_burst", gx, gy + 6, 150.0, facing < 0, true)
 	var f: Fx = g._fx("flash", gx, gy, 14, 14)
 	f.size = 46.0
-	f.gold = true
+	f.violet = true
 	for k in 4:
-		_gold_ring(gx, gy, 80.0 + k * 50.0, k * 4, 26)
+		_gold_ring(gx, gy, 80.0 + k * 50.0, k * 4, 26, true)
 	var cr: Fx = g._fx("crack", gx, gy, 0, 70)
 	cr.size = 70.0
 	for side in [-1, 1]:
