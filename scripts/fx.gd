@@ -51,6 +51,17 @@ func _physics_process(_d: float) -> void:
 		gz = maxf(0.0, gz + vel.y)
 		vel.y -= 0.16
 		vel.x *= 0.97
+	elif kind == "sand":
+		# nuage de sable : avance, monte un peu, ralentit
+		position.x += vel.x
+		gz = maxf(0.0, gz + vel.y)
+		vel *= 0.975
+	elif kind == "missile":
+		position.x += vel.x
+		gz += vel.y
+		if life % 2 == 0 and G.game != null:
+			var sm: Fx = G.game._fx("smoke", position.x - vel.x * 2.0, position.y - 2, gz - vel.y * 2.0, 34)
+			sm.size = 9.0
 	elif kind == "smoke":
 		gz += 0.45
 		position.x += vel.x
@@ -164,6 +175,23 @@ func _draw() -> void:
 			draw_circle(c, 1.2, Color(1, 0.95, 0.7, 1 - t))
 		"smoke":
 			draw_circle(c, size * (0.4 + 0.8 * t), Color(0.16, 0.13, 0.16, 0.5 * (1 - t) * minf(1.0, t * 6.0)))
+		"sand":
+			# bouffée de sable opaque à 80 % : trois boules qui gonflent, plus claires en haut
+			var a := 0.8 * minf(1.0, t * 8.0) * minf(1.0, (1.0 - t) * 3.0)
+			var r := size * (0.55 + 0.6 * t)
+			var sc := Color(0.80, 0.62, 0.38, a)
+			draw_circle(c + Vector2(-r * 0.45, r * 0.15), r * 0.75, sc)
+			draw_circle(c + Vector2(r * 0.45, r * 0.2), r * 0.7, sc)
+			draw_circle(c + Vector2(0, -r * 0.2), r, sc)
+			draw_circle(c + Vector2(-r * 0.15, -r * 0.45), r * 0.55, Color(0.93, 0.80, 0.58, a * 0.7))
+		"missile":
+			# missile : corps gris, ogive rouge, flamme et lueur à la queue
+			var dv := Vector2(vel.x, -vel.y).normalized()
+			var nn := Vector2(-dv.y, dv.x)
+			draw_colored_polygon(PackedVector2Array([c + dv * 9.0, c + nn * 2.2 - dv * 7.0, c - nn * 2.2 - dv * 7.0]), Color(0.62, 0.64, 0.6))
+			draw_circle(c + dv * 7.0, 1.8, Color(0.85, 0.2, 0.15))
+			draw_circle(c - dv * 9.0, 4.0 + randf() * 2.0, Color(1.0, 0.55, 0.15, 0.85))
+			draw_circle(c - dv * 8.0, 2.2, Color(1.0, 0.95, 0.7))
 		"crack":
 			# fissures rougeoyantes en étoile, à plat sur le sol
 			var grow := minf(1.0, t * 5.0)

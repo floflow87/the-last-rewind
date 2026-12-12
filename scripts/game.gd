@@ -966,6 +966,7 @@ func start_ultra(p: Node2D) -> void:
 	ultra_rl = 0
 	if not rm.is_empty():
 		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + ULTRA_PAN_T
+	ultra_rfxs = []
 	ultra_cam0 = cam_x
 	ultra_rfx = null
 	ultra_hit = {}
@@ -1038,6 +1039,8 @@ func _ultra_tick() -> void:
 	if ultra_t == ULTRA_OUT:
 		# onde finale : tout ce qui est à l'écran tombe ; un boss perd un quart de sa vie
 		_ultra_dim(false)
+		_fire_on = false
+		ultra_rfxs = []
 		if is_instance_valid(p):
 			p.ultra_anim = ""
 			match p.hero_id:
@@ -1077,12 +1080,26 @@ func _renfort_meta(hero: String) -> Dictionary:
 	return G.load_json(jp)
 
 
-## Le renfort : la caméra recule vers le bord gauche, il débarque et frappe les ennemis figés, puis la caméra revient
+## Le renfort. Sheira et Maître Bu : la caméra recule vers le bord gauche, le renfort débarque et frappe
+## les ennemis figés, puis la caméra revient. Walker : retour sec au début de la Strate, où le commando
+## tire ses missiles vers l'arène (les impacts tombent ensuite, voir _ultra_gravel).
+var ultra_rfxs: Array = []
+
+
 func _ultra_renfort(p: Node2D, r: int) -> void:
 	var rm: Dictionary = _renfort_meta(p.hero_id)
 	var d := ultra_rl - 2 * ULTRA_PAN_T
 	var pan := maxf(0.0, ultra_cam0 - ULTRA_PAN)
-	if r <= ULTRA_PAN_T:
+	var cut: bool = p.hero_id == "gravel"
+	if cut:
+		pan = 0.0                         # le début de la Strate
+		if r == 1:
+			cam_x = pan
+			G.super_flash = 10
+		elif r == ultra_rl - 1:
+			cam_x = ultra_cam0
+			G.super_flash = 10
+	elif r <= ULTRA_PAN_T:
 		cam_x = lerpf(ultra_cam0, pan, ease(r / float(ULTRA_PAN_T), -2.0))
 	elif r > ULTRA_PAN_T + d:
 		cam_x = lerpf(pan, ultra_cam0, ease((r - ULTRA_PAN_T - d) / float(ULTRA_PAN_T), -2.0))
@@ -1097,48 +1114,62 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 	for e in ts:
 		gy = maxf(gy, e.gy)
 	var t := r - ULTRA_PAN_T          # images depuis l'arrivée du renfort
-	var fi: int = int(t * rm.fps / 60.0)  # image de sa planche
-	if t == 0:
-		var x0: float
-		match p.hero_id:
-			"nyssa":
-				x0 = pan - rm.w * 0.5
-			"gravel":
-				x0 = pan + 14 + rm.w * 0.5
-			_:
-				x0 = pan + 40 + rm.w * 0.5
-		ultra_rfx = fx_sheet("renfort_" + p.hero_id, x0, gy + 8, rm.h)
-		if ultra_rfx != null:
-			ultra_rfx.material = null          # personnages : mélange normal, pas l'additif des flammes
-			if p.hero_id == "nyssa":
-				ultra_rfx.vel = Vector2((G.GAME_W + ULTRA_PAN + rm.w) / float(d), 0)
-	if not is_instance_valid(ultra_rfx) or t < 0 or t >= d:
-		return
-	var rx: float = ultra_rfx.position.x
+	var fi: int = int(t * rm.fps / 60.0)
 	match p.hero_id:
 		"nyssa":
-			# la cavalière des sables traverse l'arène : chaque ennemi qu'elle dépasse prend un coup de sabre
-			if t % 3 == 0:
-				var sm: Fx = _fx("smoke", rx - rm.w * 0.35, gy + randf_range(-4, 6), randf_range(2, 10), 30)
-				sm.size = randf_range(10, 18)
-			for e in ts:
-				if not ultra_hit.has(e) and rx + rm.w * 0.15 >= e.gx:
-					ultra_hit[e] = true
-					_ultra_mark(e)
-					fx_sheet("hit_light", e.gx, e.gy + 2, 50.0, false)
-		"gravel":
-			# la jeep freine, le mortier tire : chaque tir fait tomber une salve d'obus sur les ennemis
-			var fl: Array = rm.flash
-			if fi > 0 and fi < fl.size() and fl[fi] > 400 and fl[fi - 1] <= 400 and t % int(60 / rm.fps) == 0:
-				var k := 0
+			# trois cavalières des sables, décalées en profondeur, traversent l'arène dans un nuage de sable
+			if t in [0, 9, 18]:
+				var k: int = [0, 9, 18].find(t)
+				var hk: float = [0.92, 1.0, 1.08][k]
+				var f := fx_sheet("renfort_nyssa", pan - rm.w * 0.5, gy + [-18.0, 2.0, 22.0][k], rm.h * hk)
+				if f != null:
+					f.material = null
+					f.vel = Vector2((G.GAME_W + ULTRA_PAN + rm.w * 1.2) / float(d), 0)
+					ultra_rfxs.append(f)
+			for f in ultra_rfxs:
+				if not is_instance_valid(f):
+					continue
+				var rx: float = f.position.x
+				if t % 2 == 0:
+					for q in 2:
+						var sd: Fx = _fx("sand", rx - rm.w * randf_range(0.2, 0.45), f.position.y + randf_range(4, 26), randf_range(0, 30), randi_range(90, 140))
+						sd.size = randf_range(24, 50)
+						sd.vel = Vector2(f.vel.x * randf_range(0.05, 0.3), randf_range(0.2, 0.6))
 				for e in ts:
-					ultra_shells.append([frame + 22 + k * 5, e])
-					k += 1
-				for j in 2:
-					ultra_shells.append([frame + 26 + j * 7, cam_x + randf_range(200, G.GAME_W - 20)])
-				G.shake = maxf(G.shake, 4.0)
+					if not ultra_hit.has(e) and rx + rm.w * 0.15 >= e.gx:
+						ultra_hit[e] = true
+						_ultra_mark(e)
+						fx_sheet("hit_light", e.gx, e.gy + 2, 50.0, false)
+			if t == d - 30:
+				# le nuage énorme : un mur de sable sur toute l'arène
+				for q in 46:
+					var sd: Fx = _fx("sand", cam_x + randf_range(-20, G.GAME_W + 20), gy + randf_range(-10, 40), randf_range(0, 90), randi_range(70, 110))
+					sd.size = randf_range(40, 75)
+					sd.vel = Vector2(randf_range(0.5, 2.0), randf_range(0.0, 0.3))
+					sd.delay = randi_range(0, 14)
+		"gravel":
+			# au début de la Strate : la jeep du commando freine, le lance-missiles tire vers l'arène
+			if t == 0:
+				var f := fx_sheet("renfort_gravel", pan + 40 + rm.w * 0.5, p.gy + 8, rm.h)
+				if f != null:
+					f.material = null
+					ultra_rfx = f
+			if is_instance_valid(ultra_rfx) and fi > 0 and fi < rm.flash.size() and rm.flash[fi] > 400 and rm.flash[fi - 1] <= 400 and t % int(60 / rm.fps) == 0:
+				for q in 3:
+					var ms: Fx = _fx("missile", ultra_rfx.position.x + rm.w * 0.12, ultra_rfx.position.y, rm.h * 0.62, 70)
+					ms.vel = Vector2(5.5 + q * 0.8, 3.2 + q * 0.4)
+					ms.delay = q * 4
+				G.shake = maxf(G.shake, 5.0)
 		_:
 			# les disciples tombent du ciel et frappent le sol ensemble : l'onde dorée court jusqu'aux ennemis
+			if t == 0:
+				var f := fx_sheet("renfort_wu", pan + 40 + rm.w * 0.5, gy + 8, rm.h)
+				if f != null:
+					f.material = null
+					ultra_rfx = f
+			if not is_instance_valid(ultra_rfx):
+				return
+			var rx: float = ultra_rfx.position.x
 			var fl: Array = rm.flash
 			var peak := fl.find(fl.max())
 			if fi == peak and not ultra_hit.has("onde"):
@@ -1227,36 +1258,61 @@ func _ultra_nyssa(p: Node2D, b: int) -> void:
 				fx_sheet("hit_heavy", e.gx, e.gy + 2, 110.0, e.gx < p.gx)
 
 
-## Walker : Frappe d'artillerie. Il fait signe, les cibles sont marquées, puis le barrage tombe
-## obus après obus sur les ennemis figés ; le dernier coup est le sien.
+## Walker : Frappe d'artillerie. De retour dans l'arène, les missiles du commando tombent un à un
+## sur les ennemis figés, puis toute la zone s'embrase.
 func _ultra_gravel(p: Node2D, b: int) -> void:
 	var ts := _ultra_live()
-	if b < 34:
-		_ua(p, "taunt", b / 33.0)
-		if b == 10:
-			for e in ts:
-				var r: Fx = _fx("ring", e.gx, e.gy, 0, 60)
-				r.size = 22.0
-				r.col = Color(1.0, 0.2, 0.15, 0.95)
-	elif b < 112:
-		_ua(p, "super_spin", (b - 34) / 3, true)
-		var c := b - 34
-		if c % 7 == 0:
-			var x: float
-			if not ts.is_empty() and (c / 7) % 3 != 2:
-				var e: Node2D = ts[(c / 7) % ts.size()]
-				x = e.gx + randf_range(-8, 8)
-				_ultra_mark(e)
-			else:
-				x = cam_x + randf_range(30, G.GAME_W - 30)
-			fx_sheet("explosion", x, p.gy + randf_range(-10, 10), randf_range(150, 200), randf() < 0.5)
-			G.shake = maxf(G.shake, 9.0)
-			for k in 6:
-				var a := randf_range(PI * 1.05, TAU * 0.98)
-				var em: Fx = _fx("ember", x, p.gy, 8, randi_range(22, 36))
-				em.vel = Vector2(cos(a) * 3.5, -sin(a) * 4.0)
+	var y0: float = p.gy
+	var y1: float = p.gy
+	for e in ts:
+		y0 = minf(y0, e.gy)
+		y1 = maxf(y1, e.gy)
+	if b < 100:
+		_ua(p, "super_spin", b / 3, true)
 	else:
-		_ua(p, "finisher", (b - 112) / 17.0)
+		_ua(p, "finisher", (b - 100) / 29.0)
+	if b < 84 and b % 6 == 0:
+		# un missile tombe en diagonale depuis le haut de l'écran ; il explose 18 images plus tard
+		var k := b / 6
+		var tgt
+		var x: float
+		if not ts.is_empty() and k % 3 != 2:
+			tgt = ts[k % ts.size()]
+			x = tgt.gx
+		else:
+			x = cam_x + randf_range(40, G.GAME_W - 20)
+			tgt = x
+		var y: float = tgt.gy if tgt is Node2D else randf_range(y0 - 10, y1 + 10)
+		var ms: Fx = _fx("missile", x - 18 * 6.0, y, 18 * 11.0, 18)
+		ms.vel = Vector2(6.0, -11.0)
+		ultra_shells.append([frame + 18, tgt])
+	if b == 30:
+		_ultra_fire(true)
+	if b >= 30 and b % 24 == 6:
+		# l'arène en feu : des rangées de flammes sur tout le sol
+		for row in 3:
+			var ry: float = lerpf(y0 - 18, y1 + 22, row / 2.0)
+			var x := cam_x + randf_range(0, 18)
+			while x < cam_x + G.GAME_W + 10:
+				var pl: Fx = _fx("pillar", x, ry + randf_range(-4, 4), 0, randi_range(40, 60))
+				pl.size = randf_range(46, 86)
+				pl.delay = randi_range(0, 16)
+				x += randf_range(18, 30)
+		if randf() < 0.8:
+			fx_sheet("fire_burst", cam_x + randf_range(40, G.GAME_W - 40), y1 + 6, randf_range(110, 160), randf() < 0.5)
+
+
+var _fire_on := false
+
+
+func _ultra_fire(on: bool) -> void:
+	# lueur d'incendie sur le décor
+	_fire_on = on
+	for c in get_children():
+		if c == world:
+			break
+		if c is CanvasItem:
+			c.modulate = Color(1.0, 0.55, 0.38) if on else (Color(0.42, 0.36, 0.52) if ultra_t > ULTRA_OUT else Color.WHITE)
 
 
 ## Maître Bu : le Souffle des Neuf Dragons. Il s'élève dans une aura dorée, puis ses paumes
