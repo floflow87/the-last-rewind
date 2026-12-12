@@ -26,6 +26,8 @@ var _voices: Array[AudioStreamPlayer] = []
 var _vi := 0
 var _hits := {"leger": [], "moyen": [], "lourd": []}
 var _grunts := {"court": [], "long": []}
+var _cues := {}              # bruitages nommés (métal, nourriture, éclat, pas...) : clé -> [AudioStream]
+var _step_i := 0             # alternance des deux bruits de pas sur terre
 var _grunt_cd := {}          # ennemi -> image du dernier cri (pas un cri à chaque coup d'un jongle)
 
 
@@ -42,6 +44,63 @@ func _ready() -> void:
 		_hits[k] = _load_dir("res://assets/audio/sfx/coups", k + "_")
 	for k in _grunts:
 		_grunts[k] = _load_dir("res://assets/audio/sfx/degats", "homme_" + k + "_")
+	_scan_cues("res://assets/audio/sfx")
+
+
+## Bruitages déposés dans assets/audio/sfx (sous-dossiers compris), reconnus à leur nom, quelle que soit
+## l'orthographe exacte : « bruit metal », « bruit metal cassé », « food », « pickup_eclat »,
+## « footstep dirt standart » (+ « 02 »), « footstep water ».
+func _scan_cues(dir: String) -> void:
+	var da := DirAccess.open(dir)
+	if da == null:
+		return
+	for sub in da.get_directories():
+		_scan_cues(dir + "/" + sub)
+	var seen := {}
+	for f in da.get_files():
+		var fn: String = f.trim_suffix(".import").trim_suffix(".remap")
+		if not fn.get_extension().to_lower() in ["wav", "ogg", "mp3"] or seen.has(fn):
+			continue
+		seen[fn] = true
+		var n := fn.get_basename().to_lower().replace(" ", "_").replace("-", "_").replace("é", "e").replace("è", "e")
+		var key := ""
+		if "metal" in n:
+			key = "metal_break" if ("cass" in n or "break" in n or "broke" in n) else "metal"
+		elif "food" in n or "manger" in n or "nourrit" in n:
+			key = "food"
+		elif "eclat" in n:
+			key = "eclat"
+		elif "footstep" in n or "pas_" in n or "step" in n:
+			key = "step_water" if ("water" in n or "eau" in n) else "step_dirt"
+		if key == "":
+			continue
+		var p := dir + "/" + fn
+		if not ResourceLoader.exists(p):
+			continue
+		if not _cues.has(key):
+			_cues[key] = []
+		_cues[key].append(load(p))
+	for k in _cues:
+		_cues[k].sort_custom(func(a, b): return a.resource_path < b.resource_path)
+
+
+## Joue un bruitage nommé (rien si le son n'est pas encore dans le projet). var : variation de hauteur.
+func cue(key: String, db := 0.0, var_pitch := 0.06) -> void:
+	var lst: Array = _cues.get(key, [])
+	if lst.is_empty():
+		return
+	sfx(lst.pick_random(), randf_range(1.0 - var_pitch, 1.0 + var_pitch), db)
+
+
+## Bruit de pas : les deux pas sur terre en alternance, ou le pas dans l'eau dans une flaque
+func step(water: bool) -> void:
+	var lst: Array = _cues.get("step_water" if water else "step_dirt", [])
+	if lst.is_empty() and water:
+		lst = _cues.get("step_dirt", [])
+	if lst.is_empty():
+		return
+	_step_i += 1
+	sfx(lst[_step_i % lst.size()], randf_range(0.95, 1.05), -8.0)
 
 
 func _load_dir(dir: String, prefix: String) -> Array:

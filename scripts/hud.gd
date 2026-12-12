@@ -115,9 +115,27 @@ func _draw() -> void:
 		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
 	if g.rewind_t > 0:
 		_draw_rewind(g.rewind_t)
+	for p in g.get_tree().get_nodes_in_group("players"):
+		if p.rewind_offer > 0:
+			_draw_rewind_offer(p)
+			break
 
 
 ## Rembobinage : l'image d'une vieille cassette qu'on rembobine (teinte froide, lignes, bande de tracking, ◀◀)
+## Dernière vie, coup fatal : on PROPOSE de rembobiner (facultatif)
+func _draw_rewind_offer(p) -> void:
+	var W := float(G.GAME_W)
+	var y := G.GAME_H * 0.5 - 30.0
+	var el: int = p.REWIND_OFFER - p.rewind_offer
+	var a := clampf(el / 10.0, 0, 1)
+	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(0.03, 0.02, 0.06, 0.82 * a))
+	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(G.C_ECLAT, 0.7 * a), false, 1.0)
+	_str(f_title, Vector2(0, y), "REMBOBINER ?", 20, Color(G.C_ECLAT, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+	_str(f_num, Vector2(0, y + 14), "Dernière vie · remonter 5 secondes pour %d Éclats (une fois par Strate)" % G.REWIND_COST, 7, Color(1, 1, 1, 0.85 * a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+	var left := ceili(p.rewind_offer / 60.0)
+	_str(f_num, Vector2(0, y + 32), "%s  Rembobiner        %s  Non merci        %d" % [G.btn("atk"), G.btn("jump"), left], 8, Color(1, 1, 1, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+
+
 func _draw_rewind(rt: int) -> void:
 	var k: float = 1.0 - float(rt) / 66.0
 	var W := float(G.GAME_W)

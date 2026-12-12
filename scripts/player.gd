@@ -614,7 +614,7 @@ func update_dive() -> void:
 		if gravel:
 			_largage_impact()
 		elif hero_id == "wu":
-			_phoenix_impact()
+			_phoenix_impact(facing * 12.0)       # son corps est un peu en avant de son ancrage dans la planche de chute
 
 
 # ------------------------------------------------------------------ supers de Wu
@@ -810,11 +810,15 @@ func _gold_ring(x: float, y: float, size: float, delay: int, life := 22, violet 
 var _aura_fx: Fx = null
 
 
+const FIST_DX := 34.0      # Bu : distance de ses poings tendus au centre de son corps (planche super_spin)
+
+
 func _wu_spin_fx(m: Dictionary) -> void:
 	var g = G.game
 	if is_instance_valid(_aura_fx):
 		_aura_fx.position.x = gx        # le cercle suit Bu quand il avance pendant la rafale
 	var mid := gz + body_h * 0.55
+	var fist := gx + facing * FIST_DX               # ses poings : tous les effets partent de là, vers l'avant
 	G.super_flash = maxi(G.super_flash, 11)      # le décor reste sombre pendant toute la rafale
 	g.super_frame = maxi(g.super_frame, 12)      # et l'écran entier passe dans le cadre du super
 	if mframe <= m.startup:
@@ -831,7 +835,7 @@ func _wu_spin_fx(m: Dictionary) -> void:
 			if _aura_fx != null:
 				_aura_fx.dy = 14.0
 		if mframe == m.startup:
-			var f: Fx = g._fx("flash", gx + facing * 10, gy, mid, 12)
+			var f: Fx = g._fx("flash", fist, gy, mid, 12)
 			f.size = 30.0
 			f.gold = true
 			_gold_ring(gx, gy, 90.0, 0)
@@ -840,10 +844,10 @@ func _wu_spin_fx(m: Dictionary) -> void:
 	if mframe < m.startup + m.active:
 		# rafale : cent paumes d'énergie et sceaux d'or (vidéo Higgsfield) qui filent devant lui
 		if mframe == m.startup + 1:
-			g.fx_sheet("wu_palms", gx + facing * 10, gy + 1, 84.0, facing < 0)
+			g.fx_sheet("wu_palms", fist, gy + 1, 84.0, facing < 0)
 		if mframe % 3 == 0:
-			var em: Fx = g._fx("ember", gx + facing * randf_range(30, 60), gy, gz + body_h * randf_range(0.4, 0.8), 14)
-			em.vel = Vector2(facing * randf_range(1.5, 3.5), randf_range(-0.5, 2.0))
+			var em: Fx = g._fx("ember", fist + facing * randf_range(0, 28), gy, gz + body_h * randf_range(0.45, 0.75), 14)
+			em.vel = Vector2(facing * randf_range(2.0, 4.0), randf_range(-0.5, 1.5))
 			em.violet = randf() < 0.5
 			em.gold = not em.violet
 
@@ -857,7 +861,7 @@ func _wu_finish_fx() -> void:
 	# spectre du dragon d'or (vidéo Higgsfield), à la taille de l'écran : il sort du dernier poing de Bu et
 	# déroule tout son corps depuis lui (la queue reste accrochée à son poing), puis il file et sort de l'écran
 	var dh := 290.0
-	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * 6, gy + 2, dh, facing < 0)
+	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * FIST_DX, gy + 2, dh, facing < 0)
 	if dr != null:
 		dr.dy = dh * (1.0 - 161.0 / 300.0) - mid      # le corps du dragon à hauteur de poitrine
 		dr.vel = Vector2(facing * 6.0, 0)
@@ -923,28 +927,29 @@ func _sands_impact() -> void:
 		em.vel = Vector2(cos(a) * randf_range(1.2, 4.0), -sin(a) * randf_range(2.0, 5.5))
 
 
-func _phoenix_impact() -> void:
+func _phoenix_impact(dx := 0.0) -> void:
 	var g = G.game
+	var cx: float = gx + dx          # point de chute : toute la fumée violette part de là
 	G.shake = maxf(G.shake, 13.0)
 	G.super_flash = 14
-	g.fx_sheet("fire_burst", gx, gy + 6, 150.0, facing < 0, true)
-	var f: Fx = g._fx("flash", gx, gy, 14, 14)
+	g.fx_sheet("fire_burst", cx, gy + 6, 150.0, facing < 0, true)
+	var f: Fx = g._fx("flash", cx, gy, 14, 14)
 	f.size = 46.0
 	f.violet = true
 	for k in 4:
-		_gold_ring(gx, gy, 80.0 + k * 50.0, k * 4, 26, true)
-	var cr: Fx = g._fx("crack", gx, gy, 0, 70)
+		_gold_ring(cx, gy, 80.0 + k * 50.0, k * 4, 26, true)
+	var cr: Fx = g._fx("crack", cx, gy, 0, 70)
 	cr.size = 70.0
 	for side in [-1, 1]:
 		for k in 3:
-			var p: Fx = g._fx("pillar", gx + side * (30.0 + k * 34.0), gy, 0, 26)
+			var p: Fx = g._fx("pillar", cx + side * (30.0 + k * 34.0), gy, 0, 26)
 			p.size = 120.0 - k * 22.0
 			p.delay = 3 + k * 4
 			p.violet = true
-			p.position.x = gx + side * (14.0 + k * 16.0)     # serrés autour de lui : la retombée reste sur le héros
+			p.position.x = cx + side * (14.0 + k * 16.0)     # serrés autour de lui : la retombée reste sur le héros
 	for i in 32:
 		var a := randf_range(PI * 1.05, TAU * 0.98)
-		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 46))
+		var em: Fx = g._fx("ember", cx, gy, 10, randi_range(26, 46))
 		em.vel = Vector2(cos(a) * randf_range(1.5, 5.5), -sin(a) * randf_range(2.5, 7.0))
 		em.violet = i % 3 != 0
 		em.gold = not em.violet
@@ -1018,6 +1023,10 @@ func _tick_blast_chain() -> void:
 
 
 # ------------------------------------------------------------------ boucle
+var step_t := 4                # images avant le prochain bruit de pas
+var rewind_offer := 0          # dernière vie : images restantes pour accepter le rembobinage (0 = pas de question)
+var rewind_asked := false       # la question n'est posée qu'une fois par chute
+const REWIND_OFFER := 300
 var ultra_anim := ""            # Ultra : pose imposée par la chorégraphie (game._ultra_tick)
 var ultra_fi := 0
 
@@ -1048,6 +1057,14 @@ func _physics_process(_d: float) -> void:
 		return
 	var spd_x := (3.4 if running else 2.1) * spd_mul
 	var spd_y := 1.5 * spd_mul
+	# bruits de pas : un pas toutes les 17 images en marchant, 11 en courant ; dans une flaque, le pas dans l'eau
+	if state == ST.WALK and gz <= 0 and visible:
+		step_t -= 1
+		if step_t <= 0:
+			step_t = 11 if running else 17
+			Audio.step(G.game != null and G.game.in_water(gx, gy))
+	else:
+		step_t = 4
 
 	match state:
 		ST.IDLE, ST.WALK:
@@ -1162,8 +1179,24 @@ func _physics_process(_d: float) -> void:
 			_grab_tick()
 
 		ST.DEAD:
-			if timer == 70 and lives > 0 and G.game.try_rewind(self):
-				return                                  # le temps recule à la place
+			# dernière vie : le rembobinage est PROPOSÉ (facultatif) ; le compte à rebours attend la réponse
+			if timer == 70 and rewind_offer == 0 and not rewind_asked and lives == 1 and not bot and G.game.can_rewind():
+				rewind_asked = true
+				rewind_offer = REWIND_OFFER
+				buf.attack = 0
+				buf.jump = 0
+			if rewind_offer > 0:
+				rewind_offer -= 1
+				if buf.attack > 0:
+					buf.attack = 0
+					rewind_offer = 0
+					if G.game.try_rewind(self):
+						rewind_asked = false
+						return                          # le temps recule à la place
+				elif buf.jump > 0 or buf.dodge > 0:
+					rewind_offer = 0                    # refusé : la partie suit son cours
+				if rewind_offer > 0:
+					return
 			timer -= 1
 			alpha = maxf(0.3, timer / 70.0)
 			if timer <= 0 and lives <= 1:

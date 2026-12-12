@@ -47,12 +47,14 @@ func collect(p) -> void:
 		queue_free()
 		return
 	if kind == "eclat":
+		Audio.cue("eclat", -2.0, 0.08)
 		G.shards += 1
 		G.add_shards(1)
 		G.score += 100
 		p.meter = mini(G.METER_MAX, p.meter + 15)
 		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_ECLAT)
 	else:
+		Audio.cue("food", -1.0)
 		p.hp = mini(p.hp_max, p.hp + HEAL[kind])
 		G.game.fx_text(gx, gy, 30, "+%d" % HEAL[kind], Color(0.4, 1, 0.5))
 	queue_free()

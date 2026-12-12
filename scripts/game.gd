@@ -3,6 +3,7 @@ extends Node2D
 
 const LVL := "res://assets/levels/ferrailles/"
 var bg: Node2D                      # toutes les couches de décor (assombries pendant les supers)
+var water_cells := {}               # cases de 8 px couvertes par une flaque (bruits de pas dans l'eau)
 var parallax: Array = []            # [calque, facteur de défilement]
 var lvl_res := 1.0                  # pixels de décor par unité de jeu
 var fg: Node2D                      # premier plan, devant les personnages
@@ -659,6 +660,7 @@ func _build_level() -> void:
 	bg.add_child(amb)
 
 
+
 func _layer(name: String, meta: Dictionary) -> Node2D:
 	var root := Node2D.new()
 	var x := 0.0
@@ -895,9 +897,14 @@ func _rewind_snap() -> void:
 		rewind_snaps.pop_front()
 
 
-## Appelé au coup fatal d'un joueur : vrai si le temps recule à la place
+## Le rembobinage est-il possible ? (une fois par Strate, assez d'Éclats, assez d'images en mémoire)
+func can_rewind() -> bool:
+	return not (rewind_used or training or G.demo or rewind_snaps.size() < 12 or G.bank < G.REWIND_COST or rewind_t > 0)
+
+
+## Le joueur a accepté de rembobiner (dernière vie, coup fatal) : vrai si le temps recule à la place
 func try_rewind(p: Player) -> bool:
-	if rewind_used or training or G.demo or rewind_snaps.size() < 12 or G.bank < G.REWIND_COST:
+	if not can_rewind():
 		return false
 	G.spend_shards(G.REWIND_COST)
 	rewind_used = true
@@ -906,6 +913,21 @@ func try_rewind(p: Player) -> bool:
 	world.process_mode = Node.PROCESS_MODE_DISABLED     # tout se fige, puis recule
 	G.shake = 0.0
 	return true
+
+
+## Un pied posé en (x, y) est-il dans une flaque ?
+func in_water(x: float, y: float) -> bool:
+	if water_cells.is_empty():
+		# flaques de la Strate : grille de 8 px (chargée au premier pas)
+		water_cells[Vector2i(-99999, -99999)] = true
+		var d: Dictionary = G.load_json("res://assets/levels/ferrailles/ambient.json")
+		for pt in d.get("puddles", []):
+			water_cells[Vector2i(int(pt[0]) / 8, int(pt[1]) / 8)] = true
+	var c := Vector2i(int(x) / 8, int(y) / 8)
+	for dx in [-1, 0, 1]:
+		if water_cells.has(c + Vector2i(dx, 0)):
+			return true
+	return false
 
 
 ## Place la caméra en cam_x (tremblement, parallaxe, premier plan)
@@ -1406,10 +1428,11 @@ func _ultra_wu(p: Node2D, b: int) -> void:
 				var e: Node2D = ts[i % ts.size()]
 				dir = 1 if e.gx >= p.gx else -1
 			p.facing = dir
-			var dr := fx_sheet("wu_dragon", p.gx + dir * 4, p.gy + 2 - (i % 3) * 6, 150.0 + (i % 3) * 20.0, dir < 0)
+			p.queue_redraw()        # il se tourne vers sa cible avant que les effets partent de ses poings
+			var dr := fx_sheet("wu_dragon", p.gx + dir * p.FIST_DX, p.gy + 2 - (i % 3) * 6, 150.0 + (i % 3) * 20.0, dir < 0)
 			if dr != null:
 				dr.vel = Vector2(dir * 5.0, 0)
-			fx_sheet("wu_palms", p.gx + dir * 6, p.gy - 2, 70.0, dir < 0)
+			fx_sheet("wu_palms", p.gx + dir * p.FIST_DX, p.gy - 2, 70.0, dir < 0)
 		if tt == 6 and not ts.is_empty():
 			_ultra_mark(ts[i % ts.size()])
 	else:
@@ -1506,11 +1529,14 @@ func _rewindtest_tick() -> void:
 		player.gx += 1.2
 		player.facing = 1
 	if frame == 200:
+		player.lives = 1          # le rembobinage n'est proposé qu'à la dernière vie
 		player.hp = 0
 		player.state = G.ST.DEAD
 		player.timer = 70
+	if frame == 240:
+		player.buf.attack = 8     # le joueur accepte la proposition
 	if frame % 20 == 0:
-		print("[rewind] f=%d x=%.0f pv=%d état=%s poche=%d utilisé=%s" % [frame, player.gx, player.hp, G.ST.keys()[player.state], G.bank, rewind_used])
+		print("[rewind] f=%d x=%.0f pv=%d état=%s poche=%d utilisé=%s offre=%d" % [frame, player.gx, player.hp, G.ST.keys()[player.state], G.bank, rewind_used, player.rewind_offer])
 
 
 func check_game_over() -> void:

@@ -7,3 +7,14 @@ Dépose ici les sons du jeu. Godot ne lit que les fichiers qui sont dans le proj
 
 Noms de fichiers en minuscules, sans espace ni accent (`impact_lourd.wav`, `strate_ferrailles.ogg`).
 Un fichier de plus de 50 Mo demande Git LFS.
+
+Bruitages reconnus à leur nom (n'importe où dans `sfx/`, majuscules, espaces et accents tolérés) :
+
+| Nom contient | Joué quand |
+|---|---|
+| `metal` | on frappe un fût en métal |
+| `metal` + `casse` / `break` | le fût casse |
+| `food` | on ramasse et mange de la nourriture |
+| `eclat` | on ramasse un Éclat |
+| `footstep` / `step` (sans `water`) | pas sur le sol (plusieurs fichiers joués en alternance) |
+| `footstep` + `water` | pas dans une flaque |
