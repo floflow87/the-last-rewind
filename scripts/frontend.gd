@@ -843,24 +843,28 @@ func _brief_text(i: int) -> String:
 	return MARIUS_BRIEF.get(WORLDS[i].id, "")
 
 
-## Boîte de dialogue de Marius : avatar encadré à gauche, nom en ambre, réplique qui s'écrit
+## Boîte de dialogue de Marius : son buste détouré à gauche, sans cadre ni fond, qui déborde de la boîte ;
+## seul le texte (nom en ambre, réplique qui s'écrit) a un fond. Pendant qu'il parle, il grossit très légèrement.
 func _draw_marius_box(r: Rect2, txt: String, age: float, a: float) -> void:
 	if a <= 0.01 or txt == "":
 		return
-	_round_rect(r, Color(0.05, 0.03, 0.1, 0.92 * a), 4)
-	draw_rect(r.grow(-0.5), Color(C_AMBER, 0.55 * a), false, 1.0)
-	var fs := r.size.y - 10.0
-	var fr := Rect2(r.position + Vector2(5, 5), Vector2(fs, fs))
-	draw_rect(fr, Color(0.16, 0.09, 0.2, a))
+	var sz := r.size.y + 8.0                        # le buste dépasse un peu de la boîte, en haut comme en bas
+	var box := Rect2(r.position.x + sz * 0.72, r.position.y, r.size.x - sz * 0.72, r.size.y)
+	_round_rect(box, Color(0.05, 0.03, 0.1, 0.92 * a), 4)
+	draw_rect(box.grow(-0.5), Color(C_AMBER, 0.55 * a), false, 1.0)
+	var n := mini(txt.length(), int(age * MARIUS_TYPE))
 	if tex_marius_face:
-		# l'avatar est cadré sur le visage (la casquette et la barbe)
-		var sw := float(tex_marius_face.get_width())
-		draw_texture_rect_region(tex_marius_face, fr, Rect2(sw * 0.1, sw * 0.0, sw * 0.8, sw * 0.8), Color(1, 1, 1, a))
-	draw_rect(fr, Color(C_AMBER, 0.8 * a), false, 1.0)
-	var x := fr.end.x + 7
+		# il parle tant que la réplique s'écrit : léger grossissement (entrée et sortie adoucies) et petit sursaut de la voix
+		var talk_end := float(txt.length()) / MARIUS_TYPE
+		var talk := clampf(minf(age / 0.15, 1.0 - (age - talk_end) / 0.25), 0.0, 1.0)
+		talk = talk * talk * (3.0 - 2.0 * talk)
+		var k := 1.0 + 0.05 * talk + 0.012 * talk * sin(clock * 17.0)
+		var foot := Vector2(r.position.x + sz * 0.5, r.end.y + 4.0)    # pivot : bas du buste
+		var dr := Rect2(foot - Vector2(sz * 0.5, sz) * k, Vector2(sz, sz) * k)
+		draw_texture_rect(tex_marius_face, dr, false, Color(1, 1, 1, a))
+	var x := r.position.x + sz + 4.0
 	var w := r.end.x - x - 6
 	_spaced(Vector2(x, r.position.y + 12), "MARIUS · LE PROJECTIONNISTE", 6, Color(C_AMBER, a), 1.1)
-	var n := mini(txt.length(), int(age * MARIUS_TYPE))
 	draw_multiline_string(f_txt, Vector2(x, r.position.y + 24), txt.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, w, 8, 4, Color(C_TXT, a))
 
 
