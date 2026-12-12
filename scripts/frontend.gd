@@ -115,6 +115,7 @@ var embers: Array = []
 var hits: Array = []
 var mouse_at := Vector2(-1, -1)      # position de la souris en pixels de jeu
 
+var music_pending := false   # web : le thème part juste après le geste de l'écran « appuie sur une touche »
 var state := "splash"        # splash / title / menu / heroes / to_worlds / worlds / to_heroes / launch
 var t := 0.0                 # temps dans l'état courant
 var clock := 0.0
@@ -203,10 +204,17 @@ const FILMS := [
 
 
 func _ready() -> void:
-	Audio.music("theme", 0.8)      # accueil et Paladium
+	# Web : le navigateur coupe le son tant que le joueur n'a ni cliqué ni appuyé sur une touche.
+	# Sans geste préalable, un écran « appuie sur une touche » précède le logo, pour que le thème
+	# démarre bien sur l'accueil (et non à la première musique lancée après un geste, en jeu).
+	var gate := "--gate" in OS.get_cmdline_user_args() or (OS.has_feature("web") and not G.skip_splash and not _page_activated())
+	if gate:
+		state = "gate"
+	else:
+		Audio.music("theme", 0.8)      # accueil et Paladium
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		var keep := a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=")
+		var keep := a == "--gate" or a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=")
 		if a.begins_with("--") and not keep:
 			# bancs de test du jeu : on file directement dans la partie
 			set_process(false)
@@ -300,6 +308,13 @@ func _ready() -> void:
 		_marius(MARIUS_BACK, 6.0)
 
 
+func _page_activated() -> bool:
+	# le navigateur laisse-t-il le son démarrer tout seul ? (contexte audio d'essai : « running » si oui)
+	# ?gate dans l'adresse force l'écran d'attente (test)
+	var r = JavaScriptBridge.eval("(function(){if(new URLSearchParams(location.search).has('gate'))return false;try{var A=window.AudioContext||window.webkitAudioContext;var c=new A();var ok=c.state==='running';c.close();return ok;}catch(e){return true;}})()", true)
+	return r != null and bool(r)       # le pont JavaScript rend 0 / 1
+
+
 func _go_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
@@ -335,6 +350,9 @@ func _process(d: float) -> void:
 	match state:
 		"splash":
 			fade = 0.0
+			if music_pending and t > 0.25:
+				music_pending = false      # le contexte audio a eu le temps de reprendre après le geste
+				Audio.music("theme")
 			if t > 0.4:
 				_load_sel_anims()
 			if t > 4.2:
@@ -416,6 +434,11 @@ func _process(d: float) -> void:
 
 # ------------------------------------------------------------------ entrées
 func _input(ev: InputEvent) -> void:
+	if state == "gate":
+		if ev.is_pressed() and (ev is InputEventKey or ev is InputEventMouseButton or ev is InputEventJoypadButton or ev is InputEventScreenTouch):
+			_enter("splash")
+			music_pending = true
+		return
 	var a := _action(ev)
 	# coop : au Paladium, seul J1 pilote ; une autre manette qui appuie sur OPTIONS / START (ou ✕) rejoint l'équipe
 	if a != "" and state in ["heroes", "worlds"] and not (ev is InputEventMouse):
@@ -793,6 +816,9 @@ func _hit_at(p: Vector2) -> Dictionary:
 
 func _draw() -> void:
 	hits.clear()
+	if state == "gate":
+		_draw_gate()
+		return
 	if state == "splash":
 		_draw_splash()
 		return
@@ -1038,6 +1064,19 @@ func _vignette(k: float) -> void:
 
 
 # ------------------------------------------------------------------ 1. logo Volta Games
+## Web, avant tout geste du joueur : on attend un clic ou une touche (le son ne peut partir qu'après)
+func _draw_gate() -> void:
+	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
+	var c := Vector2(320, 172)
+	for i in 10:
+		draw_circle(c, 24.0 + i * 16.0, Color(0.32, 0.08, 0.55, 0.025))
+	var tw := f_title.get_string_size("THE LAST REWIND", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	_slant(Vector2(320 - tw * 0.5 - 6, 172), "THE LAST REWIND", 30, Color(C_TXT, 0.92))
+	var blink := 0.8 + 0.2 * sin(clock * 3.2)
+	_spaced_c(Vector2(320, 208), "CLIQUE OU APPUIE SUR UNE TOUCHE", 8, Color(C_TEAL, blink), 2.0)
+	_str(f_txt, Vector2(0, 226), "Le son démarre avec toi.", 7, Color(C_LAV_DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 640)
+
+
 func _draw_splash() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
 	# néon : l'enseigne s'allume en grésillant, puis reste stable
