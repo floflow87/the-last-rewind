@@ -43,12 +43,12 @@ const WORLDS := [
 		"pal": [Color("F6B74A"), Color("07060c"), Color("3DE0D0")]},
 ]
 const HEROES := [
-	{"id": "nyssa", "n": "SHEIRA DES SABLES", "origin": "Un royaume antique qui n'a jamais existé",
-		"style": "Deux sabres courbes · rapide · tout en esquives", "stats": [["VITESSE", 4], ["PUISSANCE", 2], ["PORTÉE", 3]],
-		"art": "res://assets/ui/nyssa_art.png", "portrait": "res://assets/ui/nyssa_portrait.png", "art_h": 206.0},
 	{"id": "gravel", "n": "SERGENT WALKER", "origin": "Une guerre dans la jungle, en 1985",
 		"style": "Fusil à pompe · lent · chaque coup fait mal", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
+	{"id": "nyssa", "n": "SHEIRA DES SABLES", "origin": "Un royaume antique qui n'a jamais existé",
+		"style": "Deux sabres courbes · rapide · tout en esquives", "stats": [["VITESSE", 4], ["PUISSANCE", 2], ["PORTÉE", 3]],
+		"art": "res://assets/ui/nyssa_art.png", "portrait": "res://assets/ui/nyssa_portrait.png", "art_h": 206.0},
 	{"id": "wu", "n": "MAÎTRE BU", "origin": "Un tournoi clandestin, Hong Kong 1974",
 		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
 		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 220.0},
