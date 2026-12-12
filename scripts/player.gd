@@ -40,7 +40,7 @@ var grab_from := 0.0          # x de l'ennemi au moment où on l'attrape (il est
 var grab_idle := 0            # images tenues sans rien faire : l'ennemi se libère à GRAB_FREE
 const GRAB_FREE := 125        # ≈ 2 s
 # animations propres à un héros, remplacées par une animation proche tant que ses planches n'existent pas
-const STAND_IN := {"atk4": "atk2", "scoop": "launcher", "spike": "air_attack"}
+const STAND_IN := {"atk4": "atk2", "scoop": "launcher", "spike": "air_attack", "bar_swing": "atk2", "bar_swing2": "atk3"}
 # image « main tendue » au moment d'empoigner (sans traînée de lame ni tir)
 const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6], "wu": ["atk1", 4]}
 const GRAB_DIST := 27.0
@@ -618,8 +618,8 @@ func _drop_weapon(fly := true) -> void:
 
 ## Barre tenue en main : posée sur l'épaule au repos, balancée en arc pendant un coup
 func _draw_weapon() -> void:
-	if weapon != "bar":
-		return
+	if weapon != "bar" or anims.has("bar_idle"):
+		return                               # Sheira et Walker : la barre est dans leurs planches
 	if _bar_tex == null:
 		_bar_tex = G.load_texture("res://assets/props/bar_hd.png")
 	var ang := -2.35                     # repos : sur l'épaule, pointe vers l'arrière et le haut
@@ -1251,8 +1251,12 @@ func _over(n: String, p: float) -> Array:
 func current_frame() -> Array:
 	match state:
 		ST.IDLE:
+			if weapon == "bar" and anims.has("bar_idle"):
+				return _loop("bar_idle", anim)              # barre sur l'épaule, lames / fusil rangés
 			return _loop("idle", anim)
 		ST.WALK:
+			if weapon == "bar" and anims.has("bar_walk"):
+				return _loop("bar_walk", int(anim_t * (1.6 if running else 1.0)))
 			return _loop("run" if running else "walk", anim_t)    # le cycle part du début à chaque départ
 		ST.JUMP:
 			return _loop("jump", anim)

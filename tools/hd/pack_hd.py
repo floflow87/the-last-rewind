@@ -44,6 +44,11 @@ SPEC = {
         "superair_dive":("superair", 15, 22, "track", 14, True, False),
         "superair_hit": ("superair", 30, 37, "track", 14, False, False),
         "taunt":        ("provoc", 8, 27, "fixed", 12, False, False),
+        # barre de fer en main (lames rangées à la ceinture) : vidéos 91-92
+        "bar_idle":     ("91_nyssa_barre-attente-marche", 0, 20, "fixed", 10, True, True),
+        "bar_walk":     ("91_nyssa_barre-attente-marche", 30, 49, "fixed", 18, True, False),
+        "bar_swing":    ("92_nyssa_barre-coups", 5, 17, "fixed", 18, False, False),
+        "bar_swing2":   ("92_nyssa_barre-coups", 33, 49, "fixed", 18, False, False),
     },
     # Gravel : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
     "gravel": {
@@ -69,6 +74,11 @@ SPEC = {
         "superair_dive":("71_gravel_largage", 12, 27, "track", 14, True, False, 2),
         "superair_hit": ("71_gravel_largage", 33, 48, "track", 14, False, False, 2),
         "taunt":        ("68_gravel_provocation", 12, 35, "fixed", 12, False, False),
+        # barre de fer en main (fusil en bandoulière dans le dos) : vidéos 93-94
+        "bar_idle":     ("93_gravel_barre-attente-marche", 0, 20, "fixed", 10, True, True),
+        "bar_walk":     ("93_gravel_barre-attente-marche", 30, 41, "fixed", 11, True, False),
+        "bar_swing":    ("94_gravel_barre-coups", 4, 13, "fixed", 18, False, False),
+        "bar_swing2":   ("94_gravel_barre-coups", 22, 48, "fixed", 18, False, False, 2),
     },
     # Maître Wu : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
     "wu": {

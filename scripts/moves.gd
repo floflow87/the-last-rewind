@@ -291,5 +291,14 @@ static func _build() -> void:
 			"launch_vz": 5.0, "launch_vx": 3.5, "meter": 0, "hitstop": 8, "shake": 4.0,
 			"hb": [0, 52, 0, 66]}),
 	}
+	# barre de fer : Sheira et Walker ont leurs propres planches (lames rangées / fusil dans le dos),
+	# calées sur l'image d'impact de chaque vidéo ; Maître Bu garde la doublure (atk2 / atk3 + barre dessinée)
+	for hb in [["nyssa", [4, 8], [7, 10]], ["gravel", [3, 5], [9, 11]]]:
+		for k in 2:
+			var nm: String = ["bar_swing", "bar_swing2"][k]
+			var m: Dictionary = _data[nm].duplicate(true)
+			m["anim"] = nm
+			m["anim_phases"] = hb[1 + k]
+			_data[hb[0] + ":" + nm] = m
 	for k in _data:
 		_data[k]["name"] = k.get_slice(":", 1) if ":" in k else k

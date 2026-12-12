@@ -289,6 +289,58 @@
    "fps": 12,
    "loop": false,
    "res": 3
+  },
+  "bar_idle": {
+   "file": "nyssa_bar_idle.png",
+   "frames": 40,
+   "w": 65,
+   "h": 79,
+   "origin": [
+    32.0,
+    78.0
+   ],
+   "fps": 10,
+   "loop": true,
+   "res": 3
+  },
+  "bar_walk": {
+   "file": "nyssa_bar_walk.png",
+   "frames": 20,
+   "w": 69,
+   "h": 79,
+   "origin": [
+    34.0,
+    79.0
+   ],
+   "fps": 18,
+   "loop": true,
+   "res": 3
+  },
+  "bar_swing": {
+   "file": "nyssa_bar_swing.png",
+   "frames": 13,
+   "w": 134,
+   "h": 81,
+   "origin": [
+    61.0,
+    80.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "bar_swing2": {
+   "file": "nyssa_bar_swing2.png",
+   "frames": 17,
+   "w": 128,
+   "h": 87,
+   "origin": [
+    49.0,
+    80.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
   }
  },
  "standing_height": 76

@@ -294,6 +294,59 @@
    "fps": 12,
    "loop": false,
    "res": 3
+  },
+  "bar_idle": {
+   "file": "gravel_bar_idle.png",
+   "frames": 40,
+   "w": 80,
+   "h": 77,
+   "origin": [
+    46.0,
+    77.0
+   ],
+   "fps": 10,
+   "loop": true,
+   "res": 3,
+   "cols": 34
+  },
+  "bar_walk": {
+   "file": "gravel_bar_walk.png",
+   "frames": 12,
+   "w": 81,
+   "h": 80,
+   "origin": [
+    46.0,
+    80.0
+   ],
+   "fps": 11,
+   "loop": true,
+   "res": 3
+  },
+  "bar_swing": {
+   "file": "gravel_bar_swing.png",
+   "frames": 10,
+   "w": 150,
+   "h": 90,
+   "origin": [
+    78.0,
+    90.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
+  },
+  "bar_swing2": {
+   "file": "gravel_bar_swing2.png",
+   "frames": 14,
+   "w": 163,
+   "h": 97,
+   "origin": [
+    59.0,
+    94.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3
   }
  },
  "standing_height": 78

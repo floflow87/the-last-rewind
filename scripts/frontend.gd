@@ -52,7 +52,16 @@ const HEROES := [
 	{"id": "wu", "n": "MAÎTRE BU", "origin": "Un tournoi clandestin, Hong Kong 1974",
 		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
 		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 220.0},
-	{"id": ""}, {"id": ""}, {"id": ""},
+	# Égarés à débloquer : "lock" = la Strate à terminer pour les libérer (Strates 3, 4 et 5)
+	{"id": "flic", "n": "LE FLIC MACHINE", "origin": "Une mégapole de 2090 où la loi est automatisée",
+		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
+		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 220.0, "lock": 2},
+	{"id": "meca", "n": "LA MÉCANO", "origin": "Agent secret des années 90",
+		"style": "Clé à molette · gadgets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
+		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 3},
+	{"id": "barbare", "n": "LA BARBARE", "origin": "Une ère de magie et d'acier",
+		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 3], ["PUISSANCE", 5], ["PORTÉE", 4]],
+		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 4},
 ]
 
 # image du hub (1344×752) : elle remplit la hauteur de l'écran
@@ -451,6 +460,8 @@ func _act(a: String) -> void:
 				"ok":
 					if HEROES[hsel].id == "":
 						_toast("Cet Égaré n'est pas encore tombé dans Ashes City.")
+					elif _hero_locked(HEROES[hsel]):
+						_toast("%s est verrouillé. %s pour le libérer." % [HEROES[hsel].n, _lock_hint(HEROES[hsel])])
 					elif not _hero_ready(HEROES[hsel].id):
 						_toast("%s est arrivé, mais ses animations sont encore en tournage." % HEROES[hsel].n)
 					elif G.hero_taken(HEROES[hsel].id, 0):
@@ -1226,7 +1237,14 @@ func _draw_heroes_ui(a: float) -> void:
 			draw_rect(Rect2(r.position.x + 3 + k * 10, r.position.y - 1.5, 4, 2), Color(C_LAV_DIM, 0.6 * a))
 			draw_rect(Rect2(r.position.x + 3 + k * 10, r.end.y - 0.5, 4, 2), Color(C_LAV_DIM, 0.6 * a))
 		var inner := r.grow(-2)
-		if HEROES[i].id != "":
+		if _hero_locked(HEROES[i]):
+			# verrouillé : portrait grisé, petit cadenas au milieu, à cheval sur le bord bas
+			draw_texture_rect(tex_port[HEROES[i].id], inner, false, Color(0.32, 0.3, 0.38, a))
+			var lc := Vector2(inner.get_center().x, r.end.y + 1)
+			draw_circle(lc + Vector2(0, -2), 7.5, Color(0.04, 0.03, 0.08, a))
+			draw_arc(lc + Vector2(0, -2), 7.5, 0, TAU, 20, Color(C_LAV_DIM, 0.9 * a), 1.0)
+			_padlock(self, lc + Vector2(0, 0.5), 0.32, Color(C_AMBER if selc else C_LAV, a))
+		elif HEROES[i].id != "":
 			var ok := _hero_ready(HEROES[i].id)
 			draw_texture_rect(tex_port[HEROES[i].id], inner, false, Color(1, 1, 1, a) if ok else Color(0.55, 0.5, 0.6, a))
 			if not ok:
@@ -1256,7 +1274,11 @@ func _draw_heroes_ui(a: float) -> void:
 		_slant(Vector2(22, yn), h.n, 17, Color(C_TXT, a), false)
 		_str(f_txt, Vector2(22, yn + 14), h.origin, 7, Color(C_LAV, a))
 		_str(f_txt, Vector2(22, yn + 25), h.style, 7, Color(C_LAV_DIM, a))
-		if not _hero_ready(h.id):
+		if _hero_locked(h):
+			_para(22, yn + 33, 168, 13, Color(0.1, 0.08, 0.18, 0.95 * a))
+			_padlock(self, Vector2(31, yn + 41), 0.3, Color(C_AMBER, a))
+			_str(f_txt, Vector2(40, yn + 43), _lock_hint(h).to_upper(), 7, Color(C_AMBER, a))
+		elif not _hero_ready(h.id):
 			_para(22, yn + 33, 118, 13, Color(C_AMBER, a))
 			_str(f_txt, Vector2(22, yn + 43), "ANIMATIONS EN TOURNAGE", 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, 118)
 		else:
@@ -1334,6 +1356,19 @@ func _draw_slide() -> void:
 
 
 func _slide_hero(cv: Node2D, h: Dictionary) -> void:
+	if h.id != "" and (_hero_locked(h) or not G.HEROES.has(h.id)):
+		_slide_static(cv)
+		var pt: Texture2D = tex_port[h.id]
+		var pr := Rect2(SLIDE_W / 2.0 - 110, 70, 220, 220)
+		cv.draw_texture_rect(pt, pr, false, Color(0.3, 0.28, 0.36) if _hero_locked(h) else Color.WHITE)
+		cv.draw_rect(pr, Color(C_LAV_DIM, 0.8), false, 3.0)
+		if _hero_locked(h):
+			cv.draw_circle(Vector2(SLIDE_W / 2.0, pr.end.y), 30, Color(0.04, 0.03, 0.08))
+			_padlock(cv, Vector2(SLIDE_W / 2.0, pr.end.y + 4), 1.3, Color(C_AMBER, 0.95))
+		_cstr(cv, f_txt, Vector2(0, 380), h.origin.to_upper(), 22, Color(C_AMBER, 0.95))
+		_cstr(cv, f_title, Vector2(0, 450), h.n, 60, C_TXT)
+		_cstr(cv, f_txt, Vector2(0, 500), _lock_hint(h) if _hero_locked(h) else "Bientôt dans Ashes City", 22, Color(C_LAV, 0.9))
+		return
 	if h.id == "":
 		_slide_static(cv)
 		_cstr(cv, f_title, Vector2(0, 300), "?", 150, Color(C_LAV, 0.5))
@@ -1540,6 +1575,15 @@ func _cstr(cv: Node2D, f: Font, p: Vector2, s: String, size: int, c: Color) -> v
 	cv.draw_string(f, Vector2(0, p.y), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, c)
 
 
+## Égaré pas encore libéré : il faut d'abord terminer sa Strate
+func _hero_locked(h: Dictionary) -> bool:
+	return h.has("lock") and not G.world_done(WORLDS[h.lock].id) and not ("--unlockall" in OS.get_cmdline_user_args())
+
+
+func _lock_hint(h: Dictionary) -> String:
+	return "Termine la Strate %d · %s" % [h.lock + 1, WORLDS[h.lock].n]
+
+
 func _padlock(cv: CanvasItem, c: Vector2, s: float, col: Color) -> void:
 	cv.draw_arc(c + Vector2(0, -6) * s, 9.0 * s, PI, TAU, 16, col, 3.2 * s)
 	cv.draw_line(c + Vector2(-9, -6) * s, c + Vector2(-9, 0) * s, col, 3.2 * s)
@@ -1730,13 +1774,17 @@ func _bench() -> void:
 				get_viewport().get_texture().get_image().save_png(G.shots_dir + "/11_retour.png")
 			get_tree().quit()
 		return
-	if not ("--fronttest" in OS.get_cmdline_user_args()):
+	if not ("--fronttest" in OS.get_cmdline_user_args() or "--frontlocked" in OS.get_cmdline_user_args()):
 		return
 	_bt += get_process_delta_time()
 	var steps := [[1.6, "shot", "01_logo"], [4.5, "shot", "01a_rembobine"], [6.4, "shot", "01b_titre"], [6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.4, "shot", "02_heros"], [7.8, "right", ""], [8.4, "shot", "03_heros_vide"], [8.45, "right", ""], [8.57, "shot", "03b_wu"], [8.59, "left", ""],
 		[8.6, "left", ""], [9.0, "ok", ""], [9.55, "shot", "04_zoom"], [10.8, "shot", "05_monde1"], [11.2, "right", ""],
 		[11.32, "shot", "06_glisse"], [12.2, "shot", "07_monde2"], [12.4, "right", ""], [13.3, "shot", "08_monde3"],
 		[13.5, "ok", ""], [13.7, "shot", "09_refus"], [14.1, "left", ""], [14.3, "left", ""], [15.1, "ok", ""], [15.55, "shot", "10_lancement"]]
+	if "--frontlocked" in OS.get_cmdline_user_args():
+		# banc : les Égarés verrouillés (flic, mécano, barbare) au choix du héros, puis refus
+		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "down", ""], [8.4, "shot", "l1_flic"],
+			[8.5, "right", ""], [8.6, "right", ""], [9.4, "shot", "l2_barbare"], [9.5, "ok", ""], [9.8, "shot", "l3_refus"]]
 	if "--frontwu" in OS.get_cmdline_user_args():
 		# banc : la vidéo d'entrée de Wu en entier au choix du héros
 		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "right", ""], [7.8, "right", ""]]
@@ -1752,5 +1800,5 @@ func _bench() -> void:
 				print("[front] %s état=%s héros=%d monde=%d zoom=%.2f" % [st[2], state, hsel, wsel, zk])
 			else:
 				_act(st[1])
-	if _bt > (18.0 if "--frontwu" in OS.get_cmdline_user_args() else 15.9):
+	if _bt > (18.0 if "--frontwu" in OS.get_cmdline_user_args() else (10.2 if "--frontlocked" in OS.get_cmdline_user_args() else 15.9)):
 		get_tree().quit()
