@@ -107,6 +107,11 @@ SPEC = {
         "superair_dive":("88_wu_phenix", 15, 32, "track", 14, True, False, 2),
         "superair_hit": ("88_wu_phenix", 33, 49, "track", 14, False, False, 2),
         "taunt":        ("86_wu_salut", 8, 56, "fixed", 12, False, False, 2),
+        # barre de fer en main : vidéos 105-106 (extraites à 12 i/s)
+        "bar_idle":     ("105_wu_barre-attente-marche", 0, 20, "fixed", 10, True, True),
+        "bar_walk":     ("105_wu_barre-attente-marche", 38, 50, "fixed", 12, True, False),
+        "bar_swing":    ("106_wu_barre-coups", 4, 17, "fixed", 18, False, False),
+        "bar_swing2":   ("106_wu_barre-coups", 35, 59, "fixed", 18, False, False),
     },
     "grunt": {
         "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),

@@ -1,4 +1,4 @@
-# Sergent Gravel — fiche de production des animations
+# Sergent Gravel - fiche de production des animations
 
 **Statut (11/12/2026) : tourné et jouable.** Les 12 vidéos sont dans `BrawlProto/docs/higgsfield/animations` (`60_gravel_…` à `71_gravel_…`), les planches dans `assets/characters/gravel/` (spec `gravel` de `tools/hd/pack_hd.py`, détourage `process_e.py … 234 419`). La course est filmée plus serrée : `"scale": 0.74` dans `gravel.json`.
 

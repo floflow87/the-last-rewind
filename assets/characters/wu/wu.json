@@ -339,6 +339,61 @@
    "fps": 12,
    "loop": false,
    "res": 4
+  },
+  "bar_idle": {
+   "file": "wu_bar_idle.png",
+   "frames": 40,
+   "w": 88,
+   "h": 81,
+   "origin": [
+    52.0,
+    80.0
+   ],
+   "fps": 10,
+   "loop": true,
+   "res": 4,
+   "cols": 23
+  },
+  "bar_walk": {
+   "file": "wu_bar_walk.png",
+   "frames": 13,
+   "w": 95,
+   "h": 94,
+   "origin": [
+    54.0,
+    93.0
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 4
+  },
+  "bar_swing": {
+   "file": "wu_bar_swing.png",
+   "frames": 14,
+   "w": 176,
+   "h": 95,
+   "origin": [
+    82.0,
+    94.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 4,
+   "cols": 11
+  },
+  "bar_swing2": {
+   "file": "wu_bar_swing2.png",
+   "frames": 25,
+   "w": 202,
+   "h": 126,
+   "origin": [
+    95.0,
+    110.0
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 4,
+   "cols": 10
   }
  },
  "standing_height": 72

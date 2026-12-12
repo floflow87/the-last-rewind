@@ -1,4 +1,4 @@
-# Maître Wu Liang — fiche de production des animations
+# Maître Wu Liang - fiche de production des animations
 
 **Statut (12/12/2026) : tourné et jouable.**
 - Les 15 vidéos sont dans `BrawlProto/docs/higgsfield/animations` (`75_wu_…` à `89_wu_…`) ; la référence de profil est dans `BrawlProto/docs/higgsfield/images/wu/`.

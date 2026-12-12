@@ -63,7 +63,7 @@ vec3 hsv2rgb(vec3 c) {
 }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
-	// variante de couleur (ennemis recolorés) : on ne touche pas aux tons chair (teinte 0.0–0.11)
+	// variante de couleur (ennemis recolorés) : on ne touche pas aux tons chair (teinte 0.0-0.11)
 	if (hue != 0.0 || sat != 1.0 || val != 1.0) {
 		vec3 h = rgb2hsv(c.rgb);
 		if (!protect_skin || h.x > 0.12 || h.y < 0.25) { h.x = fract(h.x + hue); }
@@ -234,6 +234,11 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	elif att.team == 1 and team == 0:
 		dmg = roundi(dmg * G.foe_dmg)
 	hp -= dmg
+	if att.team == 0 and team == 1:
+		# son : impact selon la force du coup, cri de douleur si c'est un homme (la patineuse ne crie pas en homme)
+		var force := 2 if (m.hitstop >= 10 or m.get("super_hit", false)) else (1 if m.hitstop >= 7 else 0)
+		var k: String = get("kind") if get("kind") != null else ""
+		Audio.hit(force, self, k != "skater", k in ["brute", "boss"], hp <= 0 or m.get("launch_vz", 0.0) > 0.0)
 	hitstop = m.hitstop
 	hit_flash = 8
 	facing = -dir

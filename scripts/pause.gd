@@ -441,7 +441,7 @@ func _run_keys() -> Array:
 
 
 func _moves() -> Array:
-	# [nom, touches, super ?] — les noms dépendent du héros, les touches sont les mêmes pour tous
+	# [nom, touches, super ?] - les noms dépendent du héros, les touches sont les mêmes pour tous
 	var n: Array = G.hero_data().moves
 	var keys := [[_k("atk"), _k("atk"), _k("atk"), _k("atk")], [_k("atk"), "+", _k("jump")], [_k("jump"), "puis", _k("atk")],
 		[_k("atk"), "puis", _k("jump")], ["en l'air", _k("down"), "+", _k("atk")], ["au sol", _k("down"), "+", _k("atk")], _run_keys(),

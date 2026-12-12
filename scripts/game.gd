@@ -98,6 +98,8 @@ func _ready() -> void:
 	training = G.mode == "training"
 	if training:
 		_build_dojo()
+	elif G.shots_dir == "":
+		Audio.music("map1", 0.8)     # Strate 1 : ouverture puis boucle sans blanc, jusqu'au boss
 	else:
 		_build_level()
 	# sol vivant : rats qui grouillent, sous les personnages et les épaves
@@ -741,6 +743,8 @@ func spawn_enemy(k: String) -> void:
 		x = lock_x + G.GAME_W + 30
 	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
 	e.setup(k)
+	if k == "boss":
+		Audio.music("boss01", 2.0)   # fondu de la Strate, puis le thème du boss
 	var n := _coop_n()
 	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0)
 	if hp_k > 1.0:
@@ -1072,6 +1076,8 @@ func check_game_over() -> void:
 	for p in players:
 		if p.lives > 0 or p.state != G.ST.DEAD:
 			return
+	if not game_over:
+		Audio.music("game_over", 0.5)
 	game_over = true
 
 

@@ -1,6 +1,6 @@
 class_name Boss
 extends Enemy
-## MOIGNON — chef des Rats de Ferraille (Lore : « un colosse à bras mécanique bricolé avec une grue de chantier »).
+## MOIGNON - chef des Rats de Ferraille (Lore : « un colosse à bras mécanique bricolé avec une grue de chantier »).
 ## Corps : 5 vidéos Higgsfield (attente/marche, revers/rugissement, coup de grue, charge/grappin, touché/chute/relevé)
 ## détourées en planches (assets/characters/enemies/boss, voir tools/boss_cfg.json). Le bras-grue fait partie du corps ;
 ## seul le câble du grappin lancé loin est tracé par le jeu, avec la pince découpée dans la vidéo.

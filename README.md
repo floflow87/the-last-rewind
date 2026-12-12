@@ -1,6 +1,6 @@
-# THE LAST REWIND — The Lost of Ashes City
+# THE LAST REWIND - The Lost of Ashes City
 
-Beat'em up 2D en coop (1 à 4 joueurs), dans l'esprit de *Streets of Rage 4*.
+Beat'em up 2D en coop (1 à 4 joueurs) : la Déchirure, les Égarés et le Paladium, en pixel art haute définition.
 Moteur : **Godot 4.7.2**. Version jouable dans le navigateur : <https://play.thelastrewind.com>.
 
 ## L'histoire
@@ -18,7 +18,7 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 | Les Jardins Suspendus | Antiquité parallèle | Les Fils de l'Arène |
 | Le Quartier Doré | années 30 | La Maison Valcroze |
 | La Cité Kairos | 2080 | Le Consortium Kairos |
-| Le Cœur | — | — |
+| Le Cœur | - | - |
 
 ## Les Égarés
 
@@ -104,3 +104,14 @@ Les personnages, décors et effets viennent de vidéos et d'images générées a
 puis découpées en planches par les outils de `tools/hd/`.
 
 © Volta Games
+
+## Son
+
+- `assets/audio/music` : `theme` (accueil et Paladium), `map1` (Strate 1 : l'ouverture enchaîne sur la boucle sans blanc, point de boucle à la fin de l'ouverture), `boss01` (fondu de la Strate, puis le thème du boss, qui repart en fondu à sa fin), `game_over`.
+- `assets/audio/sfx/coups` : impacts triés en `leger`, `moyen`, `lourd` selon la force du coup.
+- `assets/audio/sfx/degats` : cris de douleur d'homme, `court` pour les coups, `long` pour les gros coups et les K.O. (plus graves pour le Colosse et le boss).
+- Tout passe par l'autoload `Audio` (`scripts/audio.gd`). `tools/audio/flac2wav.ps1` convertit des FLAC en WAV (Godot ne lit pas le FLAC).
+
+## Landing
+
+Le site vitrine (www.thelastrewind.com) est dans `Landing/` : `Landing/index.html`, `Landing/css/site.css`, `Landing/js/site.js`. Site statique, sans build.

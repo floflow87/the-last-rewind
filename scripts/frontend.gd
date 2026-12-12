@@ -179,6 +179,7 @@ const FILMS := [
 
 
 func _ready() -> void:
+	Audio.music("theme", 0.8)      # accueil et Paladium
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		var keep := a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=")

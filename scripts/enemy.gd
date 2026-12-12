@@ -59,7 +59,7 @@ const VARIANTS := {
 				"col": [0.55, 1.2, 0.95, true]},
 	"thief":   {"base": "thief", "name": "CHAPARDEUR", "hp": 45, "spd": 2.1, "cd": 0.5, "hold": 0.85},
 	"skater":  {"base": "skater", "name": "PATINEUSE", "hp": 85, "spd": 2.3, "cd": 0.9, "hold": 1.25},
-	"boss":    {"base": "boss", "name": "MOIGNON — LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
+	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
 }
 var is_boss := false
 var variant := "grunt"

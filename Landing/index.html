@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Rewind - The Lost of Ashes City</title>
+<meta name="description" content="The Last Rewind, beat'em up 2D de Volta Games. Vingt ans après la Déchirure, des héros arrachés à leur époque traversent Ashes City, une ville cousue de morceaux d'autres temps, pour rentrer chez eux.">
+<meta property="og:title" content="The Last Rewind - The Lost of Ashes City">
+<meta property="og:description" content="Un beat'em up où les légendes de l'action, arrachées à leur époque, se battent quartier par quartier dans une ville prisonnière du temps.">
+<meta property="og:image" content="https://www.thelastrewind.com/assets/img/keyart.webp">
+<meta property="og:url" content="https://www.thelastrewind.com/">
+<meta name="theme-color" content="#07060c">
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<a class="skip" href="#dechirure">Aller au contenu</a>
+
+<!-- affichage de magnétoscope : lecture, compteur de bande, chapitre en cours -->
+<header class="osd" id="osd">
+  <div class="osd-tape" aria-hidden="true">
+    <svg class="osd-icon" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>
+    <span class="osd-mode" id="osdMode">PLAY</span>
+    <span class="osd-tc" id="tc">03:12:00</span>
+    <span class="osd-chap" id="osdChap">ASHES CITY</span>
+  </div>
+  <nav class="osd-nav" aria-label="Sections">
+    <a href="#dechirure">Histoire</a>
+    <a href="#egares">Les Égarés</a>
+    <a href="#strates">Les Strates</a>
+    <a href="#gameplay">Gameplay</a>
+    <a class="osd-play" href="https://play.thelastrewind.com" data-demo>Jouer</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ OUVERTURE ============ -->
+<section class="open" id="top" data-chap="ASHES CITY" data-tc="0">
+  <img class="open-art" src="assets/img/keyart.webp" alt="Les six Égarés devant le Mur de statique d'Ashes City : un commando au fusil, un cyborg, une barbare à la hache, une guerrière aux sabres, un vieux maître de kung-fu et une mécanicienne." width="1344" height="752" fetchpriority="high">
+  <div class="open-static" aria-hidden="true"></div>
+  <div class="open-copy">
+    <h1 class="logo">
+      <span class="logo-main">The Last <em>Rewind</em></span>
+      <span class="logo-sub">The Lost of Ashes City</span>
+    </h1>
+    <p class="open-pitch">Vingt ans après la Déchirure, Ashes City est une ville cousue de morceaux d'autres époques. Des légendes de l'action, arrachées à leur temps, la traversent à coups de poing pour rentrer chez elles.</p>
+    <div class="open-actions">
+      <a class="btn-play" href="https://play.thelastrewind.com" data-demo>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+        Jouer à la démo
+      </a>
+      <a class="link-teal" href="#dechirure">Lire l'histoire</a>
+    </div>
+    <p class="open-meta">Beat'em up 2D · solo ou coop locale jusqu'à 4 · dans ton navigateur</p>
+  </div>
+</section>
+
+<!-- ============ LA DÉCHIRURE ============ -->
+<section class="tear" id="dechirure" data-chap="LA DÉCHIRURE" data-tc="1">
+  <div class="tear-bg" aria-hidden="true"><img src="assets/img/ferrailles.webp" alt="" loading="lazy" width="1344" height="752"></div>
+  <div class="tear-inner">
+    <h2 class="tear-date"><span>14 novembre 2049</span><span class="tear-hour">3 h 12</span></h2>
+    <div class="tear-text">
+      <p class="lead">Sous la mégapole de Vespéra, le <strong>Pendule</strong>, réacteur du consortium Kairos, puise son énergie dans d'autres lignes du temps. Cette nuit-là, il dépasse sa limite.</p>
+      <p>En surcharge, il n'aspire plus seulement de l'énergie : il arrache des morceaux entiers d'autres réalités. Des rues, des immeubles, des gens. La ville est recousue à la hâte. Un quartier des années 30 touche une zone industrielle de 2080 ; une citadelle antique se dresse au milieu d'un échangeur.</p>
+      <p>Autour, un <strong class="t-static">Mur de statique</strong> haut de plusieurs centaines de mètres. Tout ce qui tente de le franchir est « rembobiné » et ressort de l'autre côté, vieilli de dix ans ou réduit en poussière. Personne n'entre. Personne ne sort.</p>
+      <p>Vingt ans plus tard, la ville s'appelle <strong>Ashes City</strong>. L'eau, la nourriture et les Éclats de temps y valent plus que les vies. Et sous les ruines du centre, le Pendule bat encore.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LES ÉGARÉS ============ -->
+<section class="lost" id="egares" data-chap="LES ÉGARÉS" data-tc="2">
+  <div class="lost-head">
+    <h2 class="h2">Ils n'auraient jamais dû se croiser</h2>
+    <p class="lead">À chaque battement du Pendule, une brèche s'ouvre quelques secondes. Un Égaré tombe dans Ashes City au milieu d'un éclair blanc, souvent en plein combat, encore armé, persuadé que c'est sa propre époque qui a déraillé. Le Pendule attire les vies les plus intenses : des héros d'action, tous.</p>
+  </div>
+
+  <div class="picker" id="picker">
+    <div class="picker-stage">
+      <img class="picker-bg" src="assets/img/paladium.webp" alt="" loading="lazy" width="1344" height="752">
+      <div class="picker-beam" aria-hidden="true"></div>
+      <canvas class="picker-canvas" id="heroCanvas" width="900" height="600" role="img" aria-label="Animation du héros choisi"></canvas>
+      <button class="picker-replay" id="heroReplay" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3V1L4.5 4 8 7V5a4 4 0 1 1-4 4H2a6 6 0 1 0 6-6z"/></svg>
+        Revoir l'entrée
+      </button>
+    </div>
+
+    <div class="picker-side">
+      <ul class="reels" role="tablist" aria-label="Choisis ton Égaré">
+        <li><button class="reel is-on" role="tab" aria-selected="true" data-hero="nyssa"><img src="assets/img/nyssa_portrait.webp" alt="" width="112" height="112"><span>Sheira</span></button></li>
+        <li><button class="reel" role="tab" aria-selected="false" data-hero="gravel"><img src="assets/img/gravel_portrait.webp" alt="" width="112" height="112"><span>Walker</span></button></li>
+        <li><button class="reel" role="tab" aria-selected="false" data-hero="wu"><img src="assets/img/wu_portrait.webp" alt="" width="112" height="112"><span>Maître Bu</span></button></li>
+        <li><button class="reel is-locked" role="tab" aria-selected="false" data-hero="cyborg"><img src="assets/img/lost_cyborg.webp" alt="" width="280" height="280"><span>Bobine à venir</span></button></li>
+        <li><button class="reel is-locked" role="tab" aria-selected="false" data-hero="barbare"><img src="assets/img/lost_barbare.webp" alt="" width="280" height="280"><span>Bobine à venir</span></button></li>
+        <li><button class="reel is-locked" role="tab" aria-selected="false" data-hero="agent"><img src="assets/img/lost_agent.webp" alt="" width="280" height="280"><span>Bobine à venir</span></button></li>
+      </ul>
+
+      <div class="hero-card" id="heroCard" role="tabpanel" aria-live="polite">
+        <h3 class="hero-name" id="heroName">Sheira des Sables</h3>
+        <p class="hero-origin" id="heroOrigin">Un royaume antique qui n'a jamais existé</p>
+        <p class="hero-style" id="heroStyle">Deux sabres courbes · rapide · tout en esquives</p>
+        <dl class="hero-stats" id="heroStats"></dl>
+        <p class="hero-supers" id="heroSupers"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="rules">
+    <h3 class="h3">Les règles de la Ville</h3>
+    <ol class="rules-list">
+      <li><strong>Ils ne meurent jamais pour de bon.</strong> Un Égaré tué se rembobine et réapparaît près du dernier Éclat qu'il a touché. Mais chaque retour lui coûte un souvenir de sa vie d'avant.</li>
+      <li><strong>Ils ne rentrent pas seuls.</strong> La seule porte de sortie est le Cœur du Pendule. Pour l'atteindre, il faut traverser toutes les Strates et faire tomber les factions qui les tiennent.</li>
+      <li><strong>Ils frappent plus fort ensemble.</strong> Deux Égarés côte à côte font entrer leurs Éclats en résonance. D'où les attaques combinées en coopération.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ LE PALADIUM ============ -->
+<section class="paladium" id="paladium" data-chap="LE PALADIUM" data-tc="3">
+  <figure class="paladium-fig">
+    <img src="assets/img/paladium.webp" alt="Le Paladium : un vieux cinéma en ruine, son projecteur allumé vers l'écran, un atelier et des fauteuils rouges." loading="lazy" width="1344" height="752">
+  </figure>
+  <div class="paladium-copy">
+    <h2 class="h2">Le Paladium</h2>
+    <p class="lead">Un ancien cinéma au cœur de la ville, épicentre de la première Secousse. C'est le refuge des Égarés.</p>
+    <p>Son vieux projecteur s'allume tout seul à chaque arrivée et projette sur l'écran l'époque d'où vient le nouveau venu. On y choisit son héros, on y accueille les nouveaux, on y regarde l'histoire avancer.</p>
+    <p>Marius, le projectionniste, leur explique la Ville. Il en sait beaucoup. Peut-être trop pour quelqu'un qui dit être né ici.</p>
+  </div>
+</section>
+
+<!-- ============ LES ÉCLATS ============ -->
+<section class="shards" id="eclats" data-chap="LES ÉCLATS" data-tc="4">
+  <div class="shards-head">
+    <h2 class="h2">Les Éclats</h2>
+    <p class="lead">Des fragments de temps cristallisé, projetés partout par la Déchirure. Du verre ambré qui bourdonne : chacun contient quelques secondes d'une autre époque. Toute l'économie et tout le pouvoir d'Ashes City tournent autour d'eux.</p>
+  </div>
+  <ul class="shards-list">
+    <li class="shard">
+      <svg class="shard-glyph" viewBox="0 0 40 64" aria-hidden="true"><path d="M20 2 34 22 26 62H14L6 22z"/><path class="shard-cut" d="M20 2 22 30 26 62M6 22l16 8 12-8"/></svg>
+      <h3>Une monnaie</h3>
+      <p>Un petit Éclat paie une journée d'eau. On les compte, on les vole, on les emprunte à crédit chez Valcroze.</p>
+    </li>
+    <li class="shard">
+      <svg class="shard-glyph" viewBox="0 0 40 64" aria-hidden="true"><path d="M20 2 34 22 26 62H14L6 22z"/><path class="shard-cut" d="M20 2 22 30 26 62M6 22l16 8 12-8"/></svg>
+      <h3>Une énergie</h3>
+      <p>Brisé dans une machine, un Éclat fait tourner une moto, un générateur ou une arme pendant des heures. Kairos en veut des millions pour relancer le Pendule.</p>
+    </li>
+    <li class="shard">
+      <svg class="shard-glyph" viewBox="0 0 40 64" aria-hidden="true"><path d="M20 2 34 22 26 62H14L6 22z"/><path class="shard-cut" d="M20 2 22 30 26 62M6 22l16 8 12-8"/></svg>
+      <h3>Une drogue</h3>
+      <p>Écrasé et inhalé, il fait revivre quelques secondes d'une autre vie. La Meute Chromée le revend sous le nom de « Rewind ».</p>
+    </li>
+    <li class="shard shard-hot">
+      <svg class="shard-glyph" viewBox="0 0 40 64" aria-hidden="true"><path d="M20 2 34 22 26 62H14L6 22z"/><path class="shard-cut" d="M20 2 22 30 26 62M6 22l16 8 12-8"/></svg>
+      <h3>Le carburant des Égarés</h3>
+      <p>Au contact d'un Égaré, un Éclat entre en résonance et son temps volé devient puissance brute : c'est ta jauge de super. Chaque ennemi frappé libère des micro-éclats. Et quand tu provoques, ta résonance grimpe, mais tu brilles comme un phare.</p>
+    </li>
+  </ul>
+</section>
+
+<!-- ============ LES STRATES ============ -->
+<section class="strata" id="strates" data-chap="LES STRATES" data-tc="5">
+  <div class="strata-head">
+    <h2 class="h2">Six époques. Six factions. Un Cœur.</h2>
+    <p class="lead">Ashes City est découpée en Strates, des quartiers venus chacun d'une autre époque. D'un trottoir à l'autre, la lumière, le climat et même la gravité changent. Chaque faction tombée ouvre la suivante.</p>
+  </div>
+
+  <article class="stratum stratum-live" style="--a:#FF7A2F;--b:#2B1630;--c:#3DE0D0">
+    <img class="stratum-art" src="assets/img/ferrailles.webp" alt="Les Ferrailles : décharge, grue de chantier et carcasses de voitures au pied du Mur de statique." loading="lazy" width="1344" height="752">
+    <div class="stratum-body">
+      <h3 class="stratum-name">Les Ferrailles</h3>
+      <p class="stratum-era">Vespéra, 2049</p>
+      <p>La ville d'origine en ruines : décharges, carcasses de voitures, feux de poubelles. Le territoire des <strong>Rats de Ferraille</strong>, des gamins nés après la Déchirure qui pillent tout ce qui traîne. Le plus fort de la semaine commande.</p>
+      <p class="stratum-boss">Boss : <strong>Moignon</strong>, un colosse au bras mécanique bricolé avec une grue de chantier.</p>
+      <p class="stratum-tag">Jouable dans la démo</p>
+    </div>
+  </article>
+
+  <ol class="strata-list">
+    <li style="--a:#FF5FA2;--b:#141a3d">
+      <h3>Néon-Boulevard</h3>
+      <span class="sl-era">Années 80</span>
+      <p>Arcades, clubs, néons qui grésillent sous une pluie sans fin. <strong>La Meute Chromée</strong>, un club de motards arrivé entier, tient les seules routes praticables.</p>
+      <p class="sl-boss">Reine Châssis, à moto puis à la tronçonneuse</p>
+    </li>
+    <li style="--a:#f39a3a;--b:#0f2a2e">
+      <h3>Le Bas-Port</h3>
+      <span class="sl-era">Années 50</span>
+      <p>Docks, brume et conteneurs. <strong>La Marée Noire</strong> contrôle la seule usine d'eau potable de la ville.</p>
+      <p class="sl-boss">Le Capitaine Sel et son ancre</p>
+    </li>
+    <li style="--a:#e8c15a;--b:#3a1a3a">
+      <h3>Les Jardins Suspendus</h3>
+      <span class="sl-era">Antiquité parallèle</span>
+      <p>Temples et arènes. <strong>Les Fils de l'Arène</strong> croient que seuls les plus forts méritent de vivre, et le prouvent en direct.</p>
+      <p class="sl-boss">Le Champion Sans Nom, invaincu depuis vingt ans</p>
+    </li>
+    <li style="--a:#e6b84a;--b:#0e1f18">
+      <h3>Le Quartier Doré</h3>
+      <span class="sl-era">Années 30</span>
+      <p>Casinos et speakeasies. <strong>La Maison Valcroze</strong> tient la Bourse aux Éclats, la seule banque d'Ashes City.</p>
+      <p class="sl-boss">Don Aurelio Valcroze, parrain courtois</p>
+    </li>
+    <li style="--a:#7ee04a;--b:#0b2a33">
+      <h3>La Cité Kairos</h3>
+      <span class="sl-era">2080</span>
+      <p>Tours de verre, drones et ordre parfait. <strong>Le Consortium Kairos</strong>, ceux qui ont construit le Pendule, vit dans le confort pendant que la ville brûle.</p>
+      <p class="sl-boss">L'Horloger, fusionné avec le Cœur</p>
+    </li>
+    <li class="sl-heart" style="--a:#F6B74A;--b:#07060c">
+      <h3>Le Cœur</h3>
+      <span class="sl-era">Hors du temps</span>
+      <p>Sous les ruines du centre, la salle du Pendule, où le temps s'arrête et repart. La seule porte de sortie.</p>
+    </li>
+  </ol>
+  <p class="strata-note">Les Strates après Les Ferrailles sont en cours de développement.</p>
+</section>
+
+<!-- ============ GAMEPLAY ============ -->
+<section class="play" id="gameplay" data-chap="GAMEPLAY" data-tc="6">
+  <div class="play-head">
+    <h2 class="h2">Un vrai beat'em up</h2>
+    <p class="lead">Des combats lisibles et nerveux, pensés pour la manette, où chaque héros a sa façon de jongler avec la foule.</p>
+  </div>
+
+  <div class="play-grid">
+    <figure class="shot shot-big">
+      <img src="assets/img/shot_brawl.webp" alt="Sheira et une alliée en coop face à une bande de Rats de Ferraille, compteur à 9 coups." loading="lazy" width="1280" height="720">
+      <figcaption>Coop locale : jusqu'à quatre Égarés sur le même écran.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="assets/img/shot_dragon.webp" alt="Maître Bu déclenche les Cent poings du dragon : un dragon d'or traverse l'écran." loading="lazy" width="1280" height="720">
+      <figcaption>Cent poings du dragon, le super de Maître Bu.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="assets/img/shot_phoenix.webp" alt="La Chute du phénix : une gerbe de feu violette projette les ennemis." loading="lazy" width="1280" height="720">
+      <figcaption>Chute du phénix : le super aérien finit en gerbe violette.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="assets/img/shot_boss.webp" alt="Sheira face à Moignon, le colosse au bras mécanique, dans son repaire au néon couronné." loading="lazy" width="1280" height="720">
+      <figcaption>Moignon dans son repaire, sous la couronne au néon.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="assets/img/shot_juggle.webp" alt="Maître Bu jongle un pillard en l'air d'un coup de pied montant." loading="lazy" width="1280" height="720">
+      <figcaption>Jongles : on relance, on rebondit, on ne laisse pas retomber.</figcaption>
+    </figure>
+  </div>
+
+  <dl class="features">
+    <div><dt>Combos et jongles</dt><dd>Enchaîne au sol, lance en l'air, rebondis et relance au sol. Maître Bu dépasse les vingt coups sans laisser retomber sa cible.</dd></div>
+    <div><dt>Résonance</dt><dd>Frappe pour remplir ta jauge, provoque pour la remplir plus vite, puis lâche un super au sol ou en plein saut.</dd></div>
+    <div><dt>Saisies</dt><dd>Attrape un ennemi, cogne-le, projette-le devant ou derrière dans ses copains.</dd></div>
+    <div><dt>Coop locale</dt><dd>Jusqu'à quatre joueurs. Plus vous êtes nombreux, plus les rues se remplissent et plus elles frappent fort.</dd></div>
+    <div><dt>Modes</dt><dd>Histoire en solo ou en coop. Termine-la pour débloquer l'Arcade et le Boss Rush.</dd></div>
+  </dl>
+</section>
+
+<!-- ============ LA TRAME ============ -->
+<section class="acts" id="trame" data-chap="LA TRAME" data-tc="7">
+  <h2 class="h2">Du Paladium jusqu'au Cœur</h2>
+  <p class="lead acts-lead">Une lutte pour survivre qui tourne à la guerre contre ceux qui ont cassé le temps. Quatre actes.</p>
+  <ol class="acts-list">
+    <li>
+      <h3><span class="act-n">Acte I</span> L'arrivée</h3>
+      <p class="act-where">Les Ferrailles · Néon-Boulevard</p>
+      <p>Une Secousse plus forte que les autres fait tomber plusieurs Égarés en même temps. Ils se battent d'abord entre eux, chacun prenant l'autre pour l'ennemi, puis s'allient contre les Rats de Ferraille. Pour atteindre le Cœur, il leur faut un laissez-passer de la Maison Valcroze.</p>
+    </li>
+    <li>
+      <h3><span class="act-n">Acte II</span> L'eau et le sang</h3>
+      <p class="act-where">Le Bas-Port · Les Jardins Suspendus</p>
+      <p>Pour rencontrer Valcroze, il faut se faire un nom. Les héros rendent l'usine à eau aux habitants, puis gagnent le grand tournoi des Fils de l'Arène. Ils découvrent que quelqu'un achète en secret les combattants vaincus.</p>
+    </li>
+    <li class="spoiler" data-spoiler>
+      <h3><span class="act-n">Acte III</span> Le marché du Parrain</h3>
+      <p class="act-where">Le Quartier Doré</p>
+      <p class="spoiler-text">Don Valcroze propose son laissez-passer contre la tête de Kairos. C'est un piège : il les a déjà vendus au Consortium. Vaincu, il révèle la vérité. Le Pendule attire des héros parce que Kairos l'a réglé ainsi, pour se bâtir une armée de combattants légendaires.</p>
+      <button class="spoiler-btn" type="button">Révéler l'acte III</button>
+    </li>
+    <li class="spoiler" data-spoiler>
+      <h3><span class="act-n">Acte IV</span> Le Cœur</h3>
+      <p class="act-where">La Cité Kairos · Les Coutures · Le Cœur</p>
+      <p class="spoiler-text">Les héros affrontent leurs propres clones, puis descendent jusqu'au Pendule. L'Horloger veut le relancer à pleine puissance. Le vaincre pose le dilemme final : arrêter le Pendule renvoie chaque Égaré chez lui, mais efface peut-être Ashes City et tous ceux qui y sont nés. Deux fins possibles.</p>
+      <button class="spoiler-btn" type="button">Révéler l'acte IV</button>
+    </li>
+  </ol>
+</section>
+
+<!-- ============ FIN DE BANDE ============ -->
+<section class="end" id="jouer" data-chap="FIN DE BANDE" data-tc="8">
+  <img class="end-art" src="assets/img/keyart.webp" alt="" loading="lazy" width="1344" height="752">
+  <div class="end-copy">
+    <h2 class="end-title">Insère la cassette</h2>
+    <p class="lead">La démo te lâche dans Les Ferrailles avec Sheira, Walker ou Maître Bu, seul ou jusqu'à quatre. Manette conseillée.</p>
+    <div class="open-actions">
+      <a class="btn-play" href="https://play.thelastrewind.com" data-demo>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+        Jouer à la démo
+      </a>
+      <button class="btn-rewind" id="rewind" type="button">
+        <svg viewBox="0 0 20 16" aria-hidden="true"><path d="M10 2.5v11L2 8zM19 2.5v11L11 8z"/></svg>
+        Rembobiner
+      </button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <img src="assets/img/volta.webp" alt="Volta Games" width="147" height="48">
+  <p>The Last Rewind - The Lost of Ashes City. Un jeu Volta Games, en développement.</p>
+  <p>© 2026 Volta Games</p>
+</footer>
+
+<!-- bande qui se rembobine -->
+<div class="vhs" id="vhs" aria-hidden="true">
+  <div class="vhs-noise"></div>
+  <div class="vhs-osd"><svg viewBox="0 0 20 16"><path d="M10 2.5v11L2 8zM19 2.5v11L11 8z"/></svg> REW <span id="vhsTc">03:12:00</span></div>
+</div>
+
+<script src="js/site.js" defer></script>
+</body>
+</html>

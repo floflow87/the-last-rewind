@@ -90,13 +90,13 @@ static func _build() -> void:
 			"hb": [-6, 46, -14, 44], "anim": "air_attack", "anim_phases": [1, 10]}),
 
 		# ---------- ROUTE DE JONGLE (à la Mortal Kombat) ----------
-		# ↓+J au sol : « Faucheuse » — relève un ennemi à terre (OTG) et le renvoie en l'air
+		# ↓+J au sol : « Faucheuse » - relève un ennemi à terre (OTG) et le renvoie en l'air
 		"scoop": mv(5, 6, 14, 6, {
 			"otg": true, "otg_vz": 7.2, "launch_vz": 6.4, "launch_vx": 0.6, "juggle_vz": 6.6,
 			"move_vx": 3.6, "friction": 0.86,
 			"hitstop": 6, "shake": 2.0, "meter": 8,
 			"hb": [0, 48, -4, 40], "anim": "launcher", "anim_phases": [2, 8]}),
-		# ↓+J en l'air : ATTAQUE PLONGÉE — courte suspension, puis plongée en diagonale jusqu'au sol.
+		# ↓+J en l'air : ATTAQUE PLONGÉE - courte suspension, puis plongée en diagonale jusqu'au sol.
 		# Elle frappe tout le long ; un ennemi touché rebondit (jongle) ; si rien n'est touché, impact au sol (dive_land).
 		# dive_vz / dive_vx : vitesse de plongée donnée à la fin de la suspension (voir player.gd)
 		"spike": mv(5, 60, 12, 8, {
@@ -292,9 +292,9 @@ static func _build() -> void:
 			"launch_vz": 5.0, "launch_vx": 3.5, "meter": 0, "hitstop": 8, "shake": 4.0,
 			"hb": [0, 52, 0, 66]}),
 	}
-	# barre de fer : Sheira et Walker ont leurs propres planches (lames rangées / fusil dans le dos),
-	# calées sur l'image d'impact de chaque vidéo ; Maître Bu garde la doublure (atk2 / atk3 + barre dessinée)
-	for hb in [["nyssa", [4, 8], [7, 10]], ["gravel", [3, 5], [9, 11]]]:
+	# barre de fer : chaque héros a ses propres planches (lames rangées, fusil dans le dos ; Bu : vidéos 105-106),
+	# calées sur l'image d'impact de chaque vidéo
+	for hb in [["nyssa", [4, 8], [7, 10]], ["gravel", [3, 5], [9, 11]], ["wu", [5, 8], [9, 11]]]:
 		for k in 2:
 			var nm: String = ["bar_swing", "bar_swing2"][k]
 			var m: Dictionary = _data[nm].duplicate(true)
