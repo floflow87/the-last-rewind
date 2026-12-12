@@ -1,7 +1,7 @@
 # THE LAST REWIND - The Lost of Ashes City
 
 Beat'em up 2D en coop (1 à 4 joueurs) : la Déchirure, les Égarés et le Paladium, en pixel art haute définition.
-Moteur : **Godot 4.7.2**. Version jouable dans le navigateur : <https://play.thelastrewind.com>.
+Moteur : **Godot 4.7.2**. Version jouable dans le navigateur : <https://play.thelastrewind.com>. Elle s'installe comme une application (menu INSTALLER LE JEU, ou l'icône d'installation du navigateur) et garde le jeu en cache après la première visite.
 
 ## L'histoire
 

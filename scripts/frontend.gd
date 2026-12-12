@@ -115,7 +115,8 @@ var embers: Array = []
 var hits: Array = []
 var mouse_at := Vector2(-1, -1)      # position de la souris en pixels de jeu
 
-var music_pending := false   # web : le thème part juste après le geste de l'écran « appuie sur une touche »
+var sound_locked := false    # web : le navigateur bloque le son tant que le joueur n'a pas cliqué ou appuyé
+var music_wait := -1.0       # >= 0 : le thème part dans ce délai (le contexte audio reprend après le geste)
 var state := "splash"        # splash / title / menu / heroes / to_worlds / worlds / to_heroes / launch
 var t := 0.0                 # temps dans l'état courant
 var clock := 0.0
@@ -205,12 +206,10 @@ const FILMS := [
 
 func _ready() -> void:
 	# Web : le navigateur coupe le son tant que le joueur n'a ni cliqué ni appuyé sur une touche.
-	# Sans geste préalable, un écran « appuie sur une touche » précède le logo, pour que le thème
-	# démarre bien sur l'accueil (et non à la première musique lancée après un geste, en jeu).
-	var gate := "--gate" in OS.get_cmdline_user_args() or (OS.has_feature("web") and not G.skip_splash and not _page_activated())
-	if gate:
-		state = "gate"
-	else:
+	# Sans geste préalable, le logo puis l'écran titre s'affichent quand même, avec « Clique ou appuie
+	# sur une touche » : ce premier geste lance le thème sur l'écran titre (il n'ouvre pas encore le menu).
+	sound_locked = "--gate" in OS.get_cmdline_user_args() or (OS.has_feature("web") and not G.skip_splash and not _page_activated())
+	if not sound_locked:
 		Audio.music("theme", 0.8)      # accueil et Paladium
 	var args := OS.get_cmdline_user_args()
 	for a in args:
@@ -308,6 +307,32 @@ func _ready() -> void:
 		_marius(MARIUS_BACK, 6.0)
 
 
+## Web : QUITTER n'a pas de sens dans un navigateur ; à sa place, INSTALLER LE JEU (application web),
+## proposé seulement quand le navigateur le permet (Chrome, Edge…) et que le jeu n'est pas déjà installé.
+var install_ready := false
+var _install_poll := 0.0
+
+
+func _mlabel(it: Dictionary) -> String:
+	return "INSTALLER LE JEU" if it.id == "quit" and OS.has_feature("web") else it.n
+
+
+func _poll_install(d: float) -> void:
+	if not OS.has_feature("web"):
+		return
+	_install_poll -= d
+	if _install_poll <= 0.0:
+		_install_poll = 1.0
+		install_ready = bool(JavaScriptBridge.eval("window.__installPrompt ? 1 : 0", true))
+		if not install_ready and msel < MENU.size() and MENU[msel].id == "quit":
+			msel = 0
+
+
+func _install() -> void:
+	# la fenêtre d'installation du navigateur (le geste du joueur est encore « frais »)
+	JavaScriptBridge.eval("(function(){var p=window.__installPrompt;if(!p)return;p.prompt();p.userChoice.then(function(r){if(r.outcome==='accepted')window.__installPrompt=null;});})()", true)
+
+
 func _page_activated() -> bool:
 	# le navigateur laisse-t-il le son démarrer tout seul ? (contexte audio d'essai : « running » si oui)
 	# ?gate dans l'adresse force l'écran d'attente (test)
@@ -340,6 +365,11 @@ func _process(d: float) -> void:
 	t += d
 	clock += d
 	toast_t = maxf(0.0, toast_t - d)
+	if music_wait >= 0.0:
+		music_wait -= d
+		if music_wait < 0.0:
+			Audio.music("theme")
+	_poll_install(d)
 	say_t = maxf(0.0, say_t - d)
 	say_age += d
 	brief_age += d
@@ -350,9 +380,6 @@ func _process(d: float) -> void:
 	match state:
 		"splash":
 			fade = 0.0
-			if music_pending and t > 0.25:
-				music_pending = false      # le contexte audio a eu le temps de reprendre après le geste
-				Audio.music("theme")
 			if t > 0.4:
 				_load_sel_anims()
 			if t > 4.2:
@@ -434,10 +461,14 @@ func _process(d: float) -> void:
 
 # ------------------------------------------------------------------ entrées
 func _input(ev: InputEvent) -> void:
-	if state == "gate":
-		if ev.is_pressed() and (ev is InputEventKey or ev is InputEventMouseButton or ev is InputEventJoypadButton or ev is InputEventScreenTouch):
-			_enter("splash")
-			music_pending = true
+	if sound_locked:
+		if ev.is_pressed() and not ev.is_echo() and (ev is InputEventKey or ev is InputEventMouseButton or ev is InputEventJoypadButton or ev is InputEventScreenTouch):
+			# premier geste : le son se débloque, le thème part ; on arrive (ou on reste) sur l'écran titre
+			sound_locked = false
+			music_wait = 0.25
+			if state == "splash":
+				_enter("title")
+				t = 1.0
 		return
 	var a := _action(ev)
 	# coop : au Paladium, seul J1 pilote ; une autre manette qui appuie sur OPTIONS / START (ou ✕) rejoint l'équipe
@@ -634,6 +665,8 @@ func _story_done() -> bool:
 
 
 func _menu_off(it: Dictionary) -> bool:
+	if it.id == "quit" and OS.has_feature("web"):
+		return not install_ready
 	if it.get("unlock", false):
 		return not (_story_done() or "--unlockall" in OS.get_cmdline_user_args())
 	return it.get("off", false)
@@ -723,6 +756,8 @@ func _menu_act(a: String) -> void:
 				msub = "options"
 				mt = 0.0
 				ssel = 0
+			elif it.id == "quit" and a == "ok" and OS.has_feature("web"):
+				_install()
 			elif it.id == "quit" and a == "ok":
 				msub = "confirm_quit"
 
@@ -816,9 +851,6 @@ func _hit_at(p: Vector2) -> Dictionary:
 
 func _draw() -> void:
 	hits.clear()
-	if state == "gate":
-		_draw_gate()
-		return
 	if state == "splash":
 		_draw_splash()
 		return
@@ -1064,19 +1096,6 @@ func _vignette(k: float) -> void:
 
 
 # ------------------------------------------------------------------ 1. logo Volta Games
-## Web, avant tout geste du joueur : on attend un clic ou une touche (le son ne peut partir qu'après)
-func _draw_gate() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
-	var c := Vector2(320, 172)
-	for i in 10:
-		draw_circle(c, 24.0 + i * 16.0, Color(0.32, 0.08, 0.55, 0.025))
-	var tw := f_title.get_string_size("THE LAST REWIND", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	_slant(Vector2(320 - tw * 0.5 - 6, 172), "THE LAST REWIND", 30, Color(C_TXT, 0.92))
-	var blink := 0.8 + 0.2 * sin(clock * 3.2)
-	_spaced_c(Vector2(320, 208), "CLIQUE OU APPUIE SUR UNE TOUCHE", 8, Color(C_TEAL, blink), 2.0)
-	_str(f_txt, Vector2(0, 226), "Le son démarre avec toi.", 7, Color(C_LAV_DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 640)
-
-
 func _draw_splash() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("050308"))
 	# néon : l'enseigne s'allume en grésillant, puis reste stable
@@ -1155,7 +1174,7 @@ func _draw_title() -> void:
 	# invite à appuyer, qui clignote doucement
 	var pa := clampf((t - 1.6) / 0.4, 0.0, 1.0) * (0.55 + 0.45 * sin(clock * 3.2))
 	var k: String = G.btn("ok") if G.pad() >= 0 else "Entrée"
-	var label := "Appuie pour commencer"
+	var label := "Clique ou appuie sur une touche" if sound_locked else "Appuie pour commencer"
 	var kw := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
 	var lw := f_txt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	_hints([[k, label]], 320 - (kw + 5 + lw) / 2, 336, pa)
@@ -1230,15 +1249,15 @@ func _draw_menu() -> void:
 			var pulse := 0.6 + 0.4 * sin(clock * 5.0)
 			for k in 8:
 				var ang := TAU * k / 8.0
-				_slant(Vector2(x, y) + Vector2(cos(ang), sin(ang)) * 3.0, it.n, size, Color(1.0, 0.55, 0.1, 0.06 * pulse), false)
+				_slant(Vector2(x, y) + Vector2(cos(ang), sin(ang)) * 3.0, _mlabel(it), size, Color(1.0, 0.55, 0.1, 0.06 * pulse), false)
 			draw_colored_polygon(PackedVector2Array([Vector2(8, y - size * 0.72), Vector2(13, y - size * 0.72), Vector2(11, y), Vector2(6, y)]), C_TEAL)
-		_slant(Vector2(x, y), it.n, size, col, not off)
+		_slant(Vector2(x, y), _mlabel(it), size, col, not off)
 		if off and it.get("unlock", false):
-			var wn := f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
+			var wn := f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
 			_padlock(self, Vector2(x + wn + 14, y - size * 0.4), 0.55, Color(C_LAV_DIM, 0.8))
 			_str(f_txt, Vector2(x + wn + 24, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
 		if not off and msub in ["", "story", "coop", "options"]:
-			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
+			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
 			var idx := i
 			_hit(hr, func() -> void:
 				if msub != "" and msel == idx:
@@ -1292,9 +1311,9 @@ func _draw_submenu() -> void:
 			func() -> void:
 				if not _sub_off(list[si]):
 					ssel = si)
-		_slant(Vector2(xx, y), it.n, 16, col, not off)
+		_slant(Vector2(xx, y), _mlabel(it), 16, col, not off)
 		if it.id == "online":
-			var tx := xx + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10
+			var tx := xx + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10
 			_round_rect(Rect2(tx, y - 11, 38, 10), Color(G.C_ECLAT, 0.9 * k), 2)
 			_str(f_txt, Vector2(tx, y - 3.5), "BIENTÔT", 6, Color(C_INK, k), HORIZONTAL_ALIGNMENT_CENTER, 38)
 		_str(f_txt, Vector2(xx + 2, y + 11), _sub_info(it.id), 6, Color(C_LAV, (0.55 if off else 0.9) * k))
