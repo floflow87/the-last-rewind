@@ -107,6 +107,8 @@ func _draw() -> void:
 		_draw_game_over()
 	if g.show_help and not (g.pause_menu != null and g.pause_menu.open):
 		_draw_help()
+	if g.ultra_t > 0:
+		_draw_ultra(g)
 	if Engine.time_scale < 1.0:
 		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
 	if g.rewind_t > 0:
@@ -628,3 +630,42 @@ func _go_word(p: Vector2, s: String, size: int, c: Color, sk: Transform2D) -> vo
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
 	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## ULTRA : le jeu est figé ; l'écran s'assombrit, deux bandes noires de cinéma se referment, le titre claque,
+## la cinématique passe plein écran, puis les bandes s'ouvrent sur l'onde de choc
+const ULTRA_NAMES := {"nyssa": "TEMPÊTE DES MILLE DUNES", "gravel": "FRAPPE D'ARTILLERIE", "wu": "LE SOUFFLE DES NEUF DRAGONS"}
+func _draw_ultra(g) -> void:
+	var el: int = g.ultra_len - g.ultra_t
+	var k_in := clampf(el / float(g.ULTRA_IN), 0, 1)
+	var k_out := clampf(g.ultra_t / float(g.ULTRA_OUT), 0, 1)
+	var k := minf(k_in, k_out)
+	var W := float(G.GAME_W)
+	var Hh := float(G.GAME_H)
+	# assombrissement (le décor figé reste visible derrière le titre)
+	draw_rect(Rect2(0, 0, W, Hh), Color(0.02, 0.0, 0.05, 0.55 * k))
+	# cinématique
+	var v: Array = g.ultra_video()
+	if v[0] >= 0:
+		var d: Dictionary = g.ultra_sheet(g.ultra_by.hero_id)
+		var fw: float = d.w
+		var fh: float = d.h
+		var c: int = d.cols
+		var fi: int = v[0]
+		var src := Rect2((fi % c) * fw, (fi / c) * fh, fw, fh)
+		var dh := W * fh / fw
+		draw_texture_rect_region(d.tex, Rect2(0, (Hh - dh) * 0.5, W, dh), src, Color(1, 1, 1, v[1]))
+	# bandes noires légères (24 px), qui glissent depuis les bords
+	var bh := 24.0 * k
+	draw_rect(Rect2(0, 0, W, bh), Color(0, 0, 0, 0.94))
+	draw_rect(Rect2(0, Hh - bh, W, bh), Color(0, 0, 0, 0.94))
+	# titre : avant la vidéo, et rappel discret dans la bande du bas pendant
+	var hero_id: String = g.ultra_by.hero_id if g.ultra_by != null else ""
+	var nm: String = ULTRA_NAMES.get(hero_id, "ULTRA")
+	if el < g.ULTRA_IN + 16:
+		var a := clampf(el / 8.0, 0, 1) * clampf((g.ULTRA_IN + 16 - el) / 8.0, 0, 1)
+		var sc := 1.0 + 0.4 * (1.0 - clampf(el / 10.0, 0, 1))
+		_str(f_title, Vector2(0, Hh * 0.5 - 4), "ULTRA", int(46 * sc), Color(1.0, 0.35, 0.75, a), 2, HORIZONTAL_ALIGNMENT_CENTER, W)
+		_str(f_title, Vector2(0, Hh * 0.5 + 18), nm, 14, Color(G.C_ECLAT, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+	elif v[0] >= 0:
+		_str(f_title, Vector2(0, Hh - 8), nm, 9, Color(G.C_ECLAT, 0.8 * k), 1, HORIZONTAL_ALIGNMENT_CENTER, W)

@@ -77,6 +77,14 @@ var freed_hero := {}                 # Égaré libéré par cette Strate (affich
 const REWIND_LEN := 66               # images de l'effet VHS
 var rewind_snaps: Array = []         # une photo du combat toutes les 5 images, les 5 dernières secondes
 var rewind_t := 0                    # images restantes de l'effet
+# ULTRA : tout se fige, bandes noires de cinéma, la cinématique (vidéo Higgsfield en planche) passe plein écran,
+# puis tous les ennemis à l'écran tombent d'un coup (les boss encaissent un quart de leur vie)
+const ULTRA_IN := 28                 # entrée : gel, assombrissement, bandes qui se referment, titre
+const ULTRA_OUT := 34                # sortie : les bandes s'ouvrent, l'onde de choc balaie l'écran
+var ultra_t := 0
+var ultra_len := 0
+var ultra_by: Node2D = null
+var ultra_sheets := {}               # héros -> {tex, w, h, cols, frames, fps}
 var rewind_used := false
 var rewind_by: Player = null
 
@@ -363,6 +371,23 @@ func _ready() -> void:
 		combo_script[200] = "j"
 		combo_script[214] = "s"
 		bench_len = 330
+	if "--ultratest" in OS.get_cmdline_user_args():
+		# banc : Ultra (déclenché à l'image 30) sur quatre pillards éparpillés
+		show_help = false
+		posing = true
+		player.gx = 200
+		player.gy = 300
+		wave_i = waves.size()
+		for i in 4:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 250 + i * 70
+			e.gy = 290 + (i % 2) * 14
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			world.add_child(e)
+			e.sync_node()
+		bench_len = 900
 	if "--movetest" in OS.get_cmdline_user_args():
 		# banc : provocation puis super aérien (taille de Nyssa constante, pieds au sol)
 		show_help = false
@@ -879,6 +904,73 @@ func try_rewind(p: Player) -> bool:
 	return true
 
 
+## Planche de la cinématique d'Ultra d'un héros (chargée au début de la Strate, pas au moment du coup)
+func ultra_sheet(hero: String) -> Dictionary:
+	if ultra_sheets.has(hero):
+		return ultra_sheets[hero]
+	var d := {}
+	var jp := "res://assets/fx/ultra_%s.json" % hero
+	if FileAccess.file_exists(jp):
+		d = JSON.parse_string(FileAccess.get_file_as_string(jp))
+		d.tex = G.load_texture("res://assets/fx/ultra_%s.jpg" % hero)
+	ultra_sheets[hero] = d
+	return d
+
+
+func can_ultra() -> bool:
+	return ultra_t == 0 and rewind_t == 0 and not finished and not game_over
+
+
+func start_ultra(p: Node2D) -> void:
+	var d := ultra_sheet(p.hero_id)
+	ultra_by = p
+	var vid := 0
+	if not d.is_empty():
+		vid = int(ceil(float(d.frames) / float(d.fps) * 60.0))
+	ultra_len = ULTRA_IN + vid + ULTRA_OUT
+	ultra_t = ultra_len
+	G.shake = 0.0
+	G.super_flash = 10
+
+
+## Image de la cinématique en cours (-1 : pas de vidéo à montrer) et son opacité
+func ultra_video() -> Array:
+	var d: Dictionary = ultra_sheet(ultra_by.hero_id) if ultra_by != null else {}
+	var el := ultra_len - ultra_t - ULTRA_IN
+	var vid := ultra_len - ULTRA_IN - ULTRA_OUT
+	if d.is_empty() or el < 0 or el >= vid:
+		return [-1, 0.0]
+	var fi := mini(int(el / 60.0 * float(d.fps)), int(d.frames) - 1)
+	var a := clampf(el / 10.0, 0, 1) * clampf((vid - el) / 14.0, 0, 1)
+	return [fi, a]
+
+
+func _ultra_tick() -> void:
+	ultra_t -= 1
+	if ultra_t == ULTRA_OUT:
+		# fin de la cinématique : tout ce qui est à l'écran tombe ; un boss perd un quart de sa vie
+		var hit: Dictionary = Moves.get_move("dive_wave").duplicate()
+		hit.super_hit = true
+		hit.small_spark = true
+		hit.hitstop = 6
+		hit.launch_vz = 9.0
+		hit.launch_vx = 6.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not is_instance_valid(e) or e.state == G.ST.DEAD or e.entering:
+				continue
+			if absf(e.gx - (cam_x + G.GAME_W * 0.5)) > G.GAME_W * 0.5 + 40:
+				continue
+			hit.dmg = maxi(1, e.hp_max / 4) if e.is_boss else e.hp + 999
+			e.take_hit(ultra_by, hit)
+			fx_spark(e.gx, e.gy + 1, e.body_h * 0.6, true, e)
+		G.shake = 14.0
+		G.super_flash = 16
+		G.combo += 1
+		G.combo_timer = 120
+	if ultra_t <= 0:
+		ultra_by = null
+
+
 func _rewind_tick() -> void:
 	rewind_t -= 1
 	var n := rewind_snaps.size()
@@ -1092,6 +1184,21 @@ func _physics_process(_d: float) -> void:
 		_rewindtest_tick()
 	if "--reeltest" in OS.get_cmdline_user_args():
 		_reeltest_tick()
+	if "--ultratest" in OS.get_cmdline_user_args() and frame == 30:
+		player.meter = G.METER_MAX
+		player.buf.ultra = G.BUFFER_FRAMES
+	if "--ultratest" in OS.get_cmdline_user_args() and ultra_t == 1:
+		var alive := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.hp > 0:
+				alive += 1
+		print("[ultra] fin : ennemis encore debout = %d" % alive)
+	if ultra_t > 0:
+		_ultra_tick()
+		hud.queue_redraw()
+		if G.shots_dir != "" and "--ultratest" in OS.get_cmdline_user_args() and frame % 6 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/u%05d.png" % [G.shots_dir, frame])
+		return
 	if rewind_t > 0:
 		_rewind_tick()
 		hud.queue_redraw()

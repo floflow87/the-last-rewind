@@ -215,6 +215,9 @@ func _ready() -> void:
 	for w in WORLDS:
 		if w.has("img"):
 			tex_worlds[w.id] = G.load_texture(w.img)
+			var gp: String = w.img.replace(".png", "_gris.png")
+			if ResourceLoader.exists(gp):
+				tex_worlds[w.id + "_gris"] = G.load_texture(gp)
 	for id in ["nyssa", "gravel", "wu"]:
 		if ResourceLoader.exists("res://assets/ui/banner_%s.png" % id):
 			tex_banner[id] = G.load_texture("res://assets/ui/banner_%s.png" % id)
@@ -1564,11 +1567,11 @@ func _slide_world(cv: Node2D, i: int) -> void:
 	var w: Dictionary = WORLDS[i]
 	if not _unlocked(i):
 		# Strate verrouillée : son affiche en gris, un cadenas par-dessus, et ce qu'il faut finir pour l'ouvrir
-		if tex_worlds.has(w.id):
-			var lt: Texture2D = tex_worlds[w.id]
+		if tex_worlds.has(w.id + "_gris") or tex_worlds.has(w.id):
+			var lt: Texture2D = tex_worlds.get(w.id + "_gris", tex_worlds.get(w.id))
 			var ls := maxf(float(SLIDE_W) / lt.get_width(), float(SLIDE_H) / lt.get_height())
 			var lz := Vector2(lt.get_width(), lt.get_height()) * ls
-			cv.draw_texture_rect(lt, Rect2(Vector2((SLIDE_W - lz.x) / 2, (SLIDE_H - lz.y) / 2), lz), false, Color(0.3, 0.29, 0.33))
+			cv.draw_texture_rect(lt, Rect2(Vector2((SLIDE_W - lz.x) / 2, (SLIDE_H - lz.y) / 2), lz), false)
 			cv.draw_rect(Rect2(0, 0, SLIDE_W, SLIDE_H), Color(0.08, 0.07, 0.1, 0.45))
 		else:
 			_slide_static(cv)
@@ -1807,27 +1810,70 @@ func _booth_frame(title: String, sub: String) -> Rect2:
 	return r
 
 
+## Comptoir du projectionniste en plein écran : sa cabine peinte (Higgsfield), l'Égaré actif devant le projecteur,
+## l'arbre de compétences sur le tableau. Renvoie la zone du tableau.
+func _tree_frame(h: Dictionary) -> Rect2:
+	if tex_tree != null:
+		var sc := maxf(640.0 / tex_tree.get_width(), 360.0 / tex_tree.get_height())
+		var sz := Vector2(tex_tree.get_width(), tex_tree.get_height()) * sc
+		draw_texture_rect(tex_tree, Rect2((Vector2(640, 360) - sz) * 0.5, sz), false)
+		draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.01, 0.05, 0.18))
+	else:
+		draw_rect(Rect2(0, 0, 640, 360), Color(0.03, 0.02, 0.07, 0.97))
+	# l'Égaré dont on regarde l'arbre, dans le faisceau du projecteur
+	var feet := Vector2(108, 336)
+	for i in 6:
+		var k := 1.0 - i / 6.0
+		_ell(feet + Vector2(0, -1), 46.0 * k + 10, 9.0 * k + 3, Color(1, 0.8, 0.55, 0.05))
+	_ell(feet, 34, 6, Color(0, 0, 0, 0.5))
+	_draw_hero_still(h, feet)
+	var u := G.upgrade(h.id)
+	_spaced(Vector2(18, 24), "LE PALADIUM · CABINE", 6, C_TEAL, 2.0)
+	_slant(Vector2(16, 50), h.n, 18, C_TXT)
+	_str(f_txt, Vector2(18, 64), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else G.RANKS[u.rang - 1][0].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV)
+	# le tableau (zone sombre encadrée de laiton dans l'image)
+	var r := Rect2(212, 52, 392, 252)
+	_slant(Vector2(r.position.x + 12, r.position.y + 22), "LE PROJECTIONNISTE", 16, C_AMBER)
+	_eclat_icon(Vector2(r.end.x - 56, r.position.y + 14), 4.5)
+	_str(f_title, Vector2(r.end.x - 48, r.position.y + 19), "%d" % G.bank, 12, Color(C_AMBER).lerp(Color.WHITE, buy_flash / 0.6))
+	return r
+
+
+## L'Égaré debout, dans sa garde (dernière image de son entrée, sinon son illustration)
+func _draw_hero_still(h: Dictionary, feet: Vector2) -> void:
+	if sel_anim.has(h.id):
+		var m: Dictionary = sel_anim[h.id]
+		if m.tex == null:
+			m.tex = G.load_texture(m.path)
+		var fw: float = m.w
+		var fh: float = m.h
+		var sc: float = h.art_h * SEL_H / fh
+		var fi: int = m.frames - 1
+		var col: int = m.cols
+		var dst := Rect2(feet.x - fw * sc * m.get("feet_x", 0.5), feet.y - fh * sc * m.get("feet_y", 1.0), fw * sc, fh * sc)
+		draw_texture_rect_region(m.tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
+	elif tex_art.has(h.id):
+		var tx: Texture2D = tex_art[h.id]
+		var hgt: float = h.art_h + sin(clock * 2.2) * 1.2
+		var w := hgt * tx.get_width() / tx.get_height()
+		draw_texture_rect(tx, Rect2(feet.x - w * 0.5, feet.y - hgt, w, hgt), false)
+
+
 func _draw_booth() -> void:
 	if booth == "film":
 		_draw_film()
 		return
 	if booth == "shop":
 		var h: Dictionary = HEROES[hsel]
-		var r := _booth_frame("LE PROJECTIONNISTE", "Le vieux projectionniste échange tes Éclats contre de quoi tenir.")
-		var u := G.upgrade(h.id)
-		var pp := Rect2(r.position.x + 16, r.position.y + 66, 24, 24)
-		draw_texture_rect(tex_port[h.id], pp, false)
-		draw_rect(pp, Color(C_TEAL, 0.8), false, 1.0)
-		_str(f_title, Vector2(pp.end.x + 8, pp.position.y + 11), h.n, 10, C_TXT)
-		_str(f_txt, Vector2(pp.end.x + 8, pp.position.y + 21), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else G.RANKS[u.rang - 1][0].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV_DIM)
-		# ARBRE : le tronc des rangs à gauche, les compétences de chaque palier à droite
-		var bw := 100.0
-		var bh := 38.0
+		var r := _tree_frame(h)
+		# ARBRE : le tronc des rangs à gauche, les compétences de chaque palier à droite (sur le tableau peint)
+		var bw := 116.0
+		var bh := 44.0
 		var cells := []
 		for i in SHOP_ROWS.size():
 			var t: int = SHOP_ROWS[i][3]
 			var c: int = SHOP_ROWS[i][4]
-			cells.append(Rect2(r.position.x + 12 + c * (bw + 7), r.position.y + 96 + t * 56, bw, bh))
+			cells.append(Rect2(r.position.x + 12 + c * (bw + 12), r.position.y + 44 + t * 62, bw, bh))
 		# liaisons : tronc vertical entre rangs, branches horizontales vers les compétences
 		for t in 3:
 			var ri := _shop_at(t, 0)
@@ -1841,7 +1887,7 @@ func _draw_booth() -> void:
 					var y := pr.get_center().y
 					draw_line(Vector2(pr.end.x, y), Vector2(cells[i].position.x, y), Color(C_AMBER, 0.9) if lit else Color(C_LAV_DIM, 0.5), 2.0)
 		for t in 3:
-			_str(f_txt, Vector2(r.end.x - 14, r.position.y + 96 + t * 56 + 23), "PALIER %d" % (t + 1), 5, Color(C_LAV_DIM, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 0)
+			_str(f_txt, Vector2(r.position.x + 12, r.position.y + 41 + t * 62), "PALIER %d" % (t + 1), 5, Color(C_LAV_DIM, 0.9))
 		for i in SHOP_ROWS.size():
 			var row: Rect2 = cells[i]
 			var sel := i == bsel
@@ -1853,7 +1899,7 @@ func _draw_booth() -> void:
 				draw_rect(row.grow(1.5), C_TEAL, false, 1.5)
 				if buy_flash > 0:
 					_round_rect(row, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
-			var ic := Vector2(row.position.x + 12, row.position.y + 13)
+			var ic := Vector2(row.position.x + 13, row.position.y + 15)
 			var col := C_AMBER if st == "acquis" else (C_TXT if st == "ouvert" else C_LAV_DIM)
 			match SHOP_ROWS[i][0]:
 				"rang":
@@ -1881,8 +1927,8 @@ func _draw_booth() -> void:
 				_:
 					for k in 3:
 						_para(ic.x - 8 + k * 5.5, ic.y - 3, 4, 6, col)
-			_str(f_title, Vector2(row.position.x + 24, row.position.y + 16), SHOP_ROWS[i][1], 9, C_TXT if st != "verrou" else C_LAV_DIM)
-			var by := row.position.y + 31
+			_str(f_title, Vector2(row.position.x + 26, row.position.y + 19), SHOP_ROWS[i][1], 10, C_TXT if st != "verrou" else C_LAV_DIM)
+			var by := row.position.y + 36
 			match st:
 				"acquis":
 					_str(f_title, Vector2(row.position.x + 24, by), "ACQUIS", 8, C_TEAL)
@@ -1903,8 +1949,8 @@ func _draw_booth() -> void:
 				else:
 					bsel = ri)
 		# description de la case choisie
-		_str(f_txt, Vector2(r.position.x + 14, r.position.y + 272), SHOP_ROWS[bsel][2], 7, C_LAV)
-		_hints([[G.btn("ok"), "Acheter", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Fermer", "back"], [_kfilms(), "Films", "films"]], r.position.x + 14, r.end.y - 9, 1.0)
+		_str(f_txt, Vector2(r.position.x + 12, r.position.y + 236), SHOP_ROWS[bsel][2], 8, C_LAV)
+		_hints([[_kfilms(), "Films", "films"]], 492, 349, 1.0)
 		return
 	# salle des films
 	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. Le projectionniste les projette pour toi.")

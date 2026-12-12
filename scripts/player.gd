@@ -58,7 +58,7 @@ const GRAB_DIST := 27.0
 # entrées
 var in_x := 0
 var in_y := 0
-var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0, "grab": 0}
+var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0, "grab": 0, "ultra": 0}
 var prev_held := {}
 var tap_dir := 0
 var tap_timer := 0
@@ -151,6 +151,7 @@ func _held() -> Dictionary:
 	for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump"]:
 		h[a] = G.key_held(a)
 	h.attack = G.key_held("atk")
+	h.ultra = h.super and h.dodge          # clavier : super + roulade ensemble (L + I)
 	h.run = false
 	return _pad_held(h, pid if dev == G.DEV_ANY else -1)
 
@@ -172,6 +173,7 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 		h.pick = h.pick or G.pad_held(pid, "pick")
 		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_LEFT) > 0.5      # L2 : courir
 		h.grab = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5    # R2 : saisir l'ennemi à portée
+		h.ultra = h.get("ultra", false) or (h.run and h.grab)              # L2 + R2 : ULTRA (3 jauges pleines)
 	return h
 
 
@@ -239,6 +241,26 @@ func input_update(freeze: bool) -> void:
 	if in_x == 0:
 		running = false
 	prev_in_x = in_x
+
+
+## ULTRA : L2 + R2 (clavier L + I), les 3 jauges pleines, la compétence achetée au bout de l'arbre
+func _try_ultra() -> bool:
+	if buf.ultra <= 0:
+		return false
+	var free := state in [ST.IDLE, ST.WALK] or (state == ST.PICKUP and grab_whiff)
+	if not free or gz > 0.5 or meter < G.METER_MAX or not G.ULTRA_READY or not G.has_skill(hero_id, "ultra") or not G.game.can_ultra():
+		return false
+	buf.ultra = 0
+	buf.super = 0
+	buf.dodge = 0
+	buf.grab = 0
+	meter = 0
+	state = ST.IDLE
+	grab_whiff = false
+	vx = 0.0
+	running = false
+	G.game.start_ultra(self)
+	return true
 
 
 func buf_age(k: String) -> int:
@@ -605,10 +627,12 @@ func take_weapon(kind: String, uses: int) -> void:
 	G.game.fx_text(gx, gy, body_h + 10, "BARRE DE FER", Color(1.0, 0.75, 0.4))
 
 
-## La barre s'use d'un coup à chaque frappe ; au dernier, elle casse
+## La barre s'use quand elle frappe quelqu'un (pas dans le vide) ; au dernier coup porté, elle casse
+var _bar_wore := false
 func _bar_tick(m: Dictionary) -> void:
+	if mframe == 1:
+		_bar_wore = false
 	if mframe == m.startup + 1:
-		weapon_uses -= 1
 		var tr: Fx = G.game._fx("ring", gx + facing * 46, gy, body_h * 0.55, 8)
 		tr.size = 30
 		tr.col = Color(1.0, 0.85, 0.6, 0.55)
@@ -1003,6 +1027,9 @@ func _physics_process(_d: float) -> void:
 	taunt_cd = maxi(0, taunt_cd - 1)
 	if weapon != "" and state in [ST.AIRBORNE, ST.KNOCKDOWN, ST.DEAD]:
 		_drop_weapon()
+	if _try_ultra():
+		sync_node()
+		return
 	if _update_charge():
 		sync_node()
 		return
@@ -1208,7 +1235,11 @@ func _update_attack() -> void:
 				if is_instance_valid(tg):
 					was_air[tg] = tg.gz > 8
 		var n_before := hit_list.size()
-		if attack_check() > 0 and m.air:
+		var landed := attack_check()
+		if landed > 0 and m.get("weapon", "") == "bar" and not _bar_wore:
+			weapon_uses -= 1         # usure : un coup de barre qui touche
+			_bar_wore = true
+		if landed > 0 and m.air:
 			hit_confirm = true
 			var juggle := false
 			for k in range(n_before, hit_list.size()):

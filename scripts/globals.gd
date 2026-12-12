@@ -277,7 +277,7 @@ const SKILLS := {
 	"jauge": {"rang": 3, "prix": PRICE_GAUGE},
 	"ultra": {"rang": 3, "prix": 250},     # palier 3, au bout de l'arbre : L2 + R2 avec les 3 jauges pleines
 }
-const ULTRA_READY := false     # les Ultras ne sont pas encore animés : la case est visible, pas encore achetable
+const ULTRA_READY := true      # L2 + R2 (clavier L + I), 3 jauges pleines
 const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate)
 var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
