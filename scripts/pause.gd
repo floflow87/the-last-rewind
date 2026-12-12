@@ -321,7 +321,6 @@ func _confirm_input(a: String) -> void:
 			elif confirm_of == "restart":
 				open = false
 				get_tree().paused = false
-				Engine.time_scale = 1.0
 				get_tree().reload_current_scene()
 			else:
 				get_tree().quit()
@@ -351,8 +350,12 @@ func _options_input(a: String) -> void:
 				0:
 					var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
-				1: G.game.show_help = not G.game.show_help
-				2: Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else 0.25
+				1:
+					G.game.show_help = not G.game.show_help
+					G.show_help = G.game.show_help
+				2:
+					Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else 0.25
+					G.slow = Engine.time_scale < 1.0
 				3: G.debug = not G.debug
 
 

@@ -31,6 +31,9 @@ enum ST { IDLE, WALK, JUMP, ATTACK, HITSTUN, AIRBORNE, KNOCKDOWN, GETUP, TAUNT, 
 
 var level_w := 2572
 var debug := false
+# réglages communs au menu principal et au menu pause (Options), gardés pour toute la session
+var show_help := false     # encart des coups à l'écran
+var slow := false          # ralenti ×0,25 (entraînement)
 var shake := 0.0
 var combo := 0
 var combo_timer := 0

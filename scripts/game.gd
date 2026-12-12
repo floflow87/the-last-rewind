@@ -59,7 +59,7 @@ var spawn_queue: Array = []
 var spawn_timer := 0
 var go_timer := 0
 var finished := false
-var show_help := false     # encart des coups : seulement si on l'active dans Pause > Options
+var show_help := G.show_help     # encart des coups : seulement si on l'active dans Options (menu ou pause)
 var kos := 0
 var cam_x := 0.0
 var frame := 0
@@ -122,6 +122,7 @@ func _ready() -> void:
 	G.init_slots()
 	for i in G.slots.size():
 		spawn_player(i, 110 - i * 14, 300 - 16 + ((i * 22) % 48))
+	Engine.time_scale = 0.25 if G.slow else 1.0   # le ralenti choisi dans Options vaut aussi au lancement
 	player = players[0]
 	if "--rush" in OS.get_cmdline_user_args():
 		G.mode = "rush"
@@ -672,7 +673,9 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		return
 	match ev.keycode:
 		KEY_F1: G.debug = not G.debug
-		KEY_F2: Engine.time_scale = 0.25 if Engine.time_scale == 1.0 else 1.0
+		KEY_F2:
+			Engine.time_scale = 0.25 if Engine.time_scale == 1.0 else 1.0
+			G.slow = Engine.time_scale < 1.0
 		KEY_R:
 			Engine.time_scale = 1.0
 			get_tree().reload_current_scene()

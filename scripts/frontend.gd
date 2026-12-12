@@ -62,13 +62,13 @@ const SLIDE_GAP := 64                     # bande noire entre deux vues du film
 # MENU PRINCIPAL. "off" = grisé (pas encore prêt) ; "small" = petite ligne du bas.
 const MENU := [
 	{"id": "story", "n": "HISTOIRE"},
+	{"id": "coop", "n": "COOP"},
 	{"id": "arcade", "n": "ARCADE", "unlock": true},      # "unlock" : ouvert quand l'histoire est terminée
 	{"id": "rush", "n": "BOSS RUSH", "unlock": true},
 	{"id": "duel", "n": "DUEL", "off": true},
-	{"id": "coop", "n": "COOP"},
 	{"id": "tips", "n": "CONSEILS DE COMBAT", "small": true, "off": true},
 	{"id": "extra", "n": "BONUS", "small": true, "off": true},
-	{"id": "options", "n": "OPTIONS", "small": true, "off": true},
+	{"id": "options", "n": "OPTIONS", "small": true},
 	{"id": "quit", "n": "QUITTER", "small": true},
 ]
 const SUB := {
@@ -76,7 +76,7 @@ const SUB := {
 	"coop": [{"id": "local", "n": "LOCAL"}, {"id": "online", "n": "EN LIGNE", "off": true}],
 }
 var msel := 0                # choix du menu principal
-var msub := ""               # sous-menu ouvert : "", "story", "coop", "confirm_new", "confirm_quit"
+var msub := ""               # sous-menu ouvert : "", "story", "coop", "options", "confirm_new", "confirm_quit"
 var ssel := 0                # choix dans le sous-menu
 var mt := 0.0                # temps depuis l'ouverture du sous-menu
 var embers: Array = []
@@ -531,6 +531,14 @@ func _menu_act(a: String) -> void:
 				msub = "story" if msub == "confirm_new" else ""
 				mt = 1.0
 		return
+	if msub == "options":
+		var n := _options().size()
+		match a:
+			"up": ssel = (ssel + n - 1) % n
+			"down": ssel = (ssel + 1) % n
+			"back", "left": msub = ""
+			"ok", "right": _toggle_option(ssel)
+		return
 	if msub != "":
 		var list: Array = SUB[msub]
 		match a:
@@ -566,6 +574,10 @@ func _menu_act(a: String) -> void:
 			elif it.id in ["arcade", "rush"] and a == "ok" and not _menu_off(it):
 				G.mode = it.id
 				_to_paladium(false)
+			elif it.id == "options":
+				msub = "options"
+				mt = 0.0
+				ssel = 0
 			elif it.id == "quit" and a == "ok":
 				msub = "confirm_quit"
 
@@ -923,7 +935,7 @@ func _draw_title() -> void:
 
 
 # ------------------------------------------------------------------ 1b. menu principal (dessin)
-const MENU_Y := [80.0, 106.0, 127.0, 148.0, 182.0, 222.0, 234.0, 246.0, 258.0]
+const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 222.0, 234.0, 246.0, 258.0]
 
 
 func _draw_menu() -> void:
@@ -956,7 +968,7 @@ func _draw_menu() -> void:
 	_base = Transform2D.IDENTITY
 	draw_set_transform(Vector2.ZERO)
 	# ---- la liste
-	if msub in ["story", "coop"]:
+	if msub in ["story", "coop", "options"]:
 		_hit(Rect2(0, 0, 640, 360), func() -> void: msub = "")     # clic à côté : referme le sous-menu
 	for i in MENU.size():
 		var it: Dictionary = MENU[i]
@@ -982,7 +994,7 @@ func _draw_menu() -> void:
 			var wn := f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
 			_padlock(self, Vector2(x + wn + 14, y - size * 0.4), 0.55, Color(C_LAV_DIM, 0.8))
 			_str(f_txt, Vector2(x + wn + 24, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
-		if not off and msub in ["", "story", "coop"]:
+		if not off and msub in ["", "story", "coop", "options"]:
 			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(it.n, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
 			var idx := i
 			_hit(hr, func() -> void:
@@ -997,6 +1009,8 @@ func _draw_menu() -> void:
 	# ---- sous-menu
 	if msub in ["story", "coop"]:
 		_draw_submenu()
+	elif msub == "options":
+		_draw_options()
 	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 24, 336, 1.0)
 	_spaced(Vector2(24, 300), "MODE HISTOIRE · STRATES %d/%d" % [_done_count(), WORLDS.size()], 5, Color(C_TEAL, 0.8), 1.4)
 	if msub in ["confirm_new", "confirm_quit"]:
@@ -1042,6 +1056,61 @@ func _draw_submenu() -> void:
 			_str(f_txt, Vector2(tx, y - 3.5), "BIENTÔT", 6, Color(C_INK, k), HORIZONTAL_ALIGNMENT_CENTER, 38)
 		_str(f_txt, Vector2(xx + 2, y + 11), _sub_info(it.id), 6, Color(C_LAV, (0.55 if off else 0.9) * k))
 		y += 34.0
+
+
+## OPTIONS : les mêmes réglages que dans le menu pause, valables ensuite en jeu
+func _options() -> Array:
+	var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	return [
+		["Plein écran", fs],
+		["Aide des touches à l'écran", G.show_help],
+		["Ralenti ×0,25 (entraînement)", G.slow],
+		["Afficher les zones de coups", G.debug],
+	]
+
+
+func _toggle_option(i: int) -> void:
+	match i:
+		0:
+			var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		1: G.show_help = not G.show_help
+		2: G.slow = not G.slow
+		3: G.debug = not G.debug
+
+
+func _draw_options() -> void:
+	var opts := _options()
+	var k := 1.0 - pow(1.0 - clampf(mt / 0.18, 0.0, 1.0), 3.0)
+	var iy: float = MENU_Y[msel]
+	var r := Rect2(150.0 - 16.0 * (1.0 - k), iy - 150.0, 250, 44 + opts.size() * 24 + 18)
+	var sk := 10.0
+	var pts := PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x + sk, r.position.y), Vector2(r.end.x - sk, r.end.y), Vector2(r.position.x - sk, r.end.y)])
+	draw_colored_polygon(pts, Color(0.04, 0.03, 0.09, 0.94 * k))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(C_TEAL, 0.9 * k), 1.2, true)
+	_hit(r.grow(10), func() -> void: pass)
+	_spaced(Vector2(r.position.x + 12, r.position.y + 14), "OPTIONS", 6, Color(C_TEAL, k), 1.6)
+	var x0 := r.position.x + 14.0
+	var x1 := r.end.x - 16.0
+	var y := r.position.y + 40.0
+	for i in opts.size():
+		var on: bool = opts[i][1]
+		var oi := i
+		var row := Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18)
+		_hit(row, func() -> void:
+			ssel = oi
+			_toggle_option(oi),
+			func() -> void: ssel = oi)
+		if i == ssel:
+			draw_rect(row, Color(C_TEAL, 0.18 * k))
+			draw_rect(Rect2(row.position.x, row.position.y, 2, row.size.y), Color(C_TEAL, k))
+		_str(f_txt, Vector2(x0, y), opts[i][0], 8, Color(C_TXT, k))
+		var sw := Rect2(x1 - 24, y - 9, 24, 11)
+		_round_rect(sw, Color(C_TEAL, k) if on else Color(0.25, 0.21, 0.38, k), 5)
+		draw_circle(Vector2(sw.end.x - 5.5 if on else sw.position.x + 5.5, sw.position.y + 5.5), 4.0, Color(C_TXT, k))
+		y += 24.0
+	_str(f_txt, Vector2(x0, r.end.y - 8), "Réglages valables aussi en jeu (menu pause)", 6, Color(C_LAV, 0.8 * k))
 
 
 func _sub_info(id: String) -> String:
@@ -1561,10 +1630,10 @@ func _mouse_ev(p: Vector2, button := 0) -> void:
 func _bench() -> void:
 	if "--frontmouse" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
-		var steps := [[0.2, "go"], [0.6, "move", Vector2(40, 176)], [0.8, "click", Vector2(40, 176)], [1.1, "shot", "s1_coop"],
+		var steps := [[0.2, "go"], [0.6, "move", Vector2(40, 100)], [0.8, "click", Vector2(40, 100)], [1.1, "shot", "s1_coop"],
 			[1.2, "click", Vector2(500, 60)], [1.4, "move", Vector2(40, 78)], [1.5, "click", Vector2(40, 78)], [1.8, "shot", "s2_histoire"],
-			[1.9, "click", Vector2(160, 77)], [2.9, "shot", "s3_paladium"], [3.0, "right", Vector2(300, 200)], [3.4, "move", Vector2(40, 176)],
-			[3.5, "click", Vector2(40, 176)], [3.7, "click", Vector2(140, 176)], [4.6, "shot", "s4_paladium_coop"],
+			[1.9, "click", Vector2(160, 77)], [2.9, "shot", "s3_paladium"], [3.0, "right", Vector2(300, 200)], [3.4, "move", Vector2(40, 100)],
+			[3.5, "click", Vector2(40, 100)], [3.7, "click", Vector2(140, 100)], [4.6, "shot", "s4_paladium_coop"],
 			[4.7, "click", Vector2(65, 267)], [5.2, "shot", "s5_gravel_clic"]]
 		for i in steps.size():
 			var st: Array = steps[i]
@@ -1584,11 +1653,32 @@ func _bench() -> void:
 		if _bt > 5.4:
 			get_tree().quit()
 		return
+	if "--frontopts" in OS.get_cmdline_user_args():
+		# banc : Options du menu principal (2 crans vers le bas), on active l'aide et le ralenti
+		_bt += get_process_delta_time()
+		var steps := [[0.2, "go"], [0.6, "down"], [0.7, "down"], [0.8, "ok"], [1.2, "shot", "o1_options"], [1.3, "down"], [1.4, "ok"],
+			[1.5, "down"], [1.6, "ok"], [1.9, "shot", "o2_actives"], [2.0, "back"], [2.3, "shot", "o3_ferme"]]
+		for i in steps.size():
+			var st: Array = steps[i]
+			if _bt >= st[0] and not _done_steps.has(i):
+				_done_steps[i] = true
+				if st[1] == "go":
+					G.slots = [{"dev": G.DEV_KEYS, "hero": G.hero, "bot": false}]
+					_open_menu()
+				elif st[1] == "shot":
+					if G.shots_dir != "":
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [G.shots_dir, st[2]])
+					print("[options] %s choix=%d sous=%s/%d aide=%s ralenti=%s zones=%s" % [st[2], msel, msub, ssel, G.show_help, G.slow, G.debug])
+				else:
+					_act(st[1])
+		if _bt > 2.5:
+			get_tree().quit()
+		return
 	if "--frontmenu" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
 		var steps := [[0.2, "go", ""], [1.0, "shot", "m1_menu"], [1.1, "down", ""], [1.3, "shot", "m2_coop_choisi"], [1.4, "ok", ""], [1.8, "shot", "m3_coop"],
 			[1.9, "back", ""], [2.0, "up", ""], [2.1, "ok", ""], [2.5, "shot", "m4_histoire"], [2.6, "down", ""], [2.7, "ok", ""], [3.0, "shot", "m5_confirm"],
-			[3.1, "back", ""], [3.2, "back", ""], [3.3, "down", ""], [3.4, "down", ""], [3.6, "shot", "m6_quitter"], [3.7, "up", ""],
+			[3.1, "back", ""], [3.2, "back", ""], [3.3, "down", ""], [3.4, "down", ""], [3.6, "shot", "m6_options"], [3.7, "up", ""],
 			[3.9, "ok", ""], [4.1, "ok", ""], [5.2, "shot", "m7_paladium_coop"], [5.3, "back", ""], [6.2, "shot", "m8_retour_menu"]]
 		for i in steps.size():
 			var st: Array = steps[i]
