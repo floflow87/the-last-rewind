@@ -229,6 +229,10 @@ func _ready() -> void:
 		e.sync_node()
 		focus = e
 		focus_t = -9999
+	if "--gotest" in OS.get_cmdline_user_args():
+		go_timer = 9999         # banc : le « GO » reste affiché
+		posing = true
+		show_help = false
 	if "--combotest" in OS.get_cmdline_user_args():
 		# banc de test de la route de jongle : un pillard qui ne riposte pas, Nyssa joue la route
 		show_help = false
@@ -787,8 +791,19 @@ void fragment() {
 	return f
 
 
-func fx_spark(x: float, y: float, z: float, big: bool) -> void:
-	_fx("spark", x, y, z, 14 if big else 10).big = big
+func fx_spark(x: float, y: float, z: float, big: bool, target: Node2D = null) -> void:
+	# éclat d'impact dessiné (vidéo Higgsfield sur fond noir), centré sur le point touché ; variante tirée au hasard
+	var hgt := 64.0 if big else 24.0     # coups normaux : petit éclat ; coups lourds : grande explosion
+	hgt *= randf_range(0.9, 1.1)
+	var f := fx_sheet("hit_heavy" if big else "hit_light", x, y, hgt, randf() < 0.5)
+	if f == null:
+		_fx("spark", x, y, z, 14 if big else 10).big = big
+		return
+	f.dy = hgt * 0.5 - z
+	if target != null:
+		f.follow = target
+		f.follow_dz = z - target.gz
+		f.follow_dx = x - target.gx
 
 
 func fx_dust(x: float, y: float) -> void:

@@ -7,12 +7,13 @@
    "w": 65,
    "h": 80,
    "origin": [
-    28.0,
+    29.0,
     79.0
    ],
    "fps": 12,
    "loop": true,
-   "res": 3
+   "res": 4,
+   "cols": 31
   },
   "walk": {
    "file": "gravel_walk.png",
@@ -25,87 +26,90 @@
    ],
    "fps": 20,
    "loop": true,
-   "res": 3
+   "res": 4,
+   "cols": 18
   },
   "run": {
    "file": "gravel_run.png",
    "frames": 20,
-   "w": 115,
-   "h": 110,
+   "w": 116,
+   "h": 111,
    "origin": [
-    55.0,
-    105.0
+    56.0,
+    106.0
    ],
    "fps": 24,
    "loop": true,
-   "res": 3,
-   "scale": 0.74
+   "res": 4,
+   "scale": 0.74,
+   "cols": 17
   },
   "atk1": {
    "file": "gravel_atk1.png",
    "frames": 9,
-   "w": 81,
-   "h": 79,
+   "w": 80,
+   "h": 80,
    "origin": [
     29.0,
     79.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "atk2": {
    "file": "gravel_atk2.png",
    "frames": 10,
    "w": 91,
-   "h": 79,
+   "h": 80,
    "origin": [
-    29.0,
+    30.0,
     79.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "atk3": {
    "file": "gravel_atk3.png",
    "frames": 10,
-   "w": 78,
-   "h": 86,
+   "w": 77,
+   "h": 87,
    "origin": [
     29.0,
     86.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "finisher": {
    "file": "gravel_finisher.png",
    "frames": 15,
    "w": 185,
-   "h": 117,
+   "h": 118,
    "origin": [
-    72.0,
+    73.0,
     117.0
    ],
    "fps": 16,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "cols": 11
   },
   "launcher": {
    "file": "gravel_launcher.png",
    "frames": 10,
-   "w": 107,
+   "w": 106,
    "h": 110,
    "origin": [
-    57.0,
+    58.0,
     109.0
    ],
    "fps": 16,
    "loop": false,
-   "res": 3,
-   "root_end": 1.8
+   "res": 4,
+   "root_end": 0.9
   },
   "jump": {
    "file": "gravel_jump.png",
@@ -118,8 +122,8 @@
    ],
    "fps": 10,
    "loop": true,
-   "res": 3,
-   "root_end": 1.2
+   "res": 4,
+   "root_end": 0.6
   },
   "land": {
    "file": "gravel_land.png",
@@ -132,8 +136,8 @@
    ],
    "fps": 16,
    "loop": false,
-   "res": 3,
-   "root_end": 11.5
+   "res": 4,
+   "root_end": 11.4
   },
   "air_attack": {
    "file": "gravel_air_attack.png",
@@ -146,8 +150,8 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3,
-   "root_end": -32.7
+   "res": 4,
+   "root_end": -32.8
   },
   "slide": {
    "file": "gravel_slide.png",
@@ -160,35 +164,35 @@
    ],
    "fps": 14,
    "loop": false,
-   "res": 3,
-   "root_end": 14.5
+   "res": 4,
+   "root_end": 11.5
   },
   "dodge": {
    "file": "gravel_dodge.png",
    "frames": 11,
    "w": 122,
-   "h": 64,
+   "h": 63,
    "origin": [
     68.0,
-    62.0
+    61.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3,
-   "root_end": -42.2
+   "res": 4,
+   "root_end": -42.0
   },
   "hurt": {
    "file": "gravel_hurt.png",
    "frames": 4,
-   "w": 82,
+   "w": 83,
    "h": 80,
    "origin": [
-    41.0,
+    43.0,
     80.0
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "airborne": {
    "file": "gravel_airborne.png",
@@ -196,64 +200,65 @@
    "w": 126,
    "h": 79,
    "origin": [
-    57.0,
+    58.0,
     77.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "knockdown": {
    "file": "gravel_knockdown.png",
    "frames": 7,
    "w": 97,
-   "h": 43,
+   "h": 44,
    "origin": [
-    57.0,
+    58.0,
     36.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "getup": {
    "file": "gravel_getup.png",
    "frames": 12,
-   "w": 93,
+   "w": 92,
    "h": 88,
    "origin": [
-    49.0,
+    50.0,
     77.0
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "super_charge": {
    "file": "gravel_super_charge.png",
    "frames": 6,
    "w": 82,
-   "h": 78,
+   "h": 79,
    "origin": [
-    28.0,
+    29.0,
     78.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "super_spin": {
    "file": "gravel_super_spin.png",
    "frames": 15,
-   "w": 165,
+   "w": 166,
    "h": 97,
    "origin": [
-    68.0,
+    69.0,
     94.0
    ],
    "fps": 16,
    "loop": true,
-   "res": 3
+   "res": 4,
+   "cols": 12
   },
   "superair_dive": {
    "file": "gravel_superair_dive.png",
@@ -266,21 +271,21 @@
    ],
    "fps": 14,
    "loop": true,
-   "res": 3,
-   "root_end": 0.5
+   "res": 4,
+   "root_end": 0.2
   },
   "superair_hit": {
    "file": "gravel_superair_hit.png",
    "frames": 8,
-   "w": 152,
+   "w": 153,
    "h": 100,
    "origin": [
-    67.0,
+    69.0,
     98.0
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "taunt": {
    "file": "gravel_taunt.png",
@@ -288,26 +293,26 @@
    "w": 67,
    "h": 84,
    "origin": [
-    28.0,
+    29.0,
     83.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "bar_idle": {
    "file": "gravel_bar_idle.png",
    "frames": 40,
    "w": 80,
-   "h": 77,
+   "h": 78,
    "origin": [
-    46.0,
+    37.0,
     77.0
    ],
    "fps": 10,
    "loop": true,
-   "res": 3,
-   "cols": 34
+   "res": 4,
+   "cols": 25
   },
   "bar_walk": {
    "file": "gravel_bar_walk.png",
@@ -315,25 +320,25 @@
    "w": 81,
    "h": 80,
    "origin": [
-    46.0,
+    37.0,
     80.0
    ],
    "fps": 11,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "bar_swing": {
    "file": "gravel_bar_swing.png",
    "frames": 10,
    "w": 150,
-   "h": 90,
+   "h": 91,
    "origin": [
-    78.0,
+    69.0,
     90.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "bar_swing2": {
    "file": "gravel_bar_swing2.png",
@@ -341,12 +346,13 @@
    "w": 163,
    "h": 97,
    "origin": [
-    59.0,
+    50.0,
     94.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "cols": 12
   }
  },
  "standing_height": 78

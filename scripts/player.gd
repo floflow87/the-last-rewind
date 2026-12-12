@@ -420,7 +420,7 @@ func _grab_hit(m_name: String, dir: int) -> void:
 	meter = mini(G.METER_MAX, meter + roundi(m.meter * G.METER_GAIN))
 	G.game.focus = held
 	G.game.focus_t = 0
-	G.game.fx_spark(held.gx, held.gy + 1, held.gz + held.body_h * 0.55, m.hitstop >= 8)
+	G.game.fx_spark(held.gx, held.gy + 1, held.gz + held.body_h * 0.55, m.hitstop >= 8, held)
 
 
 func _grab_tick() -> void:
@@ -771,8 +771,13 @@ func _gold_ring(x: float, y: float, size: float, delay: int, life := 22, violet 
 	r.delay = delay
 
 
+var _aura_fx: Fx = null
+
+
 func _wu_spin_fx(m: Dictionary) -> void:
 	var g = G.game
+	if is_instance_valid(_aura_fx):
+		_aura_fx.position.x = gx        # le cercle suit Bu quand il avance pendant la rafale
 	var mid := gz + body_h * 0.55
 	G.super_flash = maxi(G.super_flash, 11)      # le décor reste sombre pendant toute la rafale
 	if mframe <= m.startup:
@@ -783,10 +788,11 @@ func _wu_spin_fx(m: Dictionary) -> void:
 			em.vel = Vector2(-cos(a) * 3.4, -sin(a) * 3.0)
 			em.gold = true
 		if mframe == 1:
-			_gold_ring(gx, gy, 46.0, 0, m.startup + 4)
-			# cercle de sort violet sous ses pieds, pendant toute la rafale
-			var rn: Fx = g._fx("rune", gx, gy - 1, 0, m.startup + m.active + 8)
-			rn.size = 52.0
+			# sort (vidéo Higgsfield) : souffle d'or et violet qui converge, cercle de runes, colonne de feu derrière lui
+			# (dessinée un peu plus bas que sa profondeur : le cercle entoure ses pieds, la colonne reste derrière lui)
+			_aura_fx = g.fx_sheet("wu_aura", gx, gy - 6, 140.0)
+			if _aura_fx != null:
+				_aura_fx.dy = 20.0
 		if mframe == m.startup:
 			var f: Fx = g._fx("flash", gx + facing * 10, gy, mid, 12)
 			f.size = 30.0
@@ -795,19 +801,9 @@ func _wu_spin_fx(m: Dictionary) -> void:
 			G.shake = maxf(G.shake, 5.0)
 		return
 	if mframe < m.startup + m.active:
-		# rafale : trois poings fantômes par image, à hauteurs variées, devant lui
-		for i in 3:
-			var fx: Fx = g._fx("fist", gx + facing * randf_range(14, 40), gy + randf_range(-3, 3), gz + body_h * randf_range(0.35, 0.85), randi_range(5, 8))
-			fx.size = randf_range(22, 40)
-			fx.dir = facing
-			fx.violet = i == 1
-		if mframe % 6 == 0:
-			_gold_ring(gx + facing * 30, gy, 40.0, 0, 12)
-		if mframe % 4 == 0:
-			# sorts violets : orbes qui filent devant lui
-			var ob: Fx = g._fx("orb", gx + facing * 16, gy + randf_range(-2, 2), gz + body_h * randf_range(0.3, 0.9), 14)
-			ob.size = randf_range(60, 95)
-			ob.dir = facing
+		# rafale : cent paumes d'énergie et sceaux d'or (vidéo Higgsfield) qui filent devant lui
+		if mframe == m.startup + 1:
+			g.fx_sheet("wu_palms", gx + facing * 10, gy + 1, 84.0, facing < 0)
 		if mframe % 3 == 0:
 			var em: Fx = g._fx("ember", gx + facing * randf_range(30, 60), gy, gz + body_h * randf_range(0.4, 0.8), 14)
 			em.vel = Vector2(facing * randf_range(1.5, 3.5), randf_range(-0.5, 2.0))
@@ -820,9 +816,10 @@ func _wu_finish_fx() -> void:
 	var mid := gz + body_h * 0.55
 	G.shake = maxf(G.shake, 11.0)
 	G.super_flash = 14
-	var d: Fx = g._fx("dragon", gx + facing * 18, gy + 1, mid, 40)
-	d.size = 280.0
-	d.dir = facing
+	# spectre du dragon d'or (vidéo Higgsfield) qui jaillit du dernier poing, traverse l'ennemi et explose
+	var dr: Fx = g.fx_sheet("wu_dragon", gx - facing * 6, gy + 2, 150.0, facing < 0)
+	if dr != null:
+		dr.vel = Vector2(facing * 4.0, 0)     # il fonce à travers l'ennemi et sort de l'écran
 	var f: Fx = g._fx("flash", gx + facing * 40, gy, mid, 14)
 	f.size = 44.0
 	f.gold = true
@@ -952,7 +949,7 @@ func _tick_blast_chain() -> void:
 				continue
 			if absf(t.gx - x) < 18.0 and absf(t.gy - gy) < G.DEPTH_TOL + 14.0 and t.gz < 40.0 and t.state != ST.GETUP:
 				t.take_hit(self, m)
-				g.fx_spark(t.gx, t.gy + 1, t.gz + t.body_h * 0.5, true)
+				g.fx_spark(t.gx, t.gy + 1, t.gz + t.body_h * 0.5, true, t)
 				G.combo += 1
 				G.combo_timer = G.COMBO_WINDOW
 				G.score += m.dmg * 5 + mini(G.combo, 50) * 2
@@ -1315,6 +1312,10 @@ func current_frame() -> Array:
 		ST.TAUNT:
 			return _over("taunt", timer / 60.0)
 		ST.DODGE:
+			if hero_id == "wu":
+				# Bu : roulade arrière au sol puis il se redresse d'un coup de reins (images 2 à 17 du relevé)
+				var k := 1.0 - timer / 22.0
+				return ["getup", clampi(2 + int(k * 16), 2, anims["getup"].frames - 1)]
 			return _over("dodge", 1.0 - timer / 22.0)
 		ST.GRAB:
 			match grab_act:
@@ -1333,6 +1334,10 @@ func current_frame() -> Array:
 		ST.PICKUP:
 			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
 			var seq := [10, 9, 8, 8, 8, 8, 9, 10]
+			if hero_id == "wu":
+				# Bu : fin de sa roulade, accroupi les mains en avant (son relevé fait le poirier)
+				seq = [17, 16, 15, 14, 14, 14, 15, 16, 17]
+				return ["dodge", seq[clampi(int((1.0 - timer / 24.0) * seq.size()), 0, seq.size() - 1)]]
 			return ["getup", seq[clampi(int((1.0 - timer / 24.0) * seq.size()), 0, seq.size() - 1)]]
 	return _loop("idle", anim)
 

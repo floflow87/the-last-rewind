@@ -20,7 +20,7 @@ a = int(sys.argv[6]) if len(sys.argv) > 6 else 0
 b = int(sys.argv[7]) if len(sys.argv) > 7 else len(files) - 1
 STEP = int(sys.argv[8]) if len(sys.argv) > 8 else 1
 files = files[a:b + 1:STEP]
-NOISE = 14                                  # en dessous : noir de compression
+NOISE = int(os.environ.get('NOISE', '14'))   # en dessous : noir de compression (voile, étoiles)
 
 
 def load(f):

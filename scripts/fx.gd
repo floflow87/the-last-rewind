@@ -20,6 +20,10 @@ var flip := false
 var gold := false            # variante dorée (supers de Wu)
 var violet := false          # variante violette (sorts de Wu)
 var dir := 1.0               # sens (poings fantômes, dragon)
+var follow: Node2D = null    # éclat d'impact : reste collé à l'ennemi touché (même projeté)
+var follow_dx := 0.0
+var follow_dz := 0.0         # hauteur de l'éclat au-dessus des pieds de l'ennemi
+var dy := 0.0                # planche : décalage vertical du dessin (sans changer l'ordre de profondeur)
 var travel := 0.0            # distance parcourue sur la durée de vie (sorts chargés qui filent)
 
 
@@ -37,6 +41,11 @@ func _physics_process(_d: float) -> void:
 	life -= 1
 	if kind == "text":
 		gz += 0.6
+	elif kind == "sheet":
+		position.x += vel.x
+		if is_instance_valid(follow):
+			position = Vector2(roundf(follow.gx + follow_dx), roundf(follow.gy) + 3)
+			dy = height * 0.5 - follow.gz - follow_dz
 	elif kind == "ember":
 		position.x += vel.x
 		gz = maxf(0.0, gz + vel.y)
@@ -68,7 +77,7 @@ func _draw() -> void:
 			var ax: float = sheet.ax
 			if flip:
 				ax = 1.0 - ax
-			var dst := Rect2(-w * k * ax, -h * k, w * k, h * k)
+			var dst := Rect2(-w * k * ax, -h * k + dy, w * k, h * k)
 			if flip:
 				dst = Rect2(dst.position.x + dst.size.x, dst.position.y, -dst.size.x, dst.size.y)
 			draw_texture_rect_region(tex, dst, src)

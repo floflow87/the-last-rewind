@@ -300,7 +300,7 @@ func _thrown_hits() -> void:
 			G.combo_timer = G.COMBO_WINDOW
 			G.score += m.dmg * 5
 			G.shake = maxf(G.shake, m.shake)
-			G.game.fx_spark(e.gx, e.gy + 1, e.gz + e.body_h * 0.6, true)
+			G.game.fx_spark(e.gx, e.gy + 1, e.gz + e.body_h * 0.6, true, e)
 
 
 # ------------------------------------------------------------------ tremblement d'impact

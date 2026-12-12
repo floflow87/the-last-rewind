@@ -17,3 +17,5 @@ Thumbs.db
 
 # Export web généré
 /dist/
+_r3/
+_avant_*_r3/

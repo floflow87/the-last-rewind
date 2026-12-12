@@ -202,9 +202,12 @@ func attack_check(m: Dictionary = move) -> int:
 			if t is Enemy:
 				G.game.focus = t
 				G.game.focus_t = 0
-		var fx_x := clampf(t.gx, hb[0], hb[1])
-		var fx_z := clampf(t.gz + t.body_h * 0.6, hb[2], hb[3])
-		G.game.fx_spark(fx_x, t.gy + 1, fx_z, m.hitstop >= 8)
+		# éclat SUR l'ennemi touché : sur la face tournée vers l'attaquant, à la hauteur où le coup arrive (dans son corps)
+		var tx: float = t.gx
+		var side: float = signf(gx - tx) if absf(gx - tx) > 1.0 else -float(facing)
+		var fx_x: float = tx + side * t.body_w * 0.25
+		var fx_z: float = clampf((maxf(hb[2], t.gz) + minf(hb[3], t.gz + t.body_h)) * 0.5, t.gz + t.body_h * 0.3, t.gz + t.body_h * 0.85)
+		G.game.fx_spark(fx_x, t.gy + 1, fx_z, m.hitstop >= 8, t)
 	if hits > 0:
 		hitstop = m.hitstop
 		G.shake = max(G.shake, m.shake)
@@ -213,7 +216,7 @@ func attack_check(m: Dictionary = move) -> int:
 			G.combo_timer = G.COMBO_WINDOW
 			meter = min(G.METER_MAX, meter + roundi(m.meter * hits * G.METER_GAIN))
 			if gz > 0 and m.air and not m.spike:   # (la plongée, elle, continue jusqu'au sol)
-				vz = max(vz, 2.4)   # suspension en l'air quand on touche
+				vz = max(vz, float(m.get("air_lift", 2.4)))   # suspension en l'air quand on touche
 	return hits
 
 
@@ -325,7 +328,7 @@ func air_physics() -> bool:
 			G.shake = max(G.shake, 4.0)
 			G.game.fx_dust(gx - 10, gy)
 			G.game.fx_dust(gx + 10, gy)
-			G.game.fx_spark(gx, gy + 1, 4, true)
+			G.game.fx_spark(gx, gy + 1, 10, false, self)
 			return false
 		if vz < -5.5 and not bounced:
 			# rebond au sol

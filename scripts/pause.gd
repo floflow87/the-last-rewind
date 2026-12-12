@@ -720,6 +720,7 @@ func _back_key() -> String:
 
 
 func _draw_hints() -> void:
+	return      # légendes Valider / Retour / Reprendre retirées (demande : menus épurés)
 	var y := 340.0
 	var x := 310.0
 	var items := [[_ok_key(), "Valider", "ok"], [_back_key(), "Retour", "back"], [G.btn_for("start", "ps") if _pad() else G.btn("start"), "Reprendre", "start"]]

@@ -80,9 +80,8 @@ const MENU := [
 	{"id": "coop", "n": "COOP"},
 	{"id": "arcade", "n": "ARCADE", "unlock": true},      # "unlock" : ouvert quand l'histoire est terminée
 	{"id": "rush", "n": "BOSS RUSH", "unlock": true},
-	{"id": "training", "n": "ENTRAÎNEMENT"},               # le dojo : mannequins, vie et super illimitées
 	{"id": "duel", "n": "DUEL", "off": true},
-	{"id": "tips", "n": "CONSEILS DE COMBAT", "small": true, "off": true},
+	{"id": "training", "n": "DOJO", "small": true},       # l'entraînement : mannequins, vie et super illimitées
 	{"id": "extra", "n": "BONUS", "small": true, "off": true},
 	{"id": "options", "n": "OPTIONS", "small": true},
 	{"id": "quit", "n": "QUITTER", "small": true},
@@ -1010,7 +1009,7 @@ func _draw_title() -> void:
 
 
 # ------------------------------------------------------------------ 1b. menu principal (dessin)
-const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 190.0, 236.0, 248.0, 260.0, 272.0]
+const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 215.0, 227.0, 239.0, 251.0]
 
 
 func _draw_menu() -> void:
@@ -1954,6 +1953,8 @@ func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
 
 
 func _hints(items: Array, x: float, y: float, a: float) -> void:
+	# pas de légendes évidentes (valider / retour / se déplacer) : seuls les raccourcis propres à l'écran restent
+	items = items.filter(func(it): return not (it.size() > 2 and it[2] in ["ok", "back", "right"]))
 	for it in items:
 		var k: String = it[0]
 		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)

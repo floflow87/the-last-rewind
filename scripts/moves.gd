@@ -20,6 +20,7 @@ const DEFAULT := {
 	"otg": false, "air": false, "both_sides": false, "depth_bonus": 0,
 	"invuln": 0, "is_super": false, "anim": "", "anim_phases": [1, 2],
 	"spike": false, "otg_vz": 0.0, "dive_vz": 0.0, "dive_vx": 0.0, "travel": 0.0, "weapon": "",
+	"air_lift": 2.4,       # vitesse verticale redonnée à l'attaquant à chaque touche en l'air (suspension)
 }
 
 static var _data := {}
@@ -227,14 +228,14 @@ static func _build() -> void:
 			"hb": [0, 200, 6, 66], "anim": "finisher", "anim_phases": [3, 10]}),
 		# lanceur : ENVOL DE LA GRUE, double coup de pied montant (deux touches)
 		"wu:rising": mv(4, 10, 14, 4, {
-			"air": true, "move_vz": 7.2, "move_vx": 1.0, "multihit": 5,
-			"launch_vz": 7.4, "launch_vx": 0.4, "juggle_vz": 6.8,
-			"hitstop": 5, "shake": 2.0, "meter": 8,
+			"air": true, "move_vz": 6.4, "move_vx": 1.0, "multihit": 5, "air_lift": 0.0,
+			"launch_vz": 6.8, "launch_vx": 0.4, "juggle_vz": 6.0,
+			"hitstop": 3, "shake": 2.0, "meter": 8,
 			"hb": [-6, 48, 0, 104], "anim": "launcher", "anim_phases": [3, 12]}),
 		# en l'air : PIEDS DU VENT, rafale de coups de pied qui maintient l'ennemi en l'air
 		"wu:air_kick": mv(3, 12, 8, 2, {
-			"air": true, "multihit": 3, "juggle_vz": 3.0, "launch_vx": 0.5, "launch_vz": 2.0,
-			"hitstun": 20, "meter": 3, "hitstop": 2,
+			"air": true, "multihit": 6, "juggle_vz": 3.0, "launch_vx": 0.5, "launch_vz": 2.0, "air_lift": 0.9,
+			"hitstun": 22, "meter": 4, "hitstop": 1,
 			"hb": [-4, 48, -10, 46], "anim": "air_attack", "anim_phases": [0, 15]}),
 		# ↓+attaque en l'air : TALON DE LA FOUDRE, coup de hache du talon, l'ennemi rebondit très haut
 		"wu:spike": mv(4, 60, 12, 7, {

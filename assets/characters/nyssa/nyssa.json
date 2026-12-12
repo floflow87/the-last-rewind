@@ -12,7 +12,7 @@
    ],
    "fps": 12,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "walk": {
    "file": "nyssa_walk.png",
@@ -25,7 +25,7 @@
    ],
    "fps": 12,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "run": {
    "file": "nyssa_run.png",
@@ -38,7 +38,7 @@
    ],
    "fps": 14,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "atk1": {
    "file": "nyssa_atk1.png",
@@ -51,7 +51,7 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "atk2": {
    "file": "nyssa_atk2.png",
@@ -64,12 +64,12 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "atk3": {
    "file": "nyssa_atk3.png",
    "frames": 7,
-   "w": 103,
+   "w": 105,
    "h": 77,
    "origin": [
     33.0,
@@ -77,20 +77,20 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "finisher": {
    "file": "nyssa_finisher.png",
    "frames": 11,
    "w": 119,
-   "h": 82,
+   "h": 83,
    "origin": [
     41.0,
-    81.0
+    82.0
    ],
    "fps": 16,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "launcher": {
    "file": "nyssa_launcher.png",
@@ -103,12 +103,12 @@
    ],
    "fps": 16,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "jump": {
    "file": "nyssa_jump.png",
    "frames": 6,
-   "w": 77,
+   "w": 78,
    "h": 82,
    "origin": [
     16.0,
@@ -116,7 +116,7 @@
    ],
    "fps": 10,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "land": {
    "file": "nyssa_land.png",
@@ -129,7 +129,7 @@
    ],
    "fps": 16,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "air_attack": {
    "file": "nyssa_air_attack.png",
@@ -142,7 +142,7 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "slide": {
    "file": "nyssa_slide.png",
@@ -155,7 +155,7 @@
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "dodge": {
    "file": "nyssa_dodge.png",
@@ -168,7 +168,7 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "hurt": {
    "file": "nyssa_hurt.png",
@@ -181,34 +181,34 @@
    ],
    "fps": 14,
    "loop": false,
-   "res": 3,
+   "res": 4,
    "scale": 1.13
   },
   "airborne": {
    "file": "nyssa_airborne.png",
    "frames": 9,
    "w": 75,
-   "h": 50,
+   "h": 80,
    "origin": [
     39.0,
-    49.0
+    78.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "knockdown": {
    "file": "nyssa_knockdown.png",
    "frames": 7,
-   "w": 110,
+   "w": 111,
    "h": 32,
    "origin": [
-    84.0,
+    85.0,
     28.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "getup": {
    "file": "nyssa_getup.png",
@@ -221,20 +221,20 @@
    ],
    "fps": 14,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "super_charge": {
    "file": "nyssa_super_charge.png",
    "frames": 6,
    "w": 111,
-   "h": 86,
+   "h": 87,
    "origin": [
     56.0,
-    79.0
+    80.0
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "super_spin": {
    "file": "nyssa_super_spin.png",
@@ -247,12 +247,12 @@
    ],
    "fps": 16,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "superair_dive": {
    "file": "nyssa_superair_dive.png",
    "frames": 8,
-   "w": 127,
+   "w": 128,
    "h": 134,
    "origin": [
     61.0,
@@ -260,7 +260,7 @@
    ],
    "fps": 14,
    "loop": true,
-   "res": 3,
+   "res": 4,
    "scale": 0.64
   },
   "superair_hit": {
@@ -274,8 +274,9 @@
    ],
    "fps": 14,
    "loop": false,
-   "res": 3,
-   "scale": 0.64
+   "res": 4,
+   "scale": 0.64,
+   "cols": 6
   },
   "taunt": {
    "file": "nyssa_taunt.png",
@@ -288,7 +289,7 @@
    ],
    "fps": 12,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "bar_idle": {
    "file": "nyssa_bar_idle.png",
@@ -301,7 +302,8 @@
    ],
    "fps": 10,
    "loop": true,
-   "res": 3
+   "res": 4,
+   "cols": 31
   },
   "bar_walk": {
    "file": "nyssa_bar_walk.png",
@@ -314,7 +316,7 @@
    ],
    "fps": 18,
    "loop": true,
-   "res": 3
+   "res": 4
   },
   "bar_swing": {
    "file": "nyssa_bar_swing.png",
@@ -327,20 +329,21 @@
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "bar_swing2": {
    "file": "nyssa_bar_swing2.png",
    "frames": 17,
-   "w": 128,
+   "w": 129,
    "h": 87,
    "origin": [
-    49.0,
+    50.0,
     80.0
    ],
    "fps": 18,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "cols": 15
   }
  },
  "standing_height": 76

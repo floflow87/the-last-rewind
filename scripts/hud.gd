@@ -102,7 +102,7 @@ func _draw() -> void:
 	if g.training:
 		_draw_training()
 	if g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
-		_str(f_title, Vector2(G.GAME_W - 110, G.GAME_H / 2.0 - 20), "GO >>", 30, G.C_LUEUR, 2)
+		_draw_go(Vector2(G.GAME_W - 128, G.GAME_H / 2.0 - 6))
 	if g.game_over:
 		_draw_game_over()
 	if g.show_help and not (g.pause_menu != null and g.pause_menu.open):
@@ -595,3 +595,30 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 	draw_colored_polygon(pts, col)
 	pts.append(pts[0])
 	draw_polyline(pts, C_INK, 1.0)
+
+
+## « GO ▶▶ » dans le style du logo REWIND : italique, lueur violette, aberration cyan / rose, ambre, double flèche
+func _draw_go(p: Vector2) -> void:
+	var big := 44
+	var word := "GO"
+	var glitch := (Engine.get_frames_drawn() / 4) % 9 == 0
+	var sk := Transform2D(0.0, Vector2.ONE, 0.21, Vector2.ZERO)
+	for i in 10:
+		var ang := TAU * i / 10.0
+		_go_word(p + Vector2(cos(ang), sin(ang)) * 4.0, word, big, Color(0.55, 0.2, 0.95, 0.09), sk)
+	var ab := 2.0 + (3.0 if glitch else 0.0)
+	_go_word(p + Vector2(-ab, 0), word, big, Color(0.2, 0.95, 0.95, 0.6), sk)
+	_go_word(p + Vector2(ab, 0), word, big, Color(1.0, 0.2, 0.75, 0.6), sk)
+	_go_word(p, word, big, Color(0.965, 0.718, 0.29), sk)
+	var w := f_title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+	# double flèche « avance rapide » après le mot
+	var x0 := p.x + w + 10.0
+	for k in 2:
+		var x := x0 + k * 13.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x, p.y - 30), Vector2(x + 13, p.y - 17), Vector2(x, p.y - 4)]), Color(0.965, 0.718, 0.29))
+
+
+func _go_word(p: Vector2, s: String, size: int, c: Color, sk: Transform2D) -> void:
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
+	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
