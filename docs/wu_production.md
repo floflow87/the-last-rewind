@@ -1,6 +1,10 @@
 # Maître Wu Liang — fiche de production des animations
 
-**Statut (12/12/2026) : coups écrits, animations à tourner.** Wu est visible au Paladium (3e bobine), avec la mention « animations en tournage ». On ne peut pas encore le choisir. Le banc `--hero=wu` le fait jouer avec les planches de Nyssa en doublure, pour tester ses coups.
+**Statut (12/12/2026) : tourné et jouable.**
+- Les 15 vidéos sont dans `BrawlProto/docs/higgsfield/animations` (`75_wu_…` à `89_wu_…`) ; la référence de profil est dans `BrawlProto/docs/higgsfield/images/wu/`.
+- Les planches sont dans `assets/characters/wu/` : spec `wu` de `tools/hd/pack_hd.py`, détourage `process_e.py … 216 415`, puis `align_pelvis.py` et `web_safe.py`. La course a `"scale": 0.8` dans `wu.json`.
+- La vidéo d'entrée de l'écran de choix vient du salut (86) : `FLOOD=1 PAD_R=0.25 victory_panel.py … 360 12 12`. La vidéo 89 n'est pas utilisée (la caméra zoome et coupe les pieds).
+- Coût réel : 584 crédits.
 
 ## Qui il est (d'après le lore)
 

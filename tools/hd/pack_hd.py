@@ -70,6 +70,34 @@ SPEC = {
         "superair_hit": ("71_gravel_largage", 33, 48, "track", 14, False, False, 2),
         "taunt":        ("68_gravel_provocation", 12, 35, "fixed", 12, False, False),
     },
+    # Maître Wu : (vidéo, première, dernière, mode, i/s, boucle, aller-retour[, pas])
+    "wu": {
+        "idle":         ("75_wu_attente", 0, 16, "fixed", 10, True, True),
+        "walk":         ("76_wu_marche24", 54, 83, "fixed", 20, True, False),
+        "run":          ("77_wu_course24", 30, 49, "fixed", 24, True, False),
+        "atk1":         ("78_wu_poings", 5, 13, "fixed", 20, False, False),
+        "atk2":         ("78_wu_poings", 15, 26, "fixed", 20, False, False),
+        "atk3":         ("78_wu_poings", 32, 39, "fixed", 18, False, False),
+        "atk4":         ("79_wu_pied-retourne", 8, 24, "fixed", 20, False, False),
+        "finisher":     ("79_wu_pied-retourne", 26, 52, "fixed", 18, False, False, 2),
+        "launcher":     ("80_wu_grue", 12, 27, "track", 18, False, False),
+        "jump":         ("80_wu_grue", 33, 38, "track", 10, True, False),
+        "land":         ("80_wu_grue", 39, 44, "track", 16, False, False),
+        "air_attack":   ("81_wu_pieds-du-vent", 18, 34, "track", 20, False, False),
+        "spike":        ("81_wu_pieds-du-vent", 35, 47, "track", 18, False, False),
+        "scoop":        ("82_wu_balayage", 10, 36, "fixed", 18, False, False, 2),
+        "slide":        ("83_wu_pied-volant", 11, 34, "track", 14, False, False, 2),
+        "dodge":        ("84_wu_roulade", 7, 41, "track", 18, False, False, 2),
+        "hurt":         ("85_wu_touche-chute", 7, 13, "fixed", 14, False, False),
+        "airborne":     ("85_wu_touche-chute", 19, 37, "track", 12, False, False, 2),
+        "knockdown":    ("85_wu_touche-chute", 38, 44, "fixed", 12, False, False),
+        "getup":        ("85_wu_touche-chute", 74, 91, "fixed", 14, False, False),
+        "super_charge": ("87_wu_cent-poings", 12, 23, "fixed", 12, False, False),
+        "super_spin":   ("87_wu_cent-poings", 24, 35, "fixed", 18, True, False),
+        "superair_dive":("88_wu_phenix", 15, 32, "track", 14, True, False, 2),
+        "superair_hit": ("88_wu_phenix", 33, 49, "track", 14, False, False, 2),
+        "taunt":        ("86_wu_salut", 8, 56, "fixed", 12, False, False, 2),
+    },
     "grunt": {
         "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),
         "walk":      ("40_pilleur_marche", 20, 35, "fixed", 14, True, False),
@@ -126,10 +154,10 @@ def drop_below(im, y):
 
 
 old = json.load(open(OLD))["anims"]
-HERO = KIND in ("nyssa", "gravel")
+HERO = KIND in ("nyssa", "gravel", "wu")
 man = {"character": KIND, "anims": {}} if HERO else {"anims": {}}
 if HERO:
-    man["standing_height"] = 76 if KIND == "nyssa" else 78
+    man["standing_height"] = {"nyssa": 76, "gravel": 78, "wu": 72}[KIND]
 ONLY = set(os.environ.get("ONLY", "").split(",")) - {""}
 for name, sp in SPEC[KIND].items():
     vk, a, b, mode, fps, loop, pingpong = sp[:7]

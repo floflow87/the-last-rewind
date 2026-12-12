@@ -5,7 +5,7 @@ usage : python victory_panel.py <dossier_images> <sortie.png> [hauteur=450] [col
 """
 import sys, os, json, glob
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageDraw
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 H = int(sys.argv[3]) if len(sys.argv) > 3 else 450
@@ -28,12 +28,27 @@ def cut(a):
     al = np.clip((d - 24) / 30, 0, 1)
     m = Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
     al = np.minimum(al, np.maximum(np.asarray(m).astype(np.float32) / 255, (al > 0.95) * 1.0))
+    if FLOOD:
+        # vêtements sombres proches du violet : seul le fond RELIÉ AUX BORDS devient transparent
+        near = Image.fromarray(((d < 20) * 255).astype(np.uint8)).copy()
+        hh, ww = d.shape
+        for x in range(0, ww, 16):
+            for y in (0, hh - 1):
+                if near.getpixel((x, y)) == 255:
+                    ImageDraw.floodfill(near, (x, y), 128)
+        for y in range(0, hh, 16):
+            for x in (0, ww - 1):
+                if near.getpixel((x, y)) == 255:
+                    ImageDraw.floodfill(near, (x, y), 128)
+        outside = Image.fromarray(((np.asarray(near) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+        al = np.where(np.asarray(outside) > 0, al, 1.0)
     w = al[..., None]
     fg = (a - bg * (1 - w)) / np.maximum(w, 0.05)      # retire le violet des bords
     rgb = np.clip(np.where(w > 0.98, a, fg), 0, 255)
     return np.dstack([rgb, al * 255])
 
 
+FLOOD = os.environ.get('FLOOD', '') == '1'   # détourage par remplissage depuis les bords
 PAD_R = float(os.environ.get('PAD_R', '0'))   # marge à droite (part de la largeur du corps) pour la douille, la fumée...
 frames = [cut(np.asarray(Image.open(f).convert('RGB')).astype(np.float32)) for f in files]
 ys, xs = [], []

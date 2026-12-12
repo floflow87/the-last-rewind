@@ -31,9 +31,9 @@ var grab_from := 0.0          # x de l'ennemi au moment où on l'attrape (il est
 var grab_idle := 0            # images tenues sans rien faire : l'ennemi se libère à GRAB_FREE
 const GRAB_FREE := 125        # ≈ 2 s
 # animations propres à un héros, remplacées par une animation proche tant que ses planches n'existent pas
-const STAND_IN := {"atk4": "atk2", "scoop": "launcher"}
+const STAND_IN := {"atk4": "atk2", "scoop": "launcher", "spike": "air_attack"}
 # image « main tendue » au moment d'empoigner (sans traînée de lame ni tir)
-const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6]}
+const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6], "wu": ["atk1", 4]}
 const GRAB_DIST := 27.0
 
 # entrées

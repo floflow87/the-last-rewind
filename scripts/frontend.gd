@@ -45,7 +45,7 @@ const HEROES := [
 		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
 	{"id": "wu", "n": "MAÎTRE WU LIANG", "origin": "Un tournoi clandestin, Hong Kong 1974",
 		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
-		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 200.0},
+		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 158.0},
 	{"id": ""}, {"id": ""}, {"id": ""},
 ]
 
