@@ -362,16 +362,16 @@
   "enter": {
    "file": "nyssa_enter.png",
    "frames": 45,
-   "w": 129.5,
-   "h": 81.75,
+   "w": 67.25,
+   "h": 78.25,
    "origin": [
-    49.5,
-    81.32
+    36.46,
+    77.85
    ],
    "fps": 15,
    "loop": false,
    "res": 4,
-   "cols": 30
+   "cols": 45
   }
  },
  "standing_height": 76
