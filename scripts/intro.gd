@@ -33,10 +33,10 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	player = VideoStreamPlayer.new()
+	player.bus = "Musique"
 	player.set_anchors_preset(Control.PRESET_FULL_RECT)
 	player.expand = true
 	player.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # le projet est en « nearest » pour le pixel art
-	player.bus = "Master"
 	add_child(player)
 	overlay = Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)

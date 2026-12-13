@@ -336,7 +336,7 @@ func _options() -> Array:
 		["Aide des touches à l'écran", g.show_help],
 		["Ralenti ×0,25 (entraînement)", Engine.time_scale < 1.0],
 		["Afficher les zones de coups", G.debug],
-	]
+	] + G.opt_extra_rows()
 
 
 func _options_input(a: String) -> void:
@@ -345,7 +345,11 @@ func _options_input(a: String) -> void:
 		"up": opt_sel = (opt_sel + n - 1) % n
 		"down": opt_sel = (opt_sel + 1) % n
 		"back", "start": view = "menu"
+		"left": G.opt_step(_options()[opt_sel], -1)
+		"right": G.opt_step(_options()[opt_sel], 1)
 		"ok":
+			if G.opt_activate(_options()[opt_sel]):
+				return
 			match opt_sel:
 				0:
 					var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -693,7 +697,6 @@ func _draw_options() -> void:
 	var y := r.position.y + 72.0
 	var opts := _options()
 	for i in opts.size():
-		var on: bool = opts[i][1]
 		var oi := i
 		_hit(Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18), func() -> void:
 			opt_sel = oi
@@ -703,10 +706,7 @@ func _draw_options() -> void:
 			draw_rect(Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18), Color(C_TEAL, 0.18))
 			draw_rect(Rect2(x0 - 6, y - 12, 2, 18), C_TEAL)
 		_str(f_txt, Vector2(x0, y), opts[i][0], 8, C_TXT)
-		# interrupteur
-		var sw := Rect2(x1 - 24, y - 9, 24, 11)
-		_round_rect(sw, C_TEAL if on else Color(0.25, 0.21, 0.38), 5)
-		draw_circle(Vector2(sw.end.x - 5.5 if on else sw.position.x + 5.5, sw.position.y + 5.5), 4.0, C_TXT)
+		G.draw_opt_value(self, f_txt, x1, y, opts[i], 1.0, C_TEAL, C_TXT, C_LAV_DIM)
 		y += 24.0
 	_str(f_txt, Vector2(x0, r.end.y - 14), "%s pour changer · %s pour revenir au menu" % [_ok_key(), _back_key()], 6, C_LAV_DIM)
 

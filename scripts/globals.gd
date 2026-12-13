@@ -215,6 +215,7 @@ func reset() -> void:
 func _ready() -> void:
 	load_progress()
 	load_binds()
+	load_audio()
 	for id in Input.get_connected_joypads():
 		print("[manette] n°%d : %s" % [id, Input.get_joy_name(id)])
 	Input.joy_connection_changed.connect(func(id: int, ok: bool) -> void:
@@ -626,3 +627,194 @@ func lvl_dir() -> String:
 func load_json(path: String) -> Variant:
 	path = _lowres_path(path)
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+# ------------------------------------------------------------------ son : musique et bruitages réglés à part
+const AUDIO_PATH := "user://son.cfg"
+const VOL_STEPS := 10
+var music_on := true
+var music_vol := 8           # 0 à VOL_STEPS
+var sfx_on := true
+var sfx_vol := 8
+var AUDIO_SAVE := true     # bancs : on ne touche pas au fichier du joueur
+
+
+func load_audio() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(AUDIO_PATH) == OK:
+		music_on = bool(cf.get_value("musique", "actif", true))
+		music_vol = clampi(int(cf.get_value("musique", "volume", 8)), 0, VOL_STEPS)
+		sfx_on = bool(cf.get_value("effets", "actif", true))
+		sfx_vol = clampi(int(cf.get_value("effets", "volume", 8)), 0, VOL_STEPS)
+	apply_audio()
+
+
+func save_audio() -> void:
+	if not AUDIO_SAVE:
+		return
+	var cf := ConfigFile.new()
+	cf.set_value("musique", "actif", music_on)
+	cf.set_value("musique", "volume", music_vol)
+	cf.set_value("effets", "actif", sfx_on)
+	cf.set_value("effets", "volume", sfx_vol)
+	cf.save(AUDIO_PATH)
+
+
+## Les deux bus « Musique » et « Effets » (créés au besoin) suivent les réglages
+func apply_audio() -> void:
+	for b in [["Musique", music_on, music_vol], ["Effets", sfx_on, sfx_vol]]:
+		var i := audio_bus(b[0])
+		AudioServer.set_bus_mute(i, not b[1] or b[2] == 0)
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(b[2]) / VOL_STEPS, 0.001)))
+
+
+func audio_bus(name: String) -> int:
+	var i := AudioServer.get_bus_index(name)
+	if i < 0:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, "Master")
+	return i
+
+
+## Ligne de réglage du son : ✕ coupe / remet, ◄ ► change le volume
+func audio_toggle(music: bool) -> void:
+	if music:
+		music_on = not music_on
+	else:
+		sfx_on = not sfx_on
+	apply_audio()
+	save_audio()
+
+
+func audio_step(music: bool, d: int) -> void:
+	if music:
+		music_vol = clampi(music_vol + d, 0, VOL_STEPS)
+		music_on = music_on or d > 0
+	else:
+		sfx_vol = clampi(sfx_vol + d, 0, VOL_STEPS)
+		sfx_on = sfx_on or d > 0
+	apply_audio()
+	save_audio()
+
+
+# ------------------------------------------------------------------ version : vérifier s'il y a plus récent
+const GAME_VERSION := "0.1.0"
+const VERSION_URL := "https://play.thelastrewind.com/version.json"
+const DOWNLOAD_URL := "https://www.thelastrewind.com"
+var update_state := ""       # "", "check", "ok", "new", "err"
+var update_latest := ""
+var _update_req: HTTPRequest = null
+
+
+func check_update() -> void:
+	if update_state == "check":
+		return
+	update_state = "check"
+	if _update_req == null:
+		_update_req = HTTPRequest.new()
+		_update_req.timeout = 8.0
+		add_child(_update_req)
+		_update_req.request_completed.connect(_on_update)
+	if _update_req.request(VERSION_URL + "?t=%d" % Time.get_unix_time_from_system()) != OK:
+		update_state = "err"
+
+
+func _on_update(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		update_state = "err"
+		return
+	var d = JSON.parse_string(body.get_string_from_utf8())
+	if not d is Dictionary or not d.has("version"):
+		update_state = "err"
+		return
+	update_latest = str(d.version)
+	update_state = "new" if version_newer(update_latest, GAME_VERSION) else "ok"
+
+
+func version_newer(a: String, b: String) -> bool:
+	var pa := a.split(".")
+	var pb := b.split(".")
+	for i in maxi(pa.size(), pb.size()):
+		var x := int(pa[i]) if i < pa.size() else 0
+		var y := int(pb[i]) if i < pb.size() else 0
+		if x != y:
+			return x > y
+	return false
+
+
+## Version en ligne : un rechargement suffit. Version installée : la page de téléchargement.
+func apply_update() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("location.reload(true)")
+	else:
+		OS.shell_open(DOWNLOAD_URL)
+
+
+func update_label() -> String:
+	match update_state:
+		"check": return "Vérification…"
+		"ok": return "À jour"
+		"new": return "%s disponible : %s" % [update_latest, "recharger" if OS.has_feature("web") else "télécharger"]
+		"err": return "Hors ligne, réessayer"
+	return "Vérifier"
+
+
+# ------------------------------------------------------------------ lignes d'options partagées (accueil et pause)
+## [libellé, valeur, genre] : "mus" / "sfx" = son (interrupteur + jauge), "ver" = version
+func opt_extra_rows() -> Array:
+	return [
+		["Musique", music_on, "mus"],
+		["Effets sonores", sfx_on, "sfx"],
+		["Version %s" % GAME_VERSION, false, "ver"],
+	]
+
+
+## Valider sur une ligne partagée : renvoie false si ce n'en est pas une
+func opt_activate(row: Array) -> bool:
+	match row[2] if row.size() > 2 else "":
+		"mus": audio_toggle(true)
+		"sfx": audio_toggle(false)
+		"ver":
+			if update_state == "new":
+				apply_update()
+			else:
+				check_update()
+		_: return false
+	return true
+
+
+## ◄ ► sur une ligne de son : renvoie false si la ligne n'a pas de jauge
+func opt_step(row: Array, d: int) -> bool:
+	match row[2] if row.size() > 2 else "":
+		"mus": audio_step(true, d)
+		"sfx": audio_step(false, d)
+		_: return false
+	return true
+
+
+## Valeur à droite de la ligne : interrupteur, jauge de volume, ou état de la version
+func draw_opt_value(ci: CanvasItem, f: Font, x1: float, y: float, row: Array, k: float, teal: Color, txt: Color, dim: Color) -> void:
+	var kind: String = row[2] if row.size() > 2 else ""
+	if kind == "ver":
+		var c := Color(1.0, 0.72, 0.29, k) if update_state == "new" else Color(dim, k)
+		ci.draw_string(f, Vector2(x1 - 150, y), update_label(), HORIZONTAL_ALIGNMENT_RIGHT, 150, 7, c)
+		return
+	var on: bool = row[1]
+	var sw := Rect2(x1 - 24, y - 9, 24, 11)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(teal, k) if on else Color(0.25, 0.21, 0.38, k)
+	sb.set_corner_radius_all(5)
+	sb.anti_aliasing = true
+	ci.draw_style_box(sb, sw)
+	ci.draw_circle(Vector2(sw.end.x - 5.5 if on else sw.position.x + 5.5, sw.position.y + 5.5), 4.0, Color(txt, k))
+	if kind == "mus" or kind == "sfx":
+		var v: int = music_vol if kind == "mus" else sfx_vol
+		var gx := x1 - 34 - VOL_STEPS * 5
+		ci.draw_string(f, Vector2(gx - 9, y), "◄", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(dim, k))
+		for i in VOL_STEPS:
+			var hh := 3.0 + i * 0.6
+			var c := Color(teal, k * (1.0 if on else 0.35)) if i < v else Color(0.25, 0.21, 0.38, k)
+			ci.draw_rect(Rect2(gx + i * 5, y - hh, 3.5, hh), c)
+		ci.draw_string(f, Vector2(gx + VOL_STEPS * 5 + 1, y), "►", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(dim, k))

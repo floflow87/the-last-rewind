@@ -287,6 +287,7 @@ func _ready() -> void:
 		if h.id != "" and ResourceLoader.exists(sp):
 			intro_sfx[h.id] = load(sp)
 	intro_snd.volume_db = -4.0
+	intro_snd.bus = "Effets"
 	add_child(intro_snd)
 	for i in 40:
 		dust.append(Vector3(randf(), randf(), randf_range(0.3, 1.0)))
@@ -724,8 +725,14 @@ func _menu_act(a: String) -> void:
 		match a:
 			"up": ssel = (ssel + n - 1) % n
 			"down": ssel = (ssel + 1) % n
-			"back", "left": msub = ""
-			"ok", "right": _toggle_option(ssel)
+			"left":
+				if not G.opt_step(_options()[ssel], -1):
+					msub = ""
+			"right":
+				if not G.opt_step(_options()[ssel], 1):
+					_toggle_option(ssel)
+			"back": msub = ""
+			"ok": _toggle_option(ssel)
 		return
 	if msub != "":
 		var list: Array = SUB[msub]
@@ -1339,10 +1346,12 @@ func _options() -> Array:
 		["Aide des touches à l'écran", G.show_help],
 		["Ralenti ×0,25 (entraînement)", G.slow],
 		["Afficher les zones de coups", G.debug],
-	]
+	] + G.opt_extra_rows()
 
 
 func _toggle_option(i: int) -> void:
+	if G.opt_activate(_options()[i]):
+		return
 	match i:
 		0:
 			var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -1368,7 +1377,6 @@ func _draw_options() -> void:
 	var x1 := r.end.x - 16.0
 	var y := r.position.y + 40.0
 	for i in opts.size():
-		var on: bool = opts[i][1]
 		var oi := i
 		var row := Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18)
 		_hit(row, func() -> void:
@@ -1379,9 +1387,7 @@ func _draw_options() -> void:
 			draw_rect(row, Color(C_TEAL, 0.18 * k))
 			draw_rect(Rect2(row.position.x, row.position.y, 2, row.size.y), Color(C_TEAL, k))
 		_str(f_txt, Vector2(x0, y), opts[i][0], 8, Color(C_TXT, k))
-		var sw := Rect2(x1 - 24, y - 9, 24, 11)
-		_round_rect(sw, Color(C_TEAL, k) if on else Color(0.25, 0.21, 0.38, k), 5)
-		draw_circle(Vector2(sw.end.x - 5.5 if on else sw.position.x + 5.5, sw.position.y + 5.5), 4.0, Color(C_TXT, k))
+		G.draw_opt_value(self, f_txt, x1, y, opts[i], k, C_TEAL, C_TXT, C_LAV)
 		y += 24.0
 	_str(f_txt, Vector2(x0, r.end.y - 8), "Réglages valables aussi en jeu (menu pause)", 6, Color(C_LAV, 0.8 * k))
 
@@ -2503,22 +2509,30 @@ func _bench() -> void:
 	if "--frontopts" in OS.get_cmdline_user_args():
 		# banc : Options du menu principal (2 crans vers le bas), on active l'aide et le ralenti
 		_bt += get_process_delta_time()
-		var steps := [[0.2, "go"], [0.6, "down"], [0.7, "down"], [0.8, "ok"], [1.2, "shot", "o1_options"], [1.3, "down"], [1.4, "ok"],
-			[1.5, "down"], [1.6, "ok"], [1.9, "shot", "o2_actives"], [2.0, "back"], [2.3, "shot", "o3_ferme"]]
+		var steps := [[0.2, "go"], [0.6, "toopts"], [0.8, "ok"], [1.2, "shot", "o1_options"], [1.3, "down"], [1.4, "ok"],
+			[1.5, "down"], [1.6, "ok"], [1.9, "shot", "o2_actives"],
+			# son : musique -2 crans, effets coupés, puis vérification de la version (tout est remis en place à la fin)
+			[2.0, "down"], [2.05, "down"], [2.15, "left"], [2.2, "left"], [2.25, "down"], [2.3, "ok"],
+			[2.35, "down"], [2.4, "ok"], [4.5, "shot", "o4_son_version"],
+						[4.9, "back"], [5.1, "shot", "o3_ferme"]]
 		for i in steps.size():
 			var st: Array = steps[i]
 			if _bt >= st[0] and not _done_steps.has(i):
 				_done_steps[i] = true
 				if st[1] == "go":
+					G.AUDIO_SAVE = false
 					G.slots = [{"dev": G.DEV_KEYS, "hero": G.hero, "bot": false}]
 					_open_menu()
+				elif st[1] == "toopts":
+					msel = MENU.map(func(m): return m.id).find("options")
 				elif st[1] == "shot":
 					if G.shots_dir != "":
 						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [G.shots_dir, st[2]])
-					print("[options] %s choix=%d sous=%s/%d aide=%s ralenti=%s zones=%s" % [st[2], msel, msub, ssel, G.show_help, G.slow, G.debug])
+					print("[options] %s choix=%d sous=%s/%d aide=%s ralenti=%s zones=%s musique=%s/%d effets=%s/%d version=%s %s" % [st[2], msel, msub, ssel, G.show_help, G.slow, G.debug, G.music_on, G.music_vol, G.sfx_on, G.sfx_vol, G.update_state, G.update_latest])
 				else:
 					_act(st[1])
-		if _bt > 2.5:
+		if _bt > 5.3:
+			G.load_audio()      # banc : les réglages de son du joueur restent ceux du fichier
 			get_tree().quit()
 		return
 	if "--frontmenu" in OS.get_cmdline_user_args():

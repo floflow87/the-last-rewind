@@ -60,6 +60,9 @@ run_godot() {
 run_godot import --import
 mkdir -p "$project/dist"
 run_godot export --export-release Web "$project/dist/index.html"
-for asset in index.html index.js index.wasm index.pck; do
+# numéro de version lu par le jeu (Options > Version) pour savoir s'il existe plus récent
+ver="$(sed -n 's/^const GAME_VERSION := "\(.*\)"$/\1/p' "$project/scripts/globals.gd")"
+printf '{"version": "%s"}\n' "$ver" > "$project/dist/version.json"
+for asset in index.html index.js index.wasm index.pck version.json; do
   test -s "$project/dist/$asset"
 done

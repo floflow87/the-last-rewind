@@ -34,10 +34,12 @@ var _grunt_cd := {}          # ennemi -> image du dernier cri (pas un cri à cha
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = AudioStreamPlayer.new()
+	_player.bus = "Musique"
 	add_child(_player)
 	for i in VOICES:
 		var v := AudioStreamPlayer.new()
 		v.volume_db = -3.0
+		v.bus = "Effets"
 		add_child(v)
 		_voices.append(v)
 	for k in _hits:
