@@ -1519,6 +1519,13 @@ func _draw_heroes_ui(a: float) -> void:
 			_padlock(self, inner.get_center() + Vector2(0, 1), 0.8, Color(C_LAV_DIM, a))
 		if not selc:
 			draw_rect(inner, Color(0.02, 0.01, 0.05, 0.25 * a))     # les autres bobines un peu éteintes
+		# paliers débloqués au comptoir de Marius : 1, 2 ou 3 petits éclats dans le coin haut droit
+		if HEROES[i].id != "" and not _hero_locked(HEROES[i]):
+			var rang: int = G.upgrade(HEROES[i].id).rang
+			for k in rang:
+				var ec := Vector2(inner.end.x - 4.5 - k * 7.0, inner.position.y + 5.0)
+				draw_circle(ec, 4.2, Color(0.02, 0.01, 0.05, 0.75 * a))
+				_eclat_icon(ec, 2.8, a)
 		if a > 0.5:
 			var hi := i
 			_hit(r.grow(3), func() -> void:

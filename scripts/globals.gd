@@ -67,7 +67,7 @@ const HEROES := {
 			"Attaque plongée (en l'air)", "Faucheuse (relance au sol)", "Glissade", "Roulade d'esquive", "Ramasser un objet",
 			"Provocation : +½ barre de super", "Super : Tempête de lames", "Super aérien : Chute de la dune",
 			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de genou", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
-	"gravel": {"name": "WALKER", "full": "SERGENT WALKER", "ready": true, "portrait": "res://assets/ui/gravel_portrait.png", "hp": 150, "speed": 0.84, "scale": 1.06,
+	"gravel": {"name": "WALKER", "full": "SERGENT WALKER", "ready": true, "portrait": "res://assets/ui/gravel_portrait.png", "hp": 150, "speed": 0.84, "scale": 1.0,
 		"body": [28, 70], "color": Color("8fbf4a"),
 		"moves": ["Combo de la crosse", "Uppercut au fusil", "Botte plongeante", "Relance (après une touche)",
 			"Chute du coude plongée (en l'air)", "Coup de rangers (relance au sol)", "Placage d'épaule (blindé)", "Plongeon à couvert",

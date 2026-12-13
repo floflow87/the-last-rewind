@@ -32,6 +32,7 @@ var fences: Array = []     # [x0, x1] des clôtures barbelées (étincelles)
 var sparks: Array = []     # [x, y, vx, vy, âge]
 var arcs: Array = []       # [x, y, âge] éclairs électriques
 var flashes: Array = []    # [x, y, âge]
+var spouts: Array = []     # gouttières qui coulent : [x, y bouche, y arrivée] (Le Bas-Port)
 var fog: Array = []        # Le Bas-Port : nappes de brouillard [x écran, y, rayon, vitesse, phase, devant ?]
 
 
@@ -52,6 +53,7 @@ func _ready() -> void:
 	if FileAccess.file_exists(dir + "world.json"):
 		# fumée qui sort des grilles et des plaques d'égout de la rue, et du cendrier du repaire de la Reine
 		var wd: Dictionary = G.load_json(dir + "world.json")
+		spouts = wd.get("spouts", [])
 		if wd.get("weather", "") != "fog":      # (les trappes du port ne fument pas)
 			for g in wd.get("drains", []):
 				vents.append([float(g[0]), float(g[1]) - 2.0, 2])
@@ -197,6 +199,7 @@ func _draw() -> void:
 		draw_circle(pos, p[4] * 1.6, Color(tint, 0.07 * a))
 		draw_circle(pos, p[4], Color(tint, 0.15 * a))
 		draw_circle(pos + Vector2(-p[4] * 0.3, -p[4] * 0.25), p[4] * 0.55, Color(tint.lightened(0.15), 0.1 * a))
+	_draw_spouts(cx)
 	# pluie lointaine et moyenne : derrière les personnages
 	_draw_rain(self, cx, false)
 	_draw_fog(self, cx, false)
@@ -208,6 +211,43 @@ func _draw() -> void:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(1.0, 0.6, 0.3, al + 0.2))
 		else:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(0.75, 0.7, 0.72, al))
+
+
+## Eau qui tombe d'une gouttière : filet qui ondule, reflets qui descendent, éclaboussures et ronds dans l'eau
+func _draw_spouts(cx: float) -> void:
+	for sp in spouts:
+		var x: float = sp[0]
+		if x < cx - 40 or x > cx + G.GAME_W + 40:
+			continue
+		var y0: float = sp[1]
+		var y1: float = sp[2]
+		var n := int((y1 - y0) / 2.0)
+		# le filet : trois brins qui ondulent un peu, plus large en bas
+		for strand in 3:
+			var pts := PackedVector2Array()
+			for i in n + 1:
+				var y := y0 + i * 2.0
+				var k := float(i) / n
+				var w := 0.6 + k * 1.4
+				pts.append(Vector2(x + (strand - 1) * w + sin(t * 0.45 + y * 0.35 + strand * 2.0) * (0.3 + k * 0.6), y))
+			draw_polyline(pts, Color(0.62, 0.86, 0.95, [0.35, 0.6, 0.35][strand]), 1.0)
+		# reflets qui glissent vers le bas
+		for j in 4:
+			var yy := y0 + fmod(t * 2.2 + j * (y1 - y0) / 4.0, y1 - y0)
+			draw_rect(Rect2(x - 0.5 + sin(t * 0.45 + yy * 0.35) * 0.5, yy, 1.0, 2.5), Color(0.92, 0.98, 1.0, 0.8))
+		# éclaboussures à l'arrivée
+		for j in 6:
+			var ph := fmod(t * 0.07 + j * 0.37, 1.0)
+			var dir := -1.0 if j % 2 == 0 else 1.0
+			var px := x + dir * (1.0 + ph * (4.0 + j))
+			var py := y1 - sin(ph * PI) * (3.0 + (j % 3) * 1.5)
+			draw_rect(Rect2(px, py, 1, 1), Color(0.8, 0.94, 1.0, 0.85 * (1.0 - ph)))
+		# ronds dans l'eau du tonneau
+		for j in 2:
+			var ph := fmod(t * 0.025 + j * 0.5, 1.0)
+			draw_set_transform(Vector2(x, y1 + 1.0), 0.0, Vector2(1.0, 0.3))
+			draw_arc(Vector2.ZERO, 2.0 + ph * 9.0, 0, TAU, 18, Color(0.75, 0.92, 1.0, 0.5 * (1.0 - ph)), 1.0)
+			draw_set_transform(Vector2.ZERO)
 
 
 func _draw_glow() -> void:

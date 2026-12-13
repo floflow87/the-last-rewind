@@ -27,7 +27,8 @@
    "fps": 20,
    "loop": true,
    "res": 4,
-   "cols": 18
+   "cols": 18,
+   "scale": 0.92
   },
   "run": {
    "file": "gravel_run.png",
