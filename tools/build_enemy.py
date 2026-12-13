@@ -46,6 +46,8 @@ def despill(a, al, bg):
     fg = (a - bg * (1 - w)) / np.maximum(w, 0.05)
     return np.clip(np.where(w > 0.98, a, fg), 0, 255)
 
+PAD = 400
+
 def build(key, cfg):
     man = {'anims': {}}
     os.makedirs(f'{OUT}/{key}', exist_ok=True)
@@ -63,24 +65,28 @@ def build(key, cfg):
             a = load(d, i); bg = bgcol(a)
             al = alpha_of(a, bg)
             al[int(anchor[1]) + 14:] = 0   # rien sous le sol (ombre)
+            fd = vc.get('fade', 0)
+            if fd:
+                # ce qui sort du cadre de la vidéo (fumée, étincelles, moto éjectée) s'estompe au lieu d'être tranché net
+                hh_, ww_ = al.shape
+                rx_ = np.clip(np.minimum(np.arange(ww_), ww_ - 1 - np.arange(ww_)) / fd, 0, 1)
+                ry_ = np.clip(np.arange(hh_) / fd, 0, 1)
+                al = al * (rx_[None, :] ** 1.5) * (ry_[:, None] ** 1.5)
             rgb = despill(a, al, bg)
             r = np.dstack([rgb, al * 255])
             if ref_rx is not None:
+                # recalage dans une toile élargie (PAD de chaque côté) : la fumée derrière la moto n'est pas tranchée
                 dx = int(np.where(al > 0.5)[1].max() - ref_rx)
-                sh = np.zeros_like(r)
-                if dx > 0:
-                    sh[:, :r.shape[1] - dx] = r[:, dx:]
-                elif dx < 0:
-                    sh[:, -dx:] = r[:, :r.shape[1] + dx]
-                else:
-                    sh = r
+                sh = np.zeros((r.shape[0], r.shape[1] + 2 * PAD, 4), r.dtype)
+                sh[:, PAD - dx:PAD - dx + r.shape[1]] = r
                 r = sh
             rgba.append(r)
         ys, xs = [], []
         for r in rgba:
-            yy, xx = np.where(r[..., 3] > 40)
+            yy, xx = np.where(r[..., 3] > 6)
             ys += [yy.min(), yy.max()]; xs += [xx.min(), xx.max()]
-        x0, x1, y0, y1 = max(0, min(xs) - 4), min(1280, max(xs) + 4), max(0, min(ys) - 4), min(720, max(ys) + 2, int(anchor[1]) + 6)
+        ax = anchor[0] + (PAD if ref_rx is not None else 0)
+        x0, x1, y0, y1 = max(0, min(xs) - 4), min(rgba[0].shape[1], max(xs) + 4), max(0, min(ys) - 4), min(720, max(ys) + 2, int(anchor[1]) + 6)
         w = int(round((x1 - x0) * scale)); h = int(round((y1 - y0) * scale))
         strip = Image.new('RGBA', (w * len(rgba), h))
         for k, r in enumerate(rgba):
@@ -94,7 +100,7 @@ def build(key, cfg):
         fn = f'{key}_{name}.png'
         strip.save(f'{OUT}/{key}/{fn}')
         a = {'file': fn, 'frames': len(rgba), 'w': w, 'h': h,
-             'origin': [int(round((anchor[0] - x0) * scale)), int(round((anchor[1] - y0) * scale))],
+             'origin': [int(round((ax - x0) * scale)), int(round((anchor[1] - y0) * scale))],
              'fps': spec['fps'], 'loop': spec.get('loop', False)}
         if 'phases' in spec: a['phases'] = spec['phases']
         man['anims'][name] = a

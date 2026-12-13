@@ -786,10 +786,16 @@ func _holetest_tick() -> void:
 				if e.queen:
 					print("[reine] f=%d pv=%d/%d moto=%s kind=%s coup=%s etat=%d passes=%d ennemis=%d joueur=%d" % [frame, e.hp, e.hp_max, e.riding, e.kind, e.atk_move, e.state, e.passes, get_tree().get_nodes_in_group("enemies").size(), player.hp])
 		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.queen and e.pull_t == e.PULL_LEN - 1:
+				print("[reine] f=%d tire la chaine" % frame)
+			if e.queen and e.pull_t > 0 and G.shots_dir != "" and e.pull_t % 12 == 0:
+				get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
 			if e.queen and e.move != null and e.mframe == 1:
 				print("[reine] f=%d attaque %s" % [frame, e.move.name])
 		if G.shots_dir != "" and frame % 120 == 0:
 			get_viewport().get_texture().get_image().save_png("%s/q%05d.png" % [G.shots_dir, frame])
+		if G.shots_dir != "" and frame % 8 == 0 and world.get_children().any(func(n): return n is Projectile and n.kind == "tire" and n.t > 0):
+			get_viewport().get_texture().get_image().save_png("%s/r%05d.png" % [G.shots_dir, frame])
 		if frame == 3600 or victory():
 			print("[reine] fin f=%d victoire=%s" % [frame, victory()])
 			get_tree().quit()
@@ -1218,7 +1224,13 @@ func _apply_cam() -> void:
 	# parallaxe : chaque couche avance à sa vitesse
 	for l in parallax:
 		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
+	# pas de premier plan de rue (lampadaires, poteaux) à l'intérieur des bâtiments
+	var indoor := false
+	for d in wdata.get("interiors", []):
+		if cam_x + G.GAME_W > float(d[0]) + 40.0 and cam_x < float(d[1]):
+			indoor = true
 	for it in fg_items:
+		it[0].visible = not indoor
 		it[0].position.x = roundf(it[1] - cam_x * 0.3)
 		if it[0].position.y < 0:
 			# chaîne de grue : la charge se balance doucement
@@ -1980,6 +1992,22 @@ func _physics_process(_d: float) -> void:
 	else:
 		super_frame_in = 0
 
+	if "--checktest" in OS.get_cmdline_user_args() and players.size() > 1:
+		# banc : deux héros côte à côte, J1 appuie sur L1 -> check
+		if frame == 2:
+			wave_i = waves.size()
+			for i in 2:
+				players[i].bot = false
+				players[i].gx = 220.0 + i * 50.0
+				players[i].gy = 300.0
+		if frame == 30:
+			players[0].buf.taunt = G.BUFFER_FRAMES
+		if frame in [40, 52, 62, 90]:
+			print("[check] f=%d face=%d,%d x=%d,%d etats=%d,%d avec=%s,%s super=%d,%d" % [frame, players[0].facing, players[1].facing, players[0].gx, players[1].gx, players[0].state, players[1].state, players[0].check_with != null, players[1].check_with != null, players[0].meter, players[1].meter])
+		if G.shots_dir != "" and frame >= 28 and frame <= 84 and frame % 4 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/c%05d.png" % [G.shots_dir, frame])
+		if frame == 100:
+			get_tree().quit()
 	if tour:
 		wave_i = waves.size()
 		player.gx = 60 + frame * 6

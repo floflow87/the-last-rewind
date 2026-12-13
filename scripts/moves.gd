@@ -310,6 +310,9 @@ static func _build() -> void:
 		"e_slam": mv(30, 6, 38, 16, {
 			"launch_vz": 5.6, "launch_vx": 2.5, "meter": 0, "hitstop": 10, "shake": 5.0,
 			"hb": [0, 56, 0, 70]}),
+		# Reine Châssis : les pneus lâchés en tirant sur la chaîne renversent tout sur leur passage
+		"e_tire": mv(0, 1, 0, 10, {
+			"launch_vz": 4.0, "launch_vx": 3.6, "meter": 0, "hitstop": 5, "shake": 3.0}),
 		# Reine Châssis à pied : la tronçonneuse, longue et lourde
 		"e_saw": mv(20, 10, 28, 14, {
 			"launch_vz": 4.4, "launch_vx": 4.2, "meter": 0, "hitstop": 7, "shake": 3.5,

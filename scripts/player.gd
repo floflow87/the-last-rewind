@@ -19,6 +19,11 @@ var air_count := 0
 var dodge_cd := 0
 const TAUNT_CD := 720        # 12 s entre deux nargues qui rendent de l'énergie (la nargue reste toujours possible)
 var taunt_cd := 0
+var check_with = null        # coop : le partenaire avec qui il se fait un check (L1 près de lui)
+const CHECK_LEN := 48
+## pose du check : planche, image bras replié, image bras tendu vers le partenaire
+const CHECK_REACH := {"wu": 40.0, "gravel": 34.0, "nyssa": 30.0}   # demi-écart au contact
+const CHECK_POSE := {"wu": ["atk1", 0, 7], "gravel": ["call", 18, 29], "nyssa": ["taunt", 0, 8]}
 var dodge_vy := 0.0
 var anim_name := "idle"
 var anim_t := 0            # images depuis le début de l'animation courante
@@ -332,6 +337,12 @@ func try_ground_actions() -> bool:
 		return true
 	if buf.taunt > 0:
 		buf.taunt = 0
+		var mate = _check_partner()
+		if mate != null:
+			_start_check(mate)
+			mate._start_check(self)
+			return true
+		check_with = null
 		state = ST.TAUNT
 		timer = 0
 		vx = 0.0
@@ -1158,14 +1169,10 @@ func _physics_process(_d: float) -> void:
 			if timer <= 0: state = ST.IDLE
 
 		ST.TAUNT:
-			# PROVOCATION : vulnérable, mais remplit une demi-barre de super
-			timer += 1
-			if timer == 36 and taunt_cd == 0:
-				meter = mini(G.METER_MAX, meter + G.METER_BAR / 2)
-				G.game.fx_text(gx, gy, 86, "+½ SUPER", G.C_LUEUR)
-				taunt_cd = TAUNT_CD      # la fine jauge sous l'énergie se recharge avant la prochaine
-			if timer >= 60: state = ST.IDLE
-
+			if check_with != null:
+				_check_tick()
+			else:
+				_taunt_tick()
 		ST.DODGE:
 			gx += vx
 			gy += dodge_vy
@@ -1470,6 +1477,13 @@ func current_frame() -> Array:
 		ST.GETUP:
 			return _over("getup", 1.0 - timer / 20.0)
 		ST.TAUNT:
+			if check_with != null:
+				# check : le bras part vers le partenaire, tient au contact, puis revient
+				var k := clampf(timer / 18.0, 0.0, 1.0) if timer < 30 else clampf((CHECK_LEN - timer) / 18.0, 0.0, 1.0)
+				var cf: Array = CHECK_POSE.get(hero_id, ["taunt", 0, 8])
+				if not anims.has(cf[0]):
+					cf = ["taunt", 0, 8]
+				return [cf[0], clampi(int(lerpf(cf[1], cf[2], k)), 0, int(anims[cf[0]].frames) - 1)]
 			return _over("taunt", timer / 60.0)
 		ST.DODGE:
 			if hero_id == "wu":
@@ -1592,3 +1606,68 @@ func _draw_tag() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-11, y - 11), Vector2(11, y - 11), Vector2(11, y), Vector2(4, y), Vector2(0, y + 5),
 		Vector2(-4, y), Vector2(-11, y)]), c)
 	draw_string(f, Vector2(-12, y - 2), s, HORIZONTAL_ALIGNMENT_CENTER, 24, 10, Color("0b0816"))
+
+
+# ------------------------------------------------------------------ coop : le check
+## Un autre joueur debout tout près, sur la même ligne : L1 lance un check au lieu de la provocation
+func _check_partner():
+	if G.game == null:
+		return null
+	for p in G.game.players:
+		if p == self or not is_instance_valid(p) or not p.visible or p.lives <= 0 or p.cine != "":
+			continue
+		if p.state not in [ST.IDLE, ST.WALK] and not (p.state == ST.TAUNT and p.check_with == null):
+			continue
+		var dx: float = absf(p.gx - gx)
+		if dx < 100.0 and absf(p.gy - gy) < 16.0 and p.gz < 1.0 and gz < 1.0:
+			return p
+	return null
+
+
+func _start_check(mate) -> void:
+	check_with = mate
+	state = ST.TAUNT
+	timer = 0
+	vx = 0.0
+	held = null
+	facing = 1 if mate.gx > gx else -1
+
+
+func _check_tick() -> void:
+	timer += 1
+	var mate = check_with
+	if not is_instance_valid(mate) or mate.check_with != self:
+		check_with = null
+		state = ST.IDLE
+		return
+	# ils se placent face à face, à bonne distance, et sur la même ligne
+	if timer < 18:
+		var want: float = CHECK_REACH.get(hero_id, 32.0) + CHECK_REACH.get(mate.hero_id, 32.0)
+		var mid: float = (gx + mate.gx) * 0.5
+		var side: float = -1.0 if gx < mate.gx else 1.0
+		gx = lerpf(gx, mid + side * want * 0.5, 0.3)
+		gy = lerpf(gy, (gy + mate.gy) * 0.5, 0.25)
+		facing = 1 if mate.gx > gx else -1
+	if timer == 20 and gx < mate.gx:
+		# contact (une seule fois pour les deux) : étincelle, « CHECK ! », un peu de super pour chacun
+		var cx: float = (gx + mate.gx) * 0.5
+		G.game.fx_spark(cx, gy, 52, true)
+		G.game.fx_text(cx, gy, 96, "CHECK !", G.C_ECLAT)
+		G.shake = maxf(G.shake, 1.5)
+		Audio.cue("melee", -4.0)
+		for q in [self, mate]:
+			q.meter = mini(G.METER_MAX, q.meter + G.METER_BAR / 4)
+	if timer >= CHECK_LEN:
+		check_with = null
+		state = ST.IDLE
+
+
+## Provocation seule : vulnérable, mais remplit une demi-barre de super
+func _taunt_tick() -> void:
+	# PROVOCATION : vulnérable, mais remplit une demi-barre de super
+	timer += 1
+	if timer == 36 and taunt_cd == 0:
+		meter = mini(G.METER_MAX, meter + G.METER_BAR / 2)
+		G.game.fx_text(gx, gy, 86, "+½ SUPER", G.C_LUEUR)
+		taunt_cd = TAUNT_CD      # la fine jauge sous l'énergie se recharge avant la prochaine
+	if timer >= 60: state = ST.IDLE

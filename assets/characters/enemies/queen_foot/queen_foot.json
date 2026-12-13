@@ -4,10 +4,10 @@
    "file": "queen_foot_idle.png",
    "frames": 18,
    "w": 102,
-   "h": 100,
+   "h": 96,
    "origin": [
     50,
-    99
+    95
    ],
    "fps": 10,
    "loop": true
@@ -19,7 +19,7 @@
    "h": 99,
    "origin": [
     56,
-    99
+    98
    ],
    "fps": 12,
    "loop": true
@@ -27,11 +27,11 @@
   "attack": {
    "file": "queen_foot_attack.png",
    "frames": 16,
-   "w": 161,
-   "h": 100,
+   "w": 148,
+   "h": 98,
    "origin": [
-    62,
-    99
+    50,
+    97
    ],
    "fps": 12,
    "loop": false,
@@ -56,10 +56,10 @@
    "file": "queen_foot_airborne.png",
    "frames": 7,
    "w": 163,
-   "h": 100,
+   "h": 99,
    "origin": [
     96,
-    99
+    98
    ],
    "fps": 12,
    "loop": false
@@ -67,10 +67,10 @@
   "knockdown": {
    "file": "queen_foot_knockdown.png",
    "frames": 16,
-   "w": 146,
+   "w": 145,
    "h": 59,
    "origin": [
-    93,
+    92,
     58
    ],
    "fps": 12,
@@ -88,13 +88,25 @@
    "fps": 12,
    "loop": false
   },
+  "pull": {
+   "file": "queen_foot_pull.png",
+   "frames": 11,
+   "w": 97,
+   "h": 99,
+   "origin": [
+    48,
+    98
+   ],
+   "fps": 10,
+   "loop": false
+  },
   "dead": {
    "file": "queen_foot_dead.png",
    "frames": 10,
    "w": 146,
    "h": 99,
    "origin": [
-    47,
+    48,
     98
    ],
    "fps": 8,

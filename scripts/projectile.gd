@@ -5,8 +5,10 @@ extends Node2D
 
 const FIRE_LIFE := 150
 const FIRE_R := Vector2(40.0, 12.0)
+const R_TIRE := 21.0        # rayon du pneu de la Reine
 
-var kind := "molotov"        # "molotov", "fire" ou "knife"
+var kind := "molotov"        # "molotov", "fire", "knife" ou "tire" (pneu de la Reine)
+var hit_list: Array = []     # pneu : joueurs déjà renversés
 var gx := 0.0
 var gy := 0.0
 var gz := 0.0
@@ -30,6 +32,17 @@ func throw_to(x: float, y: float, z: float, tx: float, ty: float, by) -> void:
 	vx = (tx - x) / n
 	vy = (ty - y) / n
 	vz = (0.5 * G.GRAV * n * n - z) / n
+	_place()
+
+
+## Pneu lâché par la Reine Châssis : il roule tout droit d'un bord de l'arène à l'autre, après un court préavis
+func roll_from(x: float, y: float, dir: int, by, delay: int) -> void:
+	kind = "tire"
+	gx = x
+	gy = y
+	vx = dir * 4.4
+	owner_e = by
+	t = -30 - delay
 	_place()
 
 
@@ -84,6 +97,30 @@ func _physics_process(_d: float) -> void:
 						p.take_hit(owner_e, Moves.get_move("e_fire"))
 						owner_e.facing = f
 						G.game.fx_spark(p.gx, p.gy + 1, 20, false, p)
+		"tire":
+			if t < 0:
+				_place()
+				queue_redraw()
+				return
+			gx += vx
+			gz = absf(sin(t * 0.21)) * 3.0     # petits rebonds
+			if t % 7 == 0:
+				G.game.fx_dust(gx - signf(vx) * 10, gy)
+			if is_instance_valid(owner_e):
+				for p in G.game.players:
+					if not is_instance_valid(p) or p in hit_list or p.invuln > 0 or p.gz > R_TIRE * 1.4 or p.state in [G.ST.DEAD, G.ST.KNOCKDOWN, G.ST.AIRBORNE]:
+						continue
+					if absf(p.gx - gx) < R_TIRE + 4.0 and absf(p.gy - gy) < G.DEPTH_TOL + 2:
+						hit_list.append(p)
+						var f: int = owner_e.facing
+						owner_e.facing = 1 if vx > 0 else -1
+						p.take_hit(owner_e, Moves.get_move("e_tire"))
+						owner_e.facing = f
+						G.game.fx_spark(p.gx, p.gy + 1, 20, true, p)
+						if "--queentest" in OS.get_cmdline_user_args(): print("[reine] pneu touche j%d" % p.pidx)
+			if (vx > 0 and gx > G.arena_r + 60) or (vx < 0 and gx < G.arena_l - 60):
+				queue_free()
+				return
 		"knife":
 			gx += vx
 			gz += vz
@@ -151,6 +188,28 @@ func _draw() -> void:
 				draw_colored_polygon(pts, Color(1.0, 0.5 + 0.2 * sin(t * 0.5 + i), 0.08, 0.85))
 				var pin := PackedVector2Array([Vector2(px - w * 0.5, py), Vector2(px + w * 0.5, py), Vector2(px, py - h * 0.55)])
 				draw_colored_polygon(pin, Color(1.0, 0.92, 0.5, 0.9))
+		"tire":
+			var dir := signf(vx)
+			if t < 0:
+				# préavis : chevron rouge qui clignote au bord de l'arène, sur la ligne du pneu
+				if (t / 5) % 2 == 0:
+					var mx := dir * 44.0
+					draw_colored_polygon(PackedVector2Array([Vector2(mx, -34), Vector2(mx + dir * 16, -22), Vector2(mx, -10)]), Color(1.0, 0.25, 0.2, 0.9))
+				return
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.3))
+			draw_circle(Vector2.ZERO, R_TIRE, Color(0, 0, 0, 0.35))
+			draw_set_transform(Vector2(0, -R_TIRE - gz), gx / R_TIRE, Vector2(R_TIRE / 13.0, R_TIRE / 13.0))
+			draw_circle(Vector2.ZERO, 13.0, Color(0.07, 0.07, 0.08))
+			draw_arc(Vector2.ZERO, 11.0, 0, TAU, 24, Color(0.2, 0.19, 0.2), 3.0)
+			for i in 10:
+				var a := TAU * i / 10.0
+				draw_line(Vector2(cos(a), sin(a)) * 10.0, Vector2(cos(a), sin(a)) * 13.0, Color(0.16, 0.15, 0.16), 2.0)
+			draw_circle(Vector2.ZERO, 5.5, Color(0.55, 0.55, 0.6))
+			draw_circle(Vector2.ZERO, 2.2, Color(0.25, 0.25, 0.28))
+			for i in 5:
+				var a := TAU * i / 5.0
+				draw_circle(Vector2(cos(a), sin(a)) * 3.8, 0.8, Color(0.85, 0.85, 0.9))
+			draw_set_transform(Vector2.ZERO)
 		"knife":
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.35))
 			draw_circle(Vector2.ZERO, 3.0, Color(0, 0, 0, 0.3))

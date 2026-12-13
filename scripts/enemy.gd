@@ -86,6 +86,9 @@ var armor := 0           # Videur : coups encaissés sans broncher
 var queen := false       # Reine Châssis
 var passes := 0          # Reine : traversées à moto (elle siffle des renforts toutes les deux)
 var skid_t := 0          # Reine : images écoulées depuis le dérapage (planche « stop »)
+var pull_t := 0          # Reine à pied : elle tire sur la chaîne (images restantes)
+var tire_cd := 0         # Reine à pied : délai avant de relâcher des pneus
+const PULL_LEN := 70
 
 
 func setup(vk: String) -> void:
@@ -192,6 +195,27 @@ func _physics_process(_d: float) -> void:
 		_ride_tick(p)
 		sync_node()
 		return
+	if queen and kind == "queen_foot" and hp > 0:
+		# à pied, elle tire de temps en temps sur une chaîne du plafond : trois pneus traversent l'arène
+		if pull_t > 0:
+			if state != ST.IDLE and state != ST.WALK:
+				pull_t = 0        # frappée pendant qu'elle tire : la chaîne lui échappe
+			else:
+				pull_t -= 1
+				state = ST.IDLE
+				vx = 0.0
+				if pull_t == 34:
+					_release_tires()
+				sync_node()
+				return
+		else:
+			tire_cd -= 1
+			if tire_cd <= 0 and state in [ST.IDLE, ST.WALK] and move == null:
+				pull_t = PULL_LEN
+				tire_cd = randi_range(420, 620)
+				token_release()
+				sync_node()
+				return
 
 	match state:
 		ST.IDLE, ST.WALK:
@@ -312,6 +336,7 @@ func _physics_process(_d: float) -> void:
 			elif kind == "rider" or kind == "queen":
 				_set_kind("queen_foot" if kind == "queen" else "rider_foot")
 				if queen:
+					tire_cd = 240
 					# à pied : la tronçonneuse
 					atk_move = "e_saw"
 					reach = 60.0 * vis_scale
@@ -396,6 +421,24 @@ func _thrown_hits() -> void:
 
 
 # ------------------------------------------------------------------ Néon-Boulevard
+## Reine : la chaîne tirée libère trois pneus qui roulent d'un bord à l'autre, sur trois lignes (une reste libre)
+func _release_tires() -> void:
+	if G.game == null:
+		return
+	G.shake = maxf(G.shake, 3.0)
+	Audio.cue("metal", -2.0)
+	var dir := 1 if randf() < 0.5 else -1
+	var x0: float = (G.arena_l - 30.0) if dir > 0 else (G.arena_r + 30.0)
+	var lanes: Array = []
+	for i in 4:
+		lanes.append(lerpf(G.FLOOR_TOP + 12.0, G.FLOOR_BOTTOM - 10.0, i / 3.0))
+	lanes.shuffle()
+	for i in 3:
+		var tr := Projectile.new()
+		tr.roll_from(x0, lanes[i], dir, self, i * 22)
+		G.game.world.add_child(tr)
+
+
 ## Change de planche en cours de combat (couteau perdu, motard tombé de sa moto)
 func _set_kind(k: String) -> void:
 	preload_kind(k)
@@ -777,6 +820,8 @@ func _current_frame() -> Array:
 			var tot := 56.0 if lurk == "phone" else 40.0
 			return _over(k_out, 1.0 - lurk_out / tot)
 		return _fr(k_in, anim, true)
+	if pull_t > 0 and _anims[kind].has("pull"):
+		return _over("pull", 1.0 - float(pull_t) / PULL_LEN)
 	if riding and skid_t > 0 and _anims[kind].has("stop"):
 		# la Reine freine en dérapage, puis fait rugir le moteur
 		var sa: Dictionary = _anims[kind]["stop"]
@@ -833,6 +878,8 @@ func _draw_frames() -> void:
 	else:
 		anim_t += 1
 	draw_shadow((1.3 if kind == "brute" else 1.0) * vis_scale)
+	if pull_t > 0:
+		_draw_chain()
 	var fr := _current_frame()
 	var a: Dictionary = _anims[kind][fr[0]]
 	var shake_x := hit_shake_x()
@@ -848,3 +895,20 @@ func _draw_frames() -> void:
 	if state == ST.ATTACK and move != null and mframe <= move.startup and (mframe % 6) < 3:
 		draw_string(ThemeDB.fallback_font, Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
 	draw_debug_boxes()
+
+
+## Reine : la chaîne qui pend du plafond jusqu'à son poing levé (elle la tire d'un coup sec)
+func _draw_chain() -> void:
+	var k := 1.0 - float(pull_t) / PULL_LEN
+	var yank := clampf((k - 0.35) * 5.0, 0.0, 1.0) * (1.0 - clampf((k - 0.75) * 4.0, 0.0, 1.0))
+	var hand := Vector2(facing * 13.0, -roundf(gz) - 92.0 + yank * 14.0)
+	var top := Vector2(facing * 9.0, -360.0)
+	var n := int((hand.y - top.y) / 7.0)
+	for i in n:
+		var p := top.lerp(hand, float(i) / n)
+		p.x += sin(i * 0.5 + k * 12.0) * 0.6
+		var c := Color(0.42, 0.4, 0.42) if i % 2 == 0 else Color(0.62, 0.6, 0.6)
+		if i % 2 == 0:
+			draw_rect(Rect2(p.x - 2.0, p.y, 4.0, 6.0), c, false, 1.5)
+		else:
+			draw_line(p + Vector2(0, -1), p + Vector2(0, 7), c, 2.0)
