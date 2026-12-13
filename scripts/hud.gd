@@ -101,7 +101,12 @@ func _draw() -> void:
 	_draw_boss()
 	if g.training:
 		_draw_training()
-	if g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
+	var gx: float = g.garage_go_x()
+	if gx >= 0.0:
+		# devant le garage : le GO montre la porte, flèche vers le haut (on entre dans le repaire)
+		if (Engine.get_frames_drawn() / 15) % 2 == 0:
+			_draw_go(Vector2(gx - 40, 172), true)
+	elif g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
 		_draw_go(Vector2(G.GAME_W - 128, G.GAME_H / 2.0 - 6))
 	if g.game_over:
 		_draw_game_over()
@@ -626,7 +631,7 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 
 
 ## « GO ▶▶ » dans le style du logo REWIND : italique, lueur violette, aberration cyan / rose, ambre, double flèche
-func _draw_go(p: Vector2) -> void:
+func _draw_go(p: Vector2, up := false) -> void:
 	var big := 44
 	var word := "GO"
 	var glitch := (Engine.get_frames_drawn() / 4) % 9 == 0
@@ -641,6 +646,12 @@ func _draw_go(p: Vector2) -> void:
 	var w := f_title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
 	# double flèche « avance rapide » après le mot
 	var x0 := p.x + w + 10.0
+	if up:
+		# double flèche vers le haut : entrer dans le garage
+		for k in 2:
+			var y := p.y - 4.0 - k * 14.0
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, y), Vector2(x0 + 13, y - 13), Vector2(x0 + 26, y)]), Color(0.965, 0.718, 0.29))
+		return
 	for k in 2:
 		var x := x0 + k * 13.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x, p.y - 30), Vector2(x + 13, p.y - 17), Vector2(x, p.y - 4)]), Color(0.965, 0.718, 0.29))

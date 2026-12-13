@@ -670,6 +670,14 @@ func _training_tick() -> void:
 
 
 ## Porte du repaire : les héros s'arrêtent devant, se retournent et entrent ; fondu au noir, puis la salle du boss
+## Position à l'écran de la porte du garage quand il ne reste qu'à y entrer (GO flèche vers le haut), sinon -1
+func garage_go_x() -> float:
+	if fade_rect == null or garage_st != 0 or tour or locked or wave_i != waves.size() - 1:
+		return -1.0
+	var sx: float = wdata.garage[0] - cam_x
+	return sx if sx > 60.0 and sx < G.GAME_W - 60.0 else -1.0
+
+
 func _garage_tick(lead: float) -> void:
 	if fade_rect == null or garage_st == 4 or tour:
 		return
