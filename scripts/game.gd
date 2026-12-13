@@ -1767,6 +1767,9 @@ func _physics_process(_d: float) -> void:
 		G.time_frames += 1
 	if victory():
 		victory_t += 1
+		if victory_t == 1:
+			Audio.stop_music(1.0)
+			Audio.cue("jingle", 0.0, 0.0)       # écran de victoire : le jingle de réussite
 	var confirm := Input.is_physical_key_pressed(KEY_J) or G.pad_pressed(JOY_BUTTON_A)
 	for sl in G.slots:
 		if sl.dev >= 0 and Input.is_joy_button_pressed(sl.dev, JOY_BUTTON_A):

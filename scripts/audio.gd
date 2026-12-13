@@ -64,7 +64,13 @@ func _scan_cues(dir: String) -> void:
 		seen[fn] = true
 		var n := fn.get_basename().to_lower().replace(" ", "_").replace("-", "_").replace("é", "e").replace("è", "e")
 		var key := ""
-		if "shotgun" in n or "fusil" in n:
+		if "jingle" in n or "achiev" in n:
+			key = "jingle"             # écran de victoire
+		elif "caisse" in n or "bois" in n or "wood" in n:
+			key = "wood_break" if ("cass" in n or "break" in n) else "wood_hit"
+		elif "glissade" in n or "slide" in n:
+			key = "slide"
+		elif "shotgun" in n or "fusil" in n:
 			key = "shotgun"            # coup de fusil à pompe de Walker
 		elif "sword" in n:
 			key = "sword"              # lame qui fend l'air (chaque coup de sabre)
@@ -217,10 +223,13 @@ func whiff(force: int) -> void:
 
 
 ## Coup qui touche un ennemi. force : 0 léger, 1 moyen, 2 lourd. male : cri de douleur d'homme.
-func hit(force: int, target: Node, male: bool, deep := false, ko := false, blade := false) -> void:
+## impact : "" coup normal, "blade" son de lame, "none" pas d'impact (la Salve de Walker n'a que ses coups de fusil)
+func hit(force: int, target: Node, male: bool, deep := false, ko := false, impact := "") -> void:
 	var k: String = ["leger", "moyen", "lourd"][clampi(force, 0, 2)]
 	var lst: Array = _hits[k]
-	if blade and _cues.has("melee"):
+	if impact == "none":
+		pass
+	elif impact == "blade" and _cues.has("melee"):
 		cue("melee", -1.0 if force == 2 else -3.0)      # coup de lame : le son de lame remplace l'impact de poing
 	elif not lst.is_empty():
 		sfx(lst.pick_random(), randf_range(0.94, 1.06), -1.0 if force == 2 else -3.0)

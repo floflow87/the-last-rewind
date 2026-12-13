@@ -19,3 +19,6 @@ Thumbs.db
 /dist/
 _r3/
 _avant_*_r3/
+
+# Export Windows généré (zip pour itch.io)
+/dist_win/

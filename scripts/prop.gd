@@ -32,8 +32,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	hit_flash = 8
 	hitstop = m.hitstop
 	wobble = 10
-	if hp > 0 and kind == "barrel":
-		Audio.cue("metal", -2.0)             # fût en métal : il sonne quand on le frappe
+	if hp > 0:
+		Audio.cue("metal" if kind == "barrel" else "wood_hit", -2.0)     # fût en métal, caisse en bois
 	if hp <= 0:
 		_break(1 if gx >= att.gx else -1)
 
@@ -41,8 +41,7 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 func _break(dir: int) -> void:
 	broken = true
 	remove_from_group("props")
-	if kind == "barrel":
-		Audio.cue("metal_break", 0.0, 0.04)
+	Audio.cue("metal_break" if kind == "barrel" else "wood_break", 0.0, 0.04)
 	life = 60
 	G.shake = maxf(G.shake, 2.5)
 	G.game.fx_dust(gx, gy)

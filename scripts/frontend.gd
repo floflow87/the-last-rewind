@@ -2035,8 +2035,9 @@ func _tree_frame(h: Dictionary) -> Rect2:
 
 ## ARBRE DE COMPÉTENCES : trois paliers de bas en haut, les rangs sur la pellicule au centre,
 ## les compétences en médaillons de part et d'autre, la fiche de la case choisie à droite.
-const TREE_Y := [266.0, 191.0, 118.0]       # centre de chaque palier (I, II, III)
-const TREE_X := {-1: 305.0, 0: 370.5, 1: 440.0}
+const TREE_OX := -9.0                       # tout le bloc de l'arbre, centré dans le tableau peint
+const TREE_Y := [263.0, 188.0, 115.0]       # centre de chaque palier (I, II, III)
+const TREE_X := {-1: 305.0 + TREE_OX, 0: 370.5 + TREE_OX, 1: 440.0 + TREE_OX}
 
 
 func _tree_cell(i: int) -> Rect2:
@@ -2049,17 +2050,16 @@ func _tree_cell(i: int) -> Rect2:
 
 func _draw_tree(h: Dictionary, frame: Rect2) -> void:
 	var u := G.upgrade(h.id)
-	var pane := Rect2(205, 80, 406, 227)
-	_round_rect(pane, Color(0.09, 0.07, 0.15, 0.96), 3)
+	var pane := Rect2(205 + TREE_OX, 79, 406, 219)       # sans fond : le tableau peint en tient lieu
 	# la pellicule des rangs : bande sombre, perforations, fil lumineux du tronc
-	var strip := Rect2(346, pane.position.y, 49, pane.size.y)
+	var strip := Rect2(346 + TREE_OX, pane.position.y, 49, pane.size.y)
 	draw_rect(strip, Color(0.04, 0.03, 0.07, 0.95))
 	var y := strip.position.y + 3
 	while y < strip.end.y - 4:
 		draw_rect(Rect2(strip.position.x + 3, y, 3, 5), Color(0.2, 0.17, 0.3))
 		draw_rect(Rect2(strip.end.x - 6, y, 3, 5), Color(0.2, 0.17, 0.3))
 		y += 9
-	draw_rect(Rect2(369.5, strip.position.y, 2, strip.size.y), Color(0.18, 0.15, 0.28))
+	draw_rect(Rect2(369.5 + TREE_OX, strip.position.y, 2, strip.size.y), Color(0.18, 0.15, 0.28))
 	# lumière qui descend sous le rang choisi
 	if SHOP_ROWS[bsel][0] == "rang":
 		var c := _tree_cell(bsel)
@@ -2069,15 +2069,15 @@ func _draw_tree(h: Dictionary, frame: Rect2) -> void:
 	for t in 3:
 		var ty: float = TREE_Y[t]
 		if t < 2:
-			draw_line(Vector2(214, ty - 37), Vector2(476, ty - 37), Color(0.22, 0.19, 0.32), 1.0)
+			draw_line(Vector2(214 + TREE_OX, ty - 37), Vector2(476 + TREE_OX, ty - 37), Color(0.22, 0.19, 0.32), 1.0)
 			# flèche du tronc vers le palier suivant
 			var ay := ty - 37
-			draw_colored_polygon(PackedVector2Array([Vector2(370.5, ay - 3), Vector2(374, ay + 2), Vector2(367, ay + 2)]), Color(0.32, 0.28, 0.45))
+			draw_colored_polygon(PackedVector2Array([Vector2(370.5 + TREE_OX, ay - 3), Vector2(374 + TREE_OX, ay + 2), Vector2(367 + TREE_OX, ay + 2)]), Color(0.32, 0.28, 0.45))
 		var lit: bool = t <= u.rang
-		_str(f_title, Vector2(214, ty - 2), TIER_NAMES[t][0], 11, C_TXT if lit else C_LAV)
-		_spaced(Vector2(214, ty + 7), TIER_NAMES[t][1], 5, Color(C_LAV_DIM, 0.95), 1.4)
+		_str(f_title, Vector2(214 + TREE_OX, ty - 2), TIER_NAMES[t][0], 11, C_TXT if lit else C_LAV)
+		_spaced(Vector2(214 + TREE_OX, ty + 7), TIER_NAMES[t][1], 5, Color(C_LAV_DIM, 0.95), 1.4)
 		if t == u.rang and u.rang < 3:
-			_spaced(Vector2(214, ty + 16), "▸ À DÉBLOQUER", 5, C_TEAL, 1.4)
+			_spaced(Vector2(214 + TREE_OX, ty + 16), "À DÉBLOQUER", 5, C_TEAL, 1.4)
 	# liaisons en pointillés, médaillon -> rang
 	for i in SHOP_ROWS.size():
 		if SHOP_ROWS[i][0] == "rang":
@@ -2107,7 +2107,7 @@ func _draw_tree(h: Dictionary, frame: Rect2) -> void:
 				_round_rect(c, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
 			var nc := C_TXT if sel or st == "acquis" else (C_LAV if st == "ouvert" else C_LAV_DIM)
 			_str(f_title, Vector2(c.position.x, c.get_center().y + 1), SHOP_ROWS[i][1], 11, nc, HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
-			var sub := "ACQUIS" if st == "acquis" else "◆ %d · +1 vie" % _shop_price(i)
+			var sub := "ACQUIS" if st == "acquis" else "%d · +1 vie" % _shop_price(i)
 			_str(mono, Vector2(c.position.x, c.end.y - 6), sub, 6, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.95) if sel else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
 		else:
 			var ctr := c.get_center()
@@ -2137,14 +2137,14 @@ func _draw_tree(h: Dictionary, frame: Rect2) -> void:
 				draw_polyline(PackedVector2Array([bp + Vector2(-2.2, 0), bp + Vector2(-0.6, 1.8), bp + Vector2(2.4, -1.8)]), C_INK, 1.2, true)
 			var lc := C_AMBER if ultra else (C_TXT if sel or st != "verrou" else C_LAV)
 			_str(f_title, Vector2(ctr.x - 40, c.end.y + 10), SHOP_ROWS[i][1], 8, lc, HORIZONTAL_ALIGNMENT_CENTER, 80)
-			_str(mono, Vector2(ctr.x - 40, c.end.y + 19), "ACQUIS" if st == "acquis" else "◆ %d" % _shop_price(i), 5, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.85) if ultra else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, 80)
+			_str(mono, Vector2(ctr.x - 40, c.end.y + 19), "ACQUIS" if st == "acquis" else "%d" % _shop_price(i), 5, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.85) if ultra else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, 80)
 		var ri := i
 		_hit(c.grow(3), func() -> void:
 			if bsel == ri:
 				_buy(ri)
 			else:
 				bsel = ri)
-	_draw_tree_card(h, Rect2(491, pane.position.y, pane.end.x - 491, pane.size.y))
+	_draw_tree_card(h, Rect2(491 + TREE_OX, pane.position.y, pane.end.x - 491 - TREE_OX, pane.size.y))
 
 
 ## Fiche de la case choisie : palier, nom, description, progression, prix et bouton

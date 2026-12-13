@@ -86,6 +86,8 @@ func move_start(n: String) -> void:
 	var m: Dictionary = Moves.get_move(n)
 	move = m
 	mframe = 0
+	if m.get("anim", "") == "slide":
+		Audio.cue("slide", -3.0)         # glissade au sol
 	hit_list = []
 	state = ST.ATTACK
 	if m.move_vx != 0.0:
@@ -238,8 +240,12 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		# son : impact selon la force du coup, cri de douleur si c'est un homme (la patineuse ne crie pas en homme)
 		var force := 2 if (m.hitstop >= 10 or m.get("super_hit", false)) else (1 if m.hitstop >= 7 else 0)
 		var k: String = get("kind") if get("kind") != null else ""
-		var blade: bool = att.has_method("blade_move") and att.blade_move(m)
-		Audio.hit(force, self, k != "skater", k in ["brute", "boss"], hp <= 0 or m.get("launch_vz", 0.0) > 0.0, blade)
+		var impact := ""
+		if att.has_method("blade_move") and att.blade_move(m):
+			impact = "blade"
+		elif att.get("hero_id") == "gravel" and m.name == "super_spin":
+			impact = "none"
+		Audio.hit(force, self, k != "skater", k in ["brute", "boss"], hp <= 0 or m.get("launch_vz", 0.0) > 0.0, impact)
 	hitstop = m.hitstop
 	hit_flash = 8
 	facing = -dir

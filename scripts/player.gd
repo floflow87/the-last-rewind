@@ -1030,7 +1030,7 @@ func _tick_blast_chain() -> void:
 
 
 # ------------------------------------------------------------------ boucle
-var step_t := 4                # images avant le prochain bruit de pas
+var step_t := -1               # moitié du cycle de marche en cours (un pas à chaque changement)
 var rewind_offer := 0          # dernière vie : images restantes pour accepter le rembobinage (0 = pas de question)
 var rewind_asked := false       # la question n'est posée qu'une fois par chute
 const REWIND_OFFER := 300
@@ -1064,14 +1064,16 @@ func _physics_process(_d: float) -> void:
 		return
 	var spd_x := (3.4 if running else 2.1) * spd_mul
 	var spd_y := 1.5 * spd_mul
-	# bruits de pas : un pas toutes les 17 images en marchant, 11 en courant ; dans une flaque, le pas dans l'eau
+	# bruits de pas : un son par pied posé, calé sur l'animation (deux pieds par cycle de marche ou de course),
+	# les deux pas sur terre en alternance ; dans une flaque, le pas dans l'eau
 	if state == ST.WALK and gz <= 0 and visible:
-		step_t -= 1
-		if step_t <= 0:
-			step_t = 11 if running else 17
+		var cf: Array = current_frame()
+		var half := int(float(cf[1]) * 2.0 / float(anims[cf[0]].frames))
+		if half != step_t:
 			Audio.step(G.game != null and G.game.in_water(gx, gy))
+			step_t = half
 	else:
-		step_t = 4
+		step_t = -1
 
 	match state:
 		ST.IDLE, ST.WALK:
@@ -1298,6 +1300,8 @@ func _update_attack() -> void:
 		# coup de lame : la lame fend l'air à chaque coup ; sinon, coup dans le vide : le son du coup part quand même
 		if mframe == m.startup + 1 and blade_move(m):
 			Audio.cue("sword", -4.0, 0.08)
+		elif mframe == m.startup + 1 and hit_list.is_empty() and (weapon == "bar" or m.get("weapon", "") == "bar"):
+			Audio.cue("melee", -4.0, 0.08)        # barre de fer dans le vide
 		elif mframe == m.startup + 1 and hit_list.is_empty() and not m.is_super:
 			Audio.whiff(2 if m.hitstop >= 10 else (1 if m.hitstop >= 7 else 0))
 		if landed > 0 and m.get("weapon", "") == "bar" and not _bar_wore:
