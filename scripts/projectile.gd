@@ -15,6 +15,7 @@ var vy := 0.0
 var vz := 0.0
 var t := 0
 var owner_e = null           # le lanceur (pour les dégâts du feu)
+var painted := false         # flammes au sol peintes (celles de l'ultra de Walker) au lieu des flammes dessinées
 var burned: Dictionary = {}  # joueur -> image de la dernière brûlure
 
 
@@ -65,6 +66,7 @@ func _physics_process(_d: float) -> void:
 				G.shake = maxf(G.shake, 2.0)
 				G.game.fx_spark(gx, gy, 6, true)
 				Audio.cue("wood_hit", -4.0)
+				_spread_flames()
 		"fire":
 			if t > FIRE_LIFE:
 				queue_free()
@@ -103,6 +105,19 @@ func _physics_process(_d: float) -> void:
 	queue_redraw()
 
 
+## La flaque s'embrase avec les flammes au sol de l'ultra de Walker, réparties dans l'ellipse de dégâts
+func _spread_flames() -> void:
+	if not FileAccess.file_exists("res://assets/fx/ground_fire.json"):
+		return
+	painted = true
+	var pts := [[0.0, 0.0], [-0.55, -0.35], [0.55, -0.35], [-0.6, 0.4], [0.6, 0.4], [-0.15, 0.6], [0.2, -0.65], [-0.9, 0.0], [0.9, 0.0]]
+	for i in pts.size():
+		var q = pts[i]
+		var delay := i * 2
+		var h := randf_range(38.0, 52.0) * (1.0 - absf(q[0]) * 0.3)
+		G.game._ground_fire(gx + q[0] * FIRE_R.x * 0.85 + randf_range(-3, 3), gy + q[1] * FIRE_R.y, h, FIRE_LIFE - delay - randi_range(0, 20), delay)
+
+
 func _draw() -> void:
 	match kind:
 		"molotov":
@@ -123,6 +138,8 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, FIRE_R.x * k, Color(1.0, 0.35, 0.05, 0.22 * k))
 			draw_circle(Vector2.ZERO, FIRE_R.x * 0.7 * k, Color(1.0, 0.55, 0.1, 0.3 * k))
 			draw_set_transform(Vector2.ZERO)
+			if painted:
+				return
 			# langues de flamme qui dansent
 			for i in 11:
 				var u := (i - 5) / 5.0
