@@ -134,12 +134,9 @@
   {
    "trigger": 8170,
    "list": [
-    "boss",
-    "knife",
+    "queen",
     "biker",
-    "molotov",
-    "bouncer",
-    "rider"
+    "knife"
    ]
   }
  ],

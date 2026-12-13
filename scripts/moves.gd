@@ -310,6 +310,10 @@ static func _build() -> void:
 		"e_slam": mv(30, 6, 38, 16, {
 			"launch_vz": 5.6, "launch_vx": 2.5, "meter": 0, "hitstop": 10, "shake": 5.0,
 			"hb": [0, 56, 0, 70]}),
+		# Reine Châssis à pied : la tronçonneuse, longue et lourde
+		"e_saw": mv(20, 10, 28, 14, {
+			"launch_vz": 4.4, "launch_vx": 4.2, "meter": 0, "hitstop": 7, "shake": 3.5,
+			"hb": [6, 86, 10, 60]}),
 		# Surineur : coup de lame rapide, puis les poings une fois le couteau perdu
 		"e_stab": mv(16, 4, 22, 10, {
 			"hitstun": 24, "kb": 2.6, "meter": 0, "hitstop": 6,

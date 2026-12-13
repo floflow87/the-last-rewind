@@ -748,6 +748,37 @@ func _holetest_tick() -> void:
 	if "--boothtest" in OS.get_cmdline_user_args():
 		_boothtest_tick()
 		return
+	if "--queentest" in OS.get_cmdline_user_args():
+		# salle du boss : la Reine Châssis contre un joueur piloté par l'ordinateur (qui ne meurt pas)
+		if frame == 2:
+			garage_st = 4
+			wave_i = waves.size() - 1
+			for e in world.get_children():
+				if e is Enemy:
+					e.queue_free()
+			player.bot = true
+			player.gx = 8180.0
+			cam_x = 8082.0
+		player.hp = maxi(player.hp, 60)
+		if frame % 25 == 0:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.queen and e.riding and e.hp > e.hp_max * 0.6:
+					e.hp = int(e.hp_max * 0.6)
+				if e.queen and (e.riding or frame % 100 == 0) and e.invuln == 0 and e.state != G.ST.DEAD and (not e.riding or e.ride_phase == 0):
+					e.take_hit(player, Moves.get_move("jab1"))
+		if frame % 60 == 0:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.queen:
+					print("[reine] f=%d pv=%d/%d moto=%s kind=%s coup=%s etat=%d passes=%d ennemis=%d joueur=%d" % [frame, e.hp, e.hp_max, e.riding, e.kind, e.atk_move, e.state, e.passes, get_tree().get_nodes_in_group("enemies").size(), player.hp])
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.queen and e.move != null and e.mframe == 1:
+				print("[reine] f=%d attaque %s" % [frame, e.move.name])
+		if G.shots_dir != "" and frame % 120 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/q%05d.png" % [G.shots_dir, frame])
+		if frame == 3600 or victory():
+			print("[reine] fin f=%d victoire=%s" % [frame, victory()])
+			get_tree().quit()
+		return
 	if "--garagetest" in OS.get_cmdline_user_args():
 		# devant le repaire : dernière vague, les héros entrent de dos, fondu, salle du boss
 		if frame == 2:
@@ -953,7 +984,7 @@ func _coop_scale() -> void:
 	G.foe_dmg = (1.0 + 0.12 * (n - 1)) * (1.2 if G.mode == "arcade" else 1.0)
 	if n <= 1:
 		return
-	var pool: Array = spawn_queue.filter(func(k): return k != "boss")
+	var pool: Array = spawn_queue.filter(func(k): return k != "boss" and k != "queen")
 	var extra := roundi(pool.size() * 0.5 * (n - 1))
 	for i in extra:
 		spawn_queue.append(pool[i % pool.size()])
@@ -966,7 +997,7 @@ func spawn_enemy(k: String) -> void:
 		x = lock_x + G.GAME_W + 30
 	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
 	e.setup(k)
-	if k == "boss":
+	if k == "boss" or k == "queen":
 		Audio.music("boss01", 2.0)   # fondu de la Strate, puis le thème du boss
 	var n := _coop_n()
 	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0)
@@ -976,7 +1007,7 @@ func spawn_enemy(k: String) -> void:
 	e.gx = x
 	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
 	# Néon-Boulevard : certains sortent par la porte du club ou d'une cabine téléphonique
-	if street != null and k != "boss" and randf() < 0.55:
+	if street != null and k != "boss" and k != "queen" and randf() < 0.55:
 		var sp = street.pick_spawner(lock_x, lock_x + G.GAME_W)
 		if "--holetest" in OS.get_cmdline_user_args():
 			print("[trou] renfort %s : %s" % [k, "porte" if sp != null else "côté"])

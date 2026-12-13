@@ -65,6 +65,8 @@ const VARIANTS := {
 	"rider":   {"base": "rider", "name": "MOTARD", "hp": 90, "spd": 1.5, "cd": 0.8},
 	"bouncer": {"base": "bouncer", "name": "VIDEUR", "hp": 170, "spd": 0.9, "cd": 0.9},
 	"knife":   {"base": "knife", "name": "SURINEUR", "hp": 60, "spd": 1.8, "cd": 0.7},
+	# boss de la Meute (planches du Motard en attendant les siennes) : à moto, puis à pied à la tronçonneuse
+	"queen":   {"base": "rider", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
 }
 var is_boss := false
@@ -81,6 +83,8 @@ var ride_phase := 0      # 0 : il fait rugir le moteur, 1 : il fonce
 var ride_hits: Array = []
 var ride_ty := 0.0
 var armor := 0           # Videur : coups encaissés sans broncher
+var queen := false       # Reine Châssis
+var passes := 0          # Reine : traversées à moto (elle siffle des renforts toutes les deux)
 
 
 func setup(vk: String) -> void:
@@ -148,6 +152,10 @@ func setup(vk: String) -> void:
 		reach = 52.0
 		atk_move = "e_stab"
 		preload_kind("knife_bare")
+	if vk == "queen":
+		queen = true
+		body_w = 44.0
+		body_h = 64.0
 	hp = vd.hp
 	spd = vd.spd
 	hold_dist *= vd.get("hold", 1.0)
@@ -302,6 +310,12 @@ func _physics_process(_d: float) -> void:
 				reach = 42.0 * vis_scale
 			elif kind == "rider":
 				_set_kind("rider_foot")
+				if queen:
+					# à pied : la tronçonneuse
+					atk_move = "e_saw"
+					reach = 60.0 * vis_scale
+					spd = 1.7
+					cd_mul = 0.45
 			timer -= 1
 			if timer <= 0:
 				state = ST.GETUP
@@ -440,7 +454,7 @@ func _ride_tick(p: Fighter) -> void:
 				G.game.fx_dust(gx - facing * 20, gy)
 		return
 	state = ST.WALK
-	gx += facing * 4.6
+	gx += facing * (5.4 if queen else 4.6)
 	gy += clampf(ride_ty - gy, -0.9, 0.9)
 	if anim % 5 == 0:
 		G.game.fx_dust(gx - facing * 26, gy)
@@ -455,10 +469,19 @@ func _ride_tick(p: Fighter) -> void:
 			t.take_hit(self, Moves.get_move("e_ride"))
 			G.game.fx_spark(t.gx, t.gy + 1, 30, true, t)
 			G.shake = maxf(G.shake, 4.0)
-	# sorti de l'écran : il fait demi-tour et revient
-	if (facing > 0 and gx > G.arena_r + 50) or (facing < 0 and gx < G.arena_l - 50):
+	# la Reine freine en dérapage avant le bord et reste là à faire rugir le moteur : c'est le moment de la frapper
+	var edge := -70.0 if queen else 50.0
+	if (facing > 0 and gx > G.arena_r + edge) or (facing < 0 and gx < G.arena_l - edge):
 		ride_phase = 0
 		timer = randi_range(40, 70)
+		if queen:
+			timer = randi_range(80, 110)
+			G.game.fx_dust(gx, gy)
+			G.game.fx_dust(gx + facing * 12, gy)
+			passes += 1
+			# toutes les deux traversées, elle siffle un renfort de la Meute (au plus 3 sur l'écran)
+			if passes % 2 == 0 and G.game != null and get_tree().get_nodes_in_group("enemies").size() < 4:
+				G.game.spawn_enemy(["biker", "knife", "molotov"][randi() % 3])
 
 
 func take_hit(att: Fighter, m: Dictionary) -> void:
@@ -469,6 +492,17 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	var f0 := facing
 	var heavy: bool = att.gz > 8.0 or m.get("launch_vz", 0.0) > 0.0 or m.get("super_hit", false)
 	super(att, m)
+	if riding and queen:
+		# la Reine ne tombe de sa moto qu'une fois bien entamée (moins de 55 % de vie)
+		heavy = hp <= hp_max * 0.55
+		if not heavy:
+			state = st
+			stun = 0
+			vx = vx0
+			facing = f0
+			move = mv0
+			mframe = mf
+			return
 	if riding:
 		if heavy or hp <= 0:
 			# désarçonné : il vole, la moto s'écrase
