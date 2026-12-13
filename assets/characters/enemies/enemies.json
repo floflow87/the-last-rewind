@@ -124,5 +124,41 @@
    50,
    95
   ]
+ },
+ "hooker": {
+  "file": "hooker/hooker_idle.png",
+  "w": 66,
+  "h": 74,
+  "origin": [
+   36,
+   73
+  ]
+ },
+ "diver": {
+  "file": "diver/diver_idle.png",
+  "w": 109,
+  "h": 73,
+  "origin": [
+   30,
+   72
+  ]
+ },
+ "docker": {
+  "file": "docker/docker_idle.png",
+  "w": 64,
+  "h": 93,
+  "origin": [
+   42,
+   92
+  ]
+ },
+ "captain": {
+  "file": "captain/captain_idle.png",
+  "w": 148,
+  "h": 102,
+  "origin": [
+   76,
+   101
+  ]
  }
 }

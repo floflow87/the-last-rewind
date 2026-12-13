@@ -68,12 +68,50 @@ def build(key, cfg):
             a = load(d, i); bg = bgcol(a)
             al = alpha_of(a, bg)
             al[int(anchor[1]) + 14:] = 0   # rien sous le sol (ombre)
-            for ex0, ey0, ex1, ey1 in spec.get('erase', []):
+            for ex0, ey0, ex1, ey1 in spec.get('erase', []) + vc.get('erase', []):
                 # le bras du héros qui frappe entre dans l'image : on l'efface (rectangle en px de la vidéo, bords adoucis)
                 xs_ = np.arange(al.shape[1]); ys_ = np.arange(al.shape[0])
                 kx = np.clip(np.minimum(xs_ - ex0, ex1 - xs_) / 16, 0, 1)
                 ky = np.clip(np.minimum(ys_ - ey0, ey1 - ys_) / 16, 0, 1)
                 al = al * (1 - ky[:, None] * kx[None, :])
+            if vc.get('band'):
+                # caisse posée devant lui : à hauteur de la caisse, on ne garde que les colonnes reliées à ses jambes
+                y0 = int(anchor[1]) - vc['band']; y1 = int(anchor[1]) - 20
+                occ = (al[y1 - 60:y1] > 0.4).any(0)        # tibias : la caisse posée est une colonne à part
+                keepc = np.zeros_like(occ); ax_ = int(anchor[0]); W_ = occ.size
+                runs_ = []; x = 0
+                while x < W_:
+                    if occ[x]:
+                        x2 = x
+                        while x2 < W_ and occ[x2]: x2 += 1
+                        runs_.append((x, x2)); x = x2
+                    x += 1
+                if runs_:
+                    # le groupe de colonnes le plus proche de l'ancre (ses pieds), et ce qui le touche à 12 px près
+                    best = min(runs_, key=lambda r: 0 if r[0] <= ax_ < r[1] else min(abs(r[0] - ax_), abs(r[1] - ax_)))
+                    lo, hi = best
+                    for r in sorted(runs_):
+                        if r[1] >= lo - 12 and r[0] <= hi + 12: lo, hi = min(lo, r[0]), max(hi, r[1])
+                    keepc[max(0, lo - 10):hi + 10] = True
+                al[y0:, ~keepc] = 0
+            if vc.get('seed'):
+                # objet posé à côté (caisse, ancre) : on ne garde que la silhouette reliée au buste du personnage.
+                # L'ombre au sol relie tout : on coupe la bande des pieds pour le remplissage, puis on la rend
+                # seulement sous les colonnes du personnage.
+                from PIL import ImageDraw
+                sx, sy = int(anchor[0]), int(anchor[1] - vc['seed'])
+                gy = int(anchor[1]) - 16
+                mk = (al > 0.2)
+                up = (al > 0.45); up[gy:] = False
+                m = Image.fromarray((up * 255).astype(np.uint8)).copy()
+                if m.getpixel((sx, sy)) == 255:
+                    ImageDraw.floodfill(m, (sx, sy), 128)
+                    comp = np.asarray(m) == 128
+                    cols = comp[gy - 18:gy].any(0)
+                    cols = np.convolve(cols, np.ones(21), 'same') > 0
+                    keep = comp.copy(); keep[gy:] = mk[gy:] & cols[None, :]
+                    keep = np.asarray(Image.fromarray((keep * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
+                    al = al * keep
             fd = vc.get('fade', 0)
             if fd:
                 # ce qui sort du cadre de la vidéo (fumée, étincelles, moto éjectée) s'estompe au lieu d'être tranché net

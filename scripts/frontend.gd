@@ -27,7 +27,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_neon.png", "ready": true,
 		"pal": [Color("FF5FA2"), Color("141a3d"), Color("3DE0D0")]},
 	{"id": "basport", "n": "LE BAS-PORT", "era": "ANNÉES 50", "faction": "La Marée Noire",
-		"img": "res://assets/ui/world_basport.png",
+		"img": "res://assets/ui/world_basport.png", "ready": true,
 		"pal": [Color("f39a3a"), Color("0f2a2e"), Color("5fa8a0")]},
 	{"id": "jardins", "n": "LES JARDINS SUSPENDUS", "era": "ANTIQUITÉ PARALLÈLE", "faction": "Les Fils de l'Arène",
 		"img": "res://assets/ui/world_jardins.png",

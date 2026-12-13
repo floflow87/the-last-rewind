@@ -1,0 +1,46 @@
+{
+ "zones": {
+  "80_entrepot": "L'ENTREPÔT 7",
+  "81_criee": "LA CRIÉE",
+  "82_bar_ancre": "LE BAR DE L'ANCRE",
+  "83_conteneurs": "LES CONTENEURS",
+  "87_entrepot_sombre": "LE DOCK ABANDONNÉ",
+  "84_capitainerie": "LA CAPITAINERIE",
+  "85_douane": "LA DOUANE",
+  "104_escalier_voie": "L'ESCALIER DE LA VOIE",
+  "86_conserverie": "LA CONSERVERIE",
+  "88_cargo": "LE MARIE-SEL",
+  "89_grue": "SOUS LA GRUE",
+  "90_citerne": "LE COMPTOIR DE L'EAU",
+  "91_usine_entree": "L'USINE DE DESSALEMENT",
+  "92_int_usine": "LA SALLE DES POMPES"
+ },
+ "jamb": {
+  "x": 7366.5,
+  "y": 37.5,
+  "gate_x": 7316.0
+ },
+ "hole": [
+  21.7,
+  9.4,
+  14.8,
+  4.0
+ ],
+ "zone_x": {
+  "80_entrepot": 0,
+  "81_criee": 576,
+  "82_bar_ancre": 1172,
+  "83_conteneurs": 1748,
+  "87_entrepot_sombre": 2344,
+  "84_capitainerie": 2940,
+  "85_douane": 3516,
+  "104_escalier_voie": 4092,
+  "86_conserverie": 4668,
+  "88_cargo": 5264,
+  "89_grue": 5940,
+  "90_citerne": 6516,
+  "91_usine_entree": 7056,
+  "92_int_usine": 7576
+ },
+ "level_w": 8296
+}

@@ -12,6 +12,10 @@ const DOOR_OPEN := 70                  # images où la porte reste ouverte aprè
 const BOOTH_SCALE := 0.7
 
 static var _tex: Dictionary = {}
+var pre := ""                # préfixe des images de la Strate (Bas-Port : "port_", trappes du quai)
+var hole_ofs := HOLE_OFS
+var hole_r := HOLE_R
+var fall_text := "AUX ÉGOUTS !"
 var holes: Array = []       # [centre du trou, ouverte ?, position de l'image]
 var spawners: Array = []    # {x, y, kind ("door"/"booth"), node, open_t}
 var falls: Array = []       # [combattant, âge, centre du trou, x et y de départ]
@@ -26,13 +30,18 @@ static func tex(n: String) -> Texture2D:
 
 func setup(d: Dictionary, bg_root: Node2D) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pre = d.get("prop_prefix", "")
+	if d.has("hole"):
+		hole_ofs = Vector2(d.hole[0], d.hole[1])
+		hole_r = Vector2(d.hole[2], d.hole[3])
+	fall_text = d.get("fall_text", fall_text)
 	for m in d.get("manholes", []):
 		var open: bool = m[2]
-		var img: Texture2D = tex("manhole_open" if open else "manhole_closed")
-		var tl := Vector2(m[0], m[1]) - (HOLE_OFS if open else Vector2(img.get_width(), img.get_height()) * MH_SCALE * 0.5)
-		holes.append([tl + HOLE_OFS, open, tl, img])
+		var img: Texture2D = tex(pre + ("manhole_open" if open else "manhole_closed"))
+		var tl := Vector2(m[0], m[1]) - (hole_ofs if open else Vector2(img.get_width(), img.get_height()) * MH_SCALE * 0.5)
+		holes.append([tl + hole_ofs, open, tl, img])
 	for g in d.get("drains", []):
-		var img: Texture2D = tex("drain")
+		var img: Texture2D = tex(pre + "drain")
 		holes.append([Vector2(g[0], g[1]), false, Vector2(g[0], g[1]) - Vector2(img.get_width(), img.get_height()) * MH_SCALE * 0.5, img])
 	back = Node2D.new()
 	back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -56,6 +65,12 @@ func setup(d: Dictionary, bg_root: Node2D) -> void:
 		sp.position = Vector2(b[0] - sp.texture.get_width() * BOOTH_SCALE * 0.5, b[1] - sp.texture.get_height() * BOOTH_SCALE)
 		back.add_child(sp)
 		spawners.append({"x": float(b[0]), "y": G.FLOOR_TOP + 4.0, "kind": "booth", "node": sp, "open_t": 0, "used": false})
+
+
+## Bas-Port : une trappe ouverte visible dans l'arène, au hasard (null s'il n'y en a pas)
+func trap_near(l: float, r: float) -> Variant:
+	var c: Array = holes.filter(func(h): return h[1] and h[0].x > l + 40 and h[0].x < r - 40)
+	return null if c.is_empty() else c[randi() % c.size()][0]
 
 
 ## Une porte ou une cabine visible dans l'arène, au hasard (null s'il n'y en a pas).
@@ -119,13 +134,13 @@ func _physics_process(_d: float) -> void:
 			continue
 		if f is Player and (f.invuln > 0 or not f.visible or f.lives <= 0):
 			continue
-		if f is Enemy and (f.is_boss or f.entering or f.riding):
+		if f is Enemy and (f.is_boss or f.entering or f.riding or f.kind == "diver"):
 			continue
 		for h in holes:
 			if not h[1]:
 				continue
-			var dx: float = (f.gx - h[0].x) / HOLE_R.x
-			var dy: float = (f.gy - h[0].y) / HOLE_R.y
+			var dx: float = (f.gx - h[0].x) / hole_r.x
+			var dy: float = (f.gy - h[0].y) / hole_r.y
 			if dx * dx + dy * dy < 1.0:
 				_start_fall(f, h[0])
 				break
@@ -178,7 +193,7 @@ func _fall_tick(fa: Array) -> void:
 		# un ennemi qui tombe ne remonte pas : KO compté, mais rien ne tombe de ses poches
 		G.game.kos += 1
 		G.score += f.hp_max * 3
-		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, "AUX ÉGOUTS !", G.C_DANGER)
+		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, fall_text, G.C_DANGER)
 		f.queue_free()
 		return
 	# un joueur ressort à côté de la plaque, sonné, avec la moitié de sa vie en moins
@@ -217,5 +232,5 @@ func _draw() -> void:
 			# lueur verdâtre qui monte du trou, pour qu'on le repère de loin
 			var a := 0.18 + 0.08 * sin(Time.get_ticks_msec() * 0.004 + tl.x)
 			draw_set_transform(h[0], 0.0, Vector2(1.0, 0.4))
-			draw_circle(Vector2.ZERO, HOLE_R.x + 4.0, Color(0.4, 1.0, 0.6, a * 0.5))
+			draw_circle(Vector2.ZERO, hole_r.x + 4.0, Color(0.4, 1.0, 0.6, a * 0.5) if pre == "" else Color(0.35, 0.8, 1.0, a * 0.45))
 			draw_set_transform(Vector2.ZERO)

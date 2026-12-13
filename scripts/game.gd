@@ -192,6 +192,8 @@ func _ready() -> void:
 			if "queen" in w.list:
 				Enemy.preload_kind("queen")      # la Reine Châssis et ses planches à pied
 				Enemy.preload_kind("queen_foot")
+			if "captain" in w.list:
+				Enemy.preload_kind("captain")
 	print("[chargement] planches du boss : %d ms" % (Time.get_ticks_msec() - t_pre))
 	G.init_slots()
 	for i in G.slots.size():
@@ -765,6 +767,39 @@ func _holetest_tick() -> void:
 	if "--boothtest" in OS.get_cmdline_user_args():
 		_boothtest_tick()
 		return
+	if "--captaintest" in OS.get_cmdline_user_args():
+		# salle des pompes : le Capitaine Sel contre un joueur piloté par l'ordinateur (qui ne meurt pas)
+		if frame == 2:
+			garage_st = 4
+			wave_i = waves.size() - 1
+			for e in world.get_children():
+				if e is Enemy:
+					e.queue_free()
+			player.bot = true
+			player.gx = float(wdata.garage[2])
+			cam_x = float(wdata.garage[3])
+		player.hp = maxi(player.hp, 60)
+		if frame % 900 == 700:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.kind != "captain":
+					e.queue_free()
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.kind != "captain":
+				continue
+			if e.move != null and e.mframe == 1:
+				print("[capitaine] f=%d coup %s" % [frame, e.move.name])
+			if frame % 120 == 0:
+				print("[capitaine] f=%d pv=%d/%d etat=%d ennemis=%d joueur=%d actions %s" % [frame, e.hp, e.hp_max, e.state, get_tree().get_nodes_in_group("enemies").size(), player.hp, e.cstat])
+			if frame % 200 == 0 and e.invuln == 0 and e.state != G.ST.DEAD:
+				e.take_hit(player, Moves.get_move("jab1"))
+			if G.shots_dir != "" and e.move != null and e.move.name in ["e_cslam", "e_chook"] and e.mframe % 10 == 0:
+				get_viewport().get_texture().get_image().save_png("%s/c%05d.png" % [G.shots_dir, frame])
+		if G.shots_dir != "" and frame % 120 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/q%05d.png" % [G.shots_dir, frame])
+		if frame == 3000 or victory():
+			print("[capitaine] fin f=%d victoire=%s" % [frame, victory()])
+			get_tree().quit()
+		return
 	if "--queentest" in OS.get_cmdline_user_args():
 		# salle du boss : la Reine Châssis contre un joueur piloté par l'ordinateur (qui ne meurt pas)
 		if frame == 2:
@@ -1015,10 +1050,13 @@ func _coop_scale() -> void:
 	G.foe_dmg = (1.0 + 0.12 * (n - 1)) * (1.2 if G.mode == "arcade" else 1.0)
 	if n <= 1:
 		return
-	var pool: Array = spawn_queue.filter(func(k): return k != "boss" and k != "queen")
+	var pool: Array = spawn_queue.filter(func(k): return not (k in BOSSES))
 	var extra := roundi(pool.size() * 0.5 * (n - 1))
 	for i in extra:
 		spawn_queue.append(pool[i % pool.size()])
+
+
+const BOSSES := ["boss", "queen", "captain"]
 
 
 func spawn_enemy(k: String) -> void:
@@ -1028,7 +1066,7 @@ func spawn_enemy(k: String) -> void:
 		x = lock_x + G.GAME_W + 30
 	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
 	e.setup(k)
-	if k == "boss" or k == "queen":
+	if k in BOSSES:
 		Audio.music("boss01", 2.0)   # fondu de la Strate, puis le thème du boss
 	var n := _coop_n()
 	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0)
@@ -1037,8 +1075,19 @@ func spawn_enemy(k: String) -> void:
 		e.hp_max = e.hp
 	e.gx = x
 	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
+	# Le Bas-Port : le Plongeur jaillit d'une trappe ouverte sur l'eau, si l'une est à l'écran
+	if street != null and k == "diver":
+		var tr = street.trap_near(lock_x, lock_x + G.GAME_W)
+		if tr != null:
+			e.gx = tr.x
+			e.gy = tr.y
+			e.entering = false
+			e.emerge_t = Enemy.EMERGE_LEN
+			e.facing = 1 if players.is_empty() or players[0].gx >= tr.x else -1
+			world.add_child(e)
+			return
 	# Néon-Boulevard : certains sortent par la porte du club ou d'une cabine téléphonique
-	if street != null and k != "boss" and k != "queen" and randf() < 0.55:
+	if street != null and not (k in BOSSES) and randf() < 0.55:
 		var sp = street.pick_spawner(lock_x, lock_x + G.GAME_W)
 		if "--holetest" in OS.get_cmdline_user_args():
 			print("[trou] renfort %s : %s" % [k, "porte" if sp != null else "côté"])
@@ -2060,7 +2109,8 @@ func _physics_process(_d: float) -> void:
 				if not G.demo and G.mode == "story":
 					if not G.world_done(G.world_id):
 						for h in Frontend.HEROES:       # première victoire ici : un Égaré est peut-être libéré
-							if h.has("lock") and Frontend.WORLDS[h.lock].id == G.world_id:
+							if h.has("lock") and Frontend.WORLDS[h.lock].id == G.world_id \
+									and FileAccess.file_exists("res://assets/characters/%s/%s.json" % [h.id, h.id]):   # pas encore de planches : il attendra
 								freed_hero = h
 					G.mark_world_done(G.world_id)   # la Strate suivante s'allume au Paladium
 	go_timer = maxi(0, go_timer - 1)

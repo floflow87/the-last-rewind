@@ -1,0 +1,133 @@
+{
+ "anims": {
+  "idle": {
+   "file": "docker_idle.png",
+   "frames": 10,
+   "w": 64,
+   "h": 93,
+   "origin": [
+    42,
+    92
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "docker_walk.png",
+   "frames": 24,
+   "w": 55,
+   "h": 94,
+   "origin": [
+    31,
+    93
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "throw": {
+   "file": "docker_throw.png",
+   "frames": 18,
+   "w": 95,
+   "h": 95,
+   "origin": [
+    46,
+    94
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    10
+   ]
+  },
+  "attack": {
+   "file": "docker_attack.png",
+   "frames": 16,
+   "w": 95,
+   "h": 95,
+   "origin": [
+    46,
+    94
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    10
+   ]
+  },
+  "pickup": {
+   "file": "docker_pickup.png",
+   "frames": 20,
+   "w": 84,
+   "h": 95,
+   "origin": [
+    32,
+    94
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    10,
+    12
+   ]
+  },
+  "hurt": {
+   "file": "docker_hurt.png",
+   "frames": 2,
+   "w": 132,
+   "h": 89,
+   "origin": [
+    31,
+    88
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "docker_airborne.png",
+   "frames": 5,
+   "w": 109,
+   "h": 88,
+   "origin": [
+    62,
+    88
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "docker_knockdown.png",
+   "frames": 17,
+   "w": 138,
+   "h": 59,
+   "origin": [
+    77,
+    59
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "docker_getup.png",
+   "frames": 11,
+   "w": 95,
+   "h": 71,
+   "origin": [
+    55,
+    70
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

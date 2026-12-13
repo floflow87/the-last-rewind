@@ -1,0 +1,411 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "fg_hang": -1,
+ "weather": "fog",
+ "prop_prefix": "port_",
+ "hole": [
+  21.7,
+  9.4,
+  15.0,
+  5.5
+ ],
+ "fall_text": "À LA FLOTTE !",
+ "interiors": [
+  [
+   7576,
+   8296
+  ]
+ ],
+ "waves": [
+  {
+   "trigger": 300,
+   "list": [
+    "hooker",
+    "hooker",
+    "diver"
+   ]
+  },
+  {
+   "trigger": 1000,
+   "list": [
+    "hooker",
+    "docker",
+    "diver",
+    "hooker"
+   ]
+  },
+  {
+   "trigger": 1750,
+   "list": [
+    "diver",
+    "hooker",
+    "docker",
+    "diver",
+    "hooker"
+   ]
+  },
+  {
+   "trigger": 2500,
+   "list": [
+    "hooker",
+    "diver",
+    "diver",
+    "docker"
+   ]
+  },
+  {
+   "trigger": 3250,
+   "list": [
+    "docker",
+    "hooker",
+    "diver",
+    "docker",
+    "hooker"
+   ]
+  },
+  {
+   "trigger": 3950,
+   "list": [
+    "hooker",
+    "diver",
+    "docker",
+    "hooker",
+    "diver"
+   ]
+  },
+  {
+   "trigger": 4450,
+   "list": [
+    "diver",
+    "hooker",
+    "docker",
+    "diver"
+   ]
+  },
+  {
+   "trigger": 5276,
+   "list": [
+    "docker",
+    "docker",
+    "hooker",
+    "diver",
+    "hooker"
+   ]
+  },
+  {
+   "trigger": 6026,
+   "list": [
+    "diver",
+    "hooker",
+    "docker",
+    "diver",
+    "hooker",
+    "docker"
+   ]
+  },
+  {
+   "trigger": 6726,
+   "list": [
+    "docker",
+    "hooker",
+    "diver",
+    "hooker",
+    "docker",
+    "diver"
+   ]
+  },
+  {
+   "trigger": 7726,
+   "list": [
+    "captain",
+    "hooker"
+   ]
+  }
+ ],
+ "bars": [
+  [
+   1300,
+   320
+  ],
+  [
+   3800,
+   300
+  ],
+  [
+   6376,
+   330
+  ]
+ ],
+ "props": [
+  [
+   430,
+   262,
+   "crate",
+   ""
+  ],
+  [
+   470,
+   270,
+   "barrel",
+   "can"
+  ],
+  [
+   1120,
+   300,
+   "crate",
+   "chicken"
+  ],
+  [
+   1480,
+   262,
+   "barrel",
+   ""
+  ],
+  [
+   2230,
+   336,
+   "crate",
+   "can"
+  ],
+  [
+   2560,
+   262,
+   "barrel",
+   ""
+  ],
+  [
+   3300,
+   262,
+   "crate",
+   "chicken"
+  ],
+  [
+   4020,
+   330,
+   "barrel",
+   "can"
+  ],
+  [
+   5096,
+   262,
+   "crate",
+   "reel"
+  ],
+  [
+   5136,
+   272,
+   "barrel",
+   ""
+  ],
+  [
+   5576,
+   330,
+   "crate",
+   "can"
+  ],
+  [
+   5996,
+   262,
+   "barrel",
+   "chicken"
+  ],
+  [
+   6676,
+   262,
+   "crate",
+   ""
+  ],
+  [
+   6976,
+   330,
+   "barrel",
+   "can"
+  ],
+  [
+   7776,
+   262,
+   "crate",
+   "chicken"
+  ],
+  [
+   8176,
+   266,
+   "barrel",
+   ""
+  ]
+ ],
+ "wrecks": [
+  [
+   880,
+   296,
+   "port_cart",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   1600,
+   300,
+   "port_drums",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   2700,
+   292,
+   "port_truck",
+   true,
+   0.0,
+   -2.0
+  ],
+  [
+   3420,
+   320,
+   "port_crates",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   4876,
+   296,
+   "port_cart",
+   true,
+   0.0,
+   2.0
+  ],
+  [
+   5676,
+   300,
+   "port_drums",
+   true,
+   0.0,
+   0.0
+  ],
+  [
+   6376,
+   298,
+   "port_truck",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   6896,
+   320,
+   "port_crates",
+   true,
+   0.0,
+   0.0
+  ]
+ ],
+ "rat_nests": [],
+ "manholes": [
+  [
+   560,
+   322,
+   true
+  ],
+  [
+   1260,
+   296,
+   true
+  ],
+  [
+   1900,
+   334,
+   true
+  ],
+  [
+   2520,
+   318,
+   true
+  ],
+  [
+   3300,
+   300,
+   true
+  ],
+  [
+   4676,
+   330,
+   true
+  ],
+  [
+   5476,
+   292,
+   true
+  ],
+  [
+   6126,
+   322,
+   true
+  ],
+  [
+   6756,
+   300,
+   true
+  ],
+  [
+   1450,
+   282,
+   false
+  ],
+  [
+   3000,
+   340,
+   false
+  ],
+  [
+   5176,
+   272,
+   false
+  ]
+ ],
+ "drains": [
+  [
+   300,
+   258
+  ],
+  [
+   2200,
+   262
+  ],
+  [
+   5026,
+   258
+  ],
+  [
+   6626,
+   260
+  ]
+ ],
+ "zone_names": {
+  "80_entrepot": "L'ENTREPÔT 7",
+  "81_criee": "LA CRIÉE",
+  "82_bar_ancre": "LE BAR DE L'ANCRE",
+  "83_conteneurs": "LES CONTENEURS",
+  "87_entrepot_sombre": "LE DOCK ABANDONNÉ",
+  "84_capitainerie": "LA CAPITAINERIE",
+  "85_douane": "LA DOUANE",
+  "104_escalier_voie": "L'ESCALIER DE LA VOIE",
+  "86_conserverie": "LA CONSERVERIE",
+  "88_cargo": "LE MARIE-SEL",
+  "89_grue": "SOUS LA GRUE",
+  "90_citerne": "LE COMPTOIR DE L'EAU",
+  "91_usine_entree": "L'USINE DE DESSALEMENT",
+  "92_int_usine": "LA SALLE DES POMPES"
+ },
+ "jamb": [
+  7366.5,
+  37.5
+ ],
+ "garage": [
+  7316,
+  252,
+  7676,
+  7576
+ ]
+}

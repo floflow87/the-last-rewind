@@ -8,7 +8,7 @@ const FIRE_R := Vector2(40.0, 12.0)
 const R_TIRE := 21.0
 static var _tire_tex: Texture2D = null        # rayon du pneu de la Reine
 
-var kind := "molotov"        # "molotov", "fire", "knife" ou "tire" (pneu de la Reine)
+var kind := "molotov"        # "molotov", "fire", "knife", "tire" (pneu de la Reine), "crate", "splinters", "wave" (Bas-Port)
 var hit_list: Array = []     # pneu : joueurs déjà renversés
 var gx := 0.0
 var gy := 0.0
@@ -45,6 +45,31 @@ func roll_from(x: float, y: float, dir: int, by, delay: int) -> void:
 	vx = dir * 4.4
 	owner_e = by
 	t = -30 - delay
+	_place()
+
+
+## Le Bas-Port : caisse lancée par le Débardeur, en arc ; elle éclate en planches là où elle tombe
+static var _crate_tex: Texture2D = null
+const CRATE_R := Vector2(30.0, 12.0)
+
+
+func crate_to(x: float, y: float, z: float, tx: float, ty: float, by) -> void:
+	throw_to(x, y, z, tx, ty, by)
+	kind = "crate"
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var n := 46.0
+	vx = (tx - x) / n
+	vy = (ty - y) / n
+	vz = (0.5 * G.GRAV * n * n - z) / n
+
+
+## Onde de choc de l'ancre du Capitaine Sel : elle file au ras du sol, on la saute
+func wave_from(x: float, y: float, dir: int, by) -> void:
+	kind = "wave"
+	gx = x
+	gy = y
+	vx = dir * 4.2
+	owner_e = by
 	_place()
 
 
@@ -123,6 +148,65 @@ func _physics_process(_d: float) -> void:
 			if (vx > 0 and gx > G.arena_r + 60) or (vx < 0 and gx < G.arena_l - 60):
 				queue_free()
 				return
+		"crate":
+			gx += vx
+			gy += vy
+			gz += vz
+			vz -= G.GRAV
+			if gz <= 0.0:
+				gz = 0.0
+				gy = clampf(gy, G.FLOOR_TOP + 4, G.FLOOR_BOTTOM - 4)
+				G.shake = maxf(G.shake, 3.0)
+				Audio.cue("wood_hit", -2.0)
+				G.game.fx_dust(gx - 10, gy)
+				G.game.fx_dust(gx + 10, gy)
+				if is_instance_valid(owner_e):
+					for p in G.game.players:
+						if not is_instance_valid(p) or p.invuln > 0 or p.gz > 30 or p.state in [G.ST.DEAD, G.ST.KNOCKDOWN, G.ST.AIRBORNE]:
+							continue
+						var dx: float = (p.gx - gx) / CRATE_R.x
+						var dy: float = (p.gy - gy) / CRATE_R.y
+						if dx * dx + dy * dy < 1.0:
+							var f: int = owner_e.facing
+							owner_e.facing = 1 if p.gx >= gx else -1
+							p.take_hit(owner_e, Moves.get_move("e_crate_hit"))
+							owner_e.facing = f
+							G.game.fx_spark(p.gx, p.gy + 1, 24, true, p)
+				# planches qui volent
+				kind = "splinters"
+				t = 0
+				for i in 7:
+					hit_list.append([randf_range(-8, 8), randf_range(-20, -4), randf_range(-2.4, 2.4), randf_range(2.0, 4.5), randf() * TAU])
+		"splinters":
+			for b in hit_list:
+				b[0] += b[2]
+				b[1] -= b[3]
+				b[3] -= G.GRAV
+				if b[1] > 0.0:
+					b[1] = 0.0
+					b[2] *= 0.6
+					b[3] = -b[3] * 0.3
+			if t > 70:
+				queue_free()
+				return
+		"wave":
+			gx += vx
+			if t % 4 == 0:
+				G.game.fx_dust(gx, gy)
+			if is_instance_valid(owner_e):
+				for p in G.game.players:
+					if not is_instance_valid(p) or p in hit_list or p.invuln > 0 or p.gz > 12.0 or p.state in [G.ST.DEAD, G.ST.KNOCKDOWN, G.ST.AIRBORNE]:
+						continue
+					if absf(p.gx - gx) < 16.0 and absf(p.gy - gy) < G.DEPTH_TOL + 10:
+						hit_list.append(p)
+						var f: int = owner_e.facing
+						owner_e.facing = 1 if vx > 0 else -1
+						p.take_hit(owner_e, Moves.get_move("e_wave"))
+						owner_e.facing = f
+						G.game.fx_spark(p.gx, p.gy + 1, 14, true, p)
+			if t > 90 or gx > G.arena_r + 40 or gx < G.arena_l - 40:
+				queue_free()
+				return
 		"knife":
 			gx += vx
 			gz += vz
@@ -159,6 +243,38 @@ func _spread_flames() -> void:
 
 func _draw() -> void:
 	match kind:
+		"crate", "splinters":
+			if _crate_tex == null:
+				_crate_tex = G.load_texture("res://assets/props/port_crate.png")
+			if kind == "splinters":
+				var k := clampf(1.0 - (t - 40) / 30.0, 0.0, 1.0)
+				for b in hit_list:
+					draw_set_transform(Vector2(b[0], b[1]), b[4] + t * b[2] * 0.08, Vector2.ONE)
+					draw_rect(Rect2(-6, -1.5, 12, 3), Color(0.55, 0.36, 0.2, k))
+					draw_rect(Rect2(-6, -1.5, 12, 1), Color(0.75, 0.55, 0.32, k))
+				draw_set_transform(Vector2.ZERO)
+				return
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.35))
+			draw_circle(Vector2.ZERO, 13.0, Color(0, 0, 0, 0.35))
+			var cw := 30.0
+			var ch := cw * _crate_tex.get_height() / _crate_tex.get_width()
+			draw_set_transform(Vector2(0, -gz - ch * 0.5), t * 0.12 * signf(vx), Vector2.ONE)
+			draw_texture_rect(_crate_tex, Rect2(-cw * 0.5, -ch * 0.5, cw, ch), false)
+			draw_set_transform(Vector2.ZERO)
+		"wave":
+			# vague d'écume et de gravats qui file au ras du quai
+			var k := clampf((90 - t) / 20.0, 0.0, 1.0)
+			var dir := signf(vx)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.4))
+			draw_circle(Vector2.ZERO, 18.0, Color(0, 0, 0, 0.25 * k))
+			draw_set_transform(Vector2.ZERO)
+			for i in 6:
+				var u := i / 5.0
+				var h := (18.0 - u * 10.0) * (0.8 + 0.2 * sin(t * 0.6 + i))
+				var x0 := -dir * u * 22.0
+				var pts := PackedVector2Array([Vector2(x0 - 5, 0), Vector2(x0 + 5, 0), Vector2(x0 + dir * 3, -h)])
+				draw_colored_polygon(pts, Color(0.75, 0.92, 0.95, (0.75 - u * 0.5) * k))
+			draw_line(Vector2(-dir * 26, 0), Vector2(dir * 6, 0), Color(1, 1, 1, 0.8 * k), 2.0)
 		"molotov":
 			# ombre, bouteille qui tournoie, mèche allumée
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.35))

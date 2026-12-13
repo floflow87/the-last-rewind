@@ -1,0 +1,112 @@
+{
+ "anims": {
+  "idle": {
+   "file": "diver_idle.png",
+   "frames": 6,
+   "w": 109,
+   "h": 73,
+   "origin": [
+    30,
+    72
+   ],
+   "fps": 6,
+   "loop": true,
+   "res": 3
+  },
+  "emerge": {
+   "file": "diver_emerge.png",
+   "frames": 18,
+   "w": 141,
+   "h": 82,
+   "origin": [
+    52,
+    81
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "walk": {
+   "file": "diver_walk.png",
+   "frames": 24,
+   "w": 106,
+   "h": 79,
+   "origin": [
+    49,
+    78
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "diver_attack.png",
+   "frames": 19,
+   "w": 122,
+   "h": 74,
+   "origin": [
+    30,
+    74
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    4,
+    10
+   ]
+  },
+  "hurt": {
+   "file": "diver_hurt.png",
+   "frames": 3,
+   "w": 77,
+   "h": 84,
+   "origin": [
+    34,
+    83
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "diver_airborne.png",
+   "frames": 8,
+   "w": 138,
+   "h": 85,
+   "origin": [
+    53,
+    84
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "diver_knockdown.png",
+   "frames": 14,
+   "w": 142,
+   "h": 85,
+   "origin": [
+    75,
+    84
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "diver_getup.png",
+   "frames": 12,
+   "w": 128,
+   "h": 74,
+   "origin": [
+    54,
+    74
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

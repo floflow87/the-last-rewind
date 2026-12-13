@@ -1,0 +1,99 @@
+{
+ "level_w": 8296,
+ "floor_y": 236,
+ "res": 2,
+ "chunks": {
+  "sky": 1,
+  "city": 1,
+  "mid": 2,
+  "street": 5,
+  "ground": 5
+ },
+ "zones": [
+  {
+   "name": "80_entrepot",
+   "x": 0,
+   "w": 540
+  },
+  {
+   "name": "81_criee",
+   "x": 576,
+   "w": 560
+  },
+  {
+   "name": "82_bar_ancre",
+   "x": 1172,
+   "w": 540
+  },
+  {
+   "name": "83_conteneurs",
+   "x": 1748,
+   "w": 560
+  },
+  {
+   "name": "87_entrepot_sombre",
+   "x": 2344,
+   "w": 560
+  },
+  {
+   "name": "84_capitainerie",
+   "x": 2940,
+   "w": 540
+  },
+  {
+   "name": "85_douane",
+   "x": 3516,
+   "w": 540
+  },
+  {
+   "name": "104_escalier_voie",
+   "x": 4092,
+   "w": 540
+  },
+  {
+   "name": "86_conserverie",
+   "x": 4668,
+   "w": 560
+  },
+  {
+   "name": "88_cargo",
+   "x": 5264,
+   "w": 640
+  },
+  {
+   "name": "89_grue",
+   "x": 5940,
+   "w": 540
+  },
+  {
+   "name": "90_citerne",
+   "x": 6516,
+   "w": 540
+  },
+  {
+   "name": "91_usine_entree",
+   "x": 7056,
+   "w": 520
+  },
+  {
+   "name": "92_int_usine",
+   "x": 7576,
+   "w": 720
+  }
+ ],
+ "fg": 5,
+ "layers": [
+  [
+   "sky",
+   0.05
+  ],
+  [
+   "city",
+   0.15
+  ],
+  [
+   "mid",
+   0.4
+  ]
+ ]
+}

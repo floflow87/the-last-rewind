@@ -1,0 +1,100 @@
+{
+ "anims": {
+  "idle": {
+   "file": "hooker_idle.png",
+   "frames": 10,
+   "w": 66,
+   "h": 74,
+   "origin": [
+    36,
+    73
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "hooker_walk.png",
+   "frames": 24,
+   "w": 67,
+   "h": 78,
+   "origin": [
+    37,
+    78
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "hooker_attack.png",
+   "frames": 22,
+   "w": 141,
+   "h": 74,
+   "origin": [
+    66,
+    73
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 19,
+   "phases": [
+    10,
+    16
+   ]
+  },
+  "hurt": {
+   "file": "hooker_hurt.png",
+   "frames": 3,
+   "w": 59,
+   "h": 74,
+   "origin": [
+    30,
+    73
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "hooker_airborne.png",
+   "frames": 7,
+   "w": 96,
+   "h": 81,
+   "origin": [
+    54,
+    81
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "hooker_knockdown.png",
+   "frames": 12,
+   "w": 86,
+   "h": 45,
+   "origin": [
+    61,
+    45
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "hooker_getup.png",
+   "frames": 14,
+   "w": 93,
+   "h": 71,
+   "origin": [
+    62,
+    70
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

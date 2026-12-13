@@ -1,0 +1,151 @@
+{
+ "anims": {
+  "idle": {
+   "file": "captain_idle.png",
+   "frames": 20,
+   "w": 148,
+   "h": 102,
+   "origin": [
+    76,
+    101
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3,
+   "cols": 18
+  },
+  "walk": {
+   "file": "captain_walk.png",
+   "frames": 24,
+   "w": 152,
+   "h": 91,
+   "origin": [
+    90,
+    90
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3,
+   "cols": 17
+  },
+  "attack": {
+   "file": "captain_attack.png",
+   "frames": 23,
+   "w": 190,
+   "h": 105,
+   "origin": [
+    92,
+    104
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 14,
+   "phases": [
+    4,
+    15
+   ]
+  },
+  "slam": {
+   "file": "captain_slam.png",
+   "frames": 30,
+   "w": 210,
+   "h": 111,
+   "origin": [
+    91,
+    110
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    16,
+    20
+   ]
+  },
+  "hook": {
+   "file": "captain_hook.png",
+   "frames": 34,
+   "w": 196,
+   "h": 111,
+   "origin": [
+    78,
+    110
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    8,
+    26
+   ]
+  },
+  "hurt": {
+   "file": "captain_hurt.png",
+   "frames": 3,
+   "w": 131,
+   "h": 94,
+   "origin": [
+    36,
+    93
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "captain_airborne.png",
+   "frames": 8,
+   "w": 148,
+   "h": 101,
+   "origin": [
+    53,
+    101
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "captain_knockdown.png",
+   "frames": 12,
+   "w": 123,
+   "h": 55,
+   "origin": [
+    72,
+    54
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "captain_getup.png",
+   "frames": 13,
+   "w": 113,
+   "h": 95,
+   "origin": [
+    62,
+    95
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "dead": {
+   "file": "captain_dead.png",
+   "frames": 14,
+   "w": 156,
+   "h": 102,
+   "origin": [
+    70,
+    101
+   ],
+   "fps": 8,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

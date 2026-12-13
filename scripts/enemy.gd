@@ -65,6 +65,11 @@ const VARIANTS := {
 	"rider":   {"base": "rider", "name": "MOTARD", "hp": 90, "spd": 1.5, "cd": 0.8},
 	"bouncer": {"base": "bouncer", "name": "VIDEUR", "hp": 170, "spd": 0.9, "cd": 0.9},
 	"knife":   {"base": "knife", "name": "SURINEUR", "hp": 60, "spd": 1.8, "cd": 0.7},
+	# Le Bas-Port : la Marée Noire
+	"hooker":  {"base": "hooker", "name": "CROCHETEUR", "hp": 75, "spd": 1.5, "cd": 0.8},
+	"diver":   {"base": "diver", "name": "PLONGEUR", "hp": 55, "spd": 2.0, "cd": 0.6, "hold": 1.2},
+	"docker":  {"base": "docker", "name": "DÉBARDEUR", "hp": 150, "spd": 0.85, "cd": 0.9, "hold": 1.5},
+	"captain": {"base": "captain", "name": "CAPITAINE SEL - MAÎTRE DE LA MARÉE NOIRE", "hp": 620, "spd": 1.1, "cd": 0.6, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
@@ -98,6 +103,12 @@ var qstat := {"scie": 0, "charge": 0, "meute": 0, "esquive": 0, "chaine": 0}   #
 const CHARGE_LEN := 74
 const CHARGE_WIND := 24  # préavis : elle fait rugir la tronçonneuse avant de foncer
 const SUMMON_LEN := 50
+var emerge_t := 0        # Plongeur : il sort de l'eau par une trappe du quai (images restantes)
+const EMERGE_LEN := 60
+var slam_cd := 0         # Capitaine Sel : ancre écrasée au sol (onde de choc)
+var hook_cd := 0         # Capitaine Sel : ancre lancée qui ramène sa cible
+var hook_target = null
+var cstat := {"fleau": 0, "onde": 0, "ancre": 0, "abordage": 0}   # banc --captaintest
 
 
 func setup(vk: String) -> void:
@@ -165,6 +176,27 @@ func setup(vk: String) -> void:
 		reach = 52.0
 		atk_move = "e_stab"
 		preload_kind("knife_bare")
+	elif k == "hooker":
+		reach = 66.0
+		atk_move = "e_hook"
+	elif k == "diver":
+		reach = 50.0
+		atk_move = "e_stab"
+	elif k == "docker":
+		reach = 46.0
+		atk_move = "e_crate"
+		body_w = 30.0
+		body_h = 84.0
+		throw_cd = randi_range(60, 140)
+	elif k == "captain":
+		reach = 64.0
+		atk_move = "e_anchor"
+		body_w = 40.0
+		body_h = 90.0
+		slam_cd = 260
+		hook_cd = 160
+		summon_cd = 600
+		armor = 3
 	if vk == "queen":
 		queen = true
 		body_w = 44.0
@@ -205,6 +237,25 @@ func _physics_process(_d: float) -> void:
 		_ride_tick(p)
 		sync_node()
 		return
+	if emerge_t > 0:
+		# le Plongeur jaillit de la trappe : intouchable le temps de sortir de l'eau
+		emerge_t -= 1
+		anim += 1
+		state = ST.IDLE
+		invuln = maxi(invuln, 2)
+		if emerge_t == EMERGE_LEN - 2:
+			G.game.fx_dust(gx, gy)
+			Audio.cue("slide", -6.0)
+		if emerge_t == 0:
+			attack_cd = 20
+		sync_node()
+		return
+	if kind == "captain" and Engine.get_physics_frames() % 90 == 0:
+		armor = mini(armor + 1, 3)      # le vieux loup de mer encaisse : son armure revient avec le temps
+	if kind == "captain" and hp > 0 and state in [ST.IDLE, ST.WALK] and move == null:
+		if _captain_tick(p):
+			sync_node()
+			return
 	if queen and kind == "queen_foot" and hp > 0:
 		# à pied, elle tire de temps en temps sur une chaîne du plafond : trois pneus traversent l'arène
 		if pull_t > 0:
@@ -286,7 +337,7 @@ func _physics_process(_d: float) -> void:
 				var tx: float
 				var ty: float
 				# Molotov : de loin, il lance une bouteille enflammée là où se tient le joueur
-				if kind == "molotov" and throw_cd == 0 and not has_token and absf(p.gx - gx) > 120 and absf(p.gx - gx) < 330 \
+				if (kind == "molotov" or kind == "docker") and throw_cd == 0 and not has_token and absf(p.gx - gx) > 120 and absf(p.gx - gx) < 330 \
 						and p.gz < 20 and gx > G.arena_l + 10 and gx < G.arena_r - 10:
 					move_start("e_throw")
 					thrown = false
@@ -332,22 +383,41 @@ func _physics_process(_d: float) -> void:
 					var pl: Fighter = pick_player()
 					if pl != null:
 						var pr := Projectile.new()
-						pr.throw_to(gx + facing * 14, gy, 52, pl.gx + randf_range(-10, 10), pl.gy, self)
+						if kind == "docker":
+							pr.crate_to(gx + facing * 10, gy, 80, pl.gx + randf_range(-8, 8), pl.gy, self)
+						else:
+							pr.throw_to(gx + facing * 14, gy, 52, pl.gx + randf_range(-10, 10), pl.gy, self)
 						G.game.world.add_child(pr)
+			elif move.name == "e_chook":
+				_chook_tick()
+			elif move.name == "e_cslam" and mframe == move.startup + 1:
+				# l'ancre s'abat : le quai tremble et deux ondes filent au ras du sol, de chaque côté
+				G.shake = maxf(G.shake, 6.0)
+				Audio.cue("metal", -2.0)
+				for d in [-1, 1]:
+					G.game.fx_dust(gx + d * 30, gy)
+					var wv := Projectile.new()
+					wv.wave_from(gx + d * 40, gy, d, self)
+					G.game.world.add_child(wv)
 			elif mframe == move.startup + 1:
 				# impact au sol du coup lourd : poussière + secousse, même dans le vide
-				if kind == "brute" or kind == "bouncer":
+				if kind == "brute" or kind == "bouncer" or kind == "docker" or kind == "captain":
 					G.game.fx_dust(gx + facing * 30, gy)
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and move.name != "e_throw":
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook"]):
 				attack_check()
 			if mframe >= move_total():
+				var done: String = move.name
 				move = null
 				state = ST.IDLE
 				token_release()
 				attack_cd = int(randi_range(50, 110) * cd_mul)
+				if done == "e_chook":
+					hook_target = null
+				if done == "e_throw" and kind == "docker":
+					move_start("e_pickup")    # il ramasse une autre caisse sur le quai
 
 		ST.HITSTUN:
 			stun -= 1
@@ -535,9 +605,84 @@ func _summon() -> void:
 		return
 	G.shake = maxf(G.shake, 2.0)
 	Audio.cue("metal", -6.0)
+	var pool: Array = ["docker", "hooker", "diver"] if kind == "captain" else ["biker", "knife", "molotov"]
 	for i in 2:
 		if get_tree().get_nodes_in_group("enemies").size() < 4:
-			G.game.spawn_enemy(["biker", "knife", "molotov"][randi() % 3])
+			G.game.spawn_enemy(pool[randi() % pool.size()])
+
+
+## Capitaine Sel : ses coups spéciaux (true s'il en commence un, l'IA ordinaire est alors sautée)
+func _captain_tick(p: Fighter) -> bool:
+	slam_cd -= 1
+	hook_cd -= 1
+	summon_cd -= 1
+	if summon_t > 0:
+		summon_t -= 1
+		state = ST.IDLE
+		vx = 0.0
+		if summon_t == SUMMON_LEN - 12:
+			_summon()
+		return true
+	if p == null or p.state == ST.DEAD:
+		return false
+	var dx := absf(p.gx - gx)
+	var dy := absf(p.gy - gy)
+	var foes := get_tree().get_nodes_in_group("enemies").size()
+	if summon_cd <= 0 and foes < 3 and hp < hp_max * 0.85:
+		# il siffle l'équipage : deux hommes de la Marée Noire accourent
+		summon_t = SUMMON_LEN
+		summon_cd = randi_range(900, 1200)
+		cstat.abordage += 1
+		token_release()
+		G.game.fx_text(gx, gy - 4, 70, "À L'ABORDAGE !", Color(0.45, 0.85, 1.0))
+		return true
+	if hook_cd <= 0 and dx > 110 and dx < 230 and dy < G.DEPTH_TOL + 6 and p.gz < 20:
+		facing = 1 if p.gx >= gx else -1
+		token_release()
+		move_start("e_chook")
+		hook_cd = randi_range(380, 560)
+		hook_target = null
+		cstat.ancre += 1
+		return true
+	if slam_cd <= 0 and dx < 220:
+		facing = 1 if p.gx >= gx else -1
+		token_release()
+		move_start("e_cslam")
+		slam_cd = randi_range(300, 440)
+		cstat.onde += 1
+		return true
+	# le fléau : il n'attend pas son tour pour frapper
+	if attack_cd == 0 and not has_token and dx < 200:
+		G.tokens -= 1
+		has_token = true
+	return false
+
+
+## Ancre lancée : la chaîne file droit devant ; le premier joueur sur sa ligne est harponné et ramené à ses pieds
+func _chook_tick() -> void:
+	var su: int = move.startup
+	var el := mframe - su
+	if el < 0 or el > move.active:
+		return
+	var reach_now := minf(1.0, el / 8.0) * 220.0
+	if hook_target == null and el <= 12:
+		for pl in G.game.players:
+			if not is_instance_valid(pl) or pl.invuln > 0 or pl.gz > 30.0 or pl.state in [ST.DEAD, ST.KNOCKDOWN, ST.AIRBORNE]:
+				continue
+			var d: float = (pl.gx - gx) * facing
+			if d > 20.0 and d < reach_now and absf(pl.gy - gy) < G.DEPTH_TOL + 6:
+				hook_target = pl
+				pl.take_hit(self, Moves.get_move("e_chook_hit"))
+				G.game.fx_spark(pl.gx, pl.gy + 1, 40, true, pl)
+				Audio.cue("metal", -4.0)
+				break
+	if hook_target != null and is_instance_valid(hook_target) and hook_target.state == ST.HITSTUN:
+		# il tire sur la chaîne : la cible glisse jusqu'à lui, toujours sonnée
+		var tx := gx + facing * 46.0
+		hook_target.gx += clampf(tx - hook_target.gx, -5.0, 5.0)
+		hook_target.gy += clampf(gy - hook_target.gy, -1.5, 1.5)
+		hook_target.stun = maxi(hook_target.stun, 12)
+		hook_target.vx = 0.0
 
 
 ## Change de planche en cours de combat (couteau perdu, motard tombé de sa moto)
@@ -924,6 +1069,10 @@ func _current_frame() -> Array:
 			var tot := 56.0 if lurk == "phone" else 40.0
 			return _over(k_out, 1.0 - lurk_out / tot)
 		return _fr(k_in, anim, true)
+	if emerge_t > 0 and _anims[kind].has("emerge"):
+		return _over("emerge", 1.0 - float(emerge_t) / EMERGE_LEN)
+	if summon_t > 0 and kind == "captain":
+		return _fr("idle", anim, true)
 	if pull_t > 0 and _anims[kind].has("pull"):
 		return _over("pull", 1.0 - float(pull_t) / PULL_LEN)
 	if charge_t > 0:

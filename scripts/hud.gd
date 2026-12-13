@@ -575,7 +575,7 @@ func _draw_victory() -> void:
 	if not g.freed_hero.is_empty() and t > tt + 62:
 		_draw_freed(g.freed_hero, t - tt - 62)
 	draw_string(ThemeDB.fallback_font, Vector2(x0, 300), "Prochaine Strate :", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("cfc3e6"))
-	_str(f_title, Vector2(x0 + 78, 300), "NÉON-BOULEVARD", 9, G.C_NEON, 0)
+	_str(f_title, Vector2(x0 + 78, 300), _next_world_name(), 9, G.C_NEON, 0)
 	if t > TALLY_END:
 		_button(Vector2(x0, 330), G.btn("ok") if G.pad() >= 0 else "J", "Rejouer le niveau")
 		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Retour au Paladium")
@@ -584,6 +584,14 @@ func _draw_victory() -> void:
 ## Carte « Égaré libéré » : le nouveau héros jouable gagné en terminant la Strate pour la première fois.
 ## Elle tombe sous le rang avec un éclair blanc, son portrait sort du gris comme au choix des héros.
 var _freed_tex: Texture2D = null
+
+## Nom de la Strate qui suit celle qu'on vient de jouer
+func _next_world_name() -> String:
+	for i in Frontend.WORLDS.size() - 1:
+		if Frontend.WORLDS[i].id == G.world_id:
+			return Frontend.WORLDS[i + 1].n
+	return Frontend.WORLDS[0].n
+
 
 func _draw_freed(h: Dictionary, t: int) -> void:
 	if _freed_tex == null:

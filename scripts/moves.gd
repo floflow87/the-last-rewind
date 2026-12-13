@@ -327,6 +327,29 @@ static func _build() -> void:
 		"e_jab": mv(14, 4, 18, 6, {
 			"hitstun": 20, "kb": 2.0, "meter": 0, "hitstop": 5,
 			"hb": [4, 56, 14, 56]}),
+		# Le Bas-Port : la Marée Noire
+		# Crocheteur : le croc de docker attrape de loin et ramène la victime contre lui
+		"e_hook": mv(22, 5, 26, 9, {
+			"hitstun": 30, "kb": -3.4, "meter": 0, "hitstop": 7, "shake": 2.0,
+			"hb": [10, 92, 14, 58]}),
+		# Débardeur : la caisse écrasée à deux mains, puis il en ramasse une autre sur le quai
+		"e_crate": mv(26, 5, 34, 15, {
+			"launch_vz": 4.6, "launch_vx": 3.2, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 58, 0, 80]}),
+		"e_pickup": mv(30, 1, 30, 0, {"anim": "pickup", "hb": [0, 0, 0, 0]}),
+		"e_crate_hit": mv(0, 1, 0, 12, {
+			"launch_vz": 4.0, "launch_vx": 2.6, "meter": 0, "hitstop": 6, "shake": 3.0}),
+		# Capitaine Sel : l'ancre en fléau (moulinet), l'ancre écrasée au sol (onde), l'ancre lancée qui ramène
+		"e_anchor": mv(26, 8, 30, 16, {
+			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 8, "shake": 4.0, "both_sides": true,
+			"hb": [-70, 96, 0, 80]}),
+		"e_cslam": mv(44, 5, 40, 18, {"anim": "slam",
+			"launch_vz": 5.2, "launch_vx": 3.0, "meter": 0, "hitstop": 9, "shake": 6.0, "both_sides": true,
+			"hb": [-20, 80, 0, 40]}),
+		"e_wave": mv(0, 1, 0, 10, {
+			"launch_vz": 4.4, "launch_vx": 2.2, "meter": 0, "hitstop": 5, "shake": 2.5, "both_sides": true}),
+		"e_chook": mv(38, 40, 36, 6, {"anim": "hook", "hb": [0, 0, 0, 0]}),
+		"e_chook_hit": mv(0, 1, 0, 6, {"hitstun": 40, "kb": 0.0, "meter": 0, "hitstop": 6, "shake": 2.0}),
 	}
 	# barre de fer : chaque héros a ses propres planches (lames rangées, fusil dans le dos ; Bu : vidéos 105-106),
 	# calées sur l'image d'impact de chaque vidéo

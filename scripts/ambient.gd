@@ -32,6 +32,7 @@ var fences: Array = []     # [x0, x1] des clôtures barbelées (étincelles)
 var sparks: Array = []     # [x, y, vx, vy, âge]
 var arcs: Array = []       # [x, y, âge] éclairs électriques
 var flashes: Array = []    # [x, y, âge]
+var fog: Array = []        # Le Bas-Port : nappes de brouillard [x écran, y, rayon, vitesse, phase, devant ?]
 
 
 func _ready() -> void:
@@ -51,10 +52,11 @@ func _ready() -> void:
 	if FileAccess.file_exists(dir + "world.json"):
 		# fumée qui sort des grilles et des plaques d'égout de la rue, et du cendrier du repaire de la Reine
 		var wd: Dictionary = G.load_json(dir + "world.json")
-		for g in wd.get("drains", []):
-			vents.append([float(g[0]), float(g[1]) - 2.0, 2])
-		for m in wd.get("manholes", []):
-			vents.append([float(m[0]), float(m[1]) - 3.0, 2])
+		if wd.get("weather", "") != "fog":      # (les trappes du port ne fument pas)
+			for g in wd.get("drains", []):
+				vents.append([float(g[0]), float(g[1]) - 2.0, 2])
+			for m in wd.get("manholes", []):
+				vents.append([float(m[0]), float(m[1]) - 3.0, 2])
 		if wd.has("garage"):
 			vents.append([ASHTRAY.x, ASHTRAY.y, 3])
 	puddles = d.get("puddles", [])
@@ -67,7 +69,16 @@ func _ready() -> void:
 			fences.append([float(z.x) + 10, float(z.x) + float(z.w) - 10])
 	if FileAccess.file_exists(dir + "world.json"):
 		dry = G.load_json(dir + "world.json").get("interiors", [])
-	if not ferr:
+	var foggy: bool = FileAccess.file_exists(dir + "world.json") and G.load_json(dir + "world.json").get("weather", "") == "fog"
+	if foggy:
+		# brouillard du port : de grandes nappes bleu-vert qui dérivent, au fond et au ras du quai devant les personnages
+		for i in 34:
+			var near := i % 3 == 0
+			fog.append([randf() * (G.GAME_W + 300) - 150, randf_range(250, 350) if near else randf_range(110, 300),
+				randf_range(70, 150), randf_range(0.08, 0.3) * (1.6 if near else 1.0), randf() * TAU, near])
+		front = Node2D.new()
+		front.draw.connect(_draw_front)
+	elif not ferr:
 		for i in RAIN_N:
 			var r := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0]
 			_rain_spawn(r)
@@ -111,6 +122,13 @@ func _physics_process(_d: float) -> void:
 	_tick_sparks(cx)
 	if not rain.is_empty():
 		_tick_rain(cx)
+	for f in fog:
+		f[0] -= f[3]
+		if f[0] < -170:
+			f[0] += G.GAME_W + 340
+	if front != null and not fog.is_empty():
+		front.modulate = get_parent().modulate
+		front.queue_redraw()
 	for a in ash:
 		a[0] += a[2] + sin(t * 0.02 + a[4]) * 0.15
 		a[1] += a[3] + cos(t * 0.017 + a[4]) * 0.08
@@ -181,6 +199,7 @@ func _draw() -> void:
 		draw_circle(pos + Vector2(-p[4] * 0.3, -p[4] * 0.25), p[4] * 0.55, Color(tint.lightened(0.15), 0.1 * a))
 	# pluie lointaine et moyenne : derrière les personnages
 	_draw_rain(self, cx, false)
+	_draw_fog(self, cx, false)
 	# cendres qui flottent devant la caméra (repère écran)
 	for a in ash:
 		var p := Vector2(cx + a[0], a[1])
@@ -479,4 +498,18 @@ func _draw_rain(cv: CanvasItem, cx: float, _near: bool) -> void:
 
 
 func _draw_front() -> void:
-	pass
+	if not fog.is_empty():
+		_draw_fog(front, _cam_x(), true)
+
+
+## Nappes de brouillard : ellipses très douces, plus denses en bas ; celles « devant » passent sur les personnages
+func _draw_fog(cv: CanvasItem, cx: float, near: bool) -> void:
+	for f in fog:
+		if f[5] != near:
+			continue
+		var r: float = f[2] * (1.0 + 0.08 * sin(t * 0.01 + f[4]))
+		var a := (0.05 if near else 0.085) * (0.75 + 0.25 * sin(t * 0.007 + f[4] * 3.0))
+		cv.draw_set_transform(Vector2(cx + f[0], f[1]), 0.0, Vector2(1.0, 0.32))
+		cv.draw_circle(Vector2.ZERO, r, Color(0.55, 0.76, 0.8, a))
+		cv.draw_circle(Vector2.ZERO, r * 0.6, Color(0.62, 0.82, 0.86, a))
+	cv.draw_set_transform(Vector2.ZERO)
