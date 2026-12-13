@@ -45,7 +45,7 @@ const WORLDS := [
 const HEROES := [
 	{"id": "gravel", "n": "SERGENT WALKER", "origin": "Une guerre dans la jungle, en 1985",
 		"style": "Fusil à pompe · lent · chaque coup fait mal", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
-		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 214.0},
+		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 172.0},
 	{"id": "nyssa", "n": "SHEIRA DES SABLES", "origin": "Un royaume antique qui n'a jamais existé",
 		"style": "Deux sabres courbes · rapide · tout en esquives", "stats": [["VITESSE", 4], ["PUISSANCE", 2], ["PORTÉE", 3]],
 		"art": "res://assets/ui/nyssa_art.png", "portrait": "res://assets/ui/nyssa_portrait.png", "art_h": 206.0},
@@ -55,7 +55,7 @@ const HEROES := [
 	# Égarés à débloquer : "lock" = la Strate à terminer pour les libérer (Strates 3, 4 et 5)
 	{"id": "flic", "n": "KADE-COP", "origin": "Une mégapole de 2090 où la loi est automatisée",
 		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
-		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 220.0, "lock": 2},
+		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 240.0, "lock": 2},
 	{"id": "meca", "n": "LA MÉCANO", "origin": "Agent secret des années 90",
 		"style": "Clé à molette · gadgets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
 		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 3},
