@@ -36,7 +36,7 @@ SPEC = {
         "slide":        ("glissade", 27, 34, "track", 14, False, False),
         "dodge":        ("roulade", 6, 14, "track", 18, False, False),
         "hurt":         ("touche", 6, 9, "fixed", 14, False, False),
-        "airborne":     ("touche", 15, 23, "track", 12, False, False),
+        "airborne":     ("touche", 15, 23, "track", 12, False, False),   # images 15 à 19 : chapeau coupé par le haut de la vidéo, remplacées à la main par 20 à 23 (voir nyssa_airborne.png)
         "knockdown":    ("touche", 24, 30, "fixed", 12, False, False),
         "getup":        ("touche", 46, 56, "fixed", 14, False, False),
         "super_charge": ("super", 4, 9, "fixed", 12, False, False),

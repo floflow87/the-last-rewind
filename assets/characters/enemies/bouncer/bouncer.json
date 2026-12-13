@@ -3,7 +3,7 @@
   "idle": {
    "file": "bouncer_idle.png",
    "frames": 12,
-   "w": 134,
+   "w": 80,
    "h": 92,
    "origin": [
     32,
@@ -16,7 +16,7 @@
   "walk": {
    "file": "bouncer_walk.png",
    "frames": 24,
-   "w": 135,
+   "w": 102,
    "h": 85,
    "origin": [
     33,
@@ -24,17 +24,16 @@
    ],
    "fps": 12,
    "loop": true,
-   "res": 3,
-   "cols": 20
+   "res": 3
   },
   "attack": {
    "file": "bouncer_attack.png",
    "frames": 18,
-   "w": 146,
-   "h": 96,
+   "w": 145,
+   "h": 91,
    "origin": [
     44,
-    95
+    90
    ],
    "fps": 12,
    "loop": false,
@@ -48,10 +47,10 @@
    "file": "bouncer_hurt.png",
    "frames": 8,
    "w": 140,
-   "h": 98,
+   "h": 97,
    "origin": [
     60,
-    97
+    96
    ],
    "fps": 14,
    "loop": false,
@@ -60,7 +59,7 @@
   "airborne": {
    "file": "bouncer_airborne.png",
    "frames": 5,
-   "w": 131,
+   "w": 130,
    "h": 80,
    "origin": [
     91,
@@ -74,10 +73,10 @@
    "file": "bouncer_knockdown.png",
    "frames": 16,
    "w": 150,
-   "h": 98,
+   "h": 69,
    "origin": [
     92,
-    97
+    68
    ],
    "fps": 12,
    "loop": false,
@@ -87,10 +86,10 @@
    "file": "bouncer_getup.png",
    "frames": 14,
    "w": 107,
-   "h": 98,
+   "h": 93,
    "origin": [
     65,
-    97
+    92
    ],
    "fps": 12,
    "loop": false,

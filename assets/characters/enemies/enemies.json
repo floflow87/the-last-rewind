@@ -82,7 +82,7 @@
  },
  "bouncer": {
   "file": "bouncer/bouncer_idle.png",
-  "w": 134,
+  "w": 80,
   "h": 92,
   "origin": [
    32,
@@ -91,11 +91,11 @@
  },
  "knife": {
   "file": "knife/knife_idle.png",
-  "w": 109,
-  "h": 73,
+  "w": 95,
+  "h": 72,
   "origin": [
    28,
-   72
+   71
   ]
  },
  "knife_bare": {

@@ -16,11 +16,11 @@
   "walk": {
    "file": "rider_walk.png",
    "frames": 12,
-   "w": 185,
-   "h": 98,
+   "w": 184,
+   "h": 97,
    "origin": [
     102,
-    97
+    96
    ],
    "fps": 16,
    "loop": true,
@@ -29,11 +29,11 @@
   "attack": {
    "file": "rider_attack.png",
    "frames": 12,
-   "w": 185,
-   "h": 98,
+   "w": 184,
+   "h": 97,
    "origin": [
     102,
-    97
+    96
    ],
    "fps": 16,
    "loop": false,
@@ -72,11 +72,11 @@
   "knockdown": {
    "file": "rider_knockdown.png",
    "frames": 12,
-   "w": 157,
-   "h": 62,
+   "w": 97,
+   "h": 40,
    "origin": [
     83,
-    61
+    39
    ],
    "fps": 12,
    "loop": false,
@@ -85,11 +85,11 @@
   "getup": {
    "file": "rider_getup.png",
    "frames": 14,
-   "w": 141,
-   "h": 96,
+   "w": 75,
+   "h": 75,
    "origin": [
     67,
-    95
+    74
    ],
    "fps": 12,
    "loop": false,

@@ -59,7 +59,7 @@
   "airborne": {
    "file": "rider_foot_airborne.png",
    "frames": 8,
-   "w": 114,
+   "w": 113,
    "h": 86,
    "origin": [
     63,
@@ -72,11 +72,11 @@
   "knockdown": {
    "file": "rider_foot_knockdown.png",
    "frames": 12,
-   "w": 157,
-   "h": 62,
+   "w": 97,
+   "h": 40,
    "origin": [
     46,
-    61
+    39
    ],
    "fps": 12,
    "loop": false,
@@ -85,11 +85,11 @@
   "getup": {
    "file": "rider_foot_getup.png",
    "frames": 14,
-   "w": 141,
-   "h": 96,
+   "w": 75,
+   "h": 75,
    "origin": [
     30,
-    95
+    74
    ],
    "fps": 12,
    "loop": false,

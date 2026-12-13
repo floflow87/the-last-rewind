@@ -29,7 +29,7 @@
   "attack": {
    "file": "molotov_attack.png",
    "frames": 14,
-   "w": 113,
+   "w": 112,
    "h": 81,
    "origin": [
     35,
@@ -46,7 +46,7 @@
   "throw": {
    "file": "molotov_throw.png",
    "frames": 20,
-   "w": 131,
+   "w": 130,
    "h": 78,
    "origin": [
     76,
@@ -63,11 +63,11 @@
   "hurt": {
    "file": "molotov_hurt.png",
    "frames": 8,
-   "w": 125,
+   "w": 85,
    "h": 82,
    "origin": [
     54,
-    82
+    81
    ],
    "fps": 16,
    "loop": false,
@@ -80,7 +80,7 @@
    "h": 82,
    "origin": [
     62,
-    82
+    81
    ],
    "fps": 12,
    "loop": false,
@@ -89,7 +89,7 @@
   "knockdown": {
    "file": "molotov_knockdown.png",
    "frames": 8,
-   "w": 112,
+   "w": 111,
    "h": 31,
    "origin": [
     82,
@@ -102,11 +102,11 @@
   "getup": {
    "file": "molotov_getup.png",
    "frames": 12,
-   "w": 122,
-   "h": 82,
+   "w": 104,
+   "h": 80,
    "origin": [
     73,
-    82
+    79
    ],
    "fps": 12,
    "loop": false,

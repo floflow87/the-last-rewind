@@ -68,6 +68,12 @@ def build(key, cfg):
             a = load(d, i); bg = bgcol(a)
             al = alpha_of(a, bg)
             al[int(anchor[1]) + 14:] = 0   # rien sous le sol (ombre)
+            for ex0, ey0, ex1, ey1 in spec.get('erase', []):
+                # le bras du héros qui frappe entre dans l'image : on l'efface (rectangle en px de la vidéo, bords adoucis)
+                xs_ = np.arange(al.shape[1]); ys_ = np.arange(al.shape[0])
+                kx = np.clip(np.minimum(xs_ - ex0, ex1 - xs_) / 16, 0, 1)
+                ky = np.clip(np.minimum(ys_ - ey0, ey1 - ys_) / 16, 0, 1)
+                al = al * (1 - ky[:, None] * kx[None, :])
             fd = vc.get('fade', 0)
             if fd:
                 # ce qui sort du cadre de la vidéo (fumée, étincelles, moto éjectée) s'estompe au lieu d'être tranché net

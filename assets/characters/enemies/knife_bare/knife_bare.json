@@ -16,16 +16,15 @@
   "walk": {
    "file": "knife_bare_walk.png",
    "frames": 24,
-   "w": 138,
-   "h": 86,
+   "w": 59,
+   "h": 80,
    "origin": [
-    60,
-    85
+    41,
+    79
    ],
    "fps": 14,
    "loop": true,
-   "res": 3,
-   "cols": 19
+   "res": 3
   },
   "attack": {
    "file": "knife_bare_attack.png",
@@ -48,10 +47,10 @@
    "file": "knife_bare_hurt.png",
    "frames": 3,
    "w": 117,
-   "h": 86,
+   "h": 85,
    "origin": [
     73,
-    85
+    84
    ],
    "fps": 14,
    "loop": false,
@@ -60,11 +59,11 @@
   "airborne": {
    "file": "knife_bare_airborne.png",
    "frames": 9,
-   "w": 135,
-   "h": 86,
+   "w": 134,
+   "h": 85,
    "origin": [
     90,
-    85
+    84
    ],
    "fps": 12,
    "loop": false,

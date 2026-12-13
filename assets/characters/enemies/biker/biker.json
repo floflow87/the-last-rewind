@@ -29,7 +29,7 @@
   "attack": {
    "file": "biker_attack.png",
    "frames": 19,
-   "w": 147,
+   "w": 146,
    "h": 78,
    "origin": [
     58,
@@ -48,7 +48,7 @@
    "file": "biker_hurt.png",
    "frames": 7,
    "w": 142,
-   "h": 85,
+   "h": 84,
    "origin": [
     73,
     84
@@ -61,7 +61,7 @@
    "file": "biker_airborne.png",
    "frames": 7,
    "w": 109,
-   "h": 85,
+   "h": 84,
    "origin": [
     70,
     84
@@ -73,11 +73,11 @@
   "knockdown": {
    "file": "biker_knockdown.png",
    "frames": 12,
-   "w": 160,
-   "h": 85,
+   "w": 125,
+   "h": 63,
    "origin": [
     85,
-    84
+    62
    ],
    "fps": 12,
    "loop": false,
@@ -87,10 +87,10 @@
    "file": "biker_getup.png",
    "frames": 12,
    "w": 119,
-   "h": 85,
+   "h": 83,
    "origin": [
     76,
-    84
+    82
    ],
    "fps": 12,
    "loop": false,
@@ -99,11 +99,11 @@
   "lean": {
    "file": "biker_lean.png",
    "frames": 24,
-   "w": 79,
-   "h": 82,
+   "w": 78,
+   "h": 81,
    "origin": [
-    65,
-    81
+    64,
+    80
    ],
    "fps": 6,
    "loop": true,
@@ -113,10 +113,10 @@
    "file": "biker_unlean.png",
    "frames": 13,
    "w": 101,
-   "h": 82,
+   "h": 81,
    "origin": [
-    65,
-    81
+    64,
+    80
    ],
    "fps": 12,
    "loop": false,
