@@ -1,0 +1,92 @@
+{
+ "anims": {
+  "idle": {
+   "file": "knife_bare_idle.png",
+   "frames": 7,
+   "w": 67,
+   "h": 76,
+   "origin": [
+    42,
+    75
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "walk": {
+   "file": "knife_bare_walk.png",
+   "frames": 24,
+   "w": 59,
+   "h": 79,
+   "origin": [
+    41,
+    78
+   ],
+   "fps": 14,
+   "loop": true
+  },
+  "attack": {
+   "file": "knife_bare_attack.png",
+   "frames": 14,
+   "w": 88,
+   "h": 77,
+   "origin": [
+    41,
+    76
+   ],
+   "fps": 14,
+   "loop": false,
+   "phases": [
+    6,
+    11
+   ]
+  },
+  "hurt": {
+   "file": "knife_bare_hurt.png",
+   "frames": 3,
+   "w": 117,
+   "h": 86,
+   "origin": [
+    73,
+    85
+   ],
+   "fps": 14,
+   "loop": false
+  },
+  "airborne": {
+   "file": "knife_bare_airborne.png",
+   "frames": 9,
+   "w": 135,
+   "h": 86,
+   "origin": [
+    90,
+    85
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "knockdown": {
+   "file": "knife_bare_knockdown.png",
+   "frames": 12,
+   "w": 93,
+   "h": 37,
+   "origin": [
+    93,
+    36
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "getup": {
+   "file": "knife_bare_getup.png",
+   "frames": 18,
+   "w": 83,
+   "h": 76,
+   "origin": [
+    84,
+    75
+   ],
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

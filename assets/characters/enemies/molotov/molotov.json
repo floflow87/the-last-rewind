@@ -1,0 +1,108 @@
+{
+ "anims": {
+  "idle": {
+   "file": "molotov_idle.png",
+   "frames": 12,
+   "w": 67,
+   "h": 74,
+   "origin": [
+    49,
+    73
+   ],
+   "fps": 10,
+   "loop": true
+  },
+  "walk": {
+   "file": "molotov_walk.png",
+   "frames": 19,
+   "w": 70,
+   "h": 74,
+   "origin": [
+    43,
+    73
+   ],
+   "fps": 18,
+   "loop": true
+  },
+  "attack": {
+   "file": "molotov_attack.png",
+   "frames": 14,
+   "w": 113,
+   "h": 81,
+   "origin": [
+    35,
+    80
+   ],
+   "fps": 14,
+   "loop": false,
+   "phases": [
+    5,
+    10
+   ]
+  },
+  "throw": {
+   "file": "molotov_throw.png",
+   "frames": 20,
+   "w": 131,
+   "h": 78,
+   "origin": [
+    76,
+    77
+   ],
+   "fps": 14,
+   "loop": false,
+   "phases": [
+    11,
+    15
+   ]
+  },
+  "hurt": {
+   "file": "molotov_hurt.png",
+   "frames": 8,
+   "w": 125,
+   "h": 82,
+   "origin": [
+    54,
+    82
+   ],
+   "fps": 16,
+   "loop": false
+  },
+  "airborne": {
+   "file": "molotov_airborne.png",
+   "frames": 6,
+   "w": 102,
+   "h": 82,
+   "origin": [
+    62,
+    82
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "knockdown": {
+   "file": "molotov_knockdown.png",
+   "frames": 8,
+   "w": 112,
+   "h": 30,
+   "origin": [
+    82,
+    30
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "getup": {
+   "file": "molotov_getup.png",
+   "frames": 12,
+   "w": 104,
+   "h": 79,
+   "origin": [
+    73,
+    79
+   ],
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

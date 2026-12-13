@@ -8,6 +8,8 @@ const FIRES_FERRAILLES := [[65, 214], [457, 214], [961, 214], [1732, 215], [3737
 	[4133, 220], [4634, 220], [5193, 210], [5515, 209], [2290, 189]]
 
 var FIRES: Array = []      # feux de la Strate (seulement Les Ferrailles)
+var vents: Array = []      # [x, y, tuyau ?] bouches d'aération, clims et tuyaux qui fument
+var steam: Array = []      # [x, y, vx, vy, rayon, âge, durée]
 var dry: Array = []        # [x0, x1] des intérieurs : il n'y pleut pas
 var rain: Array = []       # Néon-Boulevard : pluie permanente [x écran, y, vitesse, longueur]
 var t := 0
@@ -39,9 +41,11 @@ func _ready() -> void:
 		FIRES = FIRES_FERRAILLES
 	var d: Dictionary = G.load_json(dir + "ambient.json")
 	neons = d.get("neons", [])
+	vents = d.get("vents", [])
 	puddles = d.get("puddles", [])
 	for n in neons:
-		neon_state.append([1.0, randi_range(60, 400)])
+		# néon à moitié cassé (6e valeur) : éteint, il ne se rallume que par à-coups
+		neon_state.append([0.0 if n.size() > 5 else 1.0, randi_range(60, 400)])
 	var meta: Dictionary = G.load_json(dir + "level.json")
 	for z in meta.zones:
 		if z.name == "04_grillage":
@@ -148,6 +152,10 @@ func _draw() -> void:
 		var k: float = float(e[4]) / e[5]
 		var c := Color(1.0, 0.75 - k * 0.4, 0.3 - k * 0.2, 1.0 - k)
 		draw_rect(Rect2(roundf(e[0]), roundf(e[1]), 1, 1), c)
+	# vapeur des clims et des tuyaux
+	for p in steam:
+		var k: float = float(p[5]) / p[6]
+		draw_circle(Vector2(p[0], p[1]), p[4], Color(0.78, 0.74, 0.86, 0.16 * (1.0 - k) * minf(1.0, k * 8.0)))
 	# pluie : traits fins inclinés, teintés par les néons
 	for r in rain:
 		var p0 := Vector2(cx + r[0], r[1])
@@ -187,8 +195,40 @@ func _draw_glow() -> void:
 
 
 # ------------------------------------------------------------------ néons qui grésillent
+func _tick_steam(cx: float) -> void:
+	for v in vents:
+		if v[0] < cx - 40 or v[0] > cx + G.GAME_W + 40:
+			continue
+		if randf() < (0.10 if v[2] == 0 else 0.05):
+			var side := 1.0 if v[2] == 0 else (1.0 if randf() < 0.5 else -1.0)
+			steam.append([v[0] + randf_range(-3, 3), v[1], randf_range(0.05, 0.25) * side, randf_range(-0.55, -0.3), randf_range(2.0, 3.5), 0, randi_range(70, 130)])
+	for p in steam:
+		p[5] += 1
+		p[0] += p[2] + sin((t + p[6]) * 0.04) * 0.12
+		p[1] += p[3]
+		p[3] *= 0.995
+		p[4] += 0.06
+	steam = steam.filter(func(p): return p[5] < p[6])
+
+
 func _tick_neons(_cx: float) -> void:
-	for st in neon_state:
+	_tick_steam(_cx)
+	for i in neon_state.size():
+		if neons[i].size() > 5:
+			var b = neon_state[i]
+			# cassé : noir la plupart du temps, puis deux ou trois éclairs secs
+			b[1] -= 1
+			if b[1] <= 0:
+				if b[0] > 0.0:
+					b[0] = 0.0
+					b[1] = randi_range(5, 160) if randf() < 0.7 else randi_range(200, 500)
+				else:
+					b[0] = 0.8
+					b[1] = randi_range(2, 5)
+	for i in neon_state.size():
+		if neons[i].size() > 5:
+			continue
+		var st = neon_state[i]
 		st[1] -= 1
 		if st[1] <= 0:
 			if st[0] >= 0.99 and randf() < 0.6:

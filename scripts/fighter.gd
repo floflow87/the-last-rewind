@@ -34,6 +34,7 @@ var anim := 0                   # compteur d'images, pour l'animation
 var alpha := 1.0
 var running := false
 var vis_scale := 1.0             # agrandissement d'affichage (G.CHAR_SCALE pour les personnages)
+var sink := 0.0                 # enfoncement dans une plaque d'égout (dessiné plus bas, coupé au niveau de la rue)
 var spiked := false              # écrasé par un piqué : rebondira haut en touchant le sol
 
 static var _flash_shader: Shader
@@ -50,6 +51,9 @@ uniform float hue = 0.0;
 uniform float sat = 1.0;
 uniform float val = 1.0;
 uniform bool protect_skin = false;
+uniform float cut_y = 100000.0;
+varying float ly;
+void vertex() { ly = VERTEX.y; }
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
 	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -62,6 +66,8 @@ vec3 hsv2rgb(vec3 c) {
 	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 void fragment() {
+	// chute dans une plaque d'égout : ce qui est sous le niveau de la rue disparaît
+	if (ly > cut_y) { discard; }
 	vec4 c = texture(TEXTURE, UV) * COLOR;
 	// variante de couleur (ennemis recolorés) : on ne touche pas aux tons chair (teinte 0.0-0.11)
 	if (hue != 0.0 || sat != 1.0 || val != 1.0) {
@@ -384,7 +390,7 @@ func src_rect(a: Dictionary, i: int) -> Rect2:
 func sync_node() -> void:
 	if G.game != null and not is_in_group("props"):
 		G.game.block(self)
-	position = Vector2(roundf(gx), roundf(gy))
+	position = Vector2(roundf(gx), roundf(gy) + sink)
 	# plus de flash blanc à l'impact (ni joueuse ni ennemis) : on tremble à la place, voir hit_shake_x()
 	(material as ShaderMaterial).set_shader_parameter("flash", 0.0)
 	var a := alpha

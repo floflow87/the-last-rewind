@@ -2,7 +2,7 @@
 import sys, json, os
 import numpy as np
 from PIL import Image, ImageFilter
-S = r'C:/Users/floma/AppData/Local/Temp/claude/s/048462099321/scratchpad/frames'
+S = os.environ.get('FRAMES', r'C:/Users/floma/AppData/Local/Temp/claude/s/048462099321/scratchpad/frames')
 OUT = r'C:/Users/floma/Projets/AshesCity/assets/characters/enemies'
 
 def load(v, i):
@@ -19,6 +19,25 @@ def alpha_of(a, bg):
     m = Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
     al2 = np.asarray(m).astype(np.float32) / 255
     al = np.minimum(al, np.maximum(al2, (al > 0.95) * 1.0))
+    if os.environ.get('MATTE') == 'flood':
+        # fond sombre proche des vêtements : seul le fond relié au bord de l'image devient transparent,
+        # l'intérieur de la silhouette reste opaque (sauf les vrais trous, de la couleur exacte du fond)
+        from PIL import ImageDraw
+        bgm = Image.fromarray(((d < 22) * 255).astype(np.uint8))
+        h, w = d.shape
+        arr = np.asarray(bgm)
+        for x in range(0, w, 8):
+            for y in (0, h - 1):
+                if bgm.getpixel((x, y)) == 255:
+                    ImageDraw.floodfill(bgm, (x, y), 128)
+        for y in range(0, h, 8):
+            for x in (0, w - 1):
+                if bgm.getpixel((x, y)) == 255:
+                    ImageDraw.floodfill(bgm, (x, y), 128)
+        out = Image.fromarray(((np.asarray(bgm) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+        out = np.asarray(out) > 0
+        al_in = np.clip((d - 8) / 10, 0, 1)
+        al = np.where(out, al, np.maximum(al, al_in))
     return al
 
 def despill(a, al, bg):

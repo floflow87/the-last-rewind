@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "knife_idle.png",
+   "frames": 11,
+   "w": 109,
+   "h": 72,
+   "origin": [
+    28,
+    71
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "walk": {
+   "file": "knife_walk.png",
+   "frames": 24,
+   "w": 110,
+   "h": 73,
+   "origin": [
+    29,
+    72
+   ],
+   "fps": 14,
+   "loop": true
+  },
+  "attack": {
+   "file": "knife_attack.png",
+   "frames": 31,
+   "w": 113,
+   "h": 80,
+   "origin": [
+    33,
+    79
+   ],
+   "fps": 14,
+   "loop": false,
+   "phases": [
+    5,
+    14
+   ]
+  },
+  "hurt": {
+   "file": "knife_hurt.png",
+   "frames": 5,
+   "w": 111,
+   "h": 82,
+   "origin": [
+    67,
+    81
+   ],
+   "fps": 16,
+   "loop": false
+  },
+  "airborne": {
+   "file": "knife_airborne.png",
+   "frames": 12,
+   "w": 135,
+   "h": 86,
+   "origin": [
+    90,
+    85
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "knockdown": {
+   "file": "knife_knockdown.png",
+   "frames": 12,
+   "w": 93,
+   "h": 37,
+   "origin": [
+    93,
+    36
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "getup": {
+   "file": "knife_getup.png",
+   "frames": 18,
+   "w": 83,
+   "h": 76,
+   "origin": [
+    84,
+    75
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "phone": {
+   "file": "knife_phone.png",
+   "frames": 36,
+   "w": 45,
+   "h": 80,
+   "origin": [
+    18,
+    80
+   ],
+   "fps": 8,
+   "loop": true
+  },
+  "phone_end": {
+   "file": "knife_phone_end.png",
+   "frames": 24,
+   "w": 73,
+   "h": 80,
+   "origin": [
+    28,
+    79
+   ],
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

@@ -291,6 +291,32 @@ static func _build() -> void:
 		"e_smash": mv(32, 5, 34, 14, {
 			"launch_vz": 5.0, "launch_vx": 3.5, "meter": 0, "hitstop": 8, "shake": 4.0,
 			"hb": [0, 52, 0, 66]}),
+		# Néon-Boulevard
+		# Chaîneur : la chaîne fouette loin, lente à revenir
+		"e_chain": mv(26, 5, 30, 10, {
+			"launch_vz": 3.6, "launch_vx": 3.5, "meter": 0, "hitstop": 7, "shake": 3.0,
+			"hb": [10, 92, 18, 56]}),
+		# Molotov : coup de pied éclair au corps à corps, et le lancer de bouteille
+		"e_kick": mv(10, 4, 16, 6, {
+			"hitstun": 20, "kb": 2.4, "meter": 0, "hitstop": 5,
+			"hb": [6, 60, 14, 50]}),
+		"e_throw": mv(30, 4, 26, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
+		"e_fire": mv(0, 1, 0, 7, {
+			"launch_vz": 3.4, "launch_vx": 1.6, "meter": 0, "hitstop": 4, "shake": 1.5, "small_spark": true}),
+		# Motard : la moto lancée renverse tout sur son passage
+		"e_ride": mv(0, 1, 0, 12, {
+			"launch_vz": 4.6, "launch_vx": 5.0, "meter": 0, "hitstop": 6, "shake": 4.0}),
+		# Videur : il empoigne et écrase au sol
+		"e_slam": mv(30, 6, 38, 16, {
+			"launch_vz": 5.6, "launch_vx": 2.5, "meter": 0, "hitstop": 10, "shake": 5.0,
+			"hb": [0, 56, 0, 70]}),
+		# Surineur : coup de lame rapide, puis les poings une fois le couteau perdu
+		"e_stab": mv(16, 4, 22, 10, {
+			"hitstun": 24, "kb": 2.6, "meter": 0, "hitstop": 6,
+			"hb": [6, 70, 14, 50]}),
+		"e_jab": mv(14, 4, 18, 6, {
+			"hitstun": 20, "kb": 2.0, "meter": 0, "hitstop": 5,
+			"hb": [4, 56, 14, 56]}),
 	}
 	# barre de fer : chaque héros a ses propres planches (lames rangées, fusil dans le dos ; Bu : vidéos 105-106),
 	# calées sur l'image d'impact de chaque vidéo

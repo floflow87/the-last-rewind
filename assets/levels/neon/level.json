@@ -1,13 +1,13 @@
 {
- "level_w": 7694,
+ "level_w": 8802,
  "floor_y": 236,
  "res": 2,
  "chunks": {
   "sky": 1,
   "city": 1,
   "mid": 2,
-  "street": 4,
-  "ground": 4
+  "street": 5,
+  "ground": 5
  },
  "zones": [
   {
@@ -31,49 +31,59 @@
    "w": 560
   },
   {
-   "name": "44_motos",
+   "name": "55_immeuble_sombre",
    "x": 2314,
-   "w": 540
-  },
-  {
-   "name": "45_disco",
-   "x": 2890,
    "w": 560
   },
   {
-   "name": "50_int_disco",
-   "x": 3450,
-   "w": 640
+   "name": "56_entrepot_sombre",
+   "x": 2910,
+   "w": 560
+  },
+  {
+   "name": "45_disco",
+   "x": 3506,
+   "w": 560
   },
   {
    "name": "46_ruelle",
-   "x": 4090,
+   "x": 4102,
    "w": 540
   },
   {
    "name": "47_motel",
-   "x": 4666,
+   "x": 4678,
    "w": 540
   },
   {
    "name": "48_drivein",
-   "x": 5242,
+   "x": 5254,
    "w": 560
   },
   {
    "name": "49_bowling",
-   "x": 5838,
+   "x": 5850,
    "w": 540
   },
   {
    "name": "51_metro",
-   "x": 6414,
+   "x": 6426,
    "w": 580
   },
   {
-   "name": "52_int_repaire",
-   "x": 6994,
-   "w": 700
+   "name": "44_motos",
+   "x": 7042,
+   "w": 540
+  },
+  {
+   "name": "54_entree_garage",
+   "x": 7582,
+   "w": 500
+  },
+  {
+   "name": "53_int_garage",
+   "x": 8082,
+   "w": 720
   }
  ],
  "fg": 5,

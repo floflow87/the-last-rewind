@@ -130,6 +130,16 @@ func _ready() -> void:
 		street = Street.new()
 		ground_fx.add_child(street)
 		street.setup(wdata, bg)
+		_place_lurkers()
+	if not training and wdata.has("jamb"):
+		# entrée du repaire : le pilier et le linteau de la porte passent devant les personnages
+		var jb := Sprite2D.new()
+		jb.texture = G.load_texture(LVL + "door_jamb.png")
+		jb.centered = false
+		jb.scale = Vector2.ONE / lvl_res
+		jb.position = Vector2(wdata.jamb[0], wdata.jamb[1])
+		jb.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		add_child(jb)
 	fg = Node2D.new()
 	fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(fg)
@@ -647,8 +657,55 @@ func _training_tick() -> void:
 	train_best = maxi(train_best, G.combo)
 
 
+## Néon-Boulevard : ceux qui attendent avant la vague, au téléphone dans une cabine ou adossés à un mur
+func _place_lurkers() -> void:
+	for i in waves.size():
+		var w: Dictionary = waves[i]
+		if w.has("booth") and not street.spawners.is_empty():
+			var b = street.booth_near(w.trigger + 250.0)
+			if b != null:
+				var e := Enemy.new()
+				e.setup(w.booth)
+				e.gx = b.x
+				e.gy = G.FLOOR_TOP + 4.0
+				e.wave_idx = i
+				e.lurk_start("phone")
+				street.hold_booth(b.x)
+				world.add_child(e)
+		for a in w.get("ambush", []):
+			var e := Enemy.new()
+			e.setup("biker")
+			e.gx = a[0]
+			e.gy = a[1]
+			e.lurk_start("lean")
+			world.add_child(e)
+
+
 ## Banc --holetest (avec --world=neon) : arène du club, renforts par la porte, un ennemi puis le joueur tombent dans une plaque
 func _holetest_tick() -> void:
+	if "--boothtest" in OS.get_cmdline_user_args():
+		_boothtest_tick()
+		return
+	if "--ridetest" in OS.get_cmdline_user_args():
+		# vague du motard, du Molotov et du videur (6e vague) : on regarde charger, lancer, cogner
+		if frame == 2:
+			wave_i = 6
+			player.gx = 5050.0
+			player.gy = 300.0
+			cam_x = 4850.0
+		if frame == 20:
+			player.gx = 5110.0
+		if frame % 60 == 0:
+			var ls: Array = []
+			for e in get_tree().get_nodes_in_group("enemies"):
+				ls.append("%s(%s x=%d st=%d hp=%d%s)" % [e.variant, e.kind, e.gx, e.state, e.hp, " moto" if e.riding else ""])
+			print("[moto] f=%d pv=%d %s fx=%d" % [frame, player.hp, ", ".join(ls), world.get_children().filter(func(n): return n is Projectile).size()])
+			player.hp = player.hp_max
+		if frame == 900:
+			get_tree().quit()
+		if G.shots_dir != "" and frame % 6 == 0 and frame < 600:
+			get_viewport().get_texture().get_image().save_png("%s/r%05d.png" % [G.shots_dir, frame])
+		return
 	if frame == 2:
 		player.gx = 2950.0
 		player.gy = 300.0
@@ -675,6 +732,27 @@ func _holetest_tick() -> void:
 		get_tree().quit()
 	if G.shots_dir != "" and frame % 10 == 0:
 		get_viewport().get_texture().get_image().save_png("%s/h%05d.png" % [G.shots_dir, frame])
+
+
+## Banc --boothtest : le Surineur au téléphone dans la cabine, l'embuscade adossée au mur, puis la mêlée
+func _boothtest_tick() -> void:
+	if frame == 2:
+		wave_i = 2
+		player.gx = 1760.0
+		player.gy = 300.0
+		cam_x = 1550.0
+	if frame == 30:
+		player.gx = 1830.0
+	if frame in [3, 40, 80, 120, 200, 400, 700]:
+		var ls: Array = []
+		for e in world.get_children():
+			if e is Enemy:
+				ls.append("%s(%s%s x=%d st=%d)" % [e.variant, e.lurk, ("+" + str(e.lurk_out)) if e.lurk_out > 0 else "", e.gx, e.state])
+		print("[cabine] f=%d vague=%d %s" % [frame, wave_i, ", ".join(ls)])
+	if frame == 700:
+		get_tree().quit()
+	if G.shots_dir != "" and frame % 10 == 0 and frame < 300:
+		get_viewport().get_texture().get_image().save_png("%s/b%05d.png" % [G.shots_dir, frame])
 
 
 func e_print(msg: String) -> void:
@@ -1792,6 +1870,10 @@ func _physics_process(_d: float) -> void:
 		locked = true
 		lock_x = clampf(roundf(cam_x), 0, G.level_w - G.GAME_W)
 		spawn_queue = waves[wave_i].list.duplicate()
+		for e in world.get_children():
+			if e is Enemy and e.lurk == "phone" and e.wave_idx == wave_i:
+				e.lurk_wake()
+				spawn_queue.erase(e.variant)
 		_coop_scale()
 		spawn_timer = 20
 	if locked:

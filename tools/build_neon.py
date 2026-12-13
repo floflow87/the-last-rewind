@@ -22,16 +22,19 @@ ZONES = [
     ('41_diner', 540, False, 'LE DINER CHROMÉ'),
     ('42_videoclub', 530, False, 'LE VIDÉOCLUB'),
     ('43_cabines', 560, False, 'LES CABINES'),
-    ('44_motos', 540, False, 'LE GARAGE DE LA MEUTE'),
+    ('55_immeuble_sombre', 560, False, 'LES TAUDIS'),
+    ('56_entrepot_sombre', 560, False, 'LE MONT-DE-PIÉTÉ'),
     ('45_disco', 560, False, 'LE PALACE'),
-    ('50_int_disco', 640, True, 'LA PISTE'),
     ('46_ruelle', 540, False, 'LA RUELLE DES ENSEIGNES'),
     ('47_motel', 540, False, 'LE MOTEL'),
     ('48_drivein', 560, False, 'LE DRIVE-IN'),
     ('49_bowling', 540, False, 'LE BOWLING'),
     ('51_metro', 580, False, 'SOUS LE MÉTRO AÉRIEN'),
-    ('52_int_repaire', 700, True, 'LE REPAIRE DE LA REINE'),
+    ('44_motos', 540, False, 'LE GARAGE DE LA MEUTE'),
+    ('54_entree_garage', 500, False, "L'ENTRÉE DU REPAIRE"),
+    ('53_int_garage', 720, True, 'LE REPAIRE DE LA REINE'),
 ]
+DARK = {'55_immeuble_sombre': 0.8, '56_entrepot_sombre': 0.8}   # partie sombre : moins colorée
 
 
 def load_rgba(name):
@@ -98,6 +101,17 @@ def save_strip(name, a, meta):
     meta['chunks'][name] = n
 
 
+def tile_blend(img, need, ov=80):
+    """répète une image sans miroir, en fondu sur ov px (les lignes en perspective restent droites)"""
+    out = img.copy()
+    ramp = np.linspace(0, 1, ov)[None, :, None]
+    while out.shape[1] < need:
+        nxt = img.copy()
+        seam = out[:, -ov:] * (1 - ramp) + nxt[:, :ov] * ramp
+        out = np.concatenate([out[:, :-ov], seam, nxt[:, ov:]], 1)
+    return out[:, :need]
+
+
 def tile(img, need):
     """répète une image en miroir jusqu'à la largeur voulue"""
     parts, w, k = [], 0, 0
@@ -111,7 +125,7 @@ x = 0
 zones = []
 prev_int = True
 for name, w, interior, label in ZONES:
-    if not interior and not prev_int:
+    if not interior and not prev_int and name != '54_entree_garage':
         x += GAP
     zones.append({'name': name, 'x': x, 'w': w, 'interior': interior, 'label': label})
     x += w
@@ -132,16 +146,18 @@ while xx < LW * 2:
     xx += wall.shape[1] - 8
 
 # sols
-sol = np.asarray(Image.open(P + '62_sol.png').convert('RGB')).astype(np.float32)
+sol = np.asarray(Image.open(P + '62b_sol.png').convert('RGB')).astype(np.float32)
 sol = np.asarray(Image.fromarray(sol.astype(np.uint8)).resize((round(1344 * 256 / 576), 256), Image.LANCZOS)).astype(np.float32)
 sol = np.dstack([sol * GAIN, np.full(sol.shape[:2], 255.0)])
-ground[:] = tile(sol, LW * 2)
+ground[:] = tile_blend(sol, LW * 2)
 sol_int = np.asarray(Image.open(P + '63_sol_int.png').convert('RGB')).astype(np.float32)
 sol_int = np.asarray(Image.fromarray(sol_int[150:].astype(np.uint8)).resize((round(1344 * 256 / 426), 256), Image.LANCZOS)).astype(np.float32)
 sol_int = np.dstack([sol_int * GAIN * 0.85, np.full(sol_int.shape[:2], 255.0)])
 
 door_rect = None
 neons = []
+vents = []
+rngn = np.random.default_rng(3)
 for z in zones:
     x0, W = z['x'] * 2, z['w'] * 2
     if z['interior']:
@@ -150,10 +166,9 @@ for z in zones:
         wi = np.asarray(Image.fromarray(wi.astype(np.uint8)).resize((W, Hh), Image.LANCZOS)).astype(np.float32) * GAIN
         street[:FLOOR, x0:x0 + W, :3] = wi
         street[:FLOOR, x0:x0 + W, 3] = 255
-        if z['name'] == '50_int_disco':
-            g = tile(sol_int, W)
-        else:
-            g = ground[:, x0:x0 + W].copy(); g[..., :3] *= 0.62
+        g = ground[:, x0:x0 + W].copy()
+        lum_ = g[..., :3].mean(2, keepdims=True)
+        g[..., :3] = (lum_ * 0.7 + g[..., :3] * 0.3) * np.array([0.78, 0.66, 0.55])   # béton gras, brun
         ramp = np.ones(W); e = 18
         ramp[:e] = np.linspace(0.45, 1, e); ramp[-e:] = np.linspace(1, 0.45, e)
         g = g.copy(); g[..., :3] *= ramp[None, :, None]
@@ -170,6 +185,9 @@ for z in zones:
             W2 = W
         img = resize(rgba, W2, h)
         img[..., :3] *= GAIN
+        if z['name'] in DARK:
+            l_ = img[..., :3].mean(2, keepdims=True)
+            img[..., :3] = (img[..., :3] * 0.45 + l_ * 0.55) * DARK[z['name']]
         ox = x0 + (W - W2) // 2
         top = FLOOR + 4 - h
         over(street, img, ox, top)
@@ -181,6 +199,27 @@ for z in zones:
             door_rect = [round(dx0 / 2, 1), round(dy0 / 2, 1), round((dx1 - dx0) / 2, 1), round((dy1 - dy0) / 2, 1)]
         src = img[..., :3]
         x0 = ox
+        if z['name'] != '54_entree_garage':
+            al_ = img[..., 3] > 128
+            topv = np.where(al_.any(0), al_.argmax(0), h)
+            base = np.median(topv[topv < h])
+            cand = []
+            c = 0
+            while c < W2:
+                if topv[c] < base - 14:
+                    c2 = c
+                    while c2 < W2 and topv[c2] < base - 14: c2 += 1
+                    if 8 <= c2 - c <= 120:
+                        cand.append(((ox + (c + c2) / 2) / 2, (top + topv[c:c2].min()) / 2))
+                    c = c2
+                c += 1
+            rng = np.random.default_rng(len(vents) + 7)
+            rng.shuffle(cand)
+            for v in cand[:3]:
+                vents.append([round(v[0], 1), round(v[1], 1), 0])
+            for fx_ in (0.06, 0.94):            # tuyaux le long des murs : petits jets à mi-hauteur
+                if rng.random() < 0.5:
+                    vents.append([round((ox + W2 * fx_) / 2, 1), round((top + h * 0.55) / 2, 1), 1])
     # néons roses et cyan repérés pour les faire grésiller
     for ci, mask in enumerate([(src[..., 0] > 200) & (src[..., 2] > 140) & (src[..., 1] < 120),
                  (src[..., 2] > 200) & (src[..., 1] > 190) & (src[..., 0] < 120)]):
@@ -193,6 +232,17 @@ for z in zones:
         for a, b in runs:
             if mask[:, a:b].sum() < 200: continue
             yy = np.where(mask[:, a:b].any(1))[0]
+            broken = 1 if rngn.random() < 0.35 and not z['interior'] else 0
+            if broken:
+                mid = (a + b) // 2
+                sub = mask[:, mid:b]
+                ys_, xs_ = np.where(sub)
+                px = street[top + ys_, x0 + mid + xs_]
+                l_ = px[:, :3].mean(1, keepdims=True)
+                px[:, :3] = l_ * 0.28 + np.array([30, 22, 36])        # tube éteint, verre gris sale
+                street[top + ys_, x0 + mid + xs_] = px
+                neons.append([float((x0 + mid) // 2), float((top + yy.min()) // 2), float((x0 + b) // 2), float((top + yy.max()) // 2), ci, 1])
+                b = mid
             neons.append([float((x0 + a) // 2), float((top + yy.min()) // 2), float((x0 + b) // 2), float((top + yy.max()) // 2), ci])
 
 # raccords sur les jointures entre deux façades extérieures
@@ -236,6 +286,20 @@ save_strip('mid', mid, meta)
 save_strip('street', street, meta)
 save_strip('ground', ground, meta)
 
+# entrée du garage : le pilier droit et le linteau passent devant les personnages
+ez = [z for z in zones if z['name'] == '54_entree_garage'][0]
+ent, _ = load_rgba('54_entree_garage')
+eh = FLOOR - 30
+ew = round(ent.shape[1] * eh / ent.shape[0])
+ent = resize(ent, ew, eh); ent[..., :3] *= GAIN
+cols_ = (ent[..., 3] > 128).sum(0)
+# pilier droit : colonne pleine sur toute la hauteur, dans le dernier quart
+pr_ = np.where(cols_[int(ew * 0.75):] > eh * 0.85)[0] + int(ew * 0.75)
+jamb = ent[:, pr_.min():].copy()
+save_png(jamb, L + 'door_jamb.png')
+meta_door = {'x': (ez['x'] * 2 + (ez['w'] * 2 - ew) // 2 + pr_.min()) / 2, 'y': (FLOOR + 4 - eh) / 2}
+print('chambranle', meta_door, jamb.shape)
+
 # premier plan
 fg = blobs(load_rgba('68_fg')[0])
 tall = max(o.shape[0] for o in fg)
@@ -270,8 +334,8 @@ for xx in range(0, ground.shape[1], 16):
     for yy in range(40, 256, 12):
         if lum[yy, xx] > 200:
             pud.append([float(xx // 2), float(236 + yy // 2), 1 if gr[yy, xx, 2] > gr[yy, xx, 0] else 0])
-json.dump({'neons': neons, 'puddles': pud}, open(L + 'ambient.json', 'w'))
-json.dump({'zones': {z['name']: z['label'] for z in zones}, 'door_rect': door_rect,
-           'zone_x': {z['name']: z['x'] for z in zones}}, open(L + '_build.json', 'w'), indent=1, ensure_ascii=False)
+json.dump({'neons': neons, 'puddles': pud, 'vents': vents}, open(L + 'ambient.json', 'w'))
+json.dump({'zones': {z['name']: z['label'] for z in zones}, 'door_rect': door_rect, 'jamb': meta_door,
+           'zone_x': {z['name']: z['x'] for z in zones}}, open(L + '_build.json', 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 print('zones', [(z['name'], z['x'], z['w']) for z in zones])
 print('porte', door_rect, 'néons', len(neons), 'flaques', len(pud), 'chunks', meta['chunks'])

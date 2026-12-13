@@ -59,12 +59,28 @@ const VARIANTS := {
 				"col": [0.55, 1.2, 0.95, true]},
 	"thief":   {"base": "thief", "name": "CHAPARDEUR", "hp": 45, "spd": 2.1, "cd": 0.5, "hold": 0.85},
 	"skater":  {"base": "skater", "name": "PATINEUSE", "hp": 85, "spd": 2.3, "cd": 0.9, "hold": 1.25},
+	# Néon-Boulevard : la Meute Chromée
+	"biker":   {"base": "biker", "name": "CHAÎNEUR", "hp": 80, "spd": 1.4, "cd": 0.9},
+	"molotov": {"base": "molotov", "name": "MOLOTOV", "hp": 55, "spd": 2.5, "cd": 0.5, "hold": 1.6},
+	"rider":   {"base": "rider", "name": "MOTARD", "hp": 90, "spd": 1.5, "cd": 0.8},
+	"bouncer": {"base": "bouncer", "name": "VIDEUR", "hp": 170, "spd": 0.9, "cd": 0.9},
+	"knife":   {"base": "knife", "name": "SURINEUR", "hp": 60, "spd": 1.8, "cd": 0.7},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
 }
 var is_boss := false
 var variant := "grunt"
 var display_name := "PILLARD"
 var cd_mul := 1.0
+var lurk := ""           # "phone" (dans la cabine) ou "lean" (adossé au mur) : il attend, hors du combat
+var lurk_out := 0        # images de la sortie (raccroche / se décolle du mur)
+var wave_idx := -1       # vague qui le réveille (cabine)
+var throw_cd := 0        # Molotov : délai entre deux bouteilles
+var thrown := false
+var riding := false      # Motard : encore sur sa moto
+var ride_phase := 0      # 0 : il fait rugir le moteur, 1 : il fonce
+var ride_hits: Array = []
+var ride_ty := 0.0
+var armor := 0           # Videur : coups encaissés sans broncher
 
 
 func setup(vk: String) -> void:
@@ -108,6 +124,30 @@ func setup(vk: String) -> void:
 		atk_move = "e_sign"
 		body_w = 22.0
 		body_h = 66.0
+	elif k == "biker":
+		reach = 74.0
+		atk_move = "e_chain"
+	elif k == "molotov":
+		reach = 40.0
+		atk_move = "e_kick"
+		throw_cd = randi_range(40, 120)
+	elif k == "rider":
+		riding = true
+		reach = 40.0
+		atk_move = "e_punch"
+		body_w = 40.0
+		body_h = 60.0
+		preload_kind("rider_foot")
+	elif k == "bouncer":
+		reach = 44.0
+		atk_move = "e_slam"
+		body_w = 30.0
+		body_h = 80.0
+		armor = 2
+	elif k == "knife":
+		reach = 52.0
+		atk_move = "e_stab"
+		preload_kind("knife_bare")
 	hp = vd.hp
 	spd = vd.spd
 	hold_dist *= vd.get("hold", 1.0)
@@ -130,10 +170,19 @@ func _physics_process(_d: float) -> void:
 		hitstop -= 1
 		sync_node()
 		return
+	if lurk != "":
+		_lurk_tick()
+		sync_node()
+		return
 	common_tick()
 	attack_cd = maxi(0, attack_cd - 1)
+	throw_cd = maxi(0, throw_cd - 1)
 	var p: Fighter = null
 	p = pick_player()
+	if riding and state in [ST.IDLE, ST.WALK]:
+		_ride_tick(p)
+		sync_node()
+		return
 
 	match state:
 		ST.IDLE, ST.WALK:
@@ -148,6 +197,14 @@ func _physics_process(_d: float) -> void:
 				var side := -1 if gx < p.gx else 1
 				var tx: float
 				var ty: float
+				# Molotov : de loin, il lance une bouteille enflammée là où se tient le joueur
+				if kind == "molotov" and throw_cd == 0 and not has_token and absf(p.gx - gx) > 120 and absf(p.gx - gx) < 330 \
+						and p.gz < 20 and gx > G.arena_l + 10 and gx < G.arena_r - 10:
+					move_start("e_throw")
+					thrown = false
+					throw_cd = randi_range(170, 260)
+					sync_node()
+					return
 				if not has_token and attack_cd == 0 and absf(p.gx - gx) < 170:
 					token_take()
 				var attacked := false
@@ -179,14 +236,22 @@ func _physics_process(_d: float) -> void:
 			mframe += 1
 			gx += vx
 			vx *= move.friction
-			if mframe == move.startup + 1:
+			if move.name == "e_throw":
+				if mframe >= move.startup and not thrown:
+					thrown = true
+					var pl: Fighter = pick_player()
+					if pl != null:
+						var pr := Projectile.new()
+						pr.throw_to(gx + facing * 14, gy, 52, pl.gx + randf_range(-10, 10), pl.gy, self)
+						G.game.world.add_child(pr)
+			elif mframe == move.startup + 1:
 				# impact au sol du coup lourd : poussière + secousse, même dans le vide
-				if kind == "brute":
+				if kind == "brute" or kind == "bouncer":
 					G.game.fx_dust(gx + facing * 30, gy)
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active():
+			if move_is_active() and move.name != "e_throw":
 				attack_check()
 			if mframe >= move_total():
 				move = null
@@ -230,6 +295,13 @@ func _physics_process(_d: float) -> void:
 
 		ST.KNOCKDOWN:
 			thrown_by = null
+			if kind == "knife":
+				# première chute : le couteau lui échappe, il finira aux poings
+				_set_kind("knife_bare")
+				atk_move = "e_jab"
+				reach = 42.0 * vis_scale
+			elif kind == "rider":
+				_set_kind("rider_foot")
 			timer -= 1
 			if timer <= 0:
 				state = ST.GETUP
@@ -239,6 +311,8 @@ func _physics_process(_d: float) -> void:
 		ST.GETUP:
 			timer -= 1
 			if timer <= 0:
+				if kind == "bouncer":
+					armor = 2
 				state = ST.IDLE
 				attack_cd = maxi(attack_cd, 40)
 
@@ -304,6 +378,132 @@ func _thrown_hits() -> void:
 			G.score += m.dmg * 5
 			G.shake = maxf(G.shake, m.shake)
 			G.game.fx_spark(e.gx, e.gy + 1, e.gz + e.body_h * 0.6, true, e)
+
+
+# ------------------------------------------------------------------ Néon-Boulevard
+## Change de planche en cours de combat (couteau perdu, motard tombé de sa moto)
+func _set_kind(k: String) -> void:
+	preload_kind(k)
+	kind = k
+
+
+## Il attend hors du combat : au téléphone dans la cabine, ou adossé au mur
+func lurk_start(mode: String) -> void:
+	lurk = mode
+	lurk_out = 0
+	state = ST.IDLE
+	entering = false
+	remove_from_group("enemies")
+	facing = -1 if mode == "phone" else 1
+
+
+## Il entre dans le combat : raccroche (cabine) ou se décolle du mur (embuscade)
+func lurk_wake() -> void:
+	if lurk == "" or lurk_out > 0:
+		return
+	lurk_out = 56 if lurk == "phone" else 40
+	if G.game != null and G.game.street != null and lurk == "phone":
+		G.game.street.release_booth(gx)
+
+
+func _lurk_tick() -> void:
+	anim += 1
+	if lurk_out > 0:
+		lurk_out -= 1
+		if lurk_out == 0:
+			lurk = ""
+			add_to_group("enemies")
+			attack_cd = 10
+		return
+	if lurk == "lean":
+		# il laisse passer le joueur, puis l'attaque dans le dos
+		for p in G.game.alive_players():
+			if p.gx > gx + 26.0 or (absf(p.gx - gx) < 30.0 and absf(p.gy - gy) < 30.0):
+				facing = 1 if p.gx >= gx else -1
+				lurk_wake()
+				break
+
+
+## Motard en selle : il fait rugir le moteur au bord de l'écran, puis traverse l'arène en fonçant
+func _ride_tick(p: Fighter) -> void:
+	anim += 1
+	if ride_phase == 0:
+		state = ST.IDLE
+		timer -= 1
+		facing = 1 if gx < (G.arena_l + G.arena_r) * 0.5 else -1
+		if p != null:
+			ride_ty = clampf(p.gy, G.FLOOR_TOP + 6, G.FLOOR_BOTTOM - 6)
+		if timer <= 0:
+			ride_phase = 1
+			ride_hits = []
+			if G.game != null:
+				G.game.fx_dust(gx - facing * 20, gy)
+		return
+	state = ST.WALK
+	gx += facing * 4.6
+	gy += clampf(ride_ty - gy, -0.9, 0.9)
+	if anim % 5 == 0:
+		G.game.fx_dust(gx - facing * 26, gy)
+	# la moto renverse tout ce qu'elle percute
+	for t in get_tree().get_nodes_in_group("players"):
+		if not is_instance_valid(t) or t in ride_hits or t.invuln > 0 or t.gz > 24.0:
+			continue
+		if t.state in [ST.DEAD, ST.KNOCKDOWN, ST.AIRBORNE]:
+			continue
+		if absf(t.gx - (gx + facing * 14.0)) < 30.0 and absf(t.gy - gy) < G.DEPTH_TOL + 2:
+			ride_hits.append(t)
+			t.take_hit(self, Moves.get_move("e_ride"))
+			G.game.fx_spark(t.gx, t.gy + 1, 30, true, t)
+			G.shake = maxf(G.shake, 4.0)
+	# sorti de l'écran : il fait demi-tour et revient
+	if (facing > 0 and gx > G.arena_r + 50) or (facing < 0 and gx < G.arena_l - 50):
+		ride_phase = 0
+		timer = randi_range(40, 70)
+
+
+func take_hit(att: Fighter, m: Dictionary) -> void:
+	var st := state
+	var mv0 = move
+	var mf := mframe
+	var vx0 := vx
+	var f0 := facing
+	var heavy: bool = att.gz > 8.0 or m.get("launch_vz", 0.0) > 0.0 or m.get("super_hit", false)
+	super(att, m)
+	if riding:
+		if heavy or hp <= 0:
+			# désarçonné : il vole, la moto s'écrase
+			riding = false
+			if state != ST.AIRBORNE and hp > 0:
+				vz = 5.0
+				vx = att.facing * 2.5
+				gz = 0.5
+				state = ST.AIRBORNE
+			G.shake = maxf(G.shake, 4.0)
+			G.game.fx_dust(gx, gy)
+			G.game.fx_dust(gx + 16, gy)
+		else:
+			# la moto encaisse : il continue sur sa lancée
+			state = st
+			stun = 0
+			vx = vx0
+			facing = f0
+			move = mv0
+			hitstop = mini(hitstop, 3)
+		return
+	if hp > 0 and armor > 0 and state == ST.HITSTUN and st in [ST.IDLE, ST.WALK, ST.ATTACK]:
+		# Videur : il encaisse sans broncher
+		armor -= 1
+		state = st
+		move = mv0
+		mframe = mf
+		stun = 0
+		vx = 0.0
+		facing = f0
+	if kind == "knife" and state == ST.AIRBORNE and not has_meta("knife_lost"):
+		set_meta("knife_lost", true)
+		var k := Projectile.new()
+		k.knife_from(gx, gy, -facing)
+		G.game.world.add_child(k)
 
 
 # ------------------------------------------------------------------ tremblement d'impact
@@ -531,12 +731,20 @@ func _over(n: String, p: float) -> Array:
 
 
 func _current_frame() -> Array:
+	if lurk != "":
+		var k_in := "phone" if lurk == "phone" else "lean"
+		var k_out := "phone_end" if lurk == "phone" else "unlean"
+		if lurk_out > 0:
+			var tot := 56.0 if lurk == "phone" else 40.0
+			return _over(k_out, 1.0 - lurk_out / tot)
+		return _fr(k_in, anim, true)
 	match state:
 		ST.WALK:
 			return _fr("walk", anim, true)
 		ST.ATTACK:
 			if move != null:
-				var a: Dictionary = _anims[kind]["attack"]
+				var an: String = move.anim if _anims[kind].has(move.anim) else "attack"
+				var a: Dictionary = _anims[kind][an]
 				var n: int = a.frames
 				var p0: int = a.phases[0]
 				var p1: int = a.phases[1]
@@ -549,7 +757,7 @@ func _current_frame() -> Array:
 					i = p0 + int(float(mframe - su) / ac * (p1 - p0))
 				else:
 					i = p1 + int(float(mframe - su - ac) / move.recovery * (n - p1))
-				return ["attack", clampi(i, 0, n - 1)]
+				return [an, clampi(i, 0, n - 1)]
 		ST.HITSTUN:
 			return _fr("hurt", anim_t, false)
 		ST.GRABBED:

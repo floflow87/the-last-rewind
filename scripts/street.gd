@@ -64,6 +64,30 @@ func pick_spawner(l: float, r: float) -> Variant:
 	return null if c.is_empty() else c[randi() % c.size()]
 
 
+## Cabine la plus proche de x (null s'il n'y en a pas)
+func booth_near(x: float) -> Variant:
+	var best = null
+	for s in spawners:
+		if s.kind == "booth" and (best == null or absf(s.x - x) < absf(best.x - x)):
+			best = s
+	return best
+
+
+## Un Surineur est au téléphone dedans : la porte reste ouverte jusqu'à ce qu'il sorte
+func hold_booth(x: float) -> void:
+	var s = booth_near(x)
+	if s != null:
+		s.open_t = 1 << 30
+		s.node.texture = tex("booth_open")
+
+
+func release_booth(x: float) -> void:
+	var s = booth_near(x)
+	if s != null:
+		s.open_t = DOOR_OPEN
+		Audio.cue("wood_hit", -8.0)
+
+
 func open(s: Dictionary) -> void:
 	s.open_t = DOOR_OPEN
 	if s.kind == "door":
@@ -91,7 +115,7 @@ func _physics_process(_d: float) -> void:
 			continue
 		if f is Player and (f.invuln > 0 or not f.visible or f.lives <= 0):
 			continue
-		if f is Enemy and (f.is_boss or f.entering):
+		if f is Enemy and (f.is_boss or f.entering or f.riding):
 			continue
 		for h in holes:
 			if not h[1]:
@@ -130,15 +154,20 @@ func _fall_tick(fa: Array) -> void:
 	f.hitstop = 2       # figé dans sa chute (ni IA ni commandes)
 	f.gx = lerpf(fa[3].x, fa[2].x, minf(1.0, k * 3.0))
 	f.gy = lerpf(fa[3].y, fa[2].y, minf(1.0, k * 3.0))
-	f.scale = Vector2(1.0 - k * 0.55, maxf(0.05, 1.0 - k * 1.1))
-	f.alpha = clampf(1.4 - k * 1.5, 0.0, 1.0)
-	f.position = Vector2(roundf(f.gx), roundf(f.gy) + k * 10.0)
+	# il s'enfonce dans le trou : le bas du corps disparaît sous le niveau de la rue (pas de changement d'échelle)
+	var depth := k * k * 130.0
+	f.sink = depth
+	f.position = Vector2(roundf(f.gx), roundf(f.gy) + depth)
+	(f.material as ShaderMaterial).set_shader_parameter("cut_y", -depth + 2.0)
+	f.alpha = 1.0 if k < 0.8 else (1.0 - k) * 5.0
+	f.queue_redraw()
 	if fa[1] == 10:
 		Audio.hit(1, f, f is Player, false, false, "none")
 	if fa[1] < FALL_LEN:
 		return
 	fa[1] = -1
-	f.scale = Vector2.ONE
+	(f.material as ShaderMaterial).set_shader_parameter("cut_y", 100000.0)
+	f.sink = 0.0
 	f.remove_meta("falling")
 	f.hitstop = 0
 	if f is Enemy:

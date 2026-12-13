@@ -43,5 +43,68 @@
    102,
    143
   ]
+ },
+ "biker": {
+  "file": "biker/biker_idle.png",
+  "w": 69,
+  "h": 69,
+  "origin": [
+   36,
+   68
+  ]
+ },
+ "molotov": {
+  "file": "molotov/molotov_idle.png",
+  "w": 67,
+  "h": 74,
+  "origin": [
+   49,
+   73
+  ]
+ },
+ "rider": {
+  "file": "rider/rider_idle.png",
+  "w": 143,
+  "h": 78,
+  "origin": [
+   57,
+   77
+  ]
+ },
+ "rider_foot": {
+  "file": "rider_foot/rider_foot_idle.png",
+  "w": 46,
+  "h": 82,
+  "origin": [
+   20,
+   82
+  ]
+ },
+ "bouncer": {
+  "file": "bouncer/bouncer_idle.png",
+  "w": 80,
+  "h": 91,
+  "origin": [
+   32,
+   91
+  ]
+ },
+ "knife": {
+  "file": "knife/knife_idle.png",
+  "w": 109,
+  "h": 72,
+  "origin": [
+   28,
+   71
+  ]
+ },
+ "knife_bare": {
+  "file": "knife_bare/knife_bare_idle.png",
+  "w": 67,
+  "h": 76,
+  "origin": [
+   42,
+   75
+  ]
  }
 }
