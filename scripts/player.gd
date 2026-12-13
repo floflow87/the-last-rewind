@@ -1302,6 +1302,8 @@ func _update_attack() -> void:
 	# Salve de Walker : un coup de fusil à pompe à chaque éclair de bouche de sa planche (images 0, 4, 9 et 13)
 	if m.name == "super_spin" and hero_id == "gravel" and mframe > m.startup:
 		var fi: int = current_frame()[1]
+		if mframe == m.startup + 1:
+			_shot_fi = -1      # le 1er éclair de bouche sonne tout de suite
 		if fi != _shot_fi and fi in GRAVEL_SHOTS:
 			Audio.cue("shotgun", -2.0, 0.05)
 		_shot_fi = fi
@@ -1473,7 +1475,7 @@ func current_frame() -> Array:
 			if m.name == "super_spin":
 				if mframe <= m.startup:
 					return _over("super_charge", float(mframe) / m.startup)
-				return _loop("super_spin", mframe)
+				return _loop("super_spin", mframe - m.startup - 1)     # la salve part de sa 1re image (1er coup de feu)
 			if m.name == "super_dive":
 				return _loop("superair_dive", mframe)
 			# héros sans ses planches (banc) : doublure avec une animation proche de Nyssa
