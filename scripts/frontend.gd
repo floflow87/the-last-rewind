@@ -2111,17 +2111,19 @@ func _draw_tree(h: Dictionary, frame: Rect2) -> void:
 		var sel := i == bsel
 		var mono := _mono()
 		if SHOP_ROWS[i][0] == "rang":
-			var fill := Color(0.06, 0.18, 0.18, 0.98) if sel else Color(0.12, 0.1, 0.2, 0.98)
-			var edge := C_TEAL if sel else (C_AMBER if st == "acquis" else Color(0.3, 0.27, 0.42))
-			if sel:
+			# rang acquis : il garde le fond turquoise de la surbrillance
+			var lit := sel or st == "acquis"
+			var fill := Color(0.06, 0.18, 0.18, 0.98) if lit else Color(0.12, 0.1, 0.2, 0.98)
+			var edge := C_TEAL if lit else Color(0.3, 0.27, 0.42)
+			if lit:
 				for k in 3:
 					_round_rect(c.grow(2.0 + k * 1.5), Color(C_TEAL, 0.12 - k * 0.035), 4)
 			_round_rect(c, fill, 3)
-			draw_rect(c.grow(-0.5), edge, false, 1.2 if sel else 1.0)
+			draw_rect(c.grow(-0.5), edge, false, 1.2 if lit else 1.0)
 			if sel and buy_flash > 0:
 				_round_rect(c, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
 			var nc := C_TXT if sel or st == "acquis" else (C_LAV if st == "ouvert" else C_LAV_DIM)
-			_str(f_title, Vector2(c.position.x, c.get_center().y + 1), SHOP_ROWS[i][1], 11, nc, HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
+			_bold_italic(Vector2(c.position.x, c.get_center().y + 1), c.size.x, SHOP_ROWS[i][1], 11, nc)
 			var sub := "ACQUIS" if st == "acquis" else "%d · +1 vie" % _shop_price(i)
 			_str(mono, Vector2(c.position.x, c.end.y - 6), sub, 6, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.95) if sel else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
 		else:
@@ -2409,6 +2411,18 @@ func _str(f: Font, p: Vector2, s: String, size: int, c: Color, align := HORIZONT
 
 
 var _base := Transform2D.IDENTITY     # repère courant (le logo du menu est dessiné réduit)
+
+
+## Titre centré dans une largeur w : gras (passe doublée), italique (penché) et ombré
+func _bold_italic(p: Vector2, w: float, s: String, size: int, c: Color) -> void:
+	var tw := f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var o := p + Vector2((w - tw) * 0.5 - size * 0.1, 0)
+	draw_set_transform_matrix(_base * Transform2D(0.0, Vector2.ONE, 0.21, o))
+	draw_string(f_title, Vector2(1.6, 1.6), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, 0.9 * c.a))
+	draw_string(f_title, Vector2(2.1, 1.9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, 0.5 * c.a))
+	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	draw_string(f_title, Vector2(0.45, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	draw_set_transform_matrix(_base)
 
 
 func _slant(p: Vector2, s: String, size: int, c: Color, shadow := true) -> void:

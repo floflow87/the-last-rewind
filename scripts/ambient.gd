@@ -9,7 +9,8 @@ const FIRES_FERRAILLES := [[65, 214], [457, 214], [961, 214], [1732, 215], [3737
 
 var FIRES: Array = []      # feux de la Strate (seulement Les Ferrailles)
 var vents: Array = []      # [x, y, tuyau ?] bouches d'aération, clims et tuyaux qui fument
-var steam: Array = []      # [x, y, vx, vy, rayon, âge, durée]
+var steam: Array = []      # [x, y, vx, vy, rayon, âge, durée, sorte, croissance]
+const ASHTRAY := Vector2(8130, 212)   # cendrier posé sur le bidon, salle du boss (Néon-Boulevard)
 var dry: Array = []        # [x0, x1] des intérieurs : il n'y pleut pas
 var rain: Array = []       # Néon-Boulevard : pluie [x écran, y, vitesse, longueur, profondeur, y d'impact, teinte]
 var splashes: Array = []   # éclaboussures : [x, y, âge, taille, teinte, devant ?]
@@ -47,6 +48,15 @@ func _ready() -> void:
 	var d: Dictionary = G.load_json(dir + "ambient.json")
 	neons = d.get("neons", [])
 	vents = d.get("vents", [])
+	if FileAccess.file_exists(dir + "world.json"):
+		# fumée qui sort des grilles et des plaques d'égout de la rue, et du cendrier du repaire de la Reine
+		var wd: Dictionary = G.load_json(dir + "world.json")
+		for g in wd.get("drains", []):
+			vents.append([float(g[0]), float(g[1]) - 2.0, 2])
+		for m in wd.get("manholes", []):
+			vents.append([float(m[0]), float(m[1]) - 3.0, 2])
+		if wd.has("garage"):
+			vents.append([ASHTRAY.x, ASHTRAY.y, 3])
 	puddles = d.get("puddles", [])
 	for n in neons:
 		# néon à moitié cassé (6e valeur) : éteint, il ne se rallume que par à-coups
@@ -158,7 +168,17 @@ func _draw() -> void:
 	# vapeur des clims et des tuyaux
 	for p in steam:
 		var k: float = float(p[5]) / p[6]
-		draw_circle(Vector2(p[0], p[1]), p[4], Color(0.78, 0.74, 0.86, 0.16 * (1.0 - k) * minf(1.0, k * 8.0)))
+		var a: float = (1.0 - k) * minf(1.0, k * 6.0)
+		var pos := Vector2(p[0], p[1])
+		if p[7] == 3:
+			# fumée de cigarette : fine, bleutée
+			draw_circle(pos, p[4], Color(0.8, 0.82, 0.9, 0.3 * a))
+			continue
+		# bouffée douce : un halo large et un cœur plus dense, teinté par les néons
+		var tint := Color(0.82, 0.76, 0.9) if p[7] != 2 else Color(0.78, 0.8, 0.88)
+		draw_circle(pos, p[4] * 1.6, Color(tint, 0.07 * a))
+		draw_circle(pos, p[4], Color(tint, 0.15 * a))
+		draw_circle(pos + Vector2(-p[4] * 0.3, -p[4] * 0.25), p[4] * 0.55, Color(tint.lightened(0.15), 0.1 * a))
 	# pluie lointaine et moyenne : derrière les personnages
 	_draw_rain(self, cx, false)
 	# cendres qui flottent devant la caméra (repère écran)
@@ -192,17 +212,30 @@ func _draw_glow() -> void:
 # ------------------------------------------------------------------ néons qui grésillent
 func _tick_steam(cx: float) -> void:
 	for v in vents:
-		if v[0] < cx - 40 or v[0] > cx + G.GAME_W + 40:
+		if v[0] < cx - 60 or v[0] > cx + G.GAME_W + 60:
 			continue
-		if randf() < (0.10 if v[2] == 0 else 0.05):
-			var side := 1.0 if v[2] == 0 else (1.0 if randf() < 0.5 else -1.0)
-			steam.append([v[0] + randf_range(-3, 3), v[1], randf_range(0.05, 0.25) * side, randf_range(-0.55, -0.3), randf_range(2.0, 3.5), 0, randi_range(70, 130)])
+		var kd: int = int(v[2])
+		match kd:
+			0:   # toits : clims et cheminées, panaches épais
+				if randf() < 0.22:
+					steam.append([v[0] + randf_range(-4, 4), v[1], randf_range(0.05, 0.3), randf_range(-0.6, -0.35), randf_range(3.5, 5.5), 0, randi_range(90, 140), 0, 0.07])
+			1:   # tuyaux le long des murs : petits jets de côté
+				if randf() < 0.09:
+					var side := 1.0 if randf() < 0.5 else -1.0
+					steam.append([v[0] + randf_range(-3, 3), v[1], randf_range(0.2, 0.45) * side, randf_range(-0.4, -0.2), randf_range(2.5, 4.0), 0, randi_range(80, 120), 1, 0.09])
+			2:   # grilles et plaques d'égout : vapeur qui rampe puis monte
+				if randf() < 0.14:
+					steam.append([v[0] + randf_range(-10, 10), v[1], randf_range(-0.15, 0.15), randf_range(-0.45, -0.25), randf_range(3.0, 5.0), 0, randi_range(90, 140), 2, 0.13])
+			3:   # cendrier : un mince filet de fumée (bien moins que le reste)
+				if randf() < 0.07:
+					steam.append([v[0] + randf_range(-2, 2), v[1], randf_range(-0.04, 0.04), randf_range(-0.32, -0.22), randf_range(0.8, 1.3), 0, randi_range(70, 110), 3, 0.025])
 	for p in steam:
 		p[5] += 1
-		p[0] += p[2] + sin((t + p[6]) * 0.04) * 0.12
+		var sway: float = 0.35 if p[7] == 3 else 0.12
+		p[0] += p[2] + sin((t + p[6]) * 0.05) * sway
 		p[1] += p[3]
-		p[3] *= 0.995
-		p[4] += 0.06
+		p[3] *= 0.996
+		p[4] += p[8]
 	steam = steam.filter(func(p): return p[5] < p[6])
 
 

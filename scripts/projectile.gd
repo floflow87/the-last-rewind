@@ -193,10 +193,7 @@ func _draw() -> void:
 		"tire":
 			var dir := signf(vx)
 			if t < 0:
-				# préavis : chevron rouge qui clignote au bord de l'arène, sur la ligne du pneu
-				if (t / 5) % 2 == 0:
-					var mx := dir * 44.0
-					draw_colored_polygon(PackedVector2Array([Vector2(mx, -34), Vector2(mx + dir * 16, -22), Vector2(mx, -10)]), Color(1.0, 0.25, 0.2, 0.9))
+				_draw_tire_warning(dir)
 				return
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.3))
 			draw_circle(Vector2.ZERO, R_TIRE, Color(0, 0, 0, 0.35))
@@ -214,3 +211,48 @@ func _draw() -> void:
 			draw_rect(Rect2(-6, -1, 7, 2), Color(0.85, 0.88, 0.95))
 			draw_rect(Rect2(1, -1.5, 4, 3), Color(0.25, 0.15, 0.1))
 			draw_set_transform(Vector2.ZERO)
+
+
+## Préavis d'un pneu : sur sa ligne, au bord de l'arène, une bande rouge balaie le sol, trois chevrons
+## lumineux défilent dans le sens du pneu et un panneau « ! » pulse ; tout s'intensifie juste avant l'arrivée
+func _draw_tire_warning(dir: float) -> void:
+	var near := clampf(1.0 - (-t) / 30.0, 0.0, 1.0)      # 0 au début, 1 quand le pneu entre
+	var pulse := 0.5 + 0.5 * sin(t * (0.35 + 0.35 * near))
+	var red := Color(1.0, 0.18, 0.14)
+	var x0 := dir * 62.0
+	# bande au sol sur toute la ligne du pneu (écrasée en profondeur), qui se remplit vers l'avant
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.3))
+	var lane := 320.0 * (0.5 + 0.5 * near)
+	var n := 24
+	for k in n:
+		var f := float(k) / n
+		var a := (0.07 + 0.13 * pulse) * pow(1.0 - f, 1.6) * (0.6 + 0.4 * near)
+		var xa := x0 + dir * lane * f
+		var xb := x0 + dir * lane * (f + 1.0 / n)
+		draw_rect(Rect2(minf(xa, xb), -7.0, absf(xb - xa), 14.0), Color(red, a))
+		draw_rect(Rect2(minf(xa, xb), -3.0, absf(xb - xa), 6.0), Color(1.0, 0.45, 0.3, a * 0.8))
+	draw_set_transform(Vector2.ZERO)
+	# trois chevrons qui défilent dans le sens du pneu, avec halo
+	var cy := -R_TIRE
+	for i in 3:
+		var ph := fmod(float(-t) * 0.9 + i * 12.0, 36.0)
+		var cx := x0 + dir * (ph + 4.0)
+		var a := (1.0 - ph / 36.0) * (0.55 + 0.45 * pulse)
+		var w := 9.0 + 3.0 * near
+		var hgt := 13.0 + 4.0 * near
+		var pts := PackedVector2Array([Vector2(cx, cy - hgt), Vector2(cx + dir * w, cy), Vector2(cx, cy + hgt),
+			Vector2(cx - dir * 4.0, cy + hgt), Vector2(cx + dir * (w - 4.0), cy), Vector2(cx - dir * 4.0, cy - hgt)])
+		# halo
+		var glow := PackedVector2Array()
+		for q in pts:
+			glow.append(Vector2(cx, cy) + (q - Vector2(cx, cy)) * 1.35)
+		draw_colored_polygon(glow, Color(red, 0.18 * a))
+		draw_colored_polygon(pts, Color(1.0, 0.25 + 0.25 * pulse, 0.18, a))
+	# panneau « ! » au-dessus de la ligne
+	var sc := 1.0 + 0.15 * pulse * near
+	var sp := Vector2(x0 + dir * 8.0, cy - 32.0)
+	draw_circle(sp, 9.5 * sc, Color(red, 0.25 + 0.2 * pulse))
+	draw_circle(sp, 7.5 * sc, Color(0.1, 0.02, 0.04, 0.9))
+	draw_arc(sp, 7.5 * sc, 0, TAU, 20, Color(1.0, 0.3, 0.22, 0.9), 1.3, true)
+	draw_rect(Rect2(sp + Vector2(-1.1, -4.6) * sc, Vector2(2.2, 6.0) * sc), Color(1.0, 0.85, 0.8))
+	draw_rect(Rect2(sp + Vector2(-1.1, 2.6) * sc, Vector2(2.2, 2.0) * sc), Color(1.0, 0.85, 0.8))
