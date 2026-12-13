@@ -13,6 +13,7 @@ var parallax: Array = []            # [calque, facteur de défilement]
 var lvl_res := 1.0                  # pixels de décor par unité de jeu
 var fg: Node2D                      # premier plan, devant les personnages
 var ambient: Ambient = null         # décor vivant (pluie, néons, flaques)
+var jamb_sp: Sprite2D = null       # pilier de la porte du repaire (masqué une fois dans la salle du boss)
 var fg_items: Array = []            # [Sprite2D, x de base]
 var zones: Array = []
 var focus: Enemy = null             # dernier ennemi touché : nom + barre de vie dans le HUD
@@ -144,6 +145,7 @@ func _ready() -> void:
 		jb.position = Vector2(wdata.jamb[0], wdata.jamb[1])
 		jb.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(jb)
+		jamb_sp = jb
 	fg = Node2D.new()
 	fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(fg)
@@ -784,6 +786,7 @@ func _holetest_tick() -> void:
 		if frame % 60 == 0:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if e.queen:
+					print("[reine] cam=%d lock=%s/%d arene=%d-%d" % [cam_x, locked, lock_x, G.arena_l, G.arena_r])
 					print("[reine] f=%d pv=%d/%d moto=%s kind=%s coup=%s etat=%d passes=%d ennemis=%d joueur=%d" % [frame, e.hp, e.hp_max, e.riding, e.kind, e.atk_move, e.state, e.passes, get_tree().get_nodes_in_group("enemies").size(), player.hp])
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if e.queen and e.pull_t == e.PULL_LEN - 1:
@@ -1224,6 +1227,8 @@ func _apply_cam() -> void:
 	# parallaxe : chaque couche avance à sa vitesse
 	for l in parallax:
 		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
+	if jamb_sp != null:
+		jamb_sp.visible = fade_rect == null or garage_st < 3
 	# pas de premier plan de rue (lampadaires, poteaux) à l'intérieur des bâtiments
 	var indoor := false
 	for d in wdata.get("interiors", []):
