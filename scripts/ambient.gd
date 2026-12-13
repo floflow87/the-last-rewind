@@ -4,9 +4,12 @@ extends Node2D
 ## braises qui montent, fumée, lueur vacillante, cendres qui flottent devant la caméra.
 
 # position (x, haut du baril) des feux repérés dans le décor peint (unités de jeu)
-const FIRES := [[65, 214], [457, 214], [961, 214], [1732, 215], [3737, 219],
+const FIRES_FERRAILLES := [[65, 214], [457, 214], [961, 214], [1732, 215], [3737, 219],
 	[4133, 220], [4634, 220], [5193, 210], [5515, 209], [2290, 189]]
 
+var FIRES: Array = []      # feux de la Strate (seulement Les Ferrailles)
+var dry: Array = []        # [x0, x1] des intérieurs : il n'y pleut pas
+var rain: Array = []       # Néon-Boulevard : pluie permanente [x écran, y, vitesse, longueur]
 var t := 0
 var embers: Array = []     # [x, y, vx, vy, vie, vie_max]
 var smoke: Array = []      # [x, y, rayon, vie, vie_max]
@@ -30,16 +33,25 @@ func _ready() -> void:
 	glow.material = mat
 	glow.draw.connect(_draw_glow)
 	add_child(glow)
-	var d: Dictionary = G.load_json("res://assets/levels/ferrailles/ambient.json")
+	var dir := G.lvl_dir()
+	var ferr := dir.ends_with("/ferrailles/")
+	if ferr:
+		FIRES = FIRES_FERRAILLES
+	var d: Dictionary = G.load_json(dir + "ambient.json")
 	neons = d.get("neons", [])
 	puddles = d.get("puddles", [])
 	for n in neons:
 		neon_state.append([1.0, randi_range(60, 400)])
-	var meta: Dictionary = G.load_json("res://assets/levels/ferrailles/level.json")
+	var meta: Dictionary = G.load_json(dir + "level.json")
 	for z in meta.zones:
 		if z.name == "04_grillage":
 			fences.append([float(z.x) + 10, float(z.x) + float(z.w) - 10])
-	for i in 70:
+	if FileAccess.file_exists(dir + "world.json"):
+		dry = G.load_json(dir + "world.json").get("interiors", [])
+	if not ferr:
+		for i in 140:
+			rain.append([randf() * (G.GAME_W + 60), randf() * G.GAME_H, randf_range(5.0, 7.5), randf_range(6.0, 12.0)])
+	for i in (70 if ferr else 0):
 		ash.append([randf() * G.GAME_W, randf() * G.GAME_H, randf_range(-0.25, 0.1), randf_range(-0.15, 0.1), randf() * TAU])
 
 
@@ -72,6 +84,16 @@ func _physics_process(_d: float) -> void:
 	_tick_neons(cx)
 	_tick_puddles(cx)
 	_tick_sparks(cx)
+	for r in rain:
+		r[1] += r[2]
+		r[0] -= r[2] * 0.25
+		if r[1] > G.GAME_H:
+			r[1] = randf_range(-20, 0)
+			r[0] = randf() * (G.GAME_W + 60)
+			if randf() < 0.5 and not puddles.is_empty():
+				var p = puddles[randi() % puddles.size()]
+				if p[0] > cx and p[0] < cx + G.GAME_W:
+					ripples.append([p[0], p[1], 0, p[2]])
 	for a in ash:
 		a[0] += a[2] + sin(t * 0.02 + a[4]) * 0.15
 		a[1] += a[3] + cos(t * 0.017 + a[4]) * 0.08
@@ -126,6 +148,16 @@ func _draw() -> void:
 		var k: float = float(e[4]) / e[5]
 		var c := Color(1.0, 0.75 - k * 0.4, 0.3 - k * 0.2, 1.0 - k)
 		draw_rect(Rect2(roundf(e[0]), roundf(e[1]), 1, 1), c)
+	# pluie : traits fins inclinés, teintés par les néons
+	for r in rain:
+		var p0 := Vector2(cx + r[0], r[1])
+		var inside := false
+		for d in dry:
+			if p0.x > d[0] and p0.x < d[1]:
+				inside = true
+		if inside:
+			continue
+		draw_line(p0, p0 + Vector2(-r[3] * 0.25, r[3]), Color(0.75, 0.8, 1.0, 0.22), 1.0)
 	# cendres qui flottent devant la caméra (repère écran)
 	for a in ash:
 		var p := Vector2(cx + a[0], a[1])
@@ -261,8 +293,9 @@ func _draw_glow_extras() -> void:
 		var ry: float = (n[3] - n[1]) / 2.0 + 8.0
 		var pulse := 0.85 + 0.15 * sin(t * 0.09 + n[0])
 		glow.draw_set_transform(c, 0.0, Vector2(1.0, ry / rx))
-		glow.draw_circle(Vector2.ZERO, rx * 1.25, Color(0.9, 0.1, 0.55, 0.10 * pulse))
-		glow.draw_circle(Vector2.ZERO, rx * 0.85, Color(1.0, 0.2, 0.6, 0.14 * pulse))
+		var cyan: bool = n.size() > 4 and n[4] == 1
+		glow.draw_circle(Vector2.ZERO, rx * 1.25, Color(0.1, 0.7, 0.9, 0.09 * pulse) if cyan else Color(0.9, 0.1, 0.55, 0.10 * pulse))
+		glow.draw_circle(Vector2.ZERO, rx * 0.85, Color(0.2, 0.85, 1.0, 0.12 * pulse) if cyan else Color(1.0, 0.2, 0.6, 0.14 * pulse))
 		glow.draw_set_transform(Vector2.ZERO)
 	# reflets qui glissent sur l'eau
 	for gl in glints:

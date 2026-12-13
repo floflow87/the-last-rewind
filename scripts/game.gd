@@ -1,7 +1,9 @@
 extends Node2D
 ## CONTRÔLEUR DE JEU : décor, caméra, vagues d'ennemis, effets globaux, HUD
 
-const LVL := "res://assets/levels/ferrailles/"
+var LVL := "res://assets/levels/ferrailles/"   # dossier de la Strate jouée (G.lvl_dir())
+var street: Street = null           # plaques d'égout, portes et cabines (Néon-Boulevard)
+var wdata: Dictionary = {}          # world.json de la Strate (vide pour Les Ferrailles : constantes ci-dessous)
 var bg: Node2D                      # toutes les couches de décor (assombries pendant les supers)
 var water_cells := {}               # cases de 8 px couvertes par une flaque (bruits de pas dans l'eau)
 var parallax: Array = []            # [calque, facteur de défilement]
@@ -32,8 +34,8 @@ var waves := [
 ]
 # objets cassables : [x, profondeur, type, nourriture dedans]
 # barres de fer posées au sol dans Les Ferrailles (3 au plus par niveau) : [x, profondeur]
-const BARS := [[900, 322], [2480, 300], [4720, 332]]
-const PROPS := [
+var BARS := [[900, 322], [2480, 300], [4720, 332]]
+var PROPS := [
 	[420, 262, "barrel", ""], [470, 330, "crate", "can"], [1020, 300, "barrel", "chicken"],
 	[1330, 258, "crate", ""], [1380, 268, "barrel", ""], [1900, 336, "barrel", "can"],
 	[3180, 262, "crate", "chicken"], [3400, 320, "barrel", ""], [3850, 266, "barrel", "can"],
@@ -43,13 +45,13 @@ const PROPS := [
 ]
 # épaves au milieu de la rue (obstacles à contourner) : [x, profondeur, image, retournée, biais, roulis en degrés]
 # c'est une casse : la plupart sont jetées en travers, l'arrière vers le fond de la rue, certaines posées de guingois
-const WRECKS := [
+var WRECKS := [
 	[760, 298, "wreck_a", false, -0.22, -3.0], [1560, 300, "wreck_b", true, 0.0, 0.0], [2080, 292, "wreck_a", true, 0.26, 4.0],
 	[3300, 296, "wreck_b", false, -0.3, 6.0], [4560, 300, "wreck_a", false, 0.0, -5.0], [5250, 294, "wreck_b", true, -0.18, 0.0],
 ]
 # rats sans épave : ils logent sous les tas de pneus et les barils
-const RAT_NESTS := [[1380, 262], [3420, 330], [4320, 256], [5620, 340]]
-const ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE DES CARCASSES",
+var RAT_NESTS := [[1380, 262], [3420, 330], [4320, 256], [5620, 340]]
+var ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE DES CARCASSES",
 	"06_conteneurs": "LES DOCKS", "07_marche": "LE MARCHÉ DES PILLEURS", "08_presse": "LA PRESSE",
 	"09_entrepot": "L'ENTREPÔT", "11_garage": "LE GARAGE", "12_bus": "LE CAMP DU BUS",
 	"13_grue": "LA GRUE", "14_station": "LA STATION",
@@ -98,11 +100,13 @@ func _ready() -> void:
 	if "--training" in OS.get_cmdline_user_args():
 		G.mode = "training"
 	training = G.mode == "training"
+	if not training:
+		_load_world()
 	if training:
 		_build_dojo()
 	else:
 		_build_level()
-		Audio.music("map1", 0.8)     # Strate 1 : ouverture puis boucle sans blanc, jusqu'au boss
+		Audio.music(wdata.get("music", "map1"), 0.8)     # ouverture puis boucle sans blanc, jusqu'au boss
 	# sol vivant : rats qui grouillent, sous les personnages et les épaves
 	var ground_fx := Node2D.new()
 	add_child(ground_fx)
@@ -113,6 +117,8 @@ func _ready() -> void:
 		var wr := Wreck.new()
 		wr.setup(w[2], w[0], w[1], w[3], w[4], w[5])
 		world.add_child(wr)
+		if wdata.get("no_rats", false):
+			continue
 		var col := RatColony.new()
 		col.setup(Vector2(w[0], w[1]), randi_range(6, 9), 75.0, Vector2(0, 26))
 		ground_fx.add_child(col)
@@ -120,6 +126,10 @@ func _ready() -> void:
 		var col := RatColony.new()
 		col.setup(Vector2(n[0], n[1]), randi_range(4, 6), 55.0)
 		ground_fx.add_child(col)
+	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths")):
+		street = Street.new()
+		ground_fx.add_child(street)
+		street.setup(wdata, bg)
 	fg = Node2D.new()
 	fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(fg)
@@ -637,6 +647,58 @@ func _training_tick() -> void:
 	train_best = maxi(train_best, G.combo)
 
 
+## Banc --holetest (avec --world=neon) : arène du club, renforts par la porte, un ennemi puis le joueur tombent dans une plaque
+func _holetest_tick() -> void:
+	if frame == 2:
+		player.gx = 2950.0
+		player.gy = 300.0
+		cam_x = 2650.0
+		wave_i = 3
+	if frame == 40 or frame == 70:
+		print("[trou] f=%d ennemis=%d portes=%s" % [frame, get_tree().get_nodes_in_group("enemies").size(), street.spawners.map(func(s): return s.open_t)])
+	if frame == 90:
+		var e = get_tree().get_nodes_in_group("enemies")[0]
+		e.entering = false
+		e.gx = 2784.0
+		e.gy = 318.0
+		set_meta("victim", e.get_instance_id())
+	if frame == 92:
+		e_print("poussé vers le trou")
+	if frame == 150:
+		print("[trou] KO=%d victime vivante=%s" % [kos, is_instance_id_valid(get_meta("victim"))])
+		player.invuln = 0
+		player.gx = 2780.0
+		player.gy = 318.0
+		set_meta("hp0", player.hp)
+	if frame == 220:
+		print("[trou] joueur pv %d -> %d / %d, état=%d, x=%.0f" % [get_meta("hp0"), player.hp, player.hp_max, player.state, player.gx])
+		get_tree().quit()
+	if G.shots_dir != "" and frame % 10 == 0:
+		get_viewport().get_texture().get_image().save_png("%s/h%05d.png" % [G.shots_dir, frame])
+
+
+func e_print(msg: String) -> void:
+	print("[trou] f=%d %s" % [frame, msg])
+
+
+## Données de la Strate : assets/levels/<monde>/world.json remplace les vagues, objets et noms des Ferrailles
+func _load_world() -> void:
+	LVL = G.lvl_dir()
+	if not FileAccess.file_exists(LVL + "world.json"):
+		return
+	wdata = G.load_json(LVL + "world.json")
+	for k in ["waves", "bars", "props", "wrecks", "rat_nests", "zone_names"]:
+		if not wdata.has(k):
+			continue
+		match k:
+			"waves": waves = wdata.waves
+			"bars": BARS = wdata.bars
+			"props": PROPS = wdata.props
+			"wrecks": WRECKS = wdata.wrecks
+			"rat_nests": RAT_NESTS = wdata.rat_nests
+			"zone_names": ZONE_NAMES = wdata.zone_names
+
+
 ## Le niveau est fait de couches : ciel, ville lointaine, montagnes de ferraille, sol, rue
 func _build_level() -> void:
 	var meta: Dictionary = G.load_json(LVL + "level.json")
@@ -692,7 +754,7 @@ func _build_foreground() -> void:
 		sp.scale = Vector2.ONE / lvl_res
 		var h := sp.texture.get_height() / lvl_res
 		# la chaîne pend du haut de l'écran, le reste pousse depuis le bas
-		sp.position.y = -6 if (i % n) == 2 else G.GAME_H + 14 - h
+		sp.position.y = -6 if (i % n) == int(wdata.get("fg_hang", 2)) else G.GAME_H + 14 - h
 		fg.add_child(sp)
 		fg_items.append([sp, x])
 		x += randf_range(820, 1250)
@@ -754,6 +816,16 @@ func spawn_enemy(k: String) -> void:
 		e.hp_max = e.hp
 	e.gx = x
 	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
+	# Néon-Boulevard : certains sortent par la porte du club ou d'une cabine téléphonique
+	if street != null and k != "boss" and randf() < 0.55:
+		var sp = street.pick_spawner(lock_x, lock_x + G.GAME_W)
+		if "--holetest" in OS.get_cmdline_user_args():
+			print("[trou] renfort %s : %s" % [k, "porte" if sp != null else "côté"])
+		if sp != null:
+			street.open(sp)
+			e.gx = sp.x + randf_range(-6, 6)
+			e.gy = sp.y
+			e.entering = false
 	world.add_child(e)
 
 
@@ -920,7 +992,7 @@ func in_water(x: float, y: float) -> bool:
 	if water_cells.is_empty():
 		# flaques de la Strate : grille de 8 px (chargée au premier pas)
 		water_cells[Vector2i(-99999, -99999)] = true
-		var d: Dictionary = G.load_json("res://assets/levels/ferrailles/ambient.json")
+		var d: Dictionary = G.load_json(LVL + "ambient.json")
 		for pt in d.get("puddles", []):
 			water_cells[Vector2i(int(pt[0]) / 8, int(pt[1]) / 8)] = true
 	var c := Vector2i(int(x) / 8, int(y) / 8)
@@ -1655,6 +1727,8 @@ func _physics_process(_d: float) -> void:
 		to_paladium()   # banc : retour au cinéma comme depuis le menu pause
 	if "--rewindtest" in OS.get_cmdline_user_args():
 		_rewindtest_tick()
+	if "--holetest" in OS.get_cmdline_user_args():
+		_holetest_tick()
 	if "--reeltest" in OS.get_cmdline_user_args():
 		_reeltest_tick()
 	if "--ultratest" in OS.get_cmdline_user_args() and frame == 2:

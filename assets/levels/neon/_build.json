@@ -1,0 +1,38 @@
+{
+ "zones": {
+  "40_arcade": "LA SALLE D'ARCADE",
+  "41_diner": "LE DINER CHROMÉ",
+  "42_videoclub": "LE VIDÉOCLUB",
+  "43_cabines": "LES CABINES",
+  "44_motos": "LE GARAGE DE LA MEUTE",
+  "45_disco": "LE PALACE",
+  "50_int_disco": "LA PISTE",
+  "46_ruelle": "LA RUELLE DES ENSEIGNES",
+  "47_motel": "LE MOTEL",
+  "48_drivein": "LE DRIVE-IN",
+  "49_bowling": "LE BOWLING",
+  "51_metro": "SOUS LE MÉTRO AÉRIEN",
+  "52_int_repaire": "LE REPAIRE DE LA REINE"
+ },
+ "door_rect": [
+  3119.4,
+  143.2,
+  101.2,
+  86.9
+ ],
+ "zone_x": {
+  "40_arcade": 0,
+  "41_diner": 576,
+  "42_videoclub": 1152,
+  "43_cabines": 1718,
+  "44_motos": 2314,
+  "45_disco": 2890,
+  "50_int_disco": 3450,
+  "46_ruelle": 4090,
+  "47_motel": 4666,
+  "48_drivein": 5242,
+  "49_bowling": 5838,
+  "51_metro": 6414,
+  "52_int_repaire": 6994
+ }
+}

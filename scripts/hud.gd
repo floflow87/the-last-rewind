@@ -43,7 +43,7 @@ func _init() -> void:
 	vic_tex = G.load_texture(vdir + vic.file)
 	var cf := ConfigFile.new()
 	if cf.load("user://ashes_city.cfg") == OK:
-		save_best = cf.get_value("records", "ferrailles", 0)
+		save_best = cf.get_value("records", G.world_id, 0)
 
 
 func _physics_process(_d: float) -> void:
@@ -450,7 +450,7 @@ func _build_tally() -> void:
 	if new_record and not G.demo and not ("--victory" in OS.get_cmdline_user_args()):
 		var cf := ConfigFile.new()
 		cf.load("user://ashes_city.cfg")
-		cf.set_value("records", "ferrailles", total)
+		cf.set_value("records", G.world_id, total)
 		cf.save("user://ashes_city.cfg")
 
 

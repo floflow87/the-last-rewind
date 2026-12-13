@@ -1,0 +1,277 @@
+# Construit la Strate 2, NÉON-BOULEVARD, à partir des images Higgsfield de BrawlProto/docs/higgsfield/decor_neon.
+#   python build_neon.py
+# Écrit assets/levels/neon/ (couches, level.json, ambient.json, world.json) et les accessoires dans assets/props/.
+# Images sur fond vert uni (#00FF00) détourées ici ; les planches *_alpha.png sont déjà détourées (outil Higgsfield).
+import os, json
+import numpy as np
+from PIL import Image
+
+P = 'C:/Users/floma/Projets/BrawlProto/docs/higgsfield/decor_neon/'
+ROOT = 'C:/Users/floma/Projets/AshesCity/'
+L = ROOT + 'assets/levels/neon/'
+PR = ROOT + 'assets/props/'
+os.makedirs(L, exist_ok=True)
+FLOOR = 508          # pied des façades (px, res 2)
+SH = 720             # hauteur de l'écran en px
+GAIN = np.array([0.95, 0.92, 0.97])
+GAP = 36             # unités entre deux façades (le mur continu passe derrière)
+
+# parcours : (image, largeur en unités, intérieur ?, nom affiché)
+ZONES = [
+    ('40_arcade', 540, False, "LA SALLE D'ARCADE"),
+    ('41_diner', 540, False, 'LE DINER CHROMÉ'),
+    ('42_videoclub', 530, False, 'LE VIDÉOCLUB'),
+    ('43_cabines', 560, False, 'LES CABINES'),
+    ('44_motos', 540, False, 'LE GARAGE DE LA MEUTE'),
+    ('45_disco', 560, False, 'LE PALACE'),
+    ('50_int_disco', 640, True, 'LA PISTE'),
+    ('46_ruelle', 540, False, 'LA RUELLE DES ENSEIGNES'),
+    ('47_motel', 540, False, 'LE MOTEL'),
+    ('48_drivein', 560, False, 'LE DRIVE-IN'),
+    ('49_bowling', 540, False, 'LE BOWLING'),
+    ('51_metro', 580, False, 'SOUS LE MÉTRO AÉRIEN'),
+    ('52_int_repaire', 700, True, 'LE REPAIRE DE LA REINE'),
+]
+
+
+def load_rgba(name):
+    """Image détourée en float32 RGBA, recadrée sur son contenu. Renvoie aussi le cadre dans l'image source."""
+    if os.path.exists(P + name + '_alpha.png'):
+        a = np.asarray(Image.open(P + name + '_alpha.png').convert('RGBA')).astype(np.float32)
+    else:
+        rgb = np.asarray(Image.open(P + name + '.png').convert('RGB')).astype(np.float32)
+        gness = rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2])
+        al = np.clip((110 - gness) / 60, 0, 1)
+        # le vert qui bave sur les bords : ramené au niveau des deux autres canaux
+        g = np.where(gness > 0, np.maximum(rgb[..., 0], rgb[..., 2]), rgb[..., 1])
+        rgb = np.dstack([rgb[..., 0], g, rgb[..., 2]])
+        a = np.dstack([rgb, al * 255])
+    ys, xs = np.where(a[..., 3] > 128)
+    bb = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+    return a[bb[1]:bb[3], bb[0]:bb[2]], bb
+
+
+def resize(rgba, w, h):
+    pm = np.dstack([rgba[..., :3] * rgba[..., 3:] / 255, rgba[..., 3]]).astype(np.float32)
+    ch = [np.asarray(Image.fromarray(pm[..., c], 'F').resize((w, h), Image.LANCZOS)) for c in range(4)]
+    A = np.clip(ch[3], 0, 255)
+    return np.dstack([np.clip(np.dstack(ch[:3]) * 255 / np.maximum(A, 1e-3)[..., None], 0, 255), A])
+
+
+def over(dst, src, x, y):
+    H, W = dst.shape[:2]; h, w = src.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x0 >= x1 or y0 >= y1: return
+    s = src[y0 - y:y1 - y, x0 - x:x1 - x]; d = dst[y0:y1, x0:x1]
+    sa = s[..., 3:] / 255; da = d[..., 3:] / 255
+    na = sa + da * (1 - sa)
+    d[..., :3] = (s[..., :3] * sa + d[..., :3] * da * (1 - sa)) / np.maximum(na, 1e-4)
+    d[..., 3:] = na * 255
+
+
+def blobs(rgba, gap=12, min_w=30):
+    """objets séparés par des colonnes vides"""
+    m = rgba[..., 3] > 100
+    cols = np.where(m.any(0))[0]
+    runs, st = [], cols[0]
+    for a, b in zip(cols[:-1], cols[1:]):
+        if b - a > gap: runs.append((st, a + 1)); st = b
+    runs.append((st, cols[-1] + 1))
+    out = []
+    for a, b in runs:
+        if b - a < min_w: continue
+        sub = rgba[:, a:b]; yy = np.where(sub[..., 3].max(1) > 100)[0]
+        out.append(sub[yy.min():yy.max() + 1])
+    return out
+
+
+def save_png(a, path):
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA').save(path)
+
+
+def save_strip(name, a, meta):
+    for f in os.listdir(L):
+        if f.startswith(name + '_') and f.endswith('.png'): os.remove(L + f)
+    n = 0
+    for x in range(0, a.shape[1], 4096):
+        save_png(a[:, x:x + 4096], L + f'{name}_{n}.png'); n += 1
+    meta['chunks'][name] = n
+
+
+def tile(img, need):
+    """répète une image en miroir jusqu'à la largeur voulue"""
+    parts, w, k = [], 0, 0
+    while w < need:
+        parts.append(img[:, ::-1] if k % 2 else img); w += img.shape[1]; k += 1
+    return np.concatenate(parts, 1)[:, :need]
+
+
+# ------------------------------------------------------------------ disposition
+x = 0
+zones = []
+prev_int = True
+for name, w, interior, label in ZONES:
+    if not interior and not prev_int:
+        x += GAP
+    zones.append({'name': name, 'x': x, 'w': w, 'interior': interior, 'label': label})
+    x += w
+    prev_int = interior
+LW = x
+print('niveau', LW, 'unités')
+street = np.zeros((SH, LW * 2, 4), np.float32)
+ground = np.zeros((256, LW * 2, 4), np.float32)
+
+# mur continu derrière les façades extérieures
+wall, _ = load_rgba('60_mur')
+WH = 190
+wall = resize(wall, round(wall.shape[1] * WH / wall.shape[0]), WH)
+wall[..., :3] *= GAIN * 0.72
+xx = -40
+while xx < LW * 2:
+    over(street, wall, xx, FLOOR - WH + 6)
+    xx += wall.shape[1] - 8
+
+# sols
+sol = np.asarray(Image.open(P + '62_sol.png').convert('RGB')).astype(np.float32)
+sol = np.asarray(Image.fromarray(sol.astype(np.uint8)).resize((round(1344 * 256 / 576), 256), Image.LANCZOS)).astype(np.float32)
+sol = np.dstack([sol * GAIN, np.full(sol.shape[:2], 255.0)])
+ground[:] = tile(sol, LW * 2)
+sol_int = np.asarray(Image.open(P + '63_sol_int.png').convert('RGB')).astype(np.float32)
+sol_int = np.asarray(Image.fromarray(sol_int[150:].astype(np.uint8)).resize((round(1344 * 256 / 426), 256), Image.LANCZOS)).astype(np.float32)
+sol_int = np.dstack([sol_int * GAIN * 0.85, np.full(sol_int.shape[:2], 255.0)])
+
+door_rect = None
+neons = []
+for z in zones:
+    x0, W = z['x'] * 2, z['w'] * 2
+    if z['interior']:
+        wi = np.asarray(Image.open(P + z['name'] + '.png').convert('RGB')).astype(np.float32)
+        Hh = FLOOR
+        wi = np.asarray(Image.fromarray(wi.astype(np.uint8)).resize((W, Hh), Image.LANCZOS)).astype(np.float32) * GAIN
+        street[:FLOOR, x0:x0 + W, :3] = wi
+        street[:FLOOR, x0:x0 + W, 3] = 255
+        if z['name'] == '50_int_disco':
+            g = tile(sol_int, W)
+        else:
+            g = ground[:, x0:x0 + W].copy(); g[..., :3] *= 0.62
+        ramp = np.ones(W); e = 18
+        ramp[:e] = np.linspace(0.45, 1, e); ramp[-e:] = np.linspace(1, 0.45, e)
+        g = g.copy(); g[..., :3] *= ramp[None, :, None]
+        ground[:, x0:x0 + W] = g
+        src = wi
+        top = 0
+    else:
+        rgba, bb = load_rgba(z['name'])
+        h = round(rgba.shape[0] * W / rgba.shape[1])
+        if h > FLOOR - 30:            # façade trop haute : on garde la proportion, centrée
+            h = FLOOR - 30
+            W2 = round(rgba.shape[1] * h / rgba.shape[0])
+        else:
+            W2 = W
+        img = resize(rgba, W2, h)
+        img[..., :3] *= GAIN
+        ox = x0 + (W - W2) // 2
+        top = FLOOR + 4 - h
+        over(street, img, ox, top)
+        if z['name'] == '45_disco':
+            # cadre des portes dans l'image source : (552, 296) - (792, 502)
+            k = W2 / (bb[2] - bb[0])
+            dx0 = ox + (552 - bb[0]) * k; dx1 = ox + (792 - bb[0]) * k
+            dy0 = top + (296 - bb[1]) * k; dy1 = top + (502 - bb[1]) * k
+            door_rect = [round(dx0 / 2, 1), round(dy0 / 2, 1), round((dx1 - dx0) / 2, 1), round((dy1 - dy0) / 2, 1)]
+        src = img[..., :3]
+        x0 = ox
+    # néons roses et cyan repérés pour les faire grésiller
+    for ci, mask in enumerate([(src[..., 0] > 200) & (src[..., 2] > 140) & (src[..., 1] < 120),
+                 (src[..., 2] > 200) & (src[..., 1] > 190) & (src[..., 0] < 120)]):
+        cols = np.where(mask.sum(0) > 2)[0]
+        if len(cols) == 0: continue
+        runs, s0 = [], cols[0]
+        for a, b in zip(cols[:-1], cols[1:]):
+            if b - a > 10: runs.append((s0, a + 1)); s0 = b
+        runs.append((s0, cols[-1] + 1))
+        for a, b in runs:
+            if mask[:, a:b].sum() < 200: continue
+            yy = np.where(mask[:, a:b].any(1))[0]
+            neons.append([float((x0 + a) // 2), float((top + yy.min()) // 2), float((x0 + b) // 2), float((top + yy.max()) // 2), ci])
+
+# raccords sur les jointures entre deux façades extérieures
+objs = []
+for o in blobs(load_rgba('61_raccords')[0]):
+    s = 0.62
+    o = resize(o, round(o.shape[1] * s), round(o.shape[0] * s)); o[..., :3] *= GAIN
+    objs.append(o)
+k = 0
+for a, b in zip(zones[:-1], zones[1:]):
+    if a['interior'] or b['interior']: continue
+    sx = (a['x'] + a['w'] + b['x']) / 2
+    o = objs[k % len(objs)]
+    if (k // len(objs)) % 2: o = o[:, ::-1]
+    over(street, o, round(sx * 2 - o.shape[1] / 2), FLOOR + 6 - o.shape[0]); k += 1
+
+meta = {'level_w': LW, 'floor_y': 236, 'res': 2, 'chunks': {}, 'zones': [{'name': z['name'], 'x': z['x'], 'w': z['w']} for z in zones],
+        'fg': 5, 'layers': [['sky', 0.05], ['city', 0.15], ['mid', 0.4]]}
+
+# ciel, ville au loin, couche du milieu
+def need(f): return round(((LW - 640) * f + 640) * 2) + 8
+sky = np.asarray(Image.open(P + '64_ciel.png').convert('RGB')).astype(np.float32)
+sky = np.asarray(Image.fromarray(sky.astype(np.uint8)).resize((1680, SH), Image.LANCZOS)).astype(np.float32)
+sky = np.dstack([sky * 0.9, np.full(sky.shape[:2], 255.0)])
+save_strip('sky', tile(sky, need(0.05)), meta)
+hz, _ = load_rgba('65_horizon')
+hz = resize(hz, round(hz.shape[1] * 1.55), round(hz.shape[0] * 1.55)); hz[..., :3] *= 0.8
+city = np.zeros((SH, need(0.15), 4), np.float32)
+t = tile(hz, need(0.15))
+over(city, t, 0, 560 - t.shape[0])
+save_strip('city', city, meta)
+ma, _ = load_rgba('66_mid_a'); mb, _ = load_rgba('67_mid_b')
+ma = resize(ma, round(ma.shape[1] * 0.95), round(ma.shape[0] * 0.95)); mb = resize(mb, round(mb.shape[1] * 1.1), round(mb.shape[0] * 1.1))
+mid = np.zeros((SH, need(0.4), 4), np.float32)
+xx, k = 0, 0
+while xx < mid.shape[1]:
+    o = [ma, mb, ma[:, ::-1], mb[:, ::-1]][k % 4]
+    o = o.copy(); o[..., :3] *= 0.62
+    over(mid, o, xx, 545 - o.shape[0]); xx += o.shape[1] - 10; k += 1
+save_strip('mid', mid, meta)
+save_strip('street', street, meta)
+save_strip('ground', ground, meta)
+
+# premier plan
+fg = blobs(load_rgba('68_fg')[0])
+tall = max(o.shape[0] for o in fg)
+for i, o in enumerate(fg[:5]):
+    s = 440 / tall
+    o = resize(o, round(o.shape[1] * s), round(o.shape[0] * s)); o[..., :3] *= 0.55
+    save_png(o, L + f'fg_{i}.png')
+meta['fg'] = min(5, len(fg))
+json.dump(meta, open(L + 'level.json', 'w'), indent=1)
+
+# obstacles, cabines, portes, plaques
+obs = blobs(load_rgba('69_obstacles')[0])
+k = 213 / obs[0].shape[1]
+for o, n in zip(obs, ['neon_car_a', 'neon_car_b', 'neon_barrier', 'neon_jersey']):
+    save_png(resize(o, round(o.shape[1] * k), round(o.shape[0] * k)), PR + n + '.png')
+bo = blobs(load_rgba('70_cabines_portes')[0])
+for o, n in zip(bo, ['booth_closed', 'booth_open']):
+    s = 210 / o.shape[0]
+    save_png(resize(o, round(o.shape[1] * s), round(o.shape[0] * s)), PR + n + '.png')
+dd = blobs(load_rgba('71_disco_portes')[0])
+save_png(resize(dd[1], 240, 206), PR + 'disco_door_open.png')
+eg = blobs(load_rgba('72_egouts')[0])
+s = 90 / eg[0].shape[1]       # même échelle pour les trois : la plaque fermée fait 90 px
+for o, n in zip(eg, ['manhole_closed', 'manhole_open', 'drain']):
+    save_png(resize(o, round(o.shape[1] * s), round(o.shape[0] * s)), PR + n + '.png')
+
+# flaques (pas dans l'eau) : reflets vifs du sol
+gr = ground[..., :3]
+pud = []
+lum = gr.max(2)
+for xx in range(0, ground.shape[1], 16):
+    for yy in range(40, 256, 12):
+        if lum[yy, xx] > 200:
+            pud.append([float(xx // 2), float(236 + yy // 2), 1 if gr[yy, xx, 2] > gr[yy, xx, 0] else 0])
+json.dump({'neons': neons, 'puddles': pud}, open(L + 'ambient.json', 'w'))
+json.dump({'zones': {z['name']: z['label'] for z in zones}, 'door_rect': door_rect,
+           'zone_x': {z['name']: z['x'] for z in zones}}, open(L + '_build.json', 'w'), indent=1, ensure_ascii=False)
+print('zones', [(z['name'], z['x'], z['w']) for z in zones])
+print('porte', door_rect, 'néons', len(neons), 'flaques', len(pud), 'chunks', meta['chunks'])

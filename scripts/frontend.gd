@@ -24,7 +24,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_ferrailles.png", "ready": true,
 		"pal": [Color("FF7A2F"), Color("2B1630"), Color("3DE0D0")]},
 	{"id": "neon", "n": "NÉON-BOULEVARD", "era": "ANNÉES 80", "faction": "La Meute Chromée",
-		"img": "res://assets/ui/world_neon.png",
+		"img": "res://assets/ui/world_neon.png", "ready": true,
 		"pal": [Color("FF5FA2"), Color("141a3d"), Color("3DE0D0")]},
 	{"id": "basport", "n": "LE BAS-PORT", "era": "ANNÉES 50", "faction": "La Marée Noire",
 		"img": "res://assets/ui/world_basport.png",
@@ -69,7 +69,7 @@ const MARIUS_HELLO := "Encore un Égaré... Bienvenue au Paladium. Ici, la Déch
 const MARIUS_BACK := "Te revoilà. Si tu as ramené des Éclats, passe au comptoir : j'ai de quoi t'aider."
 const MARIUS_BRIEF := {
 	"ferrailles": "Les Ferrailles, 2049. Les Rats de Ferraille ont fait de la casse leur royaume. Fouille les caisses : une bobine y traîne.",
-	"neon": "Néon-Boulevard, les années 80. La Meute Chromée tient le trottoir. Ne te fie pas aux lumières.",
+	"neon": "Néon-Boulevard, les années 80. La Meute Chromée tient le trottoir. Regarde où tu marches : les égouts sont ouverts, et ils sortent de partout.",
 	"basport": "Le Bas-Port, les années 50. La Marée Noire tient les quais, et le brouillard couvre tout le reste.",
 	"jardins": "Les Jardins Suspendus. Les Fils de l'Arène se battent pour la foule. Ne leur offre pas le spectacle.",
 	"dore": "Le Quartier Doré, les années 30. La Maison Valcroze achète tout ce qui brille, les Égarés compris.",

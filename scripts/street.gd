@@ -1,0 +1,188 @@
+class_name Street
+extends Node2D
+## PIÈGES ET ENTRÉES DE LA RUE (Néon-Boulevard) : plaques d'égout ouvertes où l'on tombe,
+## portes du club et cabines téléphoniques d'où sortent des renforts.
+## Les plaques sont peintes au sol (sous les personnages) ; les portes et cabines font partie du fond.
+
+const MH_SCALE := 0.5                  # plaques : 90 px d'image -> 45 unités
+const HOLE_OFS := Vector2(23.5, 11.5)  # centre du trou dans l'image de la plaque ouverte (unités)
+const HOLE_R := Vector2(15.0, 6.0)     # demi-axes de la zone où l'on bascule
+const FALL_LEN := 40                   # images de la chute
+const DOOR_OPEN := 70                  # images où la porte reste ouverte après une sortie
+const BOOTH_SCALE := 0.5
+
+static var _tex: Dictionary = {}
+var holes: Array = []       # [centre du trou, ouverte ?, position de l'image]
+var spawners: Array = []    # {x, y, kind ("door"/"booth"), node, open_t}
+var falls: Array = []       # [combattant, âge, centre du trou, x et y de départ]
+var back: Node2D            # portes et cabines, dans le décor du fond
+
+
+static func tex(n: String) -> Texture2D:
+	if not _tex.has(n):
+		_tex[n] = G.load_texture("res://assets/props/%s.png" % n)
+	return _tex[n]
+
+
+func setup(d: Dictionary, bg_root: Node2D) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for m in d.get("manholes", []):
+		var open: bool = m[2]
+		var img: Texture2D = tex("manhole_open" if open else "manhole_closed")
+		var tl := Vector2(m[0], m[1]) - (HOLE_OFS if open else Vector2(img.get_width(), img.get_height()) * MH_SCALE * 0.5)
+		holes.append([tl + HOLE_OFS, open, tl, img])
+	for g in d.get("drains", []):
+		var img: Texture2D = tex("drain")
+		holes.append([Vector2(g[0], g[1]), false, Vector2(g[0], g[1]) - Vector2(img.get_width(), img.get_height()) * MH_SCALE * 0.5, img])
+	back = Node2D.new()
+	back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bg_root.add_child(back)
+	var dr = d.get("door", null)
+	if dr != null:
+		# la porte du club est peinte fermée dans la façade : la version ouverte se pose par-dessus
+		var sp := Sprite2D.new()
+		sp.texture = tex("disco_door_open")
+		sp.centered = false
+		sp.position = Vector2(dr[0], dr[1])
+		sp.scale = Vector2(dr[2] / sp.texture.get_width(), dr[3] / sp.texture.get_height())
+		sp.visible = false
+		back.add_child(sp)
+		spawners.append({"x": dr[0] + dr[2] * 0.5, "y": G.FLOOR_TOP + 4.0, "kind": "door", "node": sp, "open_t": 0})
+	for b in d.get("booths", []):
+		var sp := Sprite2D.new()
+		sp.texture = tex("booth_closed")
+		sp.centered = false
+		sp.scale = Vector2.ONE * BOOTH_SCALE
+		sp.position = Vector2(b[0] - sp.texture.get_width() * BOOTH_SCALE * 0.5, b[1] - sp.texture.get_height() * BOOTH_SCALE)
+		back.add_child(sp)
+		spawners.append({"x": float(b[0]), "y": G.FLOOR_TOP + 4.0, "kind": "booth", "node": sp, "open_t": 0})
+
+
+## Une porte ou une cabine visible dans l'arène, au hasard (null s'il n'y en a pas)
+func pick_spawner(l: float, r: float) -> Variant:
+	var c: Array = spawners.filter(func(s): return s.x > l + 30 and s.x < r - 30 and s.open_t <= 0)
+	return null if c.is_empty() else c[randi() % c.size()]
+
+
+func open(s: Dictionary) -> void:
+	s.open_t = DOOR_OPEN
+	if s.kind == "door":
+		s.node.visible = true
+	else:
+		s.node.texture = tex("booth_open")
+	Audio.cue("wood_hit", -8.0)
+
+
+func _physics_process(_d: float) -> void:
+	for s in spawners:
+		if s.open_t > 0:
+			s.open_t -= 1
+			if s.open_t == 0:
+				if s.kind == "door":
+					s.node.visible = false
+				else:
+					s.node.texture = tex("booth_closed")
+	if G.game == null or G.game.ultra_t > 0 or G.game.rewind_t > 0 or G.game.tour:
+		return
+	# qui marche sur un trou ouvert bascule
+	var who: Array = G.game.get_tree().get_nodes_in_group("enemies") + G.game.players
+	for f in who:
+		if not is_instance_valid(f) or f.gz > 0.5 or f.state in [G.ST.DEAD, G.ST.GRABBED] or f.has_meta("falling"):
+			continue
+		if f is Player and (f.invuln > 0 or not f.visible or f.lives <= 0):
+			continue
+		if f is Enemy and (f.is_boss or f.entering):
+			continue
+		for h in holes:
+			if not h[1]:
+				continue
+			var dx: float = (f.gx - h[0].x) / HOLE_R.x
+			var dy: float = (f.gy - h[0].y) / HOLE_R.y
+			if dx * dx + dy * dy < 1.0:
+				_start_fall(f, h[0])
+				break
+	for fa in falls:
+		_fall_tick(fa)
+	falls = falls.filter(func(fa): return fa[1] >= 0)
+	queue_redraw()
+
+
+func _start_fall(f: Fighter, c: Vector2) -> void:
+	f.set_meta("falling", true)
+	f.token_release()
+	f.move = null
+	f.vx = 0.0
+	f.vz = 0.0
+	if f is Player and f.held != null and is_instance_valid(f.held):
+		f.held.state = G.ST.IDLE     # il lâche l'ennemi qu'il tenait
+		f.held = null
+	falls.append([f, 0, c, Vector2(f.gx, f.gy)])
+	Audio.cue("slide", -4.0)
+
+
+func _fall_tick(fa: Array) -> void:
+	var f: Fighter = fa[0]
+	if not is_instance_valid(f):
+		fa[1] = -1
+		return
+	fa[1] += 1
+	var k: float = float(fa[1]) / FALL_LEN
+	f.hitstop = 2       # figé dans sa chute (ni IA ni commandes)
+	f.gx = lerpf(fa[3].x, fa[2].x, minf(1.0, k * 3.0))
+	f.gy = lerpf(fa[3].y, fa[2].y, minf(1.0, k * 3.0))
+	f.scale = Vector2(1.0 - k * 0.55, maxf(0.05, 1.0 - k * 1.1))
+	f.alpha = clampf(1.4 - k * 1.5, 0.0, 1.0)
+	f.position = Vector2(roundf(f.gx), roundf(f.gy) + k * 10.0)
+	if fa[1] == 10:
+		Audio.hit(1, f, f is Player, false, false, "none")
+	if fa[1] < FALL_LEN:
+		return
+	fa[1] = -1
+	f.scale = Vector2.ONE
+	f.remove_meta("falling")
+	f.hitstop = 0
+	if f is Enemy:
+		# un ennemi qui tombe ne remonte pas : KO compté, mais rien ne tombe de ses poches
+		G.game.kos += 1
+		G.score += f.hp_max * 3
+		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, "AUX ÉGOUTS !", G.C_DANGER)
+		f.queue_free()
+		return
+	# un joueur ressort à côté de la plaque, sonné, avec la moitié de sa vie en moins
+	var p: Player = f
+	var lose := int(ceil(p.hp_max * 0.5))
+	p.gx = fa[2].x + (36.0 if fa[3].x >= fa[2].x else -36.0)
+	p.gx = clampf(p.gx, G.arena_l + 20, G.arena_r - 20)
+	p.gy = clampf(fa[2].y + 10.0, G.FLOOR_TOP + 6, G.FLOOR_BOTTOM - 6)
+	p.alpha = 1.0
+	G.game.fx_text(p.gx, p.gy - 50, 70, "-50 %", G.C_DANGER)
+	G.shake = maxf(G.shake, 4.0)
+	if p.hp > lose:
+		p.hp -= lose
+		p.state = G.ST.KNOCKDOWN
+		p.timer = 30
+		p.gz = 0.0
+		p.invuln = 120
+	else:
+		# la chute achève : on passe par la mort normale (vies, rembobinage proposé)
+		p.hp = 0
+		p.state = G.ST.DEAD
+		p.timer = 70
+		p.gz = 0.0
+	p.sync_node()
+
+
+func _draw() -> void:
+	var cx: float = G.game.cam_x if G.game != null else 0.0
+	for h in holes:
+		var tl: Vector2 = h[2]
+		var img: Texture2D = h[3]
+		if tl.x > cx + G.GAME_W + 20 or tl.x + img.get_width() * MH_SCALE < cx - 20:
+			continue
+		draw_texture_rect(img, Rect2(tl, Vector2(img.get_width(), img.get_height()) * MH_SCALE), false)
+		if h[1]:
+			# lueur verdâtre qui monte du trou, pour qu'on le repère de loin
+			var a := 0.18 + 0.08 * sin(Time.get_ticks_msec() * 0.004 + tl.x)
+			draw_set_transform(h[0], 0.0, Vector2(1.0, 0.4))
+			draw_circle(Vector2.ZERO, HOLE_R.x + 4.0, Color(0.4, 1.0, 0.6, a * 0.5))
+			draw_set_transform(Vector2.ZERO)

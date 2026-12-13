@@ -228,6 +228,8 @@ func _ready() -> void:
 			hero = a.substr(7)     # banc : jouer directement avec ce héros
 		elif a == "--lowres":
 			lowres = true
+		elif a.begins_with("--world="):
+			world_id = a.substr(8)     # banc : jouer directement cette Strate
 		elif a.begins_with("--coop="):
 			coop_bots = clampi(int(a.substr(7)), 0, MAX_PLAYERS - 1)
 		elif a.begins_with("--fakepad="):
@@ -611,6 +613,14 @@ func load_texture(path: String) -> Texture2D:
 			return t
 	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 	return ImageTexture.create_from_image(img)
+
+
+## Dossier du niveau de la Strate jouée (Les Ferrailles si elle n'a pas encore de décor)
+func lvl_dir() -> String:
+	var d := "res://assets/levels/%s/" % world_id
+	if FileAccess.file_exists(d + "level.json"):
+		return d
+	return "res://assets/levels/ferrailles/"
 
 
 func load_json(path: String) -> Variant:

@@ -1,0 +1,47 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "fg_hang": -1,
+ "interiors": [[3450, 4090], [6994, 7694]],
+ "waves": [
+  {"trigger": 300,  "list": ["grunt", "grunt", "thief"]},
+  {"trigger": 1000, "list": ["grunt", "thief", "grunt_r", "skater"]},
+  {"trigger": 1800, "list": ["grunt", "skater", "thief", "grunt_r", "grunt"]},
+  {"trigger": 2900, "list": ["grunt_c", "brute", "thief", "grunt", "skater"]},
+  {"trigger": 3700, "list": ["grunt_r", "skater", "brute", "thief", "grunt_c", "grunt"]},
+  {"trigger": 4400, "list": ["brute", "grunt_c", "skater", "thief", "grunt_r"]},
+  {"trigger": 5100, "list": ["grunt_c", "brute_v", "skater", "thief", "grunt", "grunt_r"]},
+  {"trigger": 5900, "list": ["brute", "skater", "grunt_c", "thief", "brute_v", "skater"]},
+  {"trigger": 6700, "list": ["grunt_r", "brute_v", "grunt_c", "skater", "thief", "brute", "grunt"]},
+  {"trigger": 7350, "list": ["boss", "thief", "grunt_r", "brute_v", "skater", "grunt_c"]}
+ ],
+ "bars": [[1250, 320], [3900, 300], [6100, 330]],
+ "props": [
+  [430, 262, "crate", ""], [470, 270, "barrel", "can"], [1120, 300, "crate", "chicken"],
+  [1480, 262, "barrel", ""], [2230, 336, "crate", "can"], [2560, 262, "barrel", ""],
+  [3300, 262, "crate", "chicken"], [3980, 330, "barrel", "can"], [4500, 262, "crate", "reel"],
+  [4540, 272, "barrel", ""], [5000, 330, "crate", "can"], [5420, 262, "barrel", "chicken"],
+  [6250, 262, "crate", ""], [6900, 330, "barrel", "can"], [7120, 262, "crate", "chicken"]
+ ],
+ "wrecks": [
+  [940, 296, "neon_car_a", false, 0.0, 0.0], [1620, 300, "neon_jersey", false, 0.0, 0.0],
+  [2420, 292, "neon_car_b", true, 0.0, -2.0], [4640, 300, "neon_barrier", false, 0.0, 0.0],
+  [5660, 296, "neon_car_a", true, 0.0, 2.0], [6480, 300, "neon_jersey", true, 0.0, 0.0]
+ ],
+ "rat_nests": [],
+ "manholes": [
+  [520, 320, true], [1230, 296, true], [1720, 334, true], [2780, 318, true], [4380, 304, true],
+  [5300, 330, true], [6000, 292, true], [6620, 322, true],
+  [1400, 282, false], [3080, 340, false], [4900, 272, false], [6300, 318, false]
+ ],
+ "drains": [[300, 258], [2480, 262], [5480, 258], [6850, 260]],
+ "door": [3119.4, 143.2, 101.2, 86.9],
+ "booths": [[2050, 250], [2150, 250], [5170, 250]],
+ "zone_names": {
+  "40_arcade": "LA SALLE D'ARCADE", "41_diner": "LE DINER CHROMÉ", "42_videoclub": "LE VIDÉOCLUB",
+  "43_cabines": "LES CABINES", "44_motos": "LE GARAGE DE LA MEUTE", "45_disco": "LE PALACE",
+  "50_int_disco": "LA PISTE", "46_ruelle": "LA RUELLE DES ENSEIGNES", "47_motel": "LE MOTEL",
+  "48_drivein": "LE DRIVE-IN", "49_bowling": "LE BOWLING", "51_metro": "SOUS LE MÉTRO AÉRIEN",
+  "52_int_repaire": "LE REPAIRE DE LA REINE"
+ }
+}
