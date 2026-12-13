@@ -520,13 +520,13 @@ func _draw_left() -> void:
 		if i == sel and view != "confirm":
 			var pulse := 0.85 + 0.15 * sin(t * 6.0)
 			var bx := 14.0
-			draw_colored_polygon(PackedVector2Array([Vector2(bx + 5, y - 16), Vector2(bx + 162, y - 16), Vector2(bx + 156, y + 4), Vector2(bx, y + 4)]), Color(C_TEAL, pulse))
+			draw_colored_polygon(PackedVector2Array([Vector2(bx + 5, y - 16), Vector2(bx + 142, y - 16), Vector2(bx + 136, y + 4), Vector2(bx, y + 4)]), Color(C_TEAL, pulse))
 			_str(f_txt, Vector2(22, y - 2.5), "►", 9, C_INK)
-			_slant(Vector2(36, y), s, 14, C_INK, false)
+			_slant(Vector2(36, y - 1), s, 11, C_INK, false)
 		else:
-			_slant(Vector2(30, y), s, 14, C_LAV_DIM if soon else C_LAV)
+			_slant(Vector2(30, y - 1), s, 11, C_LAV_DIM if soon else C_LAV)
 		if soon:
-			var tx := 30.0 + f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + (10.0 if i == sel else 4.0)
+			var tx := 30.0 + f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + (10.0 if i == sel else 4.0)
 			_round_rect(Rect2(tx, y - 11, 36, 9), Color(G.C_ECLAT, 0.9), 2)
 			_str(f_txt, Vector2(tx, y - 4.5), "BIENTÔT", 5, C_INK, HORIZONTAL_ALIGNMENT_CENTER, 36)
 		y += 22.0
