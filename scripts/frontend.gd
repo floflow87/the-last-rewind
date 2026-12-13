@@ -1483,20 +1483,20 @@ func _draw_heroes_ui(a: float) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(250, 0), Vector2(200, 360), Vector2(0, 360)]), Color(0.04, 0.03, 0.09, 0.78 * a))
 	draw_line(Vector2(250, 0), Vector2(200, 360), Color(C_TEAL, 0.8 * a), 1.2)
 	_spaced(Vector2(22, 30), "LE PALADIUM", 7, Color(C_TEAL, a), 2.0)
-	_slant(Vector2(20, 66), "CHOISIS TON", 30, Color(C_TXT, a))
-	_slant(Vector2(20, 98), "ÉGARÉ", 30, Color(C_AMBER, a))
+	_slant(Vector2(20, 60), "CHOISIS TON", 22, Color(C_TXT, a))
+	_slant(Vector2(20, 84), "ÉGARÉ", 22, Color(C_AMBER, a))
 	# bobines : un cadre de pellicule carré par Égaré, sur deux lignes (sous le titre)
-	var cell := 50.0
-	var gap := 12.0
+	var cell := 42.0
+	var gap := 11.0
 	var x0 := 22.0
-	var y0 := 114.0
+	var y0 := 100.0
 	for i in HEROES.size():
 		var r := Rect2(x0 + (i % 3) * (cell + gap), y0 + (i / 3) * (cell + gap), cell, cell)
 		var selc := i == hsel
 		draw_rect(r.grow(2), Color(0.02, 0.01, 0.05, 0.9 * a))
 		for k in 5:
-			draw_rect(Rect2(r.position.x + 3 + k * 10, r.position.y - 1.5, 4, 2), Color(C_LAV_DIM, 0.6 * a))
-			draw_rect(Rect2(r.position.x + 3 + k * 10, r.end.y - 0.5, 4, 2), Color(C_LAV_DIM, 0.6 * a))
+			draw_rect(Rect2(r.position.x + 3 + k * 8.2, r.position.y - 1.5, 3.4, 2), Color(C_LAV_DIM, 0.6 * a))
+			draw_rect(Rect2(r.position.x + 3 + k * 8.2, r.end.y - 0.5, 3.4, 2), Color(C_LAV_DIM, 0.6 * a))
 		var inner := r.grow(-2)
 		if _hero_locked(HEROES[i]):
 			# verrouillé : portrait grisé, petit cadenas au milieu, à cheval sur le bord bas
@@ -1512,8 +1512,8 @@ func _draw_heroes_ui(a: float) -> void:
 				# clap de cinéma : animations en tournage
 				draw_rect(Rect2(inner.position.x, inner.end.y - 9, inner.size.x, 9), Color(0.05, 0.03, 0.1, 0.9 * a))
 				for k in 6:
-					draw_colored_polygon(PackedVector2Array([Vector2(inner.position.x + k * 8 + 1, inner.end.y - 9), Vector2(inner.position.x + k * 8 + 5, inner.end.y - 9),
-						Vector2(inner.position.x + k * 8 + 2, inner.end.y), Vector2(inner.position.x + k * 8 - 2, inner.end.y)]), Color(C_AMBER, a))
+					draw_colored_polygon(PackedVector2Array([Vector2(inner.position.x + k * 6.6 + 1, inner.end.y - 9), Vector2(inner.position.x + k * 6.6 + 4.5, inner.end.y - 9),
+						Vector2(inner.position.x + k * 6.6 + 2, inner.end.y), Vector2(inner.position.x + k * 6.6 - 1.5, inner.end.y)]), Color(C_AMBER, a))
 		else:
 			draw_rect(inner, Color(0.12, 0.09, 0.2, a))
 			_padlock(self, inner.get_center() + Vector2(0, 1), 0.8, Color(C_LAV_DIM, a))
@@ -1531,9 +1531,9 @@ func _draw_heroes_ui(a: float) -> void:
 			# sélection : un simple trait sous la bobine
 			draw_rect(Rect2(r.position.x - 2, r.end.y + 5, r.size.x + 4, 2.5), Color(C_TEAL, a))
 	# fiche de l'Égaré sélectionné, sous la pellicule
-	var yn := 248.0
+	var yn := 230.0
 	if h.id != "":
-		_slant(Vector2(22, yn), h.n, 17, Color(C_TXT, a), false)
+		_slant(Vector2(22, yn), h.n, 13, Color(C_TXT, a), false)
 		_str(f_txt, Vector2(22, yn + 14), h.origin, 7, Color(C_LAV, a))
 		_str(f_txt, Vector2(22, yn + 25), h.style, 7, Color(C_LAV_DIM, a))
 		if _hero_locked(h):
@@ -1552,7 +1552,7 @@ func _draw_heroes_ui(a: float) -> void:
 					_para(82 + k * 15, y - 7, 12, 7, Color(c, a * c.a))
 				y += 10
 	else:
-		_slant(Vector2(22, yn), "BOBINE VIDE", 17, Color(C_LAV_DIM, a), false)
+		_slant(Vector2(22, yn), "BOBINE VIDE", 13, Color(C_LAV_DIM, a), false)
 		_str(f_txt, Vector2(22, yn + 14), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
 		_str(f_txt, Vector2(22, yn + 25), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
 	_draw_team(22, 333, a)
