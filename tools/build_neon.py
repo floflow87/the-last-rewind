@@ -4,7 +4,7 @@
 # Images sur fond vert uni (#00FF00) détourées ici ; les planches *_alpha.png sont déjà détourées (outil Higgsfield).
 import os, json
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 P = 'C:/Users/floma/Projets/BrawlProto/docs/higgsfield/decor_neon/'
 ROOT = 'C:/Users/floma/Projets/AshesCity/'
@@ -167,8 +167,34 @@ for z in zones:
         street[:FLOOR, x0:x0 + W, :3] = wi
         street[:FLOOR, x0:x0 + W, 3] = 255
         g = ground[:, x0:x0 + W].copy()
-        lum_ = g[..., :3].mean(2, keepdims=True)
-        g[..., :3] = (lum_ * 0.7 + g[..., :3] * 0.3) * np.array([0.78, 0.66, 0.55])   # béton gras, brun
+        # dalle de béton du garage : les lignes jaunes de la chaussée sont effacées
+        c3 = g[..., :3]
+        paint = (c3[..., 0] > 110) & (c3[..., 1] > 75) & (c3[..., 2] < 0.62 * c3[..., 0])
+        pm = np.asarray(Image.fromarray((paint * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
+        # on bouche avec la texture voisine (décalée de quelques rangées), pas avec un flou
+        for sh_ in (26, -26, 52, -52):
+            src_ = np.roll(c3, sh_, 0)
+            okm = pm & ~np.roll(pm, sh_, 0)
+            c3[okm] = src_[okm]
+            pm = pm & ~okm
+        # pas de pluie peinte dans le garage : les traits verticaux fins disparaissent
+        c3 = np.asarray(Image.fromarray(np.clip(c3, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))).astype(np.float32)
+        lum_ = c3.mean(2, keepdims=True)
+        c3 = (lum_ * 0.75 + c3 * 0.25) * np.array([0.76, 0.69, 0.62])   # béton gras, gris-brun
+        # joints de dalles et taches d'huile
+        hh, ww = c3.shape[:2]
+        for jy in (70, 150, 236):
+            c3[jy:jy + 2] *= 0.72
+        for jx in range(110, ww, 230):
+            c3[:, jx:jx + 2] *= 0.75
+        rngo = np.random.default_rng(11)
+        yy_, xx_ = np.mgrid[0:hh, 0:ww].astype(np.float32)
+        for _ in range(7):
+            ox_, oy_ = rngo.uniform(60, ww - 60), rngo.uniform(40, hh - 20)
+            rx_, ry_ = rngo.uniform(30, 70), rngo.uniform(8, 18)
+            d_ = ((xx_ - ox_) / rx_) ** 2 + ((yy_ - oy_) / ry_) ** 2
+            c3 *= (1 - 0.45 * np.exp(-d_ * 2.2))[..., None]
+        g[..., :3] = c3
         ramp = np.ones(W); e = 18
         ramp[:e] = np.linspace(0.45, 1, e); ramp[-e:] = np.linspace(1, 0.45, e)
         g = g.copy(); g[..., :3] *= ramp[None, :, None]

@@ -65,8 +65,8 @@ const VARIANTS := {
 	"rider":   {"base": "rider", "name": "MOTARD", "hp": 90, "spd": 1.5, "cd": 0.8},
 	"bouncer": {"base": "bouncer", "name": "VIDEUR", "hp": 170, "spd": 0.9, "cd": 0.9},
 	"knife":   {"base": "knife", "name": "SURINEUR", "hp": 60, "spd": 1.8, "cd": 0.7},
-	# boss de la Meute (planches du Motard en attendant les siennes) : à moto, puis à pied à la tronçonneuse
-	"queen":   {"base": "rider", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
+	# boss de la Meute : à moto, puis à pied à la tronçonneuse
+	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
 }
 var is_boss := false
@@ -85,6 +85,7 @@ var ride_ty := 0.0
 var armor := 0           # Videur : coups encaissés sans broncher
 var queen := false       # Reine Châssis
 var passes := 0          # Reine : traversées à moto (elle siffle des renforts toutes les deux)
+var skid_t := 0          # Reine : images écoulées depuis le dérapage (planche « stop »)
 
 
 func setup(vk: String) -> void:
@@ -135,13 +136,13 @@ func setup(vk: String) -> void:
 		reach = 40.0
 		atk_move = "e_kick"
 		throw_cd = randi_range(40, 120)
-	elif k == "rider":
+	elif k == "rider" or k == "queen":
 		riding = true
 		reach = 40.0
 		atk_move = "e_punch"
 		body_w = 40.0
 		body_h = 60.0
-		preload_kind("rider_foot")
+		preload_kind("queen_foot" if k == "queen" else "rider_foot")
 	elif k == "bouncer":
 		reach = 44.0
 		atk_move = "e_slam"
@@ -155,7 +156,7 @@ func setup(vk: String) -> void:
 	if vk == "queen":
 		queen = true
 		body_w = 44.0
-		body_h = 64.0
+		body_h = 80.0
 	hp = vd.hp
 	spd = vd.spd
 	hold_dist *= vd.get("hold", 1.0)
@@ -308,8 +309,8 @@ func _physics_process(_d: float) -> void:
 				_set_kind("knife_bare")
 				atk_move = "e_jab"
 				reach = 42.0 * vis_scale
-			elif kind == "rider":
-				_set_kind("rider_foot")
+			elif kind == "rider" or kind == "queen":
+				_set_kind("queen_foot" if kind == "queen" else "rider_foot")
 				if queen:
 					# à pied : la tronçonneuse
 					atk_move = "e_saw"
@@ -444,6 +445,8 @@ func _ride_tick(p: Fighter) -> void:
 	if ride_phase == 0:
 		state = ST.IDLE
 		timer -= 1
+		if skid_t > 0:
+			skid_t += 1
 		facing = 1 if gx < (G.arena_l + G.arena_r) * 0.5 else -1
 		if p != null:
 			ride_ty = clampf(p.gy, G.FLOOR_TOP + 6, G.FLOOR_BOTTOM - 6)
@@ -454,6 +457,7 @@ func _ride_tick(p: Fighter) -> void:
 				G.game.fx_dust(gx - facing * 20, gy)
 		return
 	state = ST.WALK
+	skid_t = 0
 	gx += facing * (5.4 if queen else 4.6)
 	gy += clampf(ride_ty - gy, -0.9, 0.9)
 	if anim % 5 == 0:
@@ -476,6 +480,7 @@ func _ride_tick(p: Fighter) -> void:
 		timer = randi_range(40, 70)
 		if queen:
 			timer = randi_range(80, 110)
+			skid_t = 1
 			G.game.fx_dust(gx, gy)
 			G.game.fx_dust(gx + facing * 12, gy)
 			passes += 1
@@ -772,6 +777,12 @@ func _current_frame() -> Array:
 			var tot := 56.0 if lurk == "phone" else 40.0
 			return _over(k_out, 1.0 - lurk_out / tot)
 		return _fr(k_in, anim, true)
+	if riding and skid_t > 0 and _anims[kind].has("stop"):
+		# la Reine freine en dérapage, puis fait rugir le moteur
+		var sa: Dictionary = _anims[kind]["stop"]
+		var si := int(skid_t * sa.fps / 60.0)
+		if si < int(sa.frames):
+			return ["stop", si]
 	match state:
 		ST.WALK:
 			return _fr("walk", anim, true)
@@ -806,7 +817,9 @@ func _current_frame() -> Array:
 			return _fr("walk", anim * 2, true)
 		ST.AIRBORNE:
 			return _fr("airborne", anim_t, false)
-		ST.KNOCKDOWN, ST.DEAD:
+		ST.DEAD:
+			return _fr("dead" if _anims[kind].has("dead") else "knockdown", anim_t, false)
+		ST.KNOCKDOWN:
 			return _fr("knockdown", anim_t, false)
 		ST.GETUP:
 			return _over("getup", 1.0 - timer / 22.0)

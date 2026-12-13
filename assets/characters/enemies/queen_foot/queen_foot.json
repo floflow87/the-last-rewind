@@ -1,0 +1,104 @@
+{
+ "anims": {
+  "idle": {
+   "file": "queen_foot_idle.png",
+   "frames": 18,
+   "w": 102,
+   "h": 100,
+   "origin": [
+    50,
+    99
+   ],
+   "fps": 10,
+   "loop": true
+  },
+  "walk": {
+   "file": "queen_foot_walk.png",
+   "frames": 29,
+   "w": 108,
+   "h": 99,
+   "origin": [
+    56,
+    99
+   ],
+   "fps": 12,
+   "loop": true
+  },
+  "attack": {
+   "file": "queen_foot_attack.png",
+   "frames": 16,
+   "w": 161,
+   "h": 100,
+   "origin": [
+    62,
+    99
+   ],
+   "fps": 12,
+   "loop": false,
+   "phases": [
+    4,
+    12
+   ]
+  },
+  "hurt": {
+   "file": "queen_foot_hurt.png",
+   "frames": 4,
+   "w": 93,
+   "h": 98,
+   "origin": [
+    45,
+    98
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "airborne": {
+   "file": "queen_foot_airborne.png",
+   "frames": 7,
+   "w": 163,
+   "h": 100,
+   "origin": [
+    96,
+    99
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "knockdown": {
+   "file": "queen_foot_knockdown.png",
+   "frames": 16,
+   "w": 146,
+   "h": 59,
+   "origin": [
+    93,
+    58
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "getup": {
+   "file": "queen_foot_getup.png",
+   "frames": 9,
+   "w": 106,
+   "h": 94,
+   "origin": [
+    52,
+    93
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "dead": {
+   "file": "queen_foot_dead.png",
+   "frames": 10,
+   "w": 146,
+   "h": 99,
+   "origin": [
+    47,
+    98
+   ],
+   "fps": 8,
+   "loop": false
+  }
+ }
+}

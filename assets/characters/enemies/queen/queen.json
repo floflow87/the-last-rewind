@@ -1,0 +1,104 @@
+{
+ "anims": {
+  "idle": {
+   "file": "queen_idle.png",
+   "frames": 32,
+   "w": 122,
+   "h": 89,
+   "origin": [
+    61,
+    88
+   ],
+   "fps": 12,
+   "loop": true
+  },
+  "walk": {
+   "file": "queen_walk.png",
+   "frames": 16,
+   "w": 164,
+   "h": 95,
+   "origin": [
+    103,
+    94
+   ],
+   "fps": 14,
+   "loop": true
+  },
+  "attack": {
+   "file": "queen_attack.png",
+   "frames": 12,
+   "w": 159,
+   "h": 95,
+   "origin": [
+    98,
+    94
+   ],
+   "fps": 14,
+   "loop": false,
+   "phases": [
+    2,
+    9
+   ]
+  },
+  "stop": {
+   "file": "queen_stop.png",
+   "frames": 33,
+   "w": 170,
+   "h": 97,
+   "origin": [
+    94,
+    96
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "hurt": {
+   "file": "queen_hurt.png",
+   "frames": 2,
+   "w": 125,
+   "h": 91,
+   "origin": [
+    62,
+    90
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "airborne": {
+   "file": "queen_airborne.png",
+   "frames": 10,
+   "w": 190,
+   "h": 100,
+   "origin": [
+    98,
+    99
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "knockdown": {
+   "file": "queen_knockdown.png",
+   "frames": 12,
+   "w": 128,
+   "h": 98,
+   "origin": [
+    69,
+    97
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "getup": {
+   "file": "queen_getup.png",
+   "frames": 18,
+   "w": 93,
+   "h": 100,
+   "origin": [
+    46,
+    99
+   ],
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

@@ -106,5 +106,23 @@
    42,
    75
   ]
+ },
+ "queen": {
+  "file": "queen/queen_idle.png",
+  "w": 122,
+  "h": 89,
+  "origin": [
+   61,
+   88
+  ]
+ },
+ "queen_foot": {
+  "file": "queen_foot/queen_foot_idle.png",
+  "w": 102,
+  "h": 100,
+  "origin": [
+   50,
+   99
+  ]
  }
 }

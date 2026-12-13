@@ -186,6 +186,10 @@ func _ready() -> void:
 	var t_pre := Time.get_ticks_msec()
 	if not training:
 		Enemy.preload_kind("boss")
+		for w in waves:
+			if "queen" in w.list:
+				Enemy.preload_kind("queen")      # la Reine Châssis et ses planches à pied
+				Enemy.preload_kind("queen_foot")
 	print("[chargement] planches du boss : %d ms" % (Time.get_ticks_msec() - t_pre))
 	G.init_slots()
 	for i in G.slots.size():

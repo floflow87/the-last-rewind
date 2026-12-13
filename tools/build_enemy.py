@@ -51,15 +51,31 @@ def build(key, cfg):
     os.makedirs(f'{OUT}/{key}', exist_ok=True)
     for name, spec in cfg['anims'].items():
         v, idx = spec['src'], spec['frames']
-        anchor, scale = cfg['videos'][v]['anchor'], cfg['videos'][v]['scale']
-        anchor, scale = cfg['videos'][v]['anchor'], cfg['videos'][v]['scale']
+        vc = cfg['videos'][v]
+        anchor, scale = vc['anchor'], vc['scale']
+        d = vc.get('dir', v)              # plusieurs réglages peuvent lire la même vidéo
         rgba = []
+        ref_rx = None
+        if vc.get('track') == 'right':
+            # la moto avance dans la vidéo : chaque image est recalée sur son bord avant (image de référence : ref)
+            a = load(d, vc['ref']); ref_rx = np.where(alpha_of(a, bgcol(a)) > 0.5)[1].max()
         for i in idx:
-            a = load(v, i); bg = bgcol(a)
+            a = load(d, i); bg = bgcol(a)
             al = alpha_of(a, bg)
             al[int(anchor[1]) + 14:] = 0   # rien sous le sol (ombre)
             rgb = despill(a, al, bg)
-            rgba.append(np.dstack([rgb, al * 255]))
+            r = np.dstack([rgb, al * 255])
+            if ref_rx is not None:
+                dx = int(np.where(al > 0.5)[1].max() - ref_rx)
+                sh = np.zeros_like(r)
+                if dx > 0:
+                    sh[:, :r.shape[1] - dx] = r[:, dx:]
+                elif dx < 0:
+                    sh[:, -dx:] = r[:, :r.shape[1] + dx]
+                else:
+                    sh = r
+                r = sh
+            rgba.append(r)
         ys, xs = [], []
         for r in rgba:
             yy, xx = np.where(r[..., 3] > 40)
