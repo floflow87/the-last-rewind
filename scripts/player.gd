@@ -841,7 +841,6 @@ func _wu_spin_fx(m: Dictionary) -> void:
 	var mid := gz + body_h * 0.55
 	var fist := gx + facing * FIST_DX               # ses poings : tous les effets partent de là, vers l'avant
 	G.super_flash = maxi(G.super_flash, 11)      # le décor reste sombre pendant toute la rafale
-	g.super_frame = maxi(g.super_frame, 12)      # et l'écran entier passe dans le cadre du super
 	if mframe <= m.startup:
 		# il concentre son souffle : étincelles d'or qui convergent, cercle au sol
 		for i in 2:
@@ -878,7 +877,6 @@ func _wu_finish_fx() -> void:
 	var mid := gz + body_h * 0.55
 	G.shake = maxf(G.shake, 11.0)
 	G.super_flash = 14
-	G.game.super_frame = 70        # tout l'écran passe dans le cadre du super
 	# spectre du dragon d'or (vidéo Higgsfield), à la taille de l'écran : il sort du dernier poing de Bu et
 	# déroule tout son corps depuis lui (la queue reste accrochée à son poing), puis il file et sort de l'écran
 	var dh := 290.0
@@ -1045,9 +1043,10 @@ func _tick_blast_chain() -> void:
 
 # ------------------------------------------------------------------ boucle
 var step_t := -1               # moitié du cycle de marche en cours (un pas à chaque changement)
-var rewind_offer := 0          # dernière vie : images restantes pour accepter le rembobinage (0 = pas de question)
+var rewind_offer := 0          # dernière vie : question « rembobiner ou terminer » ouverte tant que > 0 (attend la réponse)
 var rewind_asked := false       # la question n'est posée qu'une fois par chute
 const REWIND_OFFER := 300
+const OFFER_ARM := 30          # la question s'affiche d'abord ; on ne peut y répondre qu'après ce délai
 var ultra_anim := ""            # Ultra : pose imposée par la chorégraphie (game._ultra_tick)
 var ultra_fi := 0
 
@@ -1202,22 +1201,27 @@ func _physics_process(_d: float) -> void:
 			_grab_tick()
 
 		ST.DEAD:
-			# dernière vie : le rembobinage est PROPOSÉ (facultatif) ; le compte à rebours attend la réponse
-			if timer == 70 and rewind_offer == 0 and not rewind_asked and lives == 1 and not bot and G.game.can_rewind():
+			# dernière vie : on DEMANDE au joueur s'il rembobine ou termine la partie ; rien ne se décide tout seul
+			# (pas de compte à rebours, et les touches encore enfoncées au moment du coup fatal ne comptent pas)
+			if timer == 70 and rewind_offer == 0 and not rewind_asked and lives == 1 and not bot and not G.game.training and not G.demo:
 				rewind_asked = true
 				rewind_offer = REWIND_OFFER
-				buf.attack = 0
-				buf.jump = 0
 			if rewind_offer > 0:
-				rewind_offer -= 1
-				if buf.attack > 0:
+				rewind_offer = maxi(1, rewind_offer - 1)
+				var armed := REWIND_OFFER - rewind_offer >= OFFER_ARM
+				if not armed:
+					buf.attack = 0
+					buf.jump = 0
+					buf.dodge = 0
+				elif buf.attack > 0 and G.game.can_rewind():
 					buf.attack = 0
 					rewind_offer = 0
 					if G.game.try_rewind(self):
 						rewind_asked = false
 						return                          # le temps recule à la place
-				elif buf.jump > 0 or buf.dodge > 0:
-					rewind_offer = 0                    # refusé : la partie suit son cours
+				elif buf.jump > 0:
+					buf.jump = 0
+					rewind_offer = 0                    # « terminer la partie » : le joueur a choisi
 				if rewind_offer > 0:
 					return
 			timer -= 1

@@ -741,8 +741,8 @@ func _place_lurkers() -> void:
 	for i in waves.size():
 		var w: Dictionary = waves[i]
 		if w.has("booth") and not street.spawners.is_empty():
-			var b = street.booth_near(w.trigger + 250.0)
-			if b != null:
+			var b = street.booth_near(w.trigger + 250.0, true)   # une cabine = un seul ennemi
+			if b != null and absf(b.x - (w.trigger + 250.0)) < 500.0:
 				var e := Enemy.new()
 				e.setup(w.booth)
 				e.gx = b.x

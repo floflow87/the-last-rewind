@@ -391,14 +391,6 @@ func _tick_rain(cx: float) -> void:
 			_rain_spawn(r)
 		elif r[0] < -30:
 			r[0] += G.GAME_W + 100
-	# gouttes qui rebondissent sur la tête et les épaules des combattants
-	if G.game != null and randf() < 0.6:
-		var who: Array = G.game.players + G.game.get_tree().get_nodes_in_group("enemies")
-		if not who.is_empty():
-			var f = who[randi() % who.size()]
-			if is_instance_valid(f) and f.visible and f.gx > cx and f.gx < cx + G.GAME_W and not _is_dry(f.gx):
-				var top: float = f.gy - f.gz - f.body_h * randf_range(0.95, 1.1)
-				splashes.append([f.gx + randf_range(-0.3, 0.3) * f.body_w, top, 0, 0.8, 0, true])
 	for sp in splashes:
 		sp[2] += 1
 	splashes = splashes.filter(func(sp): return sp[2] < 14)
@@ -419,11 +411,12 @@ func _rain_col(k: int, a: float) -> Color:
 	return Color(0.74, 0.8, 1.0, a)
 
 
-func _draw_rain(cv: CanvasItem, cx: float, near: bool) -> void:
+## La pluie passe toute derrière les personnages : rien ne tombe ni n'éclabousse sur eux (near est ignoré)
+func _draw_rain(cv: CanvasItem, cx: float, _near: bool) -> void:
 	var dens := _rain_density()
 	for i in rain.size():
 		var r = rain[i]
-		if (r[4] >= RAIN_SPLIT) != near or float(i) / RAIN_N >= dens:
+		if float(i) / RAIN_N >= dens:
 			continue
 		var p0 := Vector2(cx + r[0], r[1])
 		if _is_dry(p0.x):
@@ -438,8 +431,6 @@ func _draw_rain(cv: CanvasItem, cx: float, near: bool) -> void:
 		else:
 			cv.draw_line(p0, p0 + tail, _rain_col(r[6], lerpf(0.14, 0.38, d) * sheet), 1.0)
 	for sp in splashes:
-		if sp[5] != near:
-			continue
 		var k: float = sp[2] / 14.0
 		var s: float = sp[3]
 		var col := _rain_col(sp[4], 0.85 * (1.0 - k * k))
@@ -455,4 +446,4 @@ func _draw_rain(cv: CanvasItem, cx: float, near: bool) -> void:
 
 
 func _draw_front() -> void:
-	_draw_rain(front, _cam_x(), true)
+	pass

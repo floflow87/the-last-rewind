@@ -16,6 +16,7 @@ var flip := false
 var half_w := 60.0
 var bias := 0.0              # biais : la carcasse part en diagonale vers le fond (pente y par x)
 var tilt := 0.0              # roulis : posée de travers (radians)
+var px := SCALE               # unités de jeu par pixel d'image (les obstacles du Néon sont en double finesse)
 
 
 func setup(kind: String, x: float, y: float, flipped := false, _slant := 0.0, roll_deg := 0.0) -> void:
@@ -24,10 +25,11 @@ func setup(kind: String, x: float, y: float, flipped := false, _slant := 0.0, ro
 	if not _tex.has(kind):
 		_tex[kind] = G.load_texture("res://assets/props/%s.png" % kind)
 	tex = _tex[kind]
+	px = SCALE * (0.5 if kind.begins_with("neon_") else 1.0)
 	gx = x
 	gy = y
 	flip = flipped
-	half_w = tex.get_width() * SCALE * 0.5 - 6.0
+	half_w = tex.get_width() * px * 0.5 - 6.0
 	position = Vector2(gx, gy + DEPTH * 0.5)   # tri par y : le bord avant de la carcasse
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_to_group("wrecks")
@@ -70,8 +72,8 @@ func _push_box(f: Node2D, hw: float) -> String:
 
 
 func _draw() -> void:
-	var w := tex.get_width() * SCALE
-	var h := tex.get_height() * SCALE
+	var w := tex.get_width() * px
+	var h := tex.get_height() * px
 	var sx := -1.0 if flip else 1.0
 	# 1. ombre portée au sol (large, douce) puis ombre de contact sous la caisse et les roues
 	for k in 3:

@@ -10,7 +10,8 @@
     73
    ],
    "fps": 10,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "walk": {
    "file": "molotov_walk.png",
@@ -22,7 +23,8 @@
     73
    ],
    "fps": 18,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "attack": {
    "file": "molotov_attack.png",
@@ -35,6 +37,7 @@
    ],
    "fps": 14,
    "loop": false,
+   "res": 3,
    "phases": [
     5,
     10
@@ -51,6 +54,7 @@
    ],
    "fps": 14,
    "loop": false,
+   "res": 3,
    "phases": [
     11,
     15
@@ -66,7 +70,8 @@
     82
    ],
    "fps": 16,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "airborne": {
    "file": "molotov_airborne.png",
@@ -78,31 +83,34 @@
     82
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "knockdown": {
    "file": "molotov_knockdown.png",
    "frames": 8,
    "w": 112,
-   "h": 30,
+   "h": 31,
    "origin": [
     82,
     30
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "getup": {
    "file": "molotov_getup.png",
    "frames": 12,
-   "w": 104,
-   "h": 79,
+   "w": 122,
+   "h": 82,
    "origin": [
     73,
-    79
+    82
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   }
  }
 }

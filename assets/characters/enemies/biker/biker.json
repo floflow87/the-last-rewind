@@ -10,7 +10,8 @@
     68
    ],
    "fps": 8,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "walk": {
    "file": "biker_walk.png",
@@ -22,7 +23,8 @@
     78
    ],
    "fps": 14,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "attack": {
    "file": "biker_attack.png",
@@ -35,6 +37,8 @@
    ],
    "fps": 12,
    "loop": false,
+   "res": 3,
+   "cols": 18,
    "phases": [
     6,
     14
@@ -50,7 +54,8 @@
     84
    ],
    "fps": 16,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "airborne": {
    "file": "biker_airborne.png",
@@ -62,19 +67,21 @@
     84
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "knockdown": {
    "file": "biker_knockdown.png",
    "frames": 12,
-   "w": 126,
-   "h": 63,
+   "w": 160,
+   "h": 85,
    "origin": [
     85,
-    62
+    84
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "getup": {
    "file": "biker_getup.png",
@@ -86,31 +93,34 @@
     84
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "lean": {
    "file": "biker_lean.png",
    "frames": 24,
-   "w": 36,
+   "w": 79,
    "h": 82,
    "origin": [
-    22,
+    65,
     81
    ],
    "fps": 6,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "unlean": {
    "file": "biker_unlean.png",
    "frames": 13,
-   "w": 58,
+   "w": 101,
    "h": 82,
    "origin": [
-    22,
+    65,
     81
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   }
  }
 }

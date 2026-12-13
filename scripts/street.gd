@@ -55,20 +55,21 @@ func setup(d: Dictionary, bg_root: Node2D) -> void:
 		sp.scale = Vector2.ONE * BOOTH_SCALE
 		sp.position = Vector2(b[0] - sp.texture.get_width() * BOOTH_SCALE * 0.5, b[1] - sp.texture.get_height() * BOOTH_SCALE)
 		back.add_child(sp)
-		spawners.append({"x": float(b[0]), "y": G.FLOOR_TOP + 4.0, "kind": "booth", "node": sp, "open_t": 0})
+		spawners.append({"x": float(b[0]), "y": G.FLOOR_TOP + 4.0, "kind": "booth", "node": sp, "open_t": 0, "used": false})
 
 
-## Une porte ou une cabine visible dans l'arène, au hasard (null s'il n'y en a pas)
+## Une porte ou une cabine visible dans l'arène, au hasard (null s'il n'y en a pas).
+## Une cabine ne laisse sortir qu'un seul ennemi : une fois servie, elle ne sert plus.
 func pick_spawner(l: float, r: float) -> Variant:
-	var c: Array = spawners.filter(func(s): return s.x > l + 30 and s.x < r - 30 and s.open_t <= 0)
+	var c: Array = spawners.filter(func(s): return s.x > l + 30 and s.x < r - 30 and s.open_t <= 0 and not s.get("used", false))
 	return null if c.is_empty() else c[randi() % c.size()]
 
 
-## Cabine la plus proche de x (null s'il n'y en a pas)
-func booth_near(x: float) -> Variant:
+## Cabine la plus proche de x (null s'il n'y en a pas) ; free_only : seulement une cabine encore inoccupée
+func booth_near(x: float, free_only := false) -> Variant:
 	var best = null
 	for s in spawners:
-		if s.kind == "booth" and (best == null or absf(s.x - x) < absf(best.x - x)):
+		if s.kind == "booth" and not (free_only and s.used) and (best == null or absf(s.x - x) < absf(best.x - x)):
 			best = s
 	return best
 
@@ -78,6 +79,7 @@ func hold_booth(x: float) -> void:
 	var s = booth_near(x)
 	if s != null:
 		s.open_t = 1 << 30
+		s.used = true
 		s.node.texture = tex("booth_open")
 
 
@@ -90,6 +92,8 @@ func release_booth(x: float) -> void:
 
 func open(s: Dictionary) -> void:
 	s.open_t = DOOR_OPEN
+	if s.kind == "booth":
+		s.used = true
 	if s.kind == "door":
 		s.node.visible = true
 	else:

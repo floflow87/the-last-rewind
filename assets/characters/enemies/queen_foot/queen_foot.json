@@ -10,7 +10,8 @@
     95
    ],
    "fps": 10,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "walk": {
    "file": "queen_foot_walk.png",
@@ -22,7 +23,9 @@
     98
    ],
    "fps": 12,
-   "loop": true
+   "loop": true,
+   "res": 3,
+   "cols": 25
   },
   "attack": {
    "file": "queen_foot_attack.png",
@@ -35,6 +38,7 @@
    ],
    "fps": 12,
    "loop": false,
+   "res": 3,
    "phases": [
     4,
     12
@@ -50,7 +54,8 @@
     98
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "airborne": {
    "file": "queen_foot_airborne.png",
@@ -62,7 +67,8 @@
     98
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "knockdown": {
    "file": "queen_foot_knockdown.png",
@@ -74,7 +80,8 @@
     58
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "getup": {
    "file": "queen_foot_getup.png",
@@ -86,7 +93,8 @@
     93
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "pull": {
    "file": "queen_foot_pull.png",
@@ -98,7 +106,8 @@
     98
    ],
    "fps": 10,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "dead": {
    "file": "queen_foot_dead.png",
@@ -110,7 +119,8 @@
     98
    ],
    "fps": 8,
-   "loop": false
+   "loop": false,
+   "res": 3
   }
  }
 }

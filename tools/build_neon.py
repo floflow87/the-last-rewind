@@ -371,9 +371,11 @@ json.dump(meta, open(L + 'level.json', 'w'), indent=1)
 
 # obstacles, cabines, portes, plaques
 obs = blobs(load_rgba('69_obstacles')[0])
-k = 213 / obs[0].shape[1]
+k = 2 * 213 / obs[0].shape[1]      # double finesse (wreck.gd les dessine à moitié) + léger renfort de netteté
 for o, n in zip(obs, ['neon_car_a', 'neon_car_b', 'neon_barrier', 'neon_jersey']):
-    save_png(resize(o, round(o.shape[1] * k), round(o.shape[0] * k)), PR + n + '.png')
+    o = resize(o, round(o.shape[1] * k), round(o.shape[0] * k))
+    o[..., :3] = np.asarray(Image.fromarray(np.clip(o[..., :3], 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.4, 70, 2))).astype(np.float32)
+    save_png(o, PR + n + '.png')
 bo = blobs(load_rgba('70_cabines_portes')[0])
 for o, n in zip(bo, ['booth_closed', 'booth_open']):
     s = 210 / o.shape[0]

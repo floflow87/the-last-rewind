@@ -64,7 +64,7 @@
  },
  "rider": {
   "file": "rider/rider_idle.png",
-  "w": 143,
+  "w": 144,
   "h": 78,
   "origin": [
    57,
@@ -74,7 +74,7 @@
  "rider_foot": {
   "file": "rider_foot/rider_foot_idle.png",
   "w": 46,
-  "h": 82,
+  "h": 83,
   "origin": [
    20,
    82
@@ -82,8 +82,8 @@
  },
  "bouncer": {
   "file": "bouncer/bouncer_idle.png",
-  "w": 80,
-  "h": 91,
+  "w": 134,
+  "h": 92,
   "origin": [
    32,
    91
@@ -92,10 +92,10 @@
  "knife": {
   "file": "knife/knife_idle.png",
   "w": 109,
-  "h": 72,
+  "h": 73,
   "origin": [
    28,
-   71
+   72
   ]
  },
  "knife_bare": {
@@ -109,7 +109,7 @@
  },
  "queen": {
   "file": "queen/queen_idle.png",
-  "w": 122,
+  "w": 123,
   "h": 89,
   "origin": [
    61,
@@ -119,10 +119,10 @@
  "queen_foot": {
   "file": "queen_foot/queen_foot_idle.png",
   "w": 102,
-  "h": 100,
+  "h": 96,
   "origin": [
    50,
-   99
+   95
   ]
  }
 }

@@ -4,30 +4,32 @@
    "file": "rider_foot_idle.png",
    "frames": 12,
    "w": 46,
-   "h": 82,
+   "h": 83,
    "origin": [
     20,
     82
    ],
    "fps": 8,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "walk": {
    "file": "rider_foot_walk.png",
    "frames": 12,
    "w": 76,
-   "h": 85,
+   "h": 86,
    "origin": [
     18,
     85
    ],
    "fps": 12,
-   "loop": true
+   "loop": true,
+   "res": 3
   },
   "attack": {
    "file": "rider_foot_attack.png",
    "frames": 10,
-   "w": 88,
+   "w": 89,
    "h": 81,
    "origin": [
     5,
@@ -35,6 +37,7 @@
    ],
    "fps": 12,
    "loop": false,
+   "res": 3,
    "phases": [
     4,
     7
@@ -50,43 +53,47 @@
     63
    ],
    "fps": 14,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "airborne": {
    "file": "rider_foot_airborne.png",
    "frames": 8,
    "w": 114,
-   "h": 83,
+   "h": 86,
    "origin": [
     63,
-    83
+    85
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "knockdown": {
    "file": "rider_foot_knockdown.png",
    "frames": 12,
-   "w": 96,
-   "h": 38,
+   "w": 157,
+   "h": 62,
    "origin": [
     46,
-    38
+    61
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   },
   "getup": {
    "file": "rider_foot_getup.png",
    "frames": 14,
-   "w": 75,
-   "h": 75,
+   "w": 141,
+   "h": 96,
    "origin": [
     30,
-    74
+    95
    ],
    "fps": 12,
-   "loop": false
+   "loop": false,
+   "res": 3
   }
  }
 }

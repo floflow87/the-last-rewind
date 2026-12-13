@@ -3,7 +3,10 @@ import sys, json, os
 import numpy as np
 from PIL import Image, ImageFilter
 S = os.environ.get('FRAMES', r'C:/Users/floma/AppData/Local/Temp/claude/s/048462099321/scratchpad/frames')
-OUT = r'C:/Users/floma/Projets/AshesCity/assets/characters/enemies'
+OUT = os.environ.get('OUT', r'C:/Users/floma/Projets/AshesCity/assets/characters/enemies')
+# finesse des planches : RES fois plus de pixels que la taille en jeu (w, h, origin restent en pixels de jeu)
+RES = int(os.environ.get('RES', '3'))
+MAXW = 8192                       # largeur max d'une planche (web) : au-delà, les images passent à la ligne
 
 def load(v, i):
     return np.asarray(Image.open(f'{S}/{v}/f{i:03d}.png').convert('RGB')).astype(np.float32)
@@ -88,20 +91,25 @@ def build(key, cfg):
         ax = anchor[0] + (PAD if ref_rx is not None else 0)
         x0, x1, y0, y1 = max(0, min(xs) - 4), min(rgba[0].shape[1], max(xs) + 4), max(0, min(ys) - 4), min(720, max(ys) + 2, int(anchor[1]) + 6)
         w = int(round((x1 - x0) * scale)); h = int(round((y1 - y0) * scale))
-        strip = Image.new('RGBA', (w * len(rgba), h))
+        pw, ph = w * RES, h * RES
+        cols = max(1, min(len(rgba), MAXW // pw))
+        rows = (len(rgba) + cols - 1) // cols
+        strip = Image.new('RGBA', (pw * cols, ph * rows))
         for k, r in enumerate(rgba):
             im = Image.fromarray(r[y0:y1, x0:x1].astype(np.uint8), 'RGBA')
             # pré-multiplie pour un redimensionnement propre
             p = np.asarray(im).astype(np.float32); p[..., :3] *= p[..., 3:] / 255
-            im = Image.fromarray(p.astype(np.uint8), 'RGBA').resize((w, h), Image.LANCZOS)
+            im = Image.fromarray(p.astype(np.uint8), 'RGBA').resize((pw, ph), Image.LANCZOS)
             q = np.asarray(im).astype(np.float32)
             q[..., :3] = np.where(q[..., 3:] > 0, q[..., :3] * 255 / np.maximum(q[..., 3:], 1), 0)
-            strip.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'), (k * w, 0))
+            strip.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'), ((k % cols) * pw, (k // cols) * ph))
         fn = f'{key}_{name}.png'
         strip.save(f'{OUT}/{key}/{fn}')
         a = {'file': fn, 'frames': len(rgba), 'w': w, 'h': h,
              'origin': [int(round((ax - x0) * scale)), int(round((anchor[1] - y0) * scale))],
              'fps': spec['fps'], 'loop': spec.get('loop', False)}
+        if RES != 1: a['res'] = RES
+        if rows > 1: a['cols'] = cols
         if 'phases' in spec: a['phases'] = spec['phases']
         man['anims'][name] = a
         print(key, name, a)

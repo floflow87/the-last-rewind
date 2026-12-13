@@ -127,18 +127,26 @@ func _draw() -> void:
 
 
 ## Rembobinage : l'image d'une vieille cassette qu'on rembobine (teinte froide, lignes, bande de tracking, ◀◀)
-## Dernière vie, coup fatal : on PROPOSE de rembobiner (facultatif)
+## Dernière vie, coup fatal : on DEMANDE au joueur de choisir, rembobiner ou terminer la partie
 func _draw_rewind_offer(p) -> void:
 	var W := float(G.GAME_W)
 	var y := G.GAME_H * 0.5 - 30.0
 	var el: int = p.REWIND_OFFER - p.rewind_offer
 	var a := clampf(el / 10.0, 0, 1)
+	var ok: bool = G.game.can_rewind()
 	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(0.03, 0.02, 0.06, 0.82 * a))
 	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(G.C_ECLAT, 0.7 * a), false, 1.0)
-	_str(f_title, Vector2(0, y), "REMBOBINER ?", 20, Color(G.C_ECLAT, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
-	_str(f_num, Vector2(0, y + 14), "Dernière vie · remonter 5 secondes pour %d Éclats (une fois par Strate)" % G.REWIND_COST, 7, Color(1, 1, 1, 0.85 * a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
-	var left := ceili(p.rewind_offer / 60.0)
-	_str(f_num, Vector2(0, y + 32), "%s  Rembobiner        %s  Non merci        %d" % [G.btn("atk"), G.btn("jump"), left], 8, Color(1, 1, 1, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+	_str(f_title, Vector2(0, y), "PLUS DE VIES" if not ok else "REMBOBINER ?", 20, Color(G.C_ECLAT, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+	var why := "Remonter 5 secondes pour %d Éclats (une fois par Strate)" % G.REWIND_COST
+	if not ok:
+		why = "Rembobinage déjà utilisé dans cette Strate" if G.game.rewind_used else "Rembobinage : %d Éclats requis (tu en as %d)" % [G.REWIND_COST, G.bank]
+	_str(f_num, Vector2(0, y + 14), why, 7, Color(1, 1, 1, 0.85 * a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
+	# les choix s'allument quand on peut y répondre
+	var b := a * (1.0 if el >= p.OFFER_ARM else 0.4)
+	var choices := "%s  Terminer la partie" % G.btn("jump")
+	if ok:
+		choices = "%s  Rembobiner        " % G.btn("atk") + choices
+	_str(f_num, Vector2(0, y + 32), choices, 8, Color(1, 1, 1, b), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
 
 
 func _draw_rewind(rt: int) -> void:
