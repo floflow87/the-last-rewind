@@ -1,0 +1,41 @@
+name: itch.io
+
+# Envoie chaque version de main sur la page itch.io (Windows et navigateur).
+# L'application itch.io met ensuite à jour toute seule le jeu installé chez les joueurs.
+# Inactif tant que le secret BUTLER_API_KEY et la variable ITCH_TARGET (ex. pseudo/the-last-rewind) ne sont pas réglés.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  push-itch:
+    if: ${{ vars.ITCH_TARGET != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Clé présente
+        run: test -n "$BUTLER_API_KEY" || { echo "Secret BUTLER_API_KEY manquant"; exit 1; }
+      - run: bash ci/build-windows.sh
+      - run: bash ci/build-web.sh
+      - name: Butler
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          ver="$(sed -n 's/^const GAME_VERSION := "\(.*\)".*$/\1/p' scripts/globals.gd | tr -d '\r')"
+          ./butler/butler push dist_win "$ITCH_TARGET:windows" --userversion "$ver"
+          ./butler/butler push dist "$ITCH_TARGET:html5" --userversion "$ver"
