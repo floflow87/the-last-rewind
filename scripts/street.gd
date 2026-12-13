@@ -9,7 +9,7 @@ const HOLE_OFS := Vector2(23.5, 11.5)  # centre du trou dans l'image de la plaqu
 const HOLE_R := Vector2(15.0, 6.0)     # demi-axes de la zone où l'on bascule
 const FALL_LEN := 40                   # images de la chute
 const DOOR_OPEN := 70                  # images où la porte reste ouverte après une sortie
-const BOOTH_SCALE := 0.5
+const BOOTH_SCALE := 0.7
 
 static var _tex: Dictionary = {}
 var holes: Array = []       # [centre du trou, ouverte ?, position de l'image]

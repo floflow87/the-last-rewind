@@ -13,7 +13,7 @@
    "trigger": 300,
    "list": [
     "knife",
-    "grunt",
+    "biker",
     "knife"
    ]
   },
@@ -23,7 +23,7 @@
     "biker",
     "knife",
     "molotov",
-    "grunt"
+    "knife"
    ]
   },
   {
@@ -33,7 +33,7 @@
     "biker",
     "molotov",
     "knife",
-    "grunt_r"
+    "biker"
    ],
    "booth": "knife"
   },
@@ -43,7 +43,7 @@
     "molotov",
     "knife",
     "biker",
-    "grunt"
+    "knife"
    ],
    "ambush": [
     [

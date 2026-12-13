@@ -12,6 +12,7 @@ var water_cells := {}               # cases de 8 px couvertes par une flaque (br
 var parallax: Array = []            # [calque, facteur de défilement]
 var lvl_res := 1.0                  # pixels de décor par unité de jeu
 var fg: Node2D                      # premier plan, devant les personnages
+var ambient: Ambient = null         # décor vivant (pluie, néons, flaques)
 var fg_items: Array = []            # [Sprite2D, x de base]
 var zones: Array = []
 var focus: Enemy = null             # dernier ennemi touché : nom + barre de vie dans le HUD
@@ -148,6 +149,8 @@ func _ready() -> void:
 	add_child(fg)
 	if not training:
 		_build_foreground()
+	if ambient != null and ambient.front != null:
+		add_child(ambient.front)    # pluie proche : devant les personnages et le premier plan
 	for pr in ([] if training else PROPS):
 		var o := Prop.new()
 		# la bobine cachée de la Strate (une seule fois : déjà retrouvée, la caisse est vide)
@@ -910,6 +913,7 @@ func _build_level() -> void:
 	var amb := Ambient.new()
 	amb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.add_child(amb)
+	ambient = amb
 
 
 

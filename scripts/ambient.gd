@@ -11,7 +11,12 @@ var FIRES: Array = []      # feux de la Strate (seulement Les Ferrailles)
 var vents: Array = []      # [x, y, tuyau ?] bouches d'aération, clims et tuyaux qui fument
 var steam: Array = []      # [x, y, vx, vy, rayon, âge, durée]
 var dry: Array = []        # [x0, x1] des intérieurs : il n'y pleut pas
-var rain: Array = []       # Néon-Boulevard : pluie permanente [x écran, y, vitesse, longueur]
+var rain: Array = []       # Néon-Boulevard : pluie [x écran, y, vitesse, longueur, profondeur, y d'impact, teinte]
+var splashes: Array = []   # éclaboussures : [x, y, âge, taille, teinte, devant ?]
+var front: Node2D = null   # pluie proche, dessinée devant les personnages
+var wind := -0.25          # inclinaison de la pluie (rafales)
+const RAIN_N := 320
+const RAIN_SPLIT := 0.55   # au-delà de cette profondeur, la goutte passe devant les personnages
 var t := 0
 var embers: Array = []     # [x, y, vx, vy, vie, vie_max]
 var smoke: Array = []      # [x, y, rayon, vie, vie_max]
@@ -53,8 +58,14 @@ func _ready() -> void:
 	if FileAccess.file_exists(dir + "world.json"):
 		dry = G.load_json(dir + "world.json").get("interiors", [])
 	if not ferr:
-		for i in 140:
-			rain.append([randf() * (G.GAME_W + 60), randf() * G.GAME_H, randf_range(5.0, 7.5), randf_range(6.0, 12.0)])
+		for i in RAIN_N:
+			var r := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0]
+			_rain_spawn(r)
+			r[1] = randf_range(-40.0, r[5])
+			rain.append(r)
+		front = Node2D.new()
+		front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		front.draw.connect(_draw_front)
 	for i in (70 if ferr else 0):
 		ash.append([randf() * G.GAME_W, randf() * G.GAME_H, randf_range(-0.25, 0.1), randf_range(-0.15, 0.1), randf() * TAU])
 
@@ -88,16 +99,8 @@ func _physics_process(_d: float) -> void:
 	_tick_neons(cx)
 	_tick_puddles(cx)
 	_tick_sparks(cx)
-	for r in rain:
-		r[1] += r[2]
-		r[0] -= r[2] * 0.25
-		if r[1] > G.GAME_H:
-			r[1] = randf_range(-20, 0)
-			r[0] = randf() * (G.GAME_W + 60)
-			if randf() < 0.5 and not puddles.is_empty():
-				var p = puddles[randi() % puddles.size()]
-				if p[0] > cx and p[0] < cx + G.GAME_W:
-					ripples.append([p[0], p[1], 0, p[2]])
+	if not rain.is_empty():
+		_tick_rain(cx)
 	for a in ash:
 		a[0] += a[2] + sin(t * 0.02 + a[4]) * 0.15
 		a[1] += a[3] + cos(t * 0.017 + a[4]) * 0.08
@@ -156,16 +159,8 @@ func _draw() -> void:
 	for p in steam:
 		var k: float = float(p[5]) / p[6]
 		draw_circle(Vector2(p[0], p[1]), p[4], Color(0.78, 0.74, 0.86, 0.16 * (1.0 - k) * minf(1.0, k * 8.0)))
-	# pluie : traits fins inclinés, teintés par les néons
-	for r in rain:
-		var p0 := Vector2(cx + r[0], r[1])
-		var inside := false
-		for d in dry:
-			if p0.x > d[0] and p0.x < d[1]:
-				inside = true
-		if inside:
-			continue
-		draw_line(p0, p0 + Vector2(-r[3] * 0.25, r[3]), Color(0.75, 0.8, 1.0, 0.22), 1.0)
+	# pluie lointaine et moyenne : derrière les personnages
+	_draw_rain(self, cx, false)
 	# cendres qui flottent devant la caméra (repère écran)
 	for a in ash:
 		var p := Vector2(cx + a[0], a[1])
@@ -349,3 +344,115 @@ func _draw_glow_extras() -> void:
 		var a: float = 0.5 * (1.0 - f[2] / 10.0)
 		glow.draw_circle(Vector2(f[0], f[1]), 18.0, Color(0.5, 0.75, 1.0, a * 0.5))
 		glow.draw_circle(Vector2(f[0], f[1]), 7.0, Color(0.8, 0.9, 1.0, a))
+
+# ------------------------------------------------------------------ pluie
+## Une goutte repart du haut : sa profondeur fixe sa vitesse, sa longueur et l'endroit où elle touche le sol
+func _rain_spawn(r: Array) -> void:
+	var d := pow(randf(), 0.85)
+	r[4] = d
+	r[0] = randf() * (G.GAME_W + 120) - 10
+	r[1] = randf_range(-40.0, -4.0)
+	if d > 0.93:
+		# rideau tout près de la caméra : longs traits flous qui traversent l'écran
+		r[2] = randf_range(11.0, 13.5)
+		r[3] = randf_range(20.0, 32.0)
+		r[5] = G.GAME_H + 40.0
+	else:
+		r[2] = lerpf(4.2, 9.5, d) * randf_range(0.9, 1.1)
+		r[3] = lerpf(4.0, 15.0, d)
+		r[5] = lerpf(226.0, 358.0, d / 0.93)   # trottoir au fond, chaussée devant
+	var c := randf()
+	r[6] = 1 if c < 0.12 else (2 if c < 0.2 else 0)
+
+
+func _is_dry(x: float) -> bool:
+	for d in dry:
+		if x > d[0] and x < d[1]:
+			return true
+	return false
+
+
+func _tick_rain(cx: float) -> void:
+	# rafales : l'inclinaison et la force varient lentement
+	wind = -0.18 - 0.2 * (0.5 + 0.5 * sin(t * 0.011)) * (0.65 + 0.35 * sin(t * 0.037 + 1.3))
+	var dens := _rain_density()
+	for i in rain.size():
+		var r = rain[i]
+		r[1] += r[2]
+		r[0] += r[2] * wind
+		if r[1] >= r[5]:
+			var wx: float = cx + r[0]
+			if r[5] < G.GAME_H + 10 and float(i) / RAIN_N < dens and not _is_dry(wx) and randf() < 0.8:
+				splashes.append([wx, r[5], 0, 0.55 + r[4] * 0.9, r[6], r[4] >= RAIN_SPLIT])
+				if randf() < 0.06 and not puddles.is_empty():
+					var p = puddles[randi() % puddles.size()]
+					if p[0] > cx and p[0] < cx + G.GAME_W:
+						ripples.append([p[0], p[1], 0, p[2]])
+			_rain_spawn(r)
+		elif r[0] < -30:
+			r[0] += G.GAME_W + 100
+	# gouttes qui rebondissent sur la tête et les épaules des combattants
+	if G.game != null and randf() < 0.6:
+		var who: Array = G.game.players + G.game.get_tree().get_nodes_in_group("enemies")
+		if not who.is_empty():
+			var f = who[randi() % who.size()]
+			if is_instance_valid(f) and f.visible and f.gx > cx and f.gx < cx + G.GAME_W and not _is_dry(f.gx):
+				var top: float = f.gy - f.gz - f.body_h * randf_range(0.95, 1.1)
+				splashes.append([f.gx + randf_range(-0.3, 0.3) * f.body_w, top, 0, 0.8, 0, true])
+	for sp in splashes:
+		sp[2] += 1
+	splashes = splashes.filter(func(sp): return sp[2] < 14)
+	if front != null:
+		front.modulate = get_parent().modulate
+		front.queue_redraw()
+
+
+func _rain_density() -> float:
+	# averse qui forcit et faiblit
+	return 0.72 + 0.28 * (0.5 + 0.5 * sin(t * 0.005 + 0.8))
+
+
+func _rain_col(k: int, a: float) -> Color:
+	match k:
+		1: return Color(1.0, 0.62, 0.86, a)
+		2: return Color(0.6, 1.0, 0.95, a)
+	return Color(0.74, 0.8, 1.0, a)
+
+
+func _draw_rain(cv: CanvasItem, cx: float, near: bool) -> void:
+	var dens := _rain_density()
+	for i in rain.size():
+		var r = rain[i]
+		if (r[4] >= RAIN_SPLIT) != near or float(i) / RAIN_N >= dens:
+			continue
+		var p0 := Vector2(cx + r[0], r[1])
+		if _is_dry(p0.x):
+			continue
+		var d: float = r[4]
+		# nappes plus denses qui balaient la rue
+		var sheet := 0.75 + 0.3 * sin(p0.x * 0.011 - t * 0.08)
+		var tail := Vector2(-r[3] * wind, -r[3])
+		if d > 0.93:
+			cv.draw_line(p0, p0 + tail, _rain_col(r[6], 0.10 * sheet), 2.0)
+			cv.draw_line(p0, p0 + tail * 0.6, _rain_col(r[6], 0.14 * sheet), 1.0)
+		else:
+			cv.draw_line(p0, p0 + tail, _rain_col(r[6], lerpf(0.14, 0.38, d) * sheet), 1.0)
+	for sp in splashes:
+		if sp[5] != near:
+			continue
+		var k: float = sp[2] / 14.0
+		var s: float = sp[3]
+		var col := _rain_col(sp[4], 0.85 * (1.0 - k * k))
+		# couronne écrasée au sol + deux ou trois gouttelettes qui sautent
+		cv.draw_set_transform(Vector2(sp[0], sp[1]), 0.0, Vector2(1.0, 0.35))
+		cv.draw_arc(Vector2.ZERO, 1.0 + k * 5.5 * s, 0.0, TAU, 12, Color(col, col.a * 0.7), 1.0)
+		cv.draw_set_transform(Vector2.ZERO)
+		var hop := sin(k * PI)
+		for j in 3:
+			var dx := (j - 1) * (1.0 + k * 3.5) * s
+			var dy := -hop * (2.5 + (j % 2) * 2.5) * s
+			cv.draw_rect(Rect2(roundf(sp[0] + dx), roundf(sp[1] + dy), 1, 1), col)
+
+
+func _draw_front() -> void:
+	_draw_rain(front, _cam_x(), true)
