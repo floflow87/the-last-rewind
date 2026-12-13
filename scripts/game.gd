@@ -1331,7 +1331,7 @@ func start_ultra(p: Node2D) -> void:
 	match p.hero_id:
 		"nyssa":
 			ultra_body = 14 * n + 40
-		"gravel":
+		"gravel", "flic":
 			ultra_body = 130
 		_:
 			ultra_body = 140
@@ -1404,8 +1404,8 @@ func _ultra_tick() -> void:
 			match p.hero_id:
 				"nyssa":
 					_ultra_nyssa(p, b)
-				"gravel":
-					_ultra_gravel(p, b)
+				"gravel", "flic":
+					_ultra_gravel(p, b)       # le Flic appelle une frappe de drones : même pluie de missiles
 				_:
 					_ultra_wu(p, b)
 	_tick_shells()
@@ -1420,7 +1420,7 @@ func _ultra_tick() -> void:
 			match p.hero_id:
 				"nyssa":
 					p._sands_impact()
-				"gravel":
+				"gravel", "flic":
 					p._largage_impact()
 				_:
 					p._phoenix_impact()

@@ -276,6 +276,72 @@ static func _build() -> void:
 		"wu:grab_knee": mv(0, 1, 0, 4, {"hitstop": 4, "hitstun": 24, "kb": 0.0, "meter": 6, "shake": 1.2}),
 		"wu:grab_knee3": mv(0, 1, 0, 7, {"hitstop": 9, "launch_vz": 4.0, "launch_vx": 5.0, "meter": 10, "shake": 4.0}),
 
+		# ================= LE FLIC MACHINE (cyborg, mégapole de 2090) =================
+		# Lourd et méthodique : il encaisse (armure), il immobilise (décharges qui paralysent), il frappe loin (pistolet).
+		# Moins de coups que Bu, moins de dégâts bruts que Walker, mais des hitstuns longs qui tiennent les foules.
+		# chaîne au sol : matraque électrique, revers de matraque, poing-piston, puis décharge de la matraque qui projette
+		"flic:jab1": mv(5, 3, 11, 5, {"next": "jab2", "kb": 0.7, "hitstun": 22, "hb": [4, 54, 22, 62], "anim": "atk1", "anim_phases": [1, 3]}),
+		"flic:jab2": mv(5, 3, 12, 5, {"next": "jab3", "kb": 0.7, "hitstun": 22, "hb": [4, 54, 22, 62], "anim": "atk2", "anim_phases": [2, 4]}),
+		"flic:jab3": mv(7, 4, 14, 8, {"next": "finisher", "kb": 1.2, "hitstun": 26, "hitstop": 7, "hb": [4, 50, 16, 60], "anim": "atk3", "anim_phases": [1, 3]}),
+		"flic:finisher": mv(10, 6, 22, 13, {
+			"move_vx": 1.2, "friction": 0.82, "launch_vz": 3.0, "launch_vx": 7.5, "depth_bonus": 10,
+			"hitstop": 13, "shake": 5.0, "meter": 13,
+			"hb": [0, 66, 10, 66], "anim": "finisher", "anim_phases": [6, 9]}),
+		# coup chargé : SOMMATION, tir paralysant de l'Arbitre (son pistolet) qui traverse la rue
+		"flic:charge_spell": mv(14, 18, 16, 9, {
+			"travel": 300.0, "kb": 0.3, "hitstun": 70, "hitstop": 6, "shake": 2.5, "meter": 6, "depth_bonus": 6,
+			"hb": [10, 300, 20, 60], "anim": "finisher", "anim_phases": [6, 9]}),
+		# lanceur : UPPERCUT HYDRAULIQUE, le bras-piston qui soulève (il ne décolle presque pas)
+		"flic:rising": mv(7, 6, 16, 10, {
+			"air": true, "move_vz": 4.6, "move_vx": 0.6,
+			"launch_vz": 7.6, "launch_vx": 0.6, "juggle_vz": 6.6,
+			"hitstop": 9, "shake": 3.5, "meter": 9,
+			"hb": [-2, 50, 4, 92], "anim": "launcher", "anim_phases": [2, 5]}),
+		# en l'air : COUDE BLINDÉ, coude plongeant en diagonale
+		"flic:air_kick": mv(5, 10, 12, 8, {
+			"air": true, "move_vz": -1.2, "move_vx": 2.2, "juggle_vz": 3.8, "launch_vx": 2.0, "launch_vz": 2.6,
+			"hitstun": 24, "meter": 7, "shake": 1.8,
+			"hb": [0, 46, -20, 34], "anim": "air_attack", "anim_phases": [0, 3]}),
+		# ↓+attaque en l'air : ATTERRISSAGE FORCÉ, il plonge les deux poings joints
+		"flic:spike": mv(6, 60, 14, 11, {
+			"air": true, "spike": true, "dive_vz": -8.0, "dive_vx": 2.2, "launch_vx": 0.5,
+			"hitstop": 12, "shake": 6.0, "meter": 11,
+			"hb": [-12, 42, -40, 30], "anim": "air_attack", "anim_phases": [5, 8]}),
+		# ↓+attaque au sol : INTERPELLATION, il relève par le col un ennemi à terre
+		"flic:scoop": mv(6, 6, 15, 7, {
+			"otg": true, "otg_vz": 6.8, "launch_vz": 6.2, "launch_vx": 1.0, "juggle_vz": 6.2,
+			"move_vx": 1.6, "friction": 0.82,
+			"hitstop": 8, "shake": 2.5, "meter": 9,
+			"hb": [0, 48, -4, 34], "anim": "launcher", "anim_phases": [2, 5]}),
+		# en course : CHARGE ANTI-ÉMEUTE, bouclier en avant, blindé
+		"flic:dash_slide": mv(5, 16, 16, 9, {
+			"move_vx": 5.6, "friction": 0.92, "invuln": 18, "multihit": 6,
+			"launch_vz": 2.6, "launch_vx": 6.0, "kb": 3.0,
+			"hitstop": 8, "shake": 4.0,
+			"hb": [-2, 48, 6, 66], "anim": "slide", "anim_phases": [1, 6]}),
+		# super au sol : TOLÉRANCE ZÉRO, décharge électrique tout autour de lui (paralyse puis projette)
+		"flic:super_spin": mv(14, 36, 20, 6, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 56,
+			"multihit": 6, "both_sides": true, "depth_bonus": 34,
+			"juggle_vz": 2.0, "launch_vz": 2.0, "launch_vx": 1.0, "kb": 0.4, "hitstun": 30,
+			"hitstop": 3, "shake": 3.0, "meter": 0,
+			"hb": [-120, 120, 8, 72], "anim": "super_spin"}),
+		"flic:super_finish": mv(0, 1, 0, 16, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 34, "launch_vz": 6.0, "launch_vx": 7.0,
+			"hitstop": 14, "shake": 8.0, "meter": 0, "hb": [-130, 130, 8, 72]}),
+		# super aérien : DESCENTE DE POLICE, rétrofusées coupées, il retombe comme un bloc
+		"flic:super_dive": mv(12, 90, 20, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 70,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"flic:dive_wave": mv(0, 1, 0, 36, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 44, "otg": true, "small_spark": true,
+			"launch_vz": 8.5, "launch_vx": 5.0,
+			"hitstop": 15, "shake": 11.0, "meter": 0,
+			"hb": [0, 128, -6, 60]}),
+		# saisie : coups de poing-piston, le 3e projette
+		"flic:grab_knee": mv(0, 1, 0, 6, {"hitstop": 6, "hitstun": 26, "kb": 0.0, "meter": 6, "shake": 2.0}),
+		"flic:grab_knee3": mv(0, 1, 0, 10, {"hitstop": 11, "launch_vz": 3.6, "launch_vx": 6.5, "meter": 10, "shake": 5.0}),
+
 		# ---------- ENNEMIS ----------
 		"e_punch": mv(22, 4, 26, 8, {
 			"hitstun": 24, "kb": 2.2, "meter": 0, "hitstop": 5,

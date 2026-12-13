@@ -22,7 +22,7 @@ var taunt_cd := 0
 var check_with = null        # coop : le partenaire avec qui il se fait un check (L1 près de lui)
 const CHECK_LEN := 48
 ## pose du check : planche, image bras replié, image bras tendu vers le partenaire
-const CHECK_REACH := {"wu": 40.0, "gravel": 34.0, "nyssa": 30.0}   # demi-écart au contact
+const CHECK_REACH := {"wu": 40.0, "gravel": 34.0, "nyssa": 30.0, "flic": 34.0}   # demi-écart au contact
 const CHECK_POSE := {"wu": ["atk1", 0, 7], "gravel": ["call", 18, 29], "nyssa": ["taunt", 0, 8]}
 var dodge_vy := 0.0
 var anim_name := "idle"
@@ -34,7 +34,7 @@ var pick_target = null       # objet en train d'être ramassé
 var grab_whiff := false      # R2 sans personne à portée : il fait quand même le geste d'attraper
 # COUP CHARGÉ : attaque maintenue CHARGE_FULL images, puis relâchée -> sort du héros
 const CHARGE_FULL := 42      # ≈ 0,7 s
-const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35)}
+const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35), "flic": Color(0.4, 0.78, 1.0)}
 var charge_t := 0
 var _skills := {}            # compétences achetées chez Marius (lues une fois)
 
@@ -585,7 +585,7 @@ func air_jump() -> void:
 
 
 func update_dive() -> void:
-	var gravel := hero_id == "gravel"
+	var gravel := hero_id in ["gravel", "flic"]     # le Flic retombe sur ses rétrofusées, comme la comète de Walker
 	if hero_id == "wu":
 		_wu_dive_fx()
 	if mframe <= move.startup:
@@ -772,6 +772,14 @@ func _spell_fx(m: Dictionary) -> void:
 	match hero_id:
 		"gravel":
 			pass
+		"flic":
+			# Sommation : un trait bleu file le long de la rue, des anneaux paralysants en cascade
+			for i in 7:
+				var r: Fx = g._fx("ring", gx + facing * (24 + i * 42) * vis_scale, gy, body_h * 0.55, 16)
+				r.size = 18
+				r.col = Color(0.45, 0.8, 1.0, 0.9)
+				r.delay = i * 2
+			g._fx("flash", gx + facing * 22 * vis_scale, gy, body_h * 0.62, 8).size = 18.0
 		"wu":
 			var ch: Fx = g._fx("chi", gx + facing * 14, gy, body_h * 0.8, m.active + 4)
 			ch.dir = facing
@@ -1298,6 +1306,18 @@ func _update_attack() -> void:
 			Audio.cue("shotgun", -2.0, 0.05)
 		_shot_fi = fi
 	# Cent poings du dragon (Wu) : aura, rafale de poings fantômes, dernier poing qui libère un dragon d'or
+	# Tolérance zéro (le Flic) : anneaux électriques autour de lui, puis une décharge finale qui projette
+	if m.name == "super_spin" and hero_id == "flic" and mframe > m.startup:
+		if mframe % 6 == 0:
+			var rr: Fx = G.game._fx("ring", gx, gy, 0, 18)
+			rr.size = 60 + (mframe % 18) * 3
+			rr.col = Color(0.45, 0.8, 1.0, 0.85)
+			G.game._fx("flare", gx + randf_range(-60, 60), gy, randf_range(10, body_h), 8).size = 14.0
+		if mframe == m.startup + m.active:
+			hit_list = []
+			attack_check(Moves.get_move("super_finish"))
+			G.game.fx_wave(gx, gy)
+			G.shake = maxf(G.shake, 8.0)
 	if m.name == "super_spin" and hero_id == "wu":
 		_wu_spin_fx(m)
 		if mframe == m.startup + m.active:
