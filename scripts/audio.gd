@@ -64,7 +64,13 @@ func _scan_cues(dir: String) -> void:
 		seen[fn] = true
 		var n := fn.get_basename().to_lower().replace(" ", "_").replace("-", "_").replace("é", "e").replace("è", "e")
 		var key := ""
-		if "jingle" in n or "achiev" in n:
+		if "selection" in n:
+			key = "select"             # choix du perso : passer d'un Égaré à l'autre
+		elif "menu2a" in n:
+			key = "hero_ok"            # perso choisi
+		elif "item2a" in n:
+			key = "item_ok"            # compétence achetée chez le projectionniste
+		elif "jingle" in n or "achiev" in n:
 			key = "jingle"             # écran de victoire
 		elif "caisse" in n or "bois" in n or "wood" in n:
 			key = "wood_break" if ("cass" in n or "break" in n) else "wood_hit"

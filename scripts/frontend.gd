@@ -612,9 +612,15 @@ func _act(a: String) -> void:
 			match a:
 				"shop", "films":
 					_open_booth(a)
-				"left": hsel = (hsel + HEROES.size() - 1) % HEROES.size()
-				"right": hsel = (hsel + 1) % HEROES.size()
-				"up", "down": hsel = (hsel + 3) % HEROES.size()    # pellicule sur deux lignes de trois
+				"left":
+					hsel = (hsel + HEROES.size() - 1) % HEROES.size()
+					Audio.cue("select", -3.0, 0.03)
+				"right":
+					hsel = (hsel + 1) % HEROES.size()
+					Audio.cue("select", -3.0, 0.03)
+				"up", "down":
+					hsel = (hsel + 3) % HEROES.size()    # pellicule sur deux lignes de trois
+					Audio.cue("select", -3.0, 0.03)
 				"back":
 					_open_menu()
 				"ok":
@@ -628,6 +634,7 @@ func _act(a: String) -> void:
 						_toast("%s est déjà pris par un autre joueur." % HEROES[hsel].n)
 					else:
 						G.hero = HEROES[hsel].id
+						Audio.cue("hero_ok", -2.0, 0.0)      # perso choisi
 						if G.slots.size() > 0:
 							G.slots[0].hero = G.hero
 						if G.mode != "story":
@@ -1512,7 +1519,8 @@ func _draw_heroes_ui(a: float) -> void:
 				if hsel == hi:
 					_act("ok")
 				else:
-					hsel = hi)
+					hsel = hi
+					Audio.cue("select", -3.0, 0.03))
 		if selc:
 			# sélection : un simple trait sous la bobine
 			draw_rect(Rect2(r.position.x - 2, r.end.y + 5, r.size.x + 4, 2.5), Color(C_TEAL, a))
@@ -1983,6 +1991,7 @@ func _buy(i: int) -> void:
 		_toast("Pas assez d'Éclats : il en manque %d." % (_shop_price(i) - G.bank))
 	elif G.buy(h.id, SHOP_ROWS[i][0]):
 		buy_flash = 0.6
+		Audio.cue("item_ok", -2.0, 0.0)          # compétence validée chez le projectionniste
 		_toast("%s : %s !" % [h.n, SHOP_ROWS[i][1]])
 
 
