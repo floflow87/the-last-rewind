@@ -27,7 +27,7 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 | **Sheira des Sables** | deux sabres courbes, rapide, tout en esquives |
 | **Sergent Walker** | fusil à pompe et crosse, lourd, explosif |
 | **Maître Bu** | kung-fu à mains nues, enchaînements sans fin, dragon d'or |
-| Le Flic Machine | débloqué en finissant la Strate 3 |
+| Kade-Cop, le Flic Machine | débloqué en finissant la Strate 3 |
 | La Mécano | débloquée en finissant la Strate 4 |
 | La Barbare | débloquée en finissant la Strate 5 |
 

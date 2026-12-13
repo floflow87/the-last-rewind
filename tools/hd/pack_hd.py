@@ -120,6 +120,34 @@ SPEC = {
         # « _cut » = images 4-11 puis 23-44 renumérotées 0-29, fond nettoyé autour du corps à partir de 15
         "call":         ("109_wu_appel_cut", 0, 29, "fixed", 12, False, False),
     },
+    # Kade-Cop (le Flic Machine) : vidéos 140 à 153, détourage FIXED=1 process_e.py ... 240 497
+    "flic": {
+        "idle":         ("140_flic_attente", 0, 60, "fixed", 10, True, True, 3),
+        "walk":         ("141_flic_marche", 30, 105, "fixed", 16, True, False, 3),
+        "run":          ("142_flic_course", 30, 55, "fixed", 24, True, False),
+        "atk1":         ("143_flic_matraque", 2, 12, "fixed", 20, False, False),
+        "atk2":         ("143_flic_matraque", 14, 25, "fixed", 20, False, False),
+        "atk3":         ("143_flic_matraque", 26, 34, "fixed", 18, False, False),
+        "finisher":     ("143_flic_matraque", 36, 57, "fixed", 18, False, False),
+        "launcher":     ("144_flic_uppercut", 4, 22, "track", 18, False, False),
+        "jump":         ("144_flic_uppercut", 22, 34, "track", 10, True, False),
+        "land":         ("144_flic_uppercut", 36, 46, "track", 16, False, False),
+        "air_attack":   ("145_flic_coude", 12, 40, "track", 16, False, False, 2),
+        "slide":        ("146_flic_charge", 14, 46, "track", 16, False, False, 2),
+        "dodge":        ("147_flic_roulade", 6, 40, "track", 18, False, False, 2),
+        "hurt":         ("148_flic_touche-chute", 5, 9, "fixed", 14, False, False),
+        "airborne":     ("148_flic_touche-chute", 10, 24, "track", 12, False, False),
+        "knockdown":    ("148_flic_touche-chute", 26, 32, "fixed", 12, False, False),
+        "getup":        ("148_flic_touche-chute", 44, 58, "fixed", 14, False, False),
+        "taunt":        ("149_flic_sommation", 4, 46, "fixed", 12, False, False, 2),
+        "call":         ("149_flic_sommation", 6, 30, "fixed", 12, False, False, 2),
+        "shoot":        ("150_flic_arbitre", 8, 44, "fixed", 18, False, False, 2),
+        "super_charge": ("151_flic_tolerance-zero", 8, 18, "fixed", 12, False, False),
+        "super_spin":   ("151_flic_tolerance-zero", 18, 41, "fixed", 16, True, False),
+        "superair_dive":("152_flic_descente", 14, 25, "track", 12, True, False),
+        "superair_hit": ("152_flic_descente", 26, 46, "fixed", 14, False, False),
+        "enter":        ("153_flic_entree", 0, 22, "fixed", 12, False, False),
+    },
     "grunt": {
         "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),
         "walk":      ("40_pilleur_marche", 20, 35, "fixed", 14, True, False),
@@ -176,10 +204,10 @@ def drop_below(im, y):
 
 
 old = json.load(open(OLD))["anims"]
-HERO = KIND in ("nyssa", "gravel", "wu")
+HERO = KIND in ("nyssa", "gravel", "wu", "flic")
 man = {"character": KIND, "anims": {}} if HERO else {"anims": {}}
 if HERO:
-    man["standing_height"] = {"nyssa": 76, "gravel": 78, "wu": 72}[KIND]
+    man["standing_height"] = {"nyssa": 76, "gravel": 78, "wu": 72, "flic": 80}[KIND]
 ONLY = set(os.environ.get("ONLY", "").split(",")) - {""}
 for name, sp in SPEC[KIND].items():
     vk, a, b, mode, fps, loop, pingpong = sp[:7]

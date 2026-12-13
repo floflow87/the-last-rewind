@@ -1,14 +1,17 @@
-# Le Flic Machine - fiche de production des animations
+# Kade-Cop (le Flic Machine) - fiche de production des animations
 
-**Statut (13/12/2026) : coups écrits, animations à tourner.**
-- Fiche dans `scripts/globals.gd` (`HEROES.flic`, `"ready": false`) : 160 PV, vitesse ×0,8, carrure ×1,08.
-- Coups dans `scripts/moves.gd` (préfixe `flic:`).
-- Il se libère en finissant le Bas-Port (Strate 3, `"lock": 2` dans `HEROES` de `frontend.gd`), mais seulement quand `assets/characters/flic/flic.json` existe. Tant que ses planches manquent, il reste « animations en tournage ».
-- Banc : `--hero=flic` le fait jouer avec les planches de Sheira en doublure (`--combotest`, `--supertest`, `--ultratest`, `--demo`). Route de combo actuelle : 13 coups.
+**Statut (13/12/2026) : tourné et jouable.**
+- Les 14 vidéos sont dans `BrawlProto/docs/higgsfield/animations` (`140_flic_…` à `153_flic_…`, identifiants dans `_jobs_flic.txt`). Référence de profil, avatar et bannière dans `BrawlProto/docs/higgsfield/images/flic/`.
+- Détourage : `FIXED=1 process_e.py <images> <sortie> 240 497` (497 px = sa hauteur debout dans les vidéos ; FIXED garde la même échelle même quand il est accroupi sur la première image). Assemblage : spec `flic` de `tools/hd/pack_hd.py`, puis `align_pelvis.py` et `web_safe.py`.
+- Planche d'entrée et de victoire : vidéo 153, `FLOOD=1 PAD_R=0.25 victory_panel.py … 360 12 12`.
+- Avatar (`assets/ui/flic_portrait.png`) et bannière d'époque (`assets/ui/banner_flic.png`, la mégapole de 2090) générés sur Higgsfield.
+- Fiche dans `scripts/globals.gd` (`HEROES.flic`) : 160 PV, vitesse ×0,8. Coups dans `scripts/moves.gd` (préfixe `flic:`), calés sur les images d'impact.
+- Il se libère en finissant le Bas-Port (Strate 3, `"lock": 2` dans `HEROES` de `frontend.gd`).
+- Coût réel : 4 crédits de référence, 6 d'avatar et de bannière, 490 de vidéos.
 
 ## Qui il est (d'après le lore)
 
-Une unité de police cybernétique tirée d'une **mégapole de 2090 où la loi est automatisée**. Il est tombé dans Ashes City en pleine intervention et continue d'appliquer un code pénal qui n'existe plus : il « verbalise » les Rats de Ferraille, lit leurs droits aux hommes de la Marée Noire.
+**Kade-Cop**, une unité de police cybernétique tirée d'une **mégapole de 2090 où la loi est automatisée**. Il est tombé dans Ashes City en pleine intervention et continue d'appliquer un code pénal qui n'existe plus : il « verbalise » les Rats de Ferraille, lit leurs droits aux hommes de la Marée Noire.
 
 - **Caractère :** voix synthétique, phrases réglementaires, aucun second degré. Personne ne sait s'il reste un homme sous le blindage, lui non plus.
 - **Ce qui le relie aux autres Égarés :** Walker le traite de « grille-pain », Bu le salue quand même. Le Capitaine Sel l'a capturé et enchaîné dans la salle des pompes : c'est pour ça qu'il rejoint le Paladium en finissant le Bas-Port.
@@ -40,7 +43,6 @@ Côté jeu, c'est le **tank** des Égarés : lent, il encaisse, et ses coups par
 | Vidéos Seedance 5 s | 14 | environ 35 crédits chacune |
 | **Total** | | **environ 495 crédits** |
 
-Solde au 13/12/2026 : environ 533 crédits.
 
 ## Méthode (identique à Walker et Bu)
 
@@ -53,7 +55,7 @@ Solde au 13/12/2026 : environ 533 crédits.
 
 ## Les 14 vidéos
 
-| # | Vidéo | Planches produites | Ce que fait le Flic |
+| # | Vidéo | Planches produites | Ce que fait Kade-Cop |
 |---|---|---|---|
 | 140 | attente | idle | Garde immobile, l'œil rouge balaie, petit souffle de vapeur aux articulations. |
 | 141 | marche | walk | Marche lourde et mécanique, matraque basse. |

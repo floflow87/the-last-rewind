@@ -53,7 +53,7 @@ const HEROES := [
 		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
 		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 220.0},
 	# Égarés à débloquer : "lock" = la Strate à terminer pour les libérer (Strates 3, 4 et 5)
-	{"id": "flic", "n": "LE FLIC MACHINE", "origin": "Une mégapole de 2090 où la loi est automatisée",
+	{"id": "flic", "n": "KADE-COP", "origin": "Une mégapole de 2090 où la loi est automatisée",
 		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 220.0, "lock": 2},
 	{"id": "meca", "n": "LA MÉCANO", "origin": "Agent secret des années 90",
@@ -250,7 +250,7 @@ func _ready() -> void:
 			var gp: String = w.img.replace(".png", "_gris.png")
 			if ResourceLoader.exists(gp):
 				tex_worlds[w.id + "_gris"] = G.load_texture(gp)
-	for id in ["nyssa", "gravel", "wu"]:
+	for id in ["nyssa", "gravel", "wu", "flic"]:
 		if ResourceLoader.exists("res://assets/ui/banner_%s.png" % id):
 			tex_banner[id] = G.load_texture("res://assets/ui/banner_%s.png" % id)
 	if ResourceLoader.exists("res://assets/ui/arbre_fond.png"):

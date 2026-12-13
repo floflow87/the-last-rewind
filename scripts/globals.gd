@@ -82,8 +82,8 @@ const HEROES := {
 			"Ramasser un objet", "Provocation : salut du poing (+½ barre)", "Super : Cent poings du dragon", "Super aérien : Chute du phénix",
 			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · frappes de paume", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 	# Cyborg de police tiré d'une mégapole de 2090, libéré en finissant le Bas-Port (Strate 3).
-	# Coups écrits (préfixe "flic:" dans moves.gd) ; animations à tourner : voir docs/flic_production.md.
-	"flic": {"name": "LE FLIC", "full": "LE FLIC MACHINE", "ready": false, "portrait": "res://assets/ui/flic_portrait.png", "hp": 160, "speed": 0.8, "scale": 1.08,
+	# Coups écrits (préfixe "flic:" dans moves.gd), animations tournées sur Higgsfield (vidéos 140 à 153) : voir docs/flic_production.md.
+	"flic": {"name": "KADE-COP", "full": "KADE-COP", "ready": true, "portrait": "res://assets/ui/flic_portrait.png", "hp": 160, "speed": 0.8, "scale": 1.08,
 		"body": [28, 72], "color": Color("5ab4ff"),
 		"moves": ["Combo de la matraque", "Uppercut hydraulique", "Coude blindé (en l'air)", "Relance (après une touche)",
 			"Atterrissage forcé (en l'air)", "Interpellation (relance au sol)", "Charge anti-émeute (blindée)", "Roulade tactique",

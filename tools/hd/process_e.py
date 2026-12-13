@@ -64,7 +64,8 @@ for vid in sorted(os.listdir(SRC)):
     h0 = ys.max() - ys.min()
     # même cadrage caméra dans la plupart des vidéos : on garde l'échelle de l'attente (h0=319)
     # pour ne pas faire grossir/rétrécir Nyssa selon sa pose ; seules les vidéos dézoomées (sauts) ont leur échelle
-    scale = TARGET_H / (REF_H if h0 > REF_H * 0.8 else h0)
+    # FIXED=1 : même cadrage pour toutes les vidéos (le héros peut être accroupi sur la 1re image)
+    scale = TARGET_H / (REF_H if (h0 > REF_H * 0.8 or os.environ.get("FIXED")) else h0)
     od = os.path.join(OUT, vid)
     os.makedirs(od, exist_ok=True)
     frames = []
