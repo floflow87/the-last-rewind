@@ -105,7 +105,7 @@ func _draw() -> void:
 			draw_line(c + Vector2(-7, -6), c + Vector2(-3, -6), Color(1, 1, 1, 0.9))
 		return
 	var tex: Texture2D = _tex[kind]
-	var sz := tex.get_size() / 3.0
+	var sz := tex.get_size() / (6.0 if kind == "chicken" else 3.0)   # le burger (ex-poulet) est 6 fois plus fin
 	var top := Vector2(-sz.x / 2.0, -sz.y - gz - 1 + bob)
 	if kind == "eclat":
 		# cristal de Résonance : halo jaune orangé qui pulse (couleur de la cover), éclat blanc de temps en temps

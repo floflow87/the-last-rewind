@@ -313,6 +313,9 @@ static func _build() -> void:
 		# Reine Châssis : les pneus lâchés en tirant sur la chaîne renversent tout sur leur passage
 		"e_tire": mv(0, 1, 0, 10, {
 			"launch_vz": 4.0, "launch_vx": 3.6, "meter": 0, "hitstop": 5, "shake": 3.0}),
+		# Reine Châssis à pied : la charge, tronçonneuse en avant
+		"e_qcharge": mv(0, 1, 0, 12, {
+			"launch_vz": 4.6, "launch_vx": 5.2, "meter": 0, "hitstop": 7, "shake": 4.0}),
 		# Reine Châssis à pied : la tronçonneuse, longue et lourde
 		"e_saw": mv(20, 10, 28, 14, {
 			"launch_vz": 4.4, "launch_vx": 4.2, "meter": 0, "hitstop": 7, "shake": 3.5,

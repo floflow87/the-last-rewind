@@ -777,6 +777,11 @@ func _holetest_tick() -> void:
 			player.gx = 8180.0
 			cam_x = 8082.0
 		player.hp = maxi(player.hp, 60)
+		if frame % 900 == 700:
+			# le bot ne bat pas les sbires : on les retire pour voir la Reine en rappeler
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if not e.queen:
+					e.queue_free()
 		if frame % 25 == 0:
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if e.queen and e.riding and e.hp > e.hp_max * 0.6:
@@ -788,6 +793,7 @@ func _holetest_tick() -> void:
 				if e.queen:
 					print("[reine] cam=%d lock=%s/%d arene=%d-%d" % [cam_x, locked, lock_x, G.arena_l, G.arena_r])
 					print("[reine] f=%d pv=%d/%d moto=%s kind=%s coup=%s etat=%d passes=%d ennemis=%d joueur=%d" % [frame, e.hp, e.hp_max, e.riding, e.kind, e.atk_move, e.state, e.passes, get_tree().get_nodes_in_group("enemies").size(), player.hp])
+					print("[reine] actions %s" % e.qstat)
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if e.queen and e.pull_t == e.PULL_LEN - 1:
 				print("[reine] f=%d tire la chaine" % frame)

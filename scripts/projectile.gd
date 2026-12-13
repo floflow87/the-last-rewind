@@ -5,7 +5,8 @@ extends Node2D
 
 const FIRE_LIFE := 150
 const FIRE_R := Vector2(40.0, 12.0)
-const R_TIRE := 21.0        # rayon du pneu de la Reine
+const R_TIRE := 21.0
+static var _tire_tex: Texture2D = null        # rayon du pneu de la Reine
 
 var kind := "molotov"        # "molotov", "fire", "knife" ou "tire" (pneu de la Reine)
 var hit_list: Array = []     # pneu : joueurs déjà renversés
@@ -38,6 +39,7 @@ func throw_to(x: float, y: float, z: float, tx: float, ty: float, by) -> void:
 ## Pneu lâché par la Reine Châssis : il roule tout droit d'un bord de l'arène à l'autre, après un court préavis
 func roll_from(x: float, y: float, dir: int, by, delay: int) -> void:
 	kind = "tire"
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # image HD lissée
 	gx = x
 	gy = y
 	vx = dir * 4.4
@@ -198,17 +200,11 @@ func _draw() -> void:
 				return
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.3))
 			draw_circle(Vector2.ZERO, R_TIRE, Color(0, 0, 0, 0.35))
-			draw_set_transform(Vector2(0, -R_TIRE - gz), gx / R_TIRE, Vector2(R_TIRE / 13.0, R_TIRE / 13.0))
-			draw_circle(Vector2.ZERO, 13.0, Color(0.07, 0.07, 0.08))
-			draw_arc(Vector2.ZERO, 11.0, 0, TAU, 24, Color(0.2, 0.19, 0.2), 3.0)
-			for i in 10:
-				var a := TAU * i / 10.0
-				draw_line(Vector2(cos(a), sin(a)) * 10.0, Vector2(cos(a), sin(a)) * 13.0, Color(0.16, 0.15, 0.16), 2.0)
-			draw_circle(Vector2.ZERO, 5.5, Color(0.55, 0.55, 0.6))
-			draw_circle(Vector2.ZERO, 2.2, Color(0.25, 0.25, 0.28))
-			for i in 5:
-				var a := TAU * i / 5.0
-				draw_circle(Vector2(cos(a), sin(a)) * 3.8, 0.8, Color(0.85, 0.85, 0.9))
+			# pneu (image Higgsfield HD) qui roule : il tourne d'un angle égal à la distance parcourue / rayon
+			if _tire_tex == null:
+				_tire_tex = G.load_texture("res://assets/props/tire_hd.png")
+			draw_set_transform(Vector2(0, -R_TIRE - gz), gx / R_TIRE, Vector2.ONE)
+			draw_texture_rect(_tire_tex, Rect2(-R_TIRE, -R_TIRE, R_TIRE * 2.0, R_TIRE * 2.0), false)
 			draw_set_transform(Vector2.ZERO)
 		"knife":
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.35))

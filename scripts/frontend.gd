@@ -2384,12 +2384,23 @@ func _lock_hint(h: Dictionary) -> String:
 	return "Termine la Strate %d · %s" % [h.lock + 1, WORLDS[h.lock].n]
 
 
+var _lock_tex: Texture2D = null
+var _lock_s: Texture2D = null       # version réduite pour les petits cadenas (pas de crénelage)
+
+
+## Cadenas (image Higgsfield HD) : même place et même taille que l'ancien cadenas dessiné ;
+## la couleur demandée le teinte légèrement (plus terne quand l'élément n'est pas sélectionné)
 func _padlock(cv: CanvasItem, c: Vector2, s: float, col: Color) -> void:
-	cv.draw_arc(c + Vector2(0, -6) * s, 9.0 * s, PI, TAU, 16, col, 3.2 * s)
-	cv.draw_line(c + Vector2(-9, -6) * s, c + Vector2(-9, 0) * s, col, 3.2 * s)
-	cv.draw_line(c + Vector2(9, -6) * s, c + Vector2(9, 0) * s, col, 3.2 * s)
-	cv.draw_rect(Rect2(c + Vector2(-13, -1) * s, Vector2(26, 20) * s), col)
-	cv.draw_circle(c + Vector2(0, 7) * s, 2.6 * s, Color(0.05, 0.03, 0.1, col.a))
+	if _lock_tex == null:
+		_lock_tex = G.load_texture("res://assets/ui/padlock.png")
+		_lock_s = G.load_texture("res://assets/ui/padlock_s.png")
+	var tx: Texture2D = _lock_s if s < 0.9 else _lock_tex
+	var w := 28.0 * s
+	var h := w * tx.get_height() / tx.get_width()
+	var lum := maxf(col.r, maxf(col.g, col.b))
+	var mod := Color(1, 1, 1).lerp(Color(col.r, col.g, col.b), 0.3) * lerpf(0.55, 1.0, clampf(lum, 0.0, 1.0))
+	mod.a = col.a
+	cv.draw_texture_rect(tx, Rect2(c + Vector2(-w * 0.5, 2.0 * s - h * 0.5), Vector2(w, h)), false, mod)
 
 
 # ------------------------------------------------------------------ outils de dessin (même style que le menu pause)

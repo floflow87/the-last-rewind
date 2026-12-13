@@ -89,6 +89,15 @@ var skid_t := 0          # Reine : images écoulées depuis le dérapage (planch
 var pull_t := 0          # Reine à pied : elle tire sur la chaîne (images restantes)
 var tire_cd := 0         # Reine à pied : délai avant de relâcher des pneus
 const PULL_LEN := 70
+var charge_t := 0        # Reine à pied : charge tronçonneuse en avant (images restantes)
+var charge_cd := 0
+var summon_t := 0        # Reine à pied : elle appelle la Meute (images restantes)
+var summon_cd := 0
+var charge_hit: Array = []
+var qstat := {"scie": 0, "charge": 0, "meute": 0, "esquive": 0, "chaine": 0}   # banc --queentest
+const CHARGE_LEN := 74
+const CHARGE_WIND := 24  # préavis : elle fait rugir la tronçonneuse avant de foncer
+const SUMMON_LEN := 50
 
 
 func setup(vk: String) -> void:
@@ -189,6 +198,7 @@ func _physics_process(_d: float) -> void:
 	common_tick()
 	attack_cd = maxi(0, attack_cd - 1)
 	throw_cd = maxi(0, throw_cd - 1)
+	dodge_cd = maxi(0, dodge_cd - 1)
 	var p: Fighter = null
 	p = pick_player()
 	if riding and state in [ST.IDLE, ST.WALK]:
@@ -208,14 +218,59 @@ func _physics_process(_d: float) -> void:
 					_release_tires()
 				sync_node()
 				return
+		elif charge_t > 0:
+			if state != ST.IDLE and state != ST.WALK:
+				charge_t = 0      # frappée pendant la charge : elle s'arrête net
+			else:
+				_charge_tick()
+				sync_node()
+				return
+		elif summon_t > 0:
+			if state != ST.IDLE and state != ST.WALK:
+				summon_t = 0
+			else:
+				summon_t -= 1
+				state = ST.IDLE
+				vx = 0.0
+				if summon_t == SUMMON_LEN - 12:
+					_summon()       # le sifflet part tout de suite, même si on la frappe ensuite
+				sync_node()
+				return
 		else:
 			tire_cd -= 1
-			if tire_cd <= 0 and state in [ST.IDLE, ST.WALK] and move == null:
+			charge_cd -= 1
+			summon_cd -= 1
+			var free := state in [ST.IDLE, ST.WALK] and move == null
+			var foes := get_tree().get_nodes_in_group("enemies").size()
+			if free and tire_cd <= 0:
 				pull_t = PULL_LEN
-				tire_cd = randi_range(420, 620)
+				qstat.chaine += 1
+				tire_cd = randi_range(620, 860)
 				token_release()
 				sync_node()
 				return
+			if free and summon_cd <= 0 and foes < 3:
+				# elle siffle la Meute : deux sbires accourent par les côtés
+				summon_t = SUMMON_LEN
+				qstat.meute += 1
+				summon_cd = randi_range(900, 1250)
+				token_release()
+				G.game.fx_text(gx, gy - 4, 70, "LA MEUTE, À MOI !", Color(1.0, 0.35, 0.75))
+				sync_node()
+				return
+			if free and charge_cd <= 0 and p != null and absf(p.gx - gx) > 120 and absf(p.gx - gx) < 430 and absf(p.gy - gy) < 40:
+				charge_t = CHARGE_LEN
+				qstat.charge += 1
+				charge_cd = randi_range(280, 420)
+				charge_hit.clear()
+				facing = 1 if p.gx >= gx else -1
+				token_release()
+				sync_node()
+				return
+			# la tronçonneuse : elle n'attend pas son tour pour frapper
+			if free and p != null and attack_cd == 0 and not has_token and absf(p.gx - gx) < 200:
+				G.tokens -= 1
+				has_token = true
 
 	match state:
 		ST.IDLE, ST.WALK:
@@ -247,6 +302,8 @@ func _physics_process(_d: float) -> void:
 					token_time += 1
 					if absf(tx - gx) < 6 and absf(p.gy - gy) < 6 and p.gz < 20:
 						move_start(atk_move)
+						if atk_move == "e_saw":
+							qstat.scie += 1
 						attacked = true
 					elif token_time > 200:
 						token_release()
@@ -341,7 +398,9 @@ func _physics_process(_d: float) -> void:
 					atk_move = "e_saw"
 					reach = 60.0 * vis_scale
 					spd = 1.7
-					cd_mul = 0.45
+					cd_mul = 0.25          # bien plus de coups de tronçonneuse
+					charge_cd = 200
+					summon_cd = 420
 			timer -= 1
 			if timer <= 0:
 				state = ST.GETUP
@@ -437,6 +496,48 @@ func _release_tires() -> void:
 		var tr := Projectile.new()
 		tr.roll_from(x0, lanes[i], dir, self, i * 22)
 		G.game.world.add_child(tr)
+
+
+## Charge de la Reine à pied : préavis (le moteur rugit), puis elle fonce tronçonneuse en avant jusqu'au bord
+func _charge_tick() -> void:
+	charge_t -= 1
+	anim += 1
+	var el := CHARGE_LEN - charge_t
+	state = ST.WALK
+	vx = 0.0
+	if el < CHARGE_WIND:
+		if el % 6 == 0:
+			G.game.fx_dust(gx - facing * 16, gy)
+			Audio.cue("metal", -10.0)
+		G.shake = maxf(G.shake, 0.8)
+		return
+	gx += facing * 6.2
+	if el % 4 == 0:
+		G.game.fx_dust(gx - facing * 20, gy)
+	for pl in G.game.players:
+		if pl in charge_hit or not pl.visible or pl.invuln > 0 or pl.gz > 40.0:
+			continue
+		if pl.state == ST.DEAD or pl.state == ST.KNOCKDOWN or pl.state == ST.AIRBORNE:
+			continue
+		if absf(pl.gx - gx) < 34.0 * vis_scale and absf(pl.gy - gy) < G.DEPTH_TOL + 4:
+			charge_hit.append(pl)
+			pl.take_hit(self, Moves.get_move("e_qcharge"))
+	if gx <= G.arena_l + 30.0 or gx >= G.arena_r - 30.0:
+		gx = clampf(gx, G.arena_l + 30.0, G.arena_r - 30.0)
+		charge_t = 0
+		G.shake = maxf(G.shake, 3.0)
+		attack_cd = 30
+
+
+## La Reine appelle deux sbires de la Meute (jamais plus de trois ennemis à l'écran)
+func _summon() -> void:
+	if G.game == null:
+		return
+	G.shake = maxf(G.shake, 2.0)
+	Audio.cue("metal", -6.0)
+	for i in 2:
+		if get_tree().get_nodes_in_group("enemies").size() < 4:
+			G.game.spawn_enemy(["biker", "knife", "molotov"][randi() % 3])
 
 
 ## Change de planche en cours de combat (couteau perdu, motard tombé de sa moto)
@@ -608,18 +709,21 @@ func hit_shake_x() -> float:
 
 # ------------------------------------------------------------------ esquive (Patineuse)
 func try_dodge(p: Fighter) -> bool:
-	if kind != "skater" or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
+	var q := queen and kind == "queen_foot"
+	if not (kind == "skater" or q) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
 		return false
 	if p.mframe > p.move.startup or absf(p.gx - gx) > 95 or absf(p.gy - gy) > G.DEPTH_TOL + 8 or p.gz > 30:
 		return false
-	if randf() > 0.6:
+	if randf() > (0.45 if q else 0.6):
 		dodge_cd = 14       # raté : elle ne retente pas sur ce même coup
 		return false
 	token_release()
 	state = ST.DODGE
 	timer = 20
 	invuln = 16
-	dodge_cd = 80
+	dodge_cd = 150 if q else 80
+	if q:
+		qstat.esquive += 1
 	vx = -facing * 6.0
 	dodge_vy = (-1.0 if gy < p.gy else 1.0) * 1.4
 	if gy + dodge_vy * 20 > G.FLOOR_BOTTOM or gy + dodge_vy * 20 < G.FLOOR_TOP:
@@ -822,6 +926,14 @@ func _current_frame() -> Array:
 		return _fr(k_in, anim, true)
 	if pull_t > 0 and _anims[kind].has("pull"):
 		return _over("pull", 1.0 - float(pull_t) / PULL_LEN)
+	if charge_t > 0:
+		# tronçonneuse brandie : elle l'arme pendant le préavis, puis la tient en avant en fonçant
+		var el := CHARGE_LEN - charge_t
+		if el < CHARGE_WIND:
+			return _over("attack", 0.4 * el / CHARGE_WIND)
+		return _over("attack", 0.46 + 0.04 * ((el / 3) % 2))
+	if summon_t > 0 and _anims[kind].has("pull"):
+		return _over("pull", 0.35 + 0.3 * sin(PI * (1.0 - float(summon_t) / SUMMON_LEN)))
 	if riding and skid_t > 0 and _anims[kind].has("stop"):
 		# la Reine freine en dérapage, puis fait rugir le moteur
 		var sa: Dictionary = _anims[kind]["stop"]
@@ -898,17 +1010,23 @@ func _draw_frames() -> void:
 
 
 ## Reine : la chaîne qui pend du plafond jusqu'à son poing levé (elle la tire d'un coup sec)
+static var _chain_tex: Texture2D = null
+
+
+## Chaîne d'acier (image Higgsfield HD) qui pend du plafond jusqu'à sa main ; elle se tend quand elle tire
 func _draw_chain() -> void:
+	if _chain_tex == null:
+		_chain_tex = G.load_texture("res://assets/props/chain_hd.png")
 	var k := 1.0 - float(pull_t) / PULL_LEN
 	var yank := clampf((k - 0.35) * 5.0, 0.0, 1.0) * (1.0 - clampf((k - 0.75) * 4.0, 0.0, 1.0))
 	var hand := Vector2(facing * 13.0, -roundf(gz) - 92.0 + yank * 14.0)
-	var top := Vector2(facing * 9.0, -360.0)
-	var n := int((hand.y - top.y) / 7.0)
-	for i in n:
-		var p := top.lerp(hand, float(i) / n)
-		p.x += sin(i * 0.5 + k * 12.0) * 0.6
-		var c := Color(0.42, 0.4, 0.42) if i % 2 == 0 else Color(0.62, 0.6, 0.6)
-		if i % 2 == 0:
-			draw_rect(Rect2(p.x - 2.0, p.y, 4.0, 6.0), c, false, 1.5)
-		else:
-			draw_line(p + Vector2(0, -1), p + Vector2(0, 7), c, 2.0)
+	var top_y := -360.0
+	var cw := 8.0                                   # largeur à l'écran (unités de jeu)
+	var px := cw / _chain_tex.get_width()           # unités par pixel de l'image
+	var seg := _chain_tex.get_height() * px         # longueur d'une image de chaîne
+	var x := hand.x + sin(k * 12.0) * 0.6 * (1.0 - yank) - cw * 0.5
+	var y := top_y
+	while y < hand.y:
+		var l := minf(seg, hand.y - y)
+		draw_texture_rect_region(_chain_tex, Rect2(x, y, cw, l), Rect2(0, 0, _chain_tex.get_width(), l / px))
+		y += seg
