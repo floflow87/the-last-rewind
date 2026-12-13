@@ -2,6 +2,9 @@ extends Node2D
 ## CONTRÔLEUR DE JEU : décor, caméra, vagues d'ennemis, effets globaux, HUD
 
 var LVL := "res://assets/levels/ferrailles/"   # dossier de la Strate jouée (G.lvl_dir())
+var garage_st := 0                  # entrée du repaire : 0 avant, 1 ils entrent, 2 noir, 3 retour de l'image, 4 fini
+var garage_t := 0
+var fade_rect: ColorRect = null
 var street: Street = null           # plaques d'égout, portes et cabines (Néon-Boulevard)
 var wdata: Dictionary = {}          # world.json de la Strate (vide pour Les Ferrailles : constantes ci-dessous)
 var bg: Node2D                      # toutes les couches de décor (assombries pendant les supers)
@@ -169,6 +172,12 @@ func _ready() -> void:
 	layer.add_child(hud)
 	pause_menu = PauseMenu.new()
 	layer.add_child(pause_menu)
+	if wdata.has("garage"):
+		fade_rect = ColorRect.new()
+		fade_rect.color = Color(0, 0, 0, 0)
+		fade_rect.size = Vector2(4000, 3000)
+		fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(fade_rect)
 
 	# le boss de la Strate est décodé dès le chargement du niveau (pas d'à-coup quand il arrive)
 	var t_pre := Time.get_ticks_msec()
@@ -657,6 +666,59 @@ func _training_tick() -> void:
 	train_best = maxi(train_best, G.combo)
 
 
+## Porte du repaire : les héros s'arrêtent devant, se retournent et entrent ; fondu au noir, puis la salle du boss
+func _garage_tick(lead: float) -> void:
+	if fade_rect == null or garage_st == 4 or tour:
+		return
+	var gd: Array = wdata.garage        # [x de la porte, y devant la porte, x d'arrivée dans le repaire, x de la caméra]
+	if garage_st == 0:
+		if locked or wave_i != waves.size() - 1 or lead < gd[0] - 70.0:
+			return
+		if not get_tree().get_nodes_in_group("enemies").is_empty():
+			return
+		var ps := alive_players()
+		for i in ps.size():
+			var p = ps[i]
+			p.cine = "walk"
+			p.cine_t = 0
+			p.cine_to = Vector2(gd[0] + (i - (ps.size() - 1) * 0.5) * 26.0, gd[1])
+			p.held = null
+		garage_st = 1
+		garage_t = 0
+		return
+	garage_t += 1
+	if garage_st == 1:
+		var done := true
+		for p in players:
+			if p.cine != "" and not (p.cine == "enter" and p.cine_t > p.cine_len()):
+				done = false
+		if done or garage_t > 600:
+			garage_st = 2
+			garage_t = 0
+	elif garage_st == 2:
+		fade_rect.color.a = minf(1.0, garage_t / 30.0)
+		if garage_t == 45:
+			var ps := alive_players()
+			for i in players.size():
+				var p = players[i]
+				p.cine = ""
+				p.alpha = 1.0
+				p.state = G.ST.IDLE
+				p.facing = 1
+				p.gx = gd[2] + i * 22.0
+				p.gy = 300.0 + (i % 2) * 16.0
+				p.invuln = 60
+				p.sync_node()
+			cam_x = gd[3]
+			cam.position.x = cam_x
+			garage_st = 3
+			garage_t = 0
+	elif garage_st == 3:
+		fade_rect.color.a = maxf(0.0, 1.0 - garage_t / 35.0)
+		if garage_t >= 35:
+			garage_st = 4
+
+
 ## Néon-Boulevard : ceux qui attendent avant la vague, au téléphone dans une cabine ou adossés à un mur
 func _place_lurkers() -> void:
 	for i in waves.size():
@@ -685,6 +747,25 @@ func _place_lurkers() -> void:
 func _holetest_tick() -> void:
 	if "--boothtest" in OS.get_cmdline_user_args():
 		_boothtest_tick()
+		return
+	if "--garagetest" in OS.get_cmdline_user_args():
+		# devant le repaire : dernière vague, les héros entrent de dos, fondu, salle du boss
+		if frame == 2:
+			wave_i = waves.size() - 1
+			player.gx = 7560.0
+			player.gy = 272.0
+			cam_x = 7420.0
+			for e in world.get_children():
+				if e is Enemy:
+					e.queue_free()
+		if frame < 130:
+			player.gx = minf(player.gx + 2.0, 7790.0)
+		if frame % 30 == 0:
+			print("[garage] f=%d etat=%d cine=%s x=%d y=%d cam=%d noir=%.2f vague=%d verrou=%s" % [frame, garage_st, player.cine, player.gx, player.gy, cam_x, fade_rect.color.a, wave_i, locked])
+		if G.shots_dir != "" and frame % 8 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/g%05d.png" % [G.shots_dir, frame])
+		if frame == 600:
+			get_tree().quit()
 		return
 	if "--ridetest" in OS.get_cmdline_user_args():
 		# vague du motard, du Molotov et du videur (6e vague) : on regarde charger, lancer, cogner
@@ -1866,6 +1947,7 @@ func _physics_process(_d: float) -> void:
 	for p in alive_players():
 		lead = maxf(lead, p.gx)
 		last = minf(last, p.gx)
+	_garage_tick(lead)
 	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger:
 		locked = true
 		lock_x = clampf(roundf(cam_x), 0, G.level_w - G.GAME_W)
@@ -1903,6 +1985,8 @@ func _physics_process(_d: float) -> void:
 	if lead - last > 60.0:
 		target = minf((lead + last) * 0.5 - G.GAME_W * 0.5, last - 40.0)
 	target = clampf(target, 0, G.level_w - G.GAME_W)
+	if fade_rect != null and garage_st < 3 and not tour:
+		target = minf(target, wdata.garage[3] - G.GAME_W)     # le repaire ne se voit qu'une fois la porte passée
 	if locked:
 		target = lock_x
 	else:

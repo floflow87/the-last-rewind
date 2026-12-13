@@ -7,6 +7,9 @@ var pidx := 0                # numéro du joueur (0 = J1)
 var dev := G.DEV_ANY         # périphérique qui le pilote
 var bot := false             # piloté par l'ordinateur (banc --coop)
 var hero_id := "nyssa"
+var cine := ""               # scène scriptée : "walk" (va se placer), "enter" (se retourne et entre de dos)
+var cine_t := 0
+var cine_to := Vector2.ZERO
 var lives := 3
 var lives_lost := 0
 var spd_mul := 1.0
@@ -1042,6 +1045,10 @@ func _physics_process(_d: float) -> void:
 	if G.game != null and G.game.ultra_t > G.game.ULTRA_OUT:
 		sync_node()      # Ultra : le héros qui la lance est piloté par la chorégraphie, les autres sont figés
 		return
+	if cine != "":
+		_cine_tick()
+		sync_node()
+		return
 	input_update(hitstop > 0)
 	if hitstop > 0:
 		hitstop -= 1
@@ -1403,6 +1410,13 @@ func _over(n: String, p: float) -> Array:
 func current_frame() -> Array:
 	if ultra_anim != "" and anims.has(ultra_anim):
 		return [ultra_anim, ultra_fi]
+	if cine == "enter":
+		if anims.has("enter"):
+			var a: Dictionary = anims["enter"]
+			return ["enter", mini(int(cine_t * a.fps / 60.0), int(a.frames) - 1)]
+		return _loop("walk", cine_t)
+	if cine == "walk":
+		return _loop("walk", anim_t) if state == ST.WALK else _loop("idle", anim)
 	match state:
 		ST.IDLE:
 			if weapon == "bar" and hero_id == "wu" and anims.has("bar_swing"):
@@ -1491,6 +1505,45 @@ func current_frame() -> Array:
 				return bend[clampi(int((1.0 - timer / 24.0) * bend.size()), 0, bend.size() - 1)]
 			return ["getup", seq[clampi(int((1.0 - timer / 24.0) * seq.size()), 0, seq.size() - 1)]]
 	return _loop("idle", anim)
+
+
+## Durée de l'entrée de dos (images de jeu)
+func cine_len() -> int:
+	if anims.has("enter"):
+		return int(anims["enter"].frames * 60.0 / anims["enter"].fps) - 10
+	return 100
+
+
+## Scène de la porte du repaire : il va se placer devant, puis se retourne et entre de dos
+func _cine_tick() -> void:
+	anim += 1
+	cine_t += 1
+	move = null
+	if cine == "walk":
+		var d := cine_to - Vector2(gx, gy)
+		if d.length() < 2.5:
+			gx = cine_to.x
+			gy = cine_to.y
+			state = ST.IDLE
+			if cine_t > 20:
+				cine = "enter"
+				cine_t = 0
+				facing = 1
+			return
+		cine_t = 0
+		state = ST.WALK
+		facing = 1 if d.x >= 0 else -1
+		gx += clampf(d.x, -2.1, 2.1)
+		gy += clampf(d.y, -1.5, 1.5)
+	elif cine == "enter" and anims.has("enter"):
+		# l'image rapetisse en s'éloignant : on la fait aussi remonter un peu vers le fond de la porte
+		if cine_t > 40 and cine_t < 150:
+			gy -= 0.16
+	elif cine == "enter" and not anims.has("enter"):
+		# pas d'animation de dos : il s'éloigne vers le fond et s'efface
+		state = ST.WALK
+		gy -= 0.5
+		alpha = maxf(0.0, 1.0 - cine_t / 90.0)
 
 
 func _draw() -> void:

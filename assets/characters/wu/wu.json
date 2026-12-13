@@ -408,6 +408,20 @@
    "loop": false,
    "res": 4,
    "cols": 24
+  },
+  "enter": {
+   "file": "wu_enter.png",
+   "frames": 38,
+   "w": 152.25,
+   "h": 91.5,
+   "origin": [
+    78.63,
+    90.98
+   ],
+   "fps": 15,
+   "loop": false,
+   "res": 4,
+   "cols": 26
   }
  },
  "standing_height": 72

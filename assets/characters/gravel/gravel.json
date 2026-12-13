@@ -367,6 +367,20 @@
    "loop": false,
    "res": 4,
    "cols": 24
+  },
+  "enter": {
+   "file": "gravel_enter.png",
+   "frames": 48,
+   "w": 253.0,
+   "h": 119.5,
+   "origin": [
+    139.84,
+    118.86
+   ],
+   "fps": 15,
+   "loop": false,
+   "res": 4,
+   "cols": 15
   }
  },
  "standing_height": 78

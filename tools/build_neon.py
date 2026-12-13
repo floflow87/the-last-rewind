@@ -146,7 +146,7 @@ while xx < LW * 2:
     xx += wall.shape[1] - 8
 
 # sols
-sol = np.asarray(Image.open(P + '62b_sol.png').convert('RGB')).astype(np.float32)
+sol = np.asarray(Image.open(P + '62c_sol.png').convert('RGB')).astype(np.float32)
 sol = np.asarray(Image.fromarray(sol.astype(np.uint8)).resize((round(1344 * 256 / 576), 256), Image.LANCZOS)).astype(np.float32)
 sol = np.dstack([sol * GAIN, np.full(sol.shape[:2], 255.0)])
 ground[:] = tile_blend(sol, LW * 2)
@@ -188,6 +188,39 @@ for z in zones:
         if z['name'] in DARK:
             l_ = img[..., :3].mean(2, keepdims=True)
             img[..., :3] = (img[..., :3] * 0.45 + l_ * 0.55) * DARK[z['name']]
+            # sol terne : sans néon, rien ne se reflète (fondu sur les bords de la façade)
+            gx0, gW = z['x'] * 2, z['w'] * 2
+            e = 90
+            ramp = np.ones(gW + 2 * e); ramp[:e] = np.linspace(0, 1, e); ramp[-e:] = np.linspace(1, 0, e)
+            a0, a1 = max(0, gx0 - e), min(ground.shape[1], gx0 + gW + e)
+            r_ = ramp[a0 - (gx0 - e):a1 - (gx0 - e)][None, :, None]
+            g = ground[:, a0:a1, :3]
+            lg = g.mean(2, keepdims=True)
+            dull = (lg * 0.9 + g * 0.1) * 0.62
+            dull = np.minimum(dull, 70.0 + (dull - 70.0) * 0.4)       # plus de reflets vifs
+            paint = ((g[..., 0] > 120) & (g[..., 1] > 80) & (g[..., 2] < 0.6 * g[..., 0]))[..., None]
+            dull = np.where(paint, g * 0.7, dull)                     # la peinture jaune reste jaune
+            ground[:, a0:a1, :3] = g * (1 - r_) + dull * r_
+            # un spot au mur : lampe chaude au-dessus d'une porte, sa lumière tombe sur le trottoir
+            fx = 0.32 if z['name'] == '55_immeuble_sombre' else 0.68
+            lx, ly = int(W2 * fx), int(h * 0.48)
+            yy_, xx_ = np.mgrid[0:h, 0:W2].astype(np.float32)
+            warm = np.array([255.0, 196.0, 120.0])
+            d2 = ((xx_ - lx) / 70.0) ** 2 + ((yy_ - ly) / 55.0) ** 2
+            halo = np.exp(-d2 * 1.6) * 0.75
+            cone = np.clip(1 - np.abs(xx_ - lx) / (14 + (yy_ - ly).clip(0) * 0.55), 0, 1) * ((yy_ > ly) * np.exp(-(yy_ - ly) / 260.0)) * 0.28
+            k_ = (halo + cone)[..., None] * (img[..., 3:] > 0)
+            img[..., :3] = img[..., :3] + (warm - img[..., :3]) * k_ * 0.6 + warm * k_ * 0.25
+            bulb = ((xx_ - lx) / 6.0) ** 2 + ((yy_ - ly) / 4.0) ** 2 < 1
+            img[bulb, :3] = [255, 240, 205]
+            img[(np.abs(xx_ - lx) < 9) & (yy_ > ly - 8) & (yy_ < ly - 3), :3] = [40, 36, 40]    # applique
+            gl = (x0 + (W - W2) // 2 + lx)
+            gy_, gx_ = np.mgrid[0:256, 0:160].astype(np.float32)
+            pool = np.exp(-(((gx_ - 80) / 70.0) ** 2 + ((gy_ - 10) / 40.0) ** 2) * 2.0)[..., None] * 0.5
+            b0 = max(0, gl - 80)
+            seg = ground[:, b0:b0 + 160, :3]
+            pp = pool[:, :seg.shape[1]]
+            ground[:, b0:b0 + 160, :3] = seg + (warm * 0.55 - seg) * pp * 0.6
         ox = x0 + (W - W2) // 2
         top = FLOOR + 4 - h
         over(street, img, ox, top)
@@ -331,7 +364,7 @@ gr = ground[..., :3]
 pud = []
 lum = gr.max(2)
 for xx in range(0, ground.shape[1], 16):
-    for yy in range(40, 256, 12):
+    for yy in range(58, 256, 12):
         if lum[yy, xx] > 200:
             pud.append([float(xx // 2), float(236 + yy // 2), 1 if gr[yy, xx, 2] > gr[yy, xx, 0] else 0])
 json.dump({'neons': neons, 'puddles': pud, 'vents': vents}, open(L + 'ambient.json', 'w'))
