@@ -19,6 +19,7 @@ var height := 100.0          # hauteur de l'effet en pixels de jeu
 var flip := false
 var gold := false            # variante dorée (supers de Wu)
 var violet := false          # variante violette (sorts de Wu)
+var blue := false            # variante bleue (Kade-Cop)
 var dir := 1.0               # sens (poings fantômes, dragon)
 var follow: Node2D = null    # éclat d'impact : reste collé à l'ennemi touché (même projeté)
 var follow_dx := 0.0
@@ -187,7 +188,7 @@ func _draw() -> void:
 					draw_colored_polygon(left + right, colr)
 				_ellipse(c, 14.0 * (1 - t), 4.0 * (1 - t), (Color(0.85, 0.6, 1.0) if violet else Color(1.0, 0.8, 0.4)) * Color(1, 1, 1, 0.8 * (1 - t)))
 		"ember":
-			var ec := Color(1.0, 0.92 - 0.25 * t, 0.45, 1 - t) if gold else Color(1.0, 0.75 - 0.4 * t, 0.2, 1 - t)
+			var ec := Color(0.5 + 0.3 * t, 0.8 - 0.2 * t, 1.0, 1 - t) if blue else (Color(1.0, 0.92 - 0.25 * t, 0.45, 1 - t) if gold else Color(1.0, 0.75 - 0.4 * t, 0.2, 1 - t))
 			if violet:
 				ec = Color(0.8 - 0.2 * t, 0.45, 1.0, 1 - t)
 			draw_line(c, c - Vector2(vel.x, -vel.y) * 2.2, ec, 2.0)

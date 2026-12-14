@@ -994,11 +994,13 @@ func _largage_impact() -> void:
 	G.shake = maxf(G.shake, 14.0)
 	G.super_flash = maxi(G.super_flash, 6)
 	# vraie explosion (planche tirée d'une vidéo, en additif), derrière lui
-	g.fx_sheet("explosion", gx, gy - 3, 205.0, facing < 0)   # juste derrière lui (tri par profondeur)
+	var cop := hero_id == "flic"      # Kade-Cop : flammes bleues de police
+	g.fx_sheet("explosion", gx, gy - 3, 205.0, facing < 0, false, cop)   # juste derrière lui (tri par profondeur)
 	for i in 26:
 		var a := randf_range(PI * 1.05, TAU * 0.98)
 		var em: Fx = g._fx("ember", gx, gy, 10, randi_range(26, 44))
 		em.vel = Vector2(cos(a) * randf_range(1.5, 5.0), -sin(a) * randf_range(2.5, 6.5))
+		em.blue = cop
 	for i in 6:
 		var sm: Fx = g._fx("smoke", gx + randf_range(-30, 30), gy - 1, randf_range(4, 20), randi_range(50, 80))
 		sm.size = randf_range(14, 24)
@@ -1028,10 +1030,11 @@ func _tick_blast_chain() -> void:
 			continue
 		var x: float = b[1]
 		if g.fx_sheet("fire_pillar", x, gy, randf_range(105.0, 130.0), randf() < 0.5) == null:
-			g.fx_sheet("fire_burst", x, gy + 7, randf_range(78.0, 98.0), randf() < 0.5)   # pied fondu, enfoncé sous le sol
+			g.fx_sheet("fire_burst", x, gy + 7, randf_range(78.0, 98.0), randf() < 0.5, false, hero_id == "flic")   # pied fondu, enfoncé sous le sol
 		for i in 5:
 			var em: Fx = g._fx("ember", x, gy, 6, randi_range(20, 32))
 			em.vel = Vector2(randf_range(-1.6, 1.6), randf_range(3.0, 6.0))
+			em.blue = hero_id == "flic"
 		G.shake = maxf(G.shake, 4.0)
 		# la flamme frappe ce qui se trouve dessus (une seule fois par pilier)
 		var m: Dictionary = Moves.get_move("dive_blast")
@@ -1539,6 +1542,10 @@ func current_frame() -> Array:
 				return ["atk2", 1]
 			# se baisse, attrape l'objet, se relève (images d'accroupissement du relevé)
 			var seq := [10, 9, 8, 8, 8, 8, 9, 10]
+			if hero_id == "flic":
+				# Kade-Cop : il plie les genoux comme à la réception d'un saut, attrape l'objet, se redresse
+				var squat := [["land", 3], ["land", 6], ["land", 9], ["land", 9], ["land", 9], ["land", 6], ["land", 3]]
+				return squat[clampi(int((1.0 - timer / 24.0) * squat.size()), 0, squat.size() - 1)]
 			if hero_id == "wu":
 				# Bu : il fléchit les jambes puis se penche, la main vers le sol, et se redresse
 				var bend := [["launcher", 1], ["launcher", 0], ["scoop", 0], ["scoop", 0], ["scoop", 0], ["launcher", 0], ["launcher", 1]]

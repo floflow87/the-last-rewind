@@ -73,6 +73,14 @@ func trap_near(l: float, r: float) -> Variant:
 	return null if c.is_empty() else c[randi() % c.size()][0]
 
 
+## Trappe ouverte sur l'eau à moins de r px du point (x, y) et visible à l'écran (null sinon)
+func trap_close(x: float, y: float, r: float, l: float, rr: float) -> Variant:
+	for h in holes:
+		if h[1] and h[0].x > l + 30 and h[0].x < rr - 30 and absf(h[0].x - x) < r and absf(h[0].y - y) < r * 0.8:
+			return h[0]
+	return null
+
+
 ## Une porte ou une cabine visible dans l'arène, au hasard (null s'il n'y en a pas).
 ## Une cabine ne laisse sortir qu'un seul ennemi : une fois servie, elle ne sert plus.
 func pick_spawner(l: float, r: float) -> Variant:

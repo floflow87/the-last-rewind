@@ -121,32 +121,32 @@ SPEC = {
         "call":         ("109_wu_appel_cut", 0, 29, "fixed", 12, False, False),
     },
     # Kade-Cop (le Flic Machine) : vidéos 140 à 153, détourage FIXED=1 process_e.py ... 240 497
-    "flic": {
-        "idle":         ("140_flic_attente", 0, 60, "fixed", 10, True, True, 3),
-        "walk":         ("141_flic_marche", 30, 105, "fixed", 16, True, False, 3),
+    "flic": {      # vidéos extraites à 24 i/s, détourage doux (SOFT=1 EDGE=50), planches en résolution 4
+        "idle":         ("140_flic_attente", 0, 60, "fixed", 12, True, True, 2),
+        "walk":         ("141_flic_marche", 30, 105, "fixed", 24, True, False, 2),
         "run":          ("142_flic_course", 30, 55, "fixed", 24, True, False),
-        "atk1":         ("143_flic_matraque", 2, 12, "fixed", 20, False, False),
-        "atk2":         ("143_flic_matraque", 14, 25, "fixed", 20, False, False),
-        "atk3":         ("143_flic_matraque", 26, 34, "fixed", 18, False, False),
-        "finisher":     ("143_flic_matraque", 36, 57, "fixed", 18, False, False),
-        "launcher":     ("144_flic_uppercut", 4, 22, "track", 18, False, False),
-        "jump":         ("144_flic_uppercut", 22, 34, "track", 10, True, False),
-        "land":         ("144_flic_uppercut", 36, 46, "track", 16, False, False),
-        "air_attack":   ("145_flic_coude", 12, 40, "track", 16, False, False, 2),
-        "slide":        ("146_flic_charge", 14, 46, "track", 16, False, False, 2),
-        "dodge":        ("147_flic_roulade", 6, 40, "track", 18, False, False, 2),
-        "hurt":         ("148_flic_touche-chute", 5, 9, "fixed", 14, False, False),
-        "airborne":     ("148_flic_touche-chute", 10, 24, "track", 12, False, False),
-        "knockdown":    ("148_flic_touche-chute", 26, 32, "fixed", 12, False, False),
-        "getup":        ("148_flic_touche-chute", 44, 58, "fixed", 14, False, False),
-        "taunt":        ("149_flic_sommation", 4, 46, "fixed", 12, False, False, 2),
-        "call":         ("149_flic_sommation", 6, 30, "fixed", 12, False, False, 2),
-        "shoot":        ("150_flic_arbitre", 8, 44, "fixed", 18, False, False, 2),
-        "super_charge": ("151_flic_tolerance-zero", 8, 18, "fixed", 12, False, False),
-        "super_spin":   ("151_flic_tolerance-zero", 18, 41, "fixed", 16, True, False),
-        "superair_dive":("152_flic_descente", 14, 25, "track", 12, True, False),
-        "superair_hit": ("152_flic_descente", 26, 46, "fixed", 14, False, False),
-        "enter":        ("153_flic_entree", 0, 22, "fixed", 12, False, False),
+        "atk1":         ("143_flic_matraque", 4, 24, "fixed", 30, False, False),
+        "atk2":         ("143_flic_matraque", 28, 50, "fixed", 30, False, False),
+        "atk3":         ("143_flic_matraque", 52, 68, "fixed", 30, False, False),
+        "finisher":     ("143_flic_matraque", 72, 114, "fixed", 30, False, False),
+        "launcher":     ("144_flic_uppercut", 8, 44, "track", 30, False, False),
+        "jump":         ("144_flic_uppercut", 44, 68, "track", 20, True, False),
+        "land":         ("144_flic_uppercut", 72, 92, "track", 30, False, False),
+        "air_attack":   ("145_flic_coude", 24, 80, "track", 30, False, False, 2),
+        "slide":        ("146_flic_charge", 28, 92, "track", 30, False, False, 2),
+        "dodge":        ("147_flic_roulade", 12, 80, "track", 30, False, False, 2),
+        "hurt":         ("148_flic_touche-chute", 10, 18, "fixed", 24, False, False),
+        "airborne":     ("148_flic_touche-chute", 20, 48, "track", 24, False, False),
+        "knockdown":    ("148_flic_touche-chute", 52, 64, "fixed", 24, False, False),
+        "getup":        ("148_flic_touche-chute", 88, 116, "fixed", 28, False, False),
+        "taunt":        ("149_flic_sommation", 8, 92, "fixed", 24, False, False, 2),
+        "call":         ("149_flic_sommation", 12, 60, "fixed", 24, False, False, 2),
+        "shoot":        ("150_flic_arbitre", 16, 88, "fixed", 30, False, False, 2),
+        "super_charge": ("151_flic_tolerance-zero", 16, 36, "fixed", 24, False, False),
+        "super_spin":   ("151_flic_tolerance-zero", 36, 82, "fixed", 30, True, False),
+        "superair_dive":("152_flic_descente", 28, 50, "track", 24, True, False),
+        "superair_hit": ("152_flic_descente", 52, 92, "fixed", 28, False, False),
+        "enter":        ("153_flic_entree", 0, 44, "fixed", 24, False, False),
     },
     "grunt": {
         "idle":      ("41_pilleur_attente-attaque", 0, 13, "fixed", 10, True, True),
@@ -186,7 +186,7 @@ def body_anchor(im):
     glow = (g > 170) & (b > 150) & (r < 140)
     dust = (abs(r - g) < 40) & (abs(g - b) < 40) & (r > 120)
     magenta = (r > 150) & (b > 110) & (g < 90)
-    body = (al > 0) & ~white & ~dust & (luma > (45 if HERO else 35))
+    body = (al > 128) & ~white & ~dust & (luma > (45 if HERO else 35))
     body &= ~glow if KIND == "nyssa" else ~magenta
     rows = np.where(body.sum(1) >= 2 * R)[0]
     if len(rows) == 0:
@@ -253,7 +253,7 @@ for name, sp in SPEC[KIND].items():
              "fps": fps, "loop": loop, "res": R}
     # réglages ajoutés à la main dans l'ancien JSON (phases d'attaque, échelle...) : conservés
     for kk, vv in old.get(name, {}).items():
-        if kk not in entry:
+        if kk not in entry and kk != "cols":      # (cols : propre à l'ancienne disposition de la planche)
             entry[kk] = vv
     o = old.get(name, {})
     man["anims"][name] = entry

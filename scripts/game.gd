@@ -1057,9 +1057,30 @@ func _coop_scale() -> void:
 
 
 const BOSSES := ["boss", "queen", "captain"]
+const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
+const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
+var diver_wait := 0
+var diver_cd := 0
 
 
-func spawn_enemy(k: String) -> void:
+## Le Bas-Port : les Plongeurs attendent sous l'eau. L'un d'eux jaillit dès qu'un héros passe près d'une trappe
+## ouverte à l'écran ; sinon ils sortent en dernier, 5 s après que tous les autres sont arrivés.
+func _diver_tick() -> void:
+	if street == null or not ("diver" in spawn_queue):
+		return
+	diver_wait += 1
+	diver_cd -= 1
+	if diver_cd <= 0 and diver_wait < DIVER_LAST:
+		for p in alive_players():
+			var tr = street.trap_close(p.gx, p.gy, DIVER_NEAR, lock_x, lock_x + G.GAME_W)
+			if tr != null:
+				spawn_queue.erase("diver")
+				spawn_enemy("diver", tr)
+				diver_cd = 50      # un seul à la fois par trappe
+				return
+
+
+func spawn_enemy(k: String, trap: Variant = null) -> void:
 	var side := -1 if randf() < 0.5 else 1
 	var x := lock_x - 30 if side < 0 else lock_x + G.GAME_W + 30
 	if x < 0:
@@ -1077,7 +1098,7 @@ func spawn_enemy(k: String) -> void:
 	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
 	# Le Bas-Port : le Plongeur jaillit d'une trappe ouverte sur l'eau, si l'une est à l'écran
 	if street != null and k == "diver":
-		var tr = street.trap_near(lock_x, lock_x + G.GAME_W)
+		var tr = trap if trap != null else street.trap_near(lock_x, lock_x + G.GAME_W)
 		if tr != null:
 			e.gx = tr.x
 			e.gy = tr.y
@@ -1113,10 +1134,11 @@ func _fx(kind: String, x: float, y: float, z: float, life: int) -> Fx:
 var _vfx := {}
 var _add_mat: ShaderMaterial
 var _violet_mat: ShaderMaterial
+var _blue_mat: ShaderMaterial
 
 
 ## Effet en planche (assets/fx/<nom>.png + .json), joué une fois en mode additif, ancré au sol en (x, y)
-func fx_sheet(name: String, x: float, y: float, height: float, flip := false, violet := false) -> Fx:
+func fx_sheet(name: String, x: float, y: float, height: float, flip := false, violet := false, blue := false) -> Fx:
 	if not _vfx.has(name):
 		if not FileAccess.file_exists("res://assets/fx/%s.json" % name):
 			return null
@@ -1154,13 +1176,29 @@ void fragment() {
 }"""
 		_violet_mat = ShaderMaterial.new()
 		_violet_mat.shader = sv
+	if blue and _blue_mat == null:
+		# Kade-Cop : même détourage, flamme recolorée en bleu électrique (cœur presque blanc)
+		var sb := Shader.new()
+		sb.code = """shader_type canvas_item;
+render_mode blend_mix;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float l = max(c.r, max(c.g, c.b));
+	float a = clamp((l - 0.07) / 0.45, 0.0, 1.0);
+	float h = clamp((c.g + c.b * 0.5) / max(l, 0.3), 0.0, 1.0);
+	vec3 col = mix(vec3(0.05, 0.18, 0.7), vec3(0.25, 0.62, 1.0), smoothstep(0.1, 0.6, h));
+	col = mix(col, vec3(0.88, 0.96, 1.0), smoothstep(0.7, 1.0, h));
+	COLOR = vec4(col, a * COLOR.a);
+}"""
+		_blue_mat = ShaderMaterial.new()
+		_blue_mat.shader = sb
 	var m: Dictionary = _vfx[name]
 	var f := _fx("sheet", x, y, 0, int(ceil(m.frames * 60.0 / m.fps)))
 	f.sheet = m
 	f.tex = m.tex
 	f.height = height
 	f.flip = flip
-	f.material = _violet_mat if violet else _add_mat
+	f.material = _blue_mat if blue else (_violet_mat if violet else _add_mat)
 	return f
 
 
@@ -2096,8 +2134,20 @@ func _physics_process(_d: float) -> void:
 	if locked:
 		if spawn_queue.size() > 0:
 			spawn_timer -= 1
+			_diver_tick()
 			if spawn_timer <= 0:
-				spawn_enemy(spawn_queue.pop_front())
+				var k: String = ""
+				for q in spawn_queue:
+					if q != "diver" or street == null:
+						k = q
+						break
+				if k != "":
+					spawn_queue.erase(k)
+					spawn_enemy(k)
+					diver_wait = 0
+				elif diver_wait >= DIVER_LAST:
+					# plus que des Plongeurs : ils sortent en dernier, 5 s après le dernier renfort
+					spawn_enemy(spawn_queue.pop_front())
 				spawn_timer = maxi(20, 45 - 8 * (_coop_n() - 1))     # coop : les renforts arrivent plus vite
 		elif get_tree().get_nodes_in_group("enemies").is_empty():
 			locked = false

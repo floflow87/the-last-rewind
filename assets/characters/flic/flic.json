@@ -3,31 +3,32 @@
  "anims": {
   "idle": {
    "file": "flic_idle.png",
-   "frames": 80,
-   "w": 72,
-   "h": 81,
+   "frames": 90,
+   "w": 73,
+   "h": 82,
    "origin": [
     39.0,
     81.0
    ],
-   "fps": 10,
+   "fps": 12,
    "loop": true,
-   "res": 3,
-   "cols": 37
+   "res": 4,
+   "cols": 28
   },
   "walk": {
    "file": "flic_walk.png",
-   "frames": 26,
+   "frames": 38,
    "w": 91,
    "h": 96,
    "origin": [
-    52.0,
+    51.0,
     94.0
    ],
-   "fps": 16,
+   "fps": 24,
    "loop": true,
-   "res": 3,
-   "scale": 0.86
+   "res": 4,
+   "scale": 0.9,
+   "cols": 22
   },
   "run": {
    "file": "flic_run.png",
@@ -40,308 +41,323 @@
    ],
    "fps": 24,
    "loop": true,
-   "res": 3,
-   "scale": 0.78
+   "res": 4,
+   "scale": 0.82,
+   "cols": 22
   },
   "atk1": {
    "file": "flic_atk1.png",
-   "frames": 11,
+   "frames": 21,
    "w": 172,
    "h": 80,
    "origin": [
     44.0,
     79.0
    ],
-   "fps": 20,
+   "fps": 30,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "cols": 11
   },
   "atk2": {
    "file": "flic_atk2.png",
-   "frames": 12,
-   "w": 118,
-   "h": 94,
+   "frames": 23,
+   "w": 120,
+   "h": 95,
    "origin": [
-    67.0,
-    93.0
+    68.0,
+    94.0
    ],
-   "fps": 20,
+   "fps": 30,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "cols": 17
   },
   "atk3": {
    "file": "flic_atk3.png",
-   "frames": 9,
-   "w": 114,
-   "h": 96,
+   "frames": 17,
+   "w": 115,
+   "h": 101,
    "origin": [
-    63.0,
-    95.0
+    62.0,
+    100.0
    ],
-   "fps": 18,
+   "fps": 30,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "finisher": {
    "file": "flic_finisher.png",
-   "frames": 22,
-   "w": 195,
-   "h": 105,
+   "frames": 43,
+   "w": 194,
+   "h": 112,
    "origin": [
-    67.0,
-    102.0
+    66.0,
+    101.0
    ],
-   "fps": 18,
+   "fps": 30,
    "loop": false,
-   "res": 3,
-   "cols": 14
+   "res": 4,
+   "cols": 10
   },
   "launcher": {
    "file": "flic_launcher.png",
-   "frames": 19,
-   "w": 111,
-   "h": 103,
+   "frames": 37,
+   "w": 113,
+   "h": 102,
    "origin": [
-    41.0,
-    102.0
+    39.0,
+    100.0
    ],
-   "fps": 18,
+   "fps": 30,
    "loop": false,
-   "res": 3,
-   "root_end": 35.8
+   "res": 4,
+   "root_end": 38.2,
+   "cols": 18
   },
   "jump": {
    "file": "flic_jump.png",
-   "frames": 13,
-   "w": 69,
-   "h": 98,
+   "frames": 25,
+   "w": 72,
+   "h": 97,
    "origin": [
     38.0,
-    97.0
+    95.0
    ],
-   "fps": 10,
+   "fps": 20,
    "loop": true,
-   "res": 3,
-   "root_end": -0.3
+   "res": 4,
+   "root_end": 0.6
   },
   "land": {
    "file": "flic_land.png",
-   "frames": 11,
-   "w": 132,
-   "h": 101,
+   "frames": 21,
+   "w": 133,
+   "h": 102,
    "origin": [
-    60.0,
+    86.0,
     100.0
    ],
-   "fps": 16,
+   "fps": 30,
    "loop": false,
-   "res": 3,
-   "root_end": -2.5
+   "res": 4,
+   "root_end": -26.6,
+   "cols": 15
   },
   "air_attack": {
    "file": "flic_air_attack.png",
-   "frames": 15,
-   "w": 80,
-   "h": 87,
+   "frames": 29,
+   "w": 90,
+   "h": 88,
    "origin": [
-    34.0,
-    86.0
+    36.0,
+    85.0
    ],
-   "fps": 16,
+   "fps": 30,
    "loop": false,
-   "res": 3,
-   "root_end": 1.8
+   "res": 4,
+   "root_end": 3.8,
+   "cols": 22
   },
   "slide": {
    "file": "flic_slide.png",
-   "frames": 17,
-   "w": 160,
-   "h": 82,
+   "frames": 33,
+   "w": 146,
+   "h": 83,
    "origin": [
-    73.0,
+    62.0,
     80.0
    ],
-   "fps": 16,
+   "fps": 30,
    "loop": false,
-   "res": 3,
-   "root_end": -5.3
+   "res": 4,
+   "root_end": 3.2,
+   "cols": 14
   },
   "dodge": {
    "file": "flic_dodge.png",
-   "frames": 18,
-   "w": 170,
-   "h": 67,
+   "frames": 35,
+   "w": 169,
+   "h": 73,
    "origin": [
-    88.0,
-    66.0
+    58.0,
+    71.0
    ],
-   "fps": 18,
+   "fps": 30,
    "loop": false,
-   "res": 3,
-   "root_end": 20.0,
-   "cols": 16
+   "res": 4,
+   "root_end": 48.2,
+   "cols": 12
   },
   "hurt": {
    "file": "flic_hurt.png",
-   "frames": 5,
-   "w": 170,
-   "h": 110,
+   "frames": 9,
+   "w": 167,
+   "h": 108,
    "origin": [
-    68.0,
-    102.0
+    65.0,
+    101.0
    ],
-   "fps": 14,
+   "fps": 24,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "airborne": {
    "file": "flic_airborne.png",
-   "frames": 15,
-   "w": 223,
-   "h": 116,
+   "frames": 29,
+   "w": 241,
+   "h": 114,
    "origin": [
-    101.0,
-    113.0
+    118.0,
+    111.0
    ],
-   "fps": 12,
+   "fps": 24,
    "loop": false,
-   "res": 3,
-   "cols": 12
+   "res": 4,
+   "cols": 8
   },
   "knockdown": {
    "file": "flic_knockdown.png",
-   "frames": 7,
+   "frames": 13,
    "w": 98,
    "h": 32,
    "origin": [
-    87.0,
+    86.0,
     28.0
    ],
-   "fps": 12,
+   "fps": 24,
    "loop": false,
-   "res": 3
+   "res": 4
   },
   "getup": {
    "file": "flic_getup.png",
-   "frames": 15,
-   "w": 124,
-   "h": 84,
+   "frames": 29,
+   "w": 125,
+   "h": 83,
    "origin": [
-    87.0,
-    80.0
+    86.0,
+    79.0
    ],
-   "fps": 14,
+   "fps": 28,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "cols": 16
   },
   "taunt": {
    "file": "flic_taunt.png",
-   "frames": 22,
+   "frames": 43,
    "w": 104,
+   "h": 102,
+   "origin": [
+    44.0,
+    101.0
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 19
+  },
+  "call": {
+   "file": "flic_call.png",
+   "frames": 25,
+   "w": 102,
+   "h": 81,
+   "origin": [
+    44.0,
+    80.0
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 20
+  },
+  "shoot": {
+   "file": "flic_shoot.png",
+   "frames": 37,
+   "w": 147,
    "h": 102,
    "origin": [
     45.0,
     101.0
    ],
-   "fps": 12,
+   "fps": 30,
    "loop": false,
-   "res": 3
-  },
-  "call": {
-   "file": "flic_call.png",
-   "frames": 13,
-   "w": 104,
-   "h": 81,
-   "origin": [
-    45.0,
-    80.0
-   ],
-   "fps": 12,
-   "loop": false,
-   "res": 3
-  },
-  "shoot": {
-   "file": "flic_shoot.png",
-   "frames": 19,
-   "w": 147,
-   "h": 103,
-   "origin": [
-    45.0,
-    102.0
-   ],
-   "fps": 18,
-   "loop": false,
-   "res": 3,
-   "cols": 18
+   "res": 4,
+   "cols": 13
   },
   "super_charge": {
    "file": "flic_super_charge.png",
-   "frames": 11,
-   "w": 207,
-   "h": 114,
+   "frames": 21,
+   "w": 205,
+   "h": 115,
    "origin": [
-    101.0,
-    99.0
+    96.0,
+    101.0
    ],
-   "fps": 12,
+   "fps": 24,
    "loop": false,
-   "res": 3
+   "res": 4,
+   "scale": 0.83,
+   "cols": 9
   },
   "super_spin": {
    "file": "flic_super_spin.png",
-   "frames": 24,
-   "w": 207,
-   "h": 116,
+   "frames": 47,
+   "w": 205,
+   "h": 115,
    "origin": [
-    101.0,
+    96.0,
     101.0
    ],
-   "fps": 16,
+   "fps": 30,
    "loop": true,
-   "res": 3,
-   "cols": 13
+   "res": 4,
+   "scale": 0.83,
+   "cols": 9
   },
   "superair_dive": {
    "file": "flic_superair_dive.png",
-   "frames": 12,
-   "w": 146,
-   "h": 103,
+   "frames": 23,
+   "w": 177,
+   "h": 104,
    "origin": [
-    65.0,
-    102.0
+    120.0,
+    101.0
    ],
-   "fps": 12,
+   "fps": 24,
    "loop": true,
-   "res": 3,
-   "root_end": -3.3
+   "res": 4,
+   "root_end": -5.4,
+   "cols": 11
   },
   "superair_hit": {
    "file": "flic_superair_hit.png",
-   "frames": 21,
-   "w": 206,
-   "h": 117,
+   "frames": 41,
+   "w": 205,
+   "h": 114,
    "origin": [
-    88.0,
-    104.0
+    87.0,
+    102.0
    ],
-   "fps": 14,
+   "fps": 28,
    "loop": false,
-   "res": 3,
-   "cols": 13
+   "res": 4,
+   "cols": 9
   },
   "enter": {
    "file": "flic_enter.png",
-   "frames": 23,
+   "frames": 45,
    "w": 56,
-   "h": 90,
+   "h": 89,
    "origin": [
     22.0,
-    89.0
+    88.0
    ],
-   "fps": 12,
+   "fps": 24,
    "loop": false,
-   "res": 3,
-   "scale": 0.9
+   "res": 4,
+   "scale": 0.91,
+   "cols": 36
   }
  },
  "standing_height": 80

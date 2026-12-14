@@ -36,6 +36,43 @@ def mask(a):
     fg &= n >= 2
     return fg
 
+def soft_alpha(a, fg):
+    """SOFT=1 : opacité progressive (halos électriques, dôme d'énergie) au lieu du tout ou rien.
+    L'intérieur du personnage reste opaque ; les lueurs reliées au fond gardent une opacité selon leur écart au fond,
+    puis la couleur est « dé-mélangée » du violet. EDGE=n : ce qui touche le bord de la vidéo s'estompe sur n px."""
+    bg = bg_color(a)
+    af = a.astype(np.float32)
+    d = np.sqrt(((af - bg) ** 2).sum(2))
+    al = np.clip((d - FLAT_T) / 70.0, 0, 1)
+    # intérieur de la silhouette : opaque ; seule une bande au bord du fond garde l'opacité progressive (halos)
+    band = ~fg
+    for _ in range(int(os.environ.get("BAND", "7"))):
+        g_ = band.copy()
+        g_[1:] |= band[:-1]; g_[:-1] |= band[1:]; g_[:, 1:] |= band[:, :-1]; g_[:, :-1] |= band[:, 1:]
+        band = g_
+    al = np.where(fg & ~band, 1.0, np.where(fg, np.maximum(al, 0.35), al))
+    edge = int(os.environ.get("EDGE", "0"))
+    if edge:
+        h, w = al.shape
+        rx = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / edge, 0, 1)
+        ry = np.clip(np.minimum(np.arange(h), h - 1 - np.arange(h)) / edge, 0, 1)
+        al = al * (rx[None, :] * ry[:, None]) ** 1.2
+    w_ = al[..., None]
+    rgb = np.where(w_ > 0.02, (af - bg * (1 - w_)) / np.maximum(w_, 0.02), 0)
+    return np.clip(rgb, 0, 255), al
+
+
+def downscale_soft(rgb, al, scale):
+    h, w = al.shape
+    nw, nh = round(w * scale), round(h * scale)
+    chans = [Image.fromarray((rgb[..., i] * al).astype(np.float32)) for i in range(3)] + [Image.fromarray(al.astype(np.float32))]
+    p = np.stack([np.asarray(c.resize((nw, nh), Image.BOX)) for c in chans], 2)
+    alpha = p[..., 3]
+    out = np.where(alpha[..., None] > 1e-3, p[..., :3] / np.maximum(alpha[..., None], 1e-3), 0)
+    alpha = np.where(alpha < 0.04, 0, alpha)
+    return Image.fromarray(np.dstack([np.clip(out, 0, 255), alpha * 255]).astype(np.uint8), "RGBA")
+
+
 def body_mask(a, fg):
     """Pixels du corps seulement (sans traînées blanches ni aura cyan) pour calculer les ancrages."""
     r, g, b = [a[..., i].astype(np.int32) for i in range(3)]
@@ -70,7 +107,10 @@ for vid in sorted(os.listdir(SRC)):
     os.makedirs(od, exist_ok=True)
     frames = []
     for i, (a, fg) in enumerate(zip(arrs, fgs)):
-        img = downscale(a, fg, scale)
+        if os.environ.get("SOFT"):
+            img = downscale_soft(*soft_alpha(a, fg), scale)
+        else:
+            img = downscale(a, fg, scale)
         img.save(os.path.join(od, f"{i:03d}.png"))
         bm = body_mask(a, fg)
         ys, xs = np.where(bm)
