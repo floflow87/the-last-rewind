@@ -51,6 +51,19 @@ def soft_alpha(a, fg):
         g_[1:] |= band[:-1]; g_[:-1] |= band[1:]; g_[:, 1:] |= band[:, :-1]; g_[:, :-1] |= band[:, 1:]
         band = g_
     al = np.where(fg & ~band, 1.0, np.where(fg, np.maximum(al, 0.35), al))
+    if os.environ.get("GLOW"):
+        # GLOW=1 : lueurs bleues (électricité, dôme, flammes) = lumière ajoutée au fond violet.
+        # Opacité = projection de l'écart au fond sur une couleur de lueur bleu pâle, même à l'intérieur
+        # de la silhouette : plus de halo violet sombre opaque autour de la matraque ou des flammes.
+        diff = af - bg
+        added = diff.min(2) > -16                       # plus clair que le fond sur chaque canal : de la lumière ajoutée
+        luma = af @ np.array([0.3, 0.59, 0.11])
+        glowish = added & (((diff[..., 2] > diff[..., 0] + 20) & (diff[..., 2] > 18))   # lueur bleue
+                           | ((luma < 90) & (af[..., 2] > af[..., 1] + 22)               # frange violette sombre
+                              & (diff[..., 2] >= diff[..., 0] - 5)))                      # (pas les bruns de l'armure)
+        v = np.array([190.0, 220.0, 255.0]) - bg
+        t = np.clip((diff * v).sum(2) / (v * v).sum() * 1.15, 0, 1)
+        al = np.where(glowish, t, al)
     edge = int(os.environ.get("EDGE", "0"))
     if edge:
         h, w = al.shape

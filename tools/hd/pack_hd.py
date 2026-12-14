@@ -120,7 +120,8 @@ SPEC = {
         # « _cut » = images 4-11 puis 23-44 renumérotées 0-29, fond nettoyé autour du corps à partir de 15
         "call":         ("109_wu_appel_cut", 0, 29, "fixed", 12, False, False),
     },
-    # Kade-Cop (le Flic Machine) : vidéos 140 à 153, détourage FIXED=1 process_e.py ... 240 497
+    # Kade-Cop (le Flic Machine) : vidéos 140 à 157, détourage FIXED=1 process_e.py ... 320 499
+    # (154-157, filmées plus large : REF 482 / 302 / 505 / 490, EDGE=30)
     "flic": {      # vidéos extraites à 24 i/s, détourage doux (SOFT=1 EDGE=50), planches en résolution 4
         "idle":         ("140_flic_attente", 0, 60, "fixed", 12, True, True, 2),
         "walk":         ("141_flic_marche", 30, 105, "fixed", 24, True, False, 2),
@@ -129,10 +130,10 @@ SPEC = {
         "atk2":         ("143_flic_matraque", 28, 50, "fixed", 30, False, False),
         "atk3":         ("143_flic_matraque", 52, 68, "fixed", 30, False, False),
         "finisher":     ("143_flic_matraque", 72, 114, "fixed", 30, False, False),
-        "launcher":     ("144_flic_uppercut", 8, 44, "track", 30, False, False),
-        "jump":         ("144_flic_uppercut", 44, 68, "track", 20, True, False),
-        "land":         ("144_flic_uppercut", 72, 92, "track", 30, False, False),
-        "air_attack":   ("145_flic_coude", 24, 80, "track", 30, False, False, 2),
+        "launcher":     ("155_flic_uppercut-large", 20, 40, "track", 30, False, False),
+        "jump":         ("155_flic_uppercut-large", 40, 68, "track", 20, True, False),
+        "land":         ("155_flic_uppercut-large", 76, 96, "track", 30, False, False),
+        "air_attack":   ("154_flic_coup-pied-aerien", 46, 88, "track", 30, False, False, 2),
         "slide":        ("146_flic_charge", 28, 92, "track", 30, False, False, 2),
         "dodge":        ("147_flic_roulade", 12, 80, "track", 30, False, False, 2),
         "hurt":         ("148_flic_touche-chute", 10, 18, "fixed", 24, False, False),
@@ -142,10 +143,10 @@ SPEC = {
         "taunt":        ("149_flic_sommation", 8, 92, "fixed", 24, False, False, 2),
         "call":         ("149_flic_sommation", 12, 60, "fixed", 24, False, False, 2),
         "shoot":        ("150_flic_arbitre", 16, 88, "fixed", 30, False, False, 2),
-        "super_charge": ("151_flic_tolerance-zero", 16, 36, "fixed", 24, False, False),
-        "super_spin":   ("151_flic_tolerance-zero", 36, 82, "fixed", 30, True, False),
+        "super_charge": ("156_flic_tolerance-zero-large", 4, 40, "fixed", 24, False, False),
+        "super_spin":   ("156_flic_tolerance-zero-large", 54, 100, "fixed", 30, True, False),
         "superair_dive":("152_flic_descente", 28, 50, "track", 24, True, False),
-        "superair_hit": ("152_flic_descente", 52, 92, "fixed", 28, False, False),
+        "superair_hit": ("157_flic_descente-large", 45, 96, "fixed", 28, False, False, 1, 100),
         "enter":        ("153_flic_entree", 0, 44, "fixed", 24, False, False),
     },
     "grunt": {
@@ -216,7 +217,7 @@ for name, sp in SPEC[KIND].items():
         if name in old:
             man["anims"][name] = old[name]      # vidéo pas encore là : planche précédente gardée
         continue
-    f0 = body_anchor(load(vk, 0))
+    f0 = body_anchor(load(vk, sp[8] if len(sp) > 8 else 0))   # 9e champ : image de référence des pieds (mode fixed)
     idx = list(range(a, b + 1, step))
     if pingpong:
         idx += list(range(b - 1, a, -1))

@@ -146,6 +146,9 @@ def build(key, cfg):
             im = Image.fromarray(p.astype(np.uint8), 'RGBA').resize((pw, ph), Image.LANCZOS)
             q = np.asarray(im).astype(np.float32)
             q[..., :3] = np.where(q[..., 3:] > 0, q[..., :3] * 255 / np.maximum(q[..., 3:], 1), 0)
+            if cfg.get('opaque'):
+                # « opaque » : aucun pixel semi-transparent, le personnage est plein (bord net)
+                q[..., 3] = np.where(q[..., 3] >= 110, 255, 0)
             strip.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'), ((k % cols) * pw, (k // cols) * ph))
         fn = f'{key}_{name}.png'
         strip.save(f'{OUT}/{key}/{fn}')

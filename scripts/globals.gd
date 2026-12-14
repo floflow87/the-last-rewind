@@ -576,6 +576,12 @@ func pad_pressed(b: JoyButton) -> bool:
 
 
 ## Dessine ✕ ○ □ △ en vectoriel (les polices n'ont pas toujours ces signes). Renvoie false pour un autre libellé.
+## Petit triangle plein (dir 1 = vers la droite, -1 = vers la gauche). Jamais de caractères ► ◄ ▶ ◀ dans les textes :
+## la police ne les a pas et affiche une case vide à la place.
+func draw_tri(ci: CanvasItem, c: Vector2, dir: int, s: float, col: Color) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(dir * s, 0), c + Vector2(-dir * s * 0.8, -s), c + Vector2(-dir * s * 0.8, s)]), col)
+
+
 func draw_glyph(ci: CanvasItem, c: Vector2, label: String, r: float, col: Color) -> bool:
 	var w := maxf(1.0, r * 0.32)
 	match label:
@@ -686,7 +692,7 @@ func audio_bus(name: String) -> int:
 	return i
 
 
-## Ligne de réglage du son : ✕ coupe / remet, ◄ ► change le volume
+## Ligne de réglage du son : ✕ coupe / remet, gauche / droite change le volume
 func audio_toggle(music: bool) -> void:
 	if music:
 		music_on = not music_on
@@ -793,7 +799,7 @@ func opt_activate(row: Array) -> bool:
 	return true
 
 
-## ◄ ► sur une ligne de son : renvoie false si la ligne n'a pas de jauge
+## gauche / droite sur une ligne de son : renvoie false si la ligne n'a pas de jauge
 func opt_step(row: Array, d: int) -> bool:
 	match row[2] if row.size() > 2 else "":
 		"mus": audio_step(true, d)
@@ -820,9 +826,9 @@ func draw_opt_value(ci: CanvasItem, f: Font, x1: float, y: float, row: Array, k:
 	if kind == "mus" or kind == "sfx":
 		var v: int = music_vol if kind == "mus" else sfx_vol
 		var gx := x1 - 34 - VOL_STEPS * 5
-		ci.draw_string(f, Vector2(gx - 9, y), "◄", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(dim, k))
+		draw_tri(ci, Vector2(gx - 5, y - 2.5), -1, 2.2, Color(dim, k))
 		for i in VOL_STEPS:
 			var hh := 3.0 + i * 0.6
 			var c := Color(teal, k * (1.0 if on else 0.35)) if i < v else Color(0.25, 0.21, 0.38, k)
 			ci.draw_rect(Rect2(gx + i * 5, y - hh, 3.5, hh), c)
-		ci.draw_string(f, Vector2(gx + VOL_STEPS * 5 + 1, y), "►", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(dim, k))
+		draw_tri(ci, Vector2(gx + VOL_STEPS * 5 + 4, y - 2.5), 1, 2.2, Color(dim, k))

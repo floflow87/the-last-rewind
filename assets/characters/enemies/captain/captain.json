@@ -30,19 +30,19 @@
   },
   "attack": {
    "file": "captain_attack.png",
-   "frames": 23,
-   "w": 190,
-   "h": 105,
+   "frames": 22,
+   "w": 244,
+   "h": 145,
    "origin": [
-    92,
-    104
+    97,
+    143
    ],
    "fps": 14,
    "loop": false,
    "res": 3,
-   "cols": 14,
+   "cols": 11,
    "phases": [
-    4,
+    6,
     15
    ]
   },

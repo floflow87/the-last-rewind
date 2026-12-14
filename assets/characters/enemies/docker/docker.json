@@ -28,50 +28,51 @@
   },
   "throw": {
    "file": "docker_throw.png",
-   "frames": 18,
-   "w": 95,
-   "h": 95,
+   "frames": 19,
+   "w": 143,
+   "h": 125,
    "origin": [
-    46,
-    94
+    79,
+    124
    ],
    "fps": 12,
    "loop": false,
    "res": 3,
    "phases": [
-    8,
-    10
+    11,
+    13
    ]
   },
   "attack": {
    "file": "docker_attack.png",
-   "frames": 16,
-   "w": 95,
-   "h": 95,
+   "frames": 17,
+   "w": 143,
+   "h": 125,
    "origin": [
-    46,
-    94
+    79,
+    124
    ],
    "fps": 12,
    "loop": false,
    "res": 3,
    "phases": [
-    7,
-    10
+    11,
+    13
    ]
   },
   "pickup": {
    "file": "docker_pickup.png",
-   "frames": 20,
-   "w": 84,
-   "h": 95,
+   "frames": 23,
+   "w": 167,
+   "h": 118,
    "origin": [
-    32,
-    94
+    70,
+    117
    ],
    "fps": 12,
    "loop": false,
    "res": 3,
+   "cols": 16,
    "phases": [
     10,
     12

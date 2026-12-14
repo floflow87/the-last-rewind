@@ -33,6 +33,7 @@ var sparks: Array = []     # [x, y, vx, vy, âge]
 var arcs: Array = []       # [x, y, âge] éclairs électriques
 var flashes: Array = []    # [x, y, âge]
 var spouts: Array = []     # gouttières qui coulent : [x, y bouche, y arrivée] (Le Bas-Port)
+var pump: Dictionary = {}  # salle des pompes (boss du Bas-Port) : chutes d'eau, canal, rambarde, cendrier
 var fog: Array = []        # Le Bas-Port : nappes de brouillard [x écran, y, rayon, vitesse, phase, devant ?]
 
 
@@ -54,12 +55,15 @@ func _ready() -> void:
 		# fumée qui sort des grilles et des plaques d'égout de la rue, et du cendrier du repaire de la Reine
 		var wd: Dictionary = G.load_json(dir + "world.json")
 		spouts = wd.get("spouts", [])
+		pump = wd.get("pump_room", {})
+		for a in pump.get("ashtrays", []):
+			vents.append([float(a[0]), float(a[1]), 4])
 		if wd.get("weather", "") != "fog":      # (les trappes du port ne fument pas)
 			for g in wd.get("drains", []):
 				vents.append([float(g[0]), float(g[1]) - 2.0, 2])
 			for m in wd.get("manholes", []):
 				vents.append([float(m[0]), float(m[1]) - 3.0, 2])
-		if wd.has("garage"):
+		if wd.has("garage") and pump.is_empty():
 			vents.append([ASHTRAY.x, ASHTRAY.y, 3])
 	puddles = d.get("puddles", [])
 	for n in neons:
@@ -190,6 +194,10 @@ func _draw() -> void:
 		var k: float = float(p[5]) / p[6]
 		var a: float = (1.0 - k) * minf(1.0, k * 6.0)
 		var pos := Vector2(p[0], p[1])
+		if p[7] == 5:
+			# filet continu : une bouffée par image, qui s'étale et pâlit en montant
+			draw_circle(pos, p[4], Color(0.78, 0.8, 0.88, 0.17 * a))
+			continue
 		if p[7] == 3:
 			# fumée de cigarette : fine, bleutée
 			draw_circle(pos, p[4], Color(0.8, 0.82, 0.9, 0.3 * a))
@@ -200,6 +208,7 @@ func _draw() -> void:
 		draw_circle(pos, p[4], Color(tint, 0.15 * a))
 		draw_circle(pos + Vector2(-p[4] * 0.3, -p[4] * 0.25), p[4] * 0.55, Color(tint.lightened(0.15), 0.1 * a))
 	_draw_spouts(cx)
+	_draw_pump(cx)
 	# pluie lointaine et moyenne : derrière les personnages
 	_draw_rain(self, cx, false)
 	_draw_fog(self, cx, false)
@@ -211,6 +220,74 @@ func _draw() -> void:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(1.0, 0.6, 0.3, al + 0.2))
 		else:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(0.75, 0.7, 0.72, al))
+
+
+## Salle des pompes : l'eau qui jaillit des trois bouches et file dans le canal, derrière la rambarde peinte
+func _pump_hidden(x: float, y: float) -> bool:
+	var rl: Array = pump.get("rail", [0, 0])
+	if y >= rl[0] and y <= rl[1]:
+		return true
+	for po in pump.get("posts", []):
+		if x >= po[0] and x <= po[1]:
+			return true
+	return false
+
+
+func _draw_pump(cx: float) -> void:
+	if pump.is_empty():
+		return
+	var ch: Array = pump.channel
+	if ch[1] < cx - 20 or ch[0] > cx + G.GAME_W + 20:
+		return
+	for f in pump.falls:
+		var x0: float = f[0]
+		var x1: float = f[1]
+		var y0: float = f[2]
+		var y1: float = f[3]
+		# rideau d'eau : chaque colonne a ses filets clairs qui descendent, à sa propre vitesse
+		for xi in range(int(x0), int(x1)):
+			var x := float(xi)
+			var hsh := fmod(sin(xi * 12.9898) * 43758.5453, 1.0)
+			hsh = absf(hsh)
+			var spd := 1.4 + hsh * 0.9
+			for yi in range(int(y0), int(y1)):
+				var y := float(yi)
+				if _pump_hidden(x, y):
+					continue
+				var v := fmod(y - t * spd + hsh * 40.0, 7.0)
+				if v < 0.0:
+					v += 7.0
+				if v < 2.2:
+					var k := (y - y0) / (y1 - y0)
+					draw_rect(Rect2(x, y, 1, 1), Color(0.78, 0.95, 1.0, (0.28 + 0.3 * k) * (1.0 - v / 2.2)))
+		# écume au pied de la chute : gerbes blanches qui sautent et retombent
+		var w := x1 - x0
+		for j in 14:
+			var ph := fmod(t * (0.045 + (j % 4) * 0.008) + j * 0.29, 1.0)
+			var px := x0 + fmod(j * 7.31, w) + (ph - 0.5) * 3.0
+			var py := y1 - 1.0 - sin(ph * PI) * (2.0 + (j % 3) * 1.6)
+			if not _pump_hidden(px, py):
+				draw_rect(Rect2(roundf(px), roundf(py), 1, 1), Color(0.92, 1.0, 1.0, 0.85 * (1.0 - ph)))
+		# brume qui monte de l'impact
+		for j in 3:
+			var ph := fmod(t * 0.006 + j * 0.33, 1.0)
+			var mx := x0 + w * (0.25 + 0.25 * j) + sin(t * 0.02 + j) * 2.0
+			draw_circle(Vector2(mx, y1 - 2.0 - ph * 12.0), 3.0 + ph * 5.0, Color(0.7, 0.92, 0.95, 0.07 * sin(ph * PI)))
+	# le canal : reflets qui filent vers la droite, plus agités près des chutes
+	var cw: float = ch[1] - ch[0]
+	for i in 70:
+		var sp := 0.25 + (i % 5) * 0.07
+		var x: float = ch[0] + fmod(i * 53.7 + t * sp, cw)
+		var y: float = ch[2] + 1.0 + fmod(i * 3.7, ch[3] - ch[2] - 2.0)
+		var ln := 2.0 + (i % 4)
+		var a := 0.22 + 0.18 * sin(t * 0.08 + i)
+		if a <= 0.02:
+			continue
+		for d in int(ln):
+			var xx := roundf(x + d)
+			var yy := roundf(y + sin((xx + t * 0.6) * 0.3) * 0.6)
+			if not _pump_hidden(xx, yy) and xx < ch[1]:
+				draw_rect(Rect2(xx, yy, 1, 1), Color(0.72, 0.95, 1.0, a))
 
 
 ## Eau qui tombe d'une gouttière : filet qui ondule, reflets qui descendent, éclaboussures et ronds dans l'eau
@@ -288,9 +365,11 @@ func _tick_steam(cx: float) -> void:
 			3:   # cendrier : un mince filet de fumée (bien moins que le reste)
 				if randf() < 0.07:
 					steam.append([v[0] + randf_range(-2, 2), v[1], randf_range(-0.04, 0.04), randf_range(-0.32, -0.22), randf_range(0.8, 1.3), 0, randi_range(70, 110), 3, 0.025])
+			4:   # cendrier du capitaine : un filet continu qui ondule et part vers la gauche, comme la fumée peinte
+				steam.append([v[0] + randf_range(-0.3, 0.3), v[1], randf_range(-0.1, -0.05), randf_range(-0.3, -0.26), 0.7, 0, randi_range(130, 170), 5, 0.02])
 	for p in steam:
 		p[5] += 1
-		var sway: float = 0.35 if p[7] == 3 else 0.12
+		var sway: float = 0.35 if p[7] == 3 else (0.22 if p[7] == 5 else 0.12)
 		p[0] += p[2] + sin((t + p[6]) * 0.05) * sway
 		p[1] += p[3]
 		p[3] *= 0.996

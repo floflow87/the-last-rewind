@@ -1208,10 +1208,17 @@ func _draw_title() -> void:
 	var lw := f_txt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	_hints([[k, label]], 320 - (kw + 5 + lw) / 2, 336, pa)
 	# affichage du magnétoscope, en haut à gauche
-	var osd := "◀◀ REW" if rew > 0.0 else "▶ PLAY"
+	var osd := "REW" if rew > 0.0 else "PLAY"
 	if rew > 0.0 or fmod(clock, 1.2) < 0.8 or t < 4.0:
-		draw_string(f_osd, Vector2(19, 27), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.6))
-		draw_string(f_osd, Vector2(18, 26), osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.95))
+		# flèches dessinées (pas de caractères ◀ ▶ : la police les affiche en case vide)
+		for sh in [[Vector2(1, 1), Color(0, 0, 0, 0.6)], [Vector2.ZERO, Color(0.92, 0.95, 1.0, 0.95)]]:
+			var o: Vector2 = sh[0]
+			if rew > 0.0:
+				G.draw_tri(self, Vector2(22, 22) + o, -1, 4.0, sh[1])
+				G.draw_tri(self, Vector2(29, 22) + o, -1, 4.0, sh[1])
+			else:
+				G.draw_tri(self, Vector2(23, 22) + o, 1, 4.0, sh[1])
+			draw_string(f_osd, Vector2(36, 26) + o, osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, sh[1])
 	var secs := maxf(0.0, t - 1.0)
 	var tc := "00:%02d:%02d" % [int(secs / 60.0) % 60, int(secs) % 60] if rew == 0.0 else "--:--:--"
 	draw_string(f_osd, Vector2(19, 41), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, 0.6))
@@ -2357,7 +2364,8 @@ func _draw_booth() -> void:
 		_str(f_txt, Vector2(row.position.x + 30, row.position.y + 9), "BOBINE %d" % (i + 1), 6, C_LAV_DIM)
 		_str(f_title, Vector2(row.position.x + 30, row.position.y + 19), f.n if got else "? ? ?", 9, C_TXT if got else C_LAV_DIM)
 		if got:
-			_str(f_title, Vector2(row.end.x - 90, row.position.y + 16), "PROJETER ▶", 8, C_AMBER if sel else C_LAV, HORIZONTAL_ALIGNMENT_RIGHT, 80)
+			_str(f_title, Vector2(row.end.x - 98, row.position.y + 16), "PROJETER", 8, C_AMBER if sel else C_LAV, HORIZONTAL_ALIGNMENT_RIGHT, 80)
+			G.draw_tri(self, Vector2(row.end.x - 11, row.position.y + 13), 1, 3.0, C_AMBER if sel else C_LAV)
 		else:
 			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 		var ri := i

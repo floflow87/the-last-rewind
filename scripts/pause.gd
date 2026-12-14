@@ -521,7 +521,7 @@ func _draw_left() -> void:
 			var pulse := 0.85 + 0.15 * sin(t * 6.0)
 			var bx := 14.0
 			draw_colored_polygon(PackedVector2Array([Vector2(bx + 5, y - 16), Vector2(bx + 142, y - 16), Vector2(bx + 136, y + 4), Vector2(bx, y + 4)]), Color(C_TEAL, pulse))
-			_str(f_txt, Vector2(22, y - 2.5), "►", 9, C_INK)
+			G.draw_tri(self, Vector2(27, y - 6), 1, 3.0, C_INK)
 			_slant(Vector2(36, y - 1), s, 11, C_INK, false)
 		else:
 			_slant(Vector2(30, y - 1), s, 11, C_LAV_DIM if soon else C_LAV)
@@ -615,7 +615,7 @@ func _draw_moves() -> void:
 		var pulse := 0.75 + 0.25 * sin(t * 5.0)
 		_combo_left(Vector2(x0, y + 8), _ok_key(), "Personnaliser les touches %s" % ("de la manette" if tab == 1 else "du clavier"))
 		_hit(Rect2(x0 - 4, y - 4, 190, 16), func() -> void: _moves_input("ok"))
-		_str(f_txt, Vector2(x1 - 120, y + 6), "◄ ► changer d'onglet", 6, Color(C_TEAL, pulse), HORIZONTAL_ALIGNMENT_RIGHT, 120)
+		_str(f_txt, Vector2(x1 - 120, y + 6), "Gauche / droite : changer d'onglet", 6, Color(C_TEAL, pulse), HORIZONTAL_ALIGNMENT_RIGHT, 120)
 		return
 	var note := "Les touches s'adaptent à la manette branchée." if _pad() else "Avec une manette branchée, les touches de la manette s'affichent."
 	_str(f_txt, Vector2(x0, y + 4), note + " Les supers coûtent une barre d'Éclats.", 5, C_LAV_DIM)
@@ -685,7 +685,7 @@ func _draw_remap() -> void:
 	var fixed := "Déplacement : stick gauche et croix · Courir : %s (fixes)" % ("R2" if _ps() else "RT") if tab == 1 \
 		else "Courir : double appui vers l'avant · les menus gardent Entrée / Échap"
 	_str(f_txt, Vector2(x0, y + 2), fixed, 5, C_LAV_DIM)
-	var how := "Échap ou clic droit pour annuler" if capture else "%s pour changer · ◄ ► onglet · %s pour revenir" % [_ok_key(), _back_key()]
+	var how := "Échap ou clic droit pour annuler" if capture else "%s pour changer · gauche / droite : onglet · %s pour revenir" % [_ok_key(), _back_key()]
 	_str(f_txt, Vector2(x0, r.end.y - 10), how, 6, C_LAV_DIM)
 
 

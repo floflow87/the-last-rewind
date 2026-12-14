@@ -69,7 +69,7 @@ const VARIANTS := {
 	"hooker":  {"base": "hooker", "name": "CROCHETEUR", "hp": 75, "spd": 1.5, "cd": 0.8},
 	"diver":   {"base": "diver", "name": "PLONGEUR", "hp": 55, "spd": 2.0, "cd": 0.6, "hold": 1.2},
 	"docker":  {"base": "docker", "name": "DÉBARDEUR", "hp": 150, "spd": 0.85, "cd": 0.9, "hold": 1.5},
-	"captain": {"base": "captain", "name": "CAPITAINE SEL - MAÎTRE DE LA MARÉE NOIRE", "hp": 620, "spd": 1.1, "cd": 0.6, "boss": true},
+	"captain": {"base": "captain", "name": "CAPITAINE SEL - MAÎTRE DE LA MARÉE NOIRE", "hp": 620, "spd": 1.4, "cd": 0.4, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
@@ -105,10 +105,11 @@ const CHARGE_WIND := 24  # préavis : elle fait rugir la tronçonneuse avant de 
 const SUMMON_LEN := 50
 var emerge_t := 0        # Plongeur : il sort de l'eau par une trappe du quai (images restantes)
 const EMERGE_LEN := 60
+var rage := false        # Capitaine Sel : en colère sous la moitié de sa vie
 var slam_cd := 0         # Capitaine Sel : ancre écrasée au sol (onde de choc)
 var hook_cd := 0         # Capitaine Sel : ancre lancée qui ramène sa cible
 var hook_target = null
-var cstat := {"fleau": 0, "onde": 0, "ancre": 0, "abordage": 0}   # banc --captaintest
+var cstat := {"fleau": 0, "onde": 0, "ancre": 0, "abordage": 0, "esquive": 0}   # banc --captaintest
 
 
 func setup(vk: String) -> void:
@@ -193,9 +194,9 @@ func setup(vk: String) -> void:
 		atk_move = "e_anchor"
 		body_w = 40.0
 		body_h = 90.0
-		slam_cd = 260
-		hook_cd = 160
-		summon_cd = 600
+		slam_cd = 150
+		hook_cd = 90
+		summon_cd = 480
 		armor = 3
 	if vk == "queen":
 		queen = true
@@ -628,6 +629,15 @@ func _captain_tick(p: Fighter) -> bool:
 	var dx := absf(p.gx - gx)
 	var dy := absf(p.gy - gy)
 	var foes := get_tree().get_nodes_in_group("enemies").size()
+	if not rage and hp < hp_max * 0.5:
+		# à mi-vie, le vieux loup de mer voit rouge : plus rapide, coups plus rapprochés
+		rage = true
+		spd *= 1.2
+		cd_mul *= 0.6
+		slam_cd = mini(slam_cd, 40)
+		G.shake = maxf(G.shake, 4.0)
+		G.game.fx_text(gx, gy - 4, 70, "PERSONNE NE QUITTE MON QUAI !", Color(1.0, 0.45, 0.3))
+	var rk := 0.65 if rage else 1.0
 	if summon_cd <= 0 and foes < 3 and hp < hp_max * 0.85:
 		# il siffle l'équipage : deux hommes de la Marée Noire accourent
 		summon_t = SUMMON_LEN
@@ -636,11 +646,11 @@ func _captain_tick(p: Fighter) -> bool:
 		token_release()
 		G.game.fx_text(gx, gy - 4, 70, "À L'ABORDAGE !", Color(0.45, 0.85, 1.0))
 		return true
-	if hook_cd <= 0 and dx > 110 and dx < 230 and dy < G.DEPTH_TOL + 6 and p.gz < 20:
+	if hook_cd <= 0 and dx > 95 and dx < 240 and dy < G.DEPTH_TOL + 6 and p.gz < 20:
 		facing = 1 if p.gx >= gx else -1
 		token_release()
 		move_start("e_chook")
-		hook_cd = randi_range(380, 560)
+		hook_cd = int(randi_range(240, 360) * rk)
 		hook_target = null
 		cstat.ancre += 1
 		return true
@@ -648,11 +658,13 @@ func _captain_tick(p: Fighter) -> bool:
 		facing = 1 if p.gx >= gx else -1
 		token_release()
 		move_start("e_cslam")
-		slam_cd = randi_range(300, 440)
+		slam_cd = int(randi_range(200, 300) * rk)
 		cstat.onde += 1
 		return true
 	# le fléau : il n'attend pas son tour pour frapper
-	if attack_cd == 0 and not has_token and dx < 200:
+	if attack_cd > 0 and dx < 90:
+		attack_cd -= 1      # au contact, il enchaîne : son délai fond deux fois plus vite
+	if attack_cd == 0 and not has_token and dx < 240:
 		G.tokens -= 1
 		has_token = true
 	return false
@@ -852,14 +864,20 @@ func hit_shake_x() -> float:
 	return amp if hshake % 2 == 0 else -amp
 
 
-# ------------------------------------------------------------------ esquive (Patineuse)
+# ------------------------------------------------------------------ esquive (Patineuse, Reine à pied, Capitaine Sel)
 func try_dodge(p: Fighter) -> bool:
 	var q := queen and kind == "queen_foot"
-	if not (kind == "skater" or q) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
+	var cap := kind == "captain"
+	if not (kind == "skater" or q or cap) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
 		return false
 	if p.mframe > p.move.startup or absf(p.gx - gx) > 95 or absf(p.gy - gy) > G.DEPTH_TOL + 8 or p.gz > 30:
 		return false
-	if randf() > (0.45 if q else 0.6):
+	var chance := 0.6
+	if q:
+		chance = 0.45
+	elif cap:
+		chance = 0.55 if rage else 0.35     # le vieux loup de mer lit les coups venir, plus encore quand il enrage
+	if randf() > chance:
 		dodge_cd = 14       # raté : elle ne retente pas sur ce même coup
 		return false
 	token_release()
@@ -867,6 +885,9 @@ func try_dodge(p: Fighter) -> bool:
 	timer = 20
 	invuln = 16
 	dodge_cd = 150 if q else 80
+	if cap:
+		dodge_cd = 80 if rage else 130
+		cstat.esquive += 1
 	if q:
 		qstat.esquive += 1
 	vx = -facing * 6.0

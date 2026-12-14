@@ -296,23 +296,23 @@ static func _build() -> void:
 			"air": true, "move_vz": 4.6, "move_vx": 0.6,
 			"launch_vz": 7.6, "launch_vx": 0.6, "juggle_vz": 6.6,
 			"hitstop": 9, "shake": 3.5, "meter": 9,
-			"hb": [-2, 50, 4, 92], "anim": "launcher", "anim_phases": [18, 28]}),
-		# en l'air : COUDE BLINDÉ, coude plongeant en diagonale
+			"hb": [-2, 50, 4, 92], "anim": "launcher", "anim_phases": [6, 14]}),
+		# en l'air : SEMELLE DE SERVICE, coup de pied sauté talon en avant
 		"flic:air_kick": mv(5, 10, 12, 8, {
 			"air": true, "move_vz": -1.2, "move_vx": 2.2, "juggle_vz": 3.8, "launch_vx": 2.0, "launch_vz": 2.6,
 			"hitstun": 24, "meter": 7, "shake": 1.8,
-			"hb": [0, 46, -20, 34], "anim": "air_attack", "anim_phases": [4, 16]}),
+			"hb": [0, 46, -20, 34], "anim": "air_attack", "anim_phases": [6, 14]}),
 		# ↓+attaque en l'air : ATTERRISSAGE FORCÉ, il plonge les deux poings joints
 		"flic:spike": mv(6, 60, 14, 11, {
 			"air": true, "spike": true, "dive_vz": -8.0, "dive_vx": 2.2, "launch_vx": 0.5,
 			"hitstop": 12, "shake": 6.0, "meter": 11,
-			"hb": [-12, 42, -40, 30], "anim": "air_attack", "anim_phases": [16, 24]}),
+			"hb": [-12, 42, -40, 30], "anim": "air_attack", "anim_phases": [6, 14]}),
 		# ↓+attaque au sol : INTERPELLATION, il relève par le col un ennemi à terre
 		"flic:scoop": mv(6, 6, 15, 7, {
 			"otg": true, "otg_vz": 6.8, "launch_vz": 6.2, "launch_vx": 1.0, "juggle_vz": 6.2,
 			"move_vx": 1.6, "friction": 0.82,
 			"hitstop": 8, "shake": 2.5, "meter": 9,
-			"hb": [0, 48, -4, 34], "anim": "launcher", "anim_phases": [18, 28]}),
+			"hb": [0, 48, -4, 34], "anim": "launcher", "anim_phases": [6, 14]}),
 		# en course : CHARGE ANTI-ÉMEUTE, bouclier en avant, blindé
 		"flic:dash_slide": mv(5, 16, 16, 9, {
 			"move_vx": 5.6, "friction": 0.92, "invuln": 18, "multihit": 6,
@@ -406,7 +406,7 @@ static func _build() -> void:
 		"e_crate_hit": mv(0, 1, 0, 12, {
 			"launch_vz": 4.0, "launch_vx": 2.6, "meter": 0, "hitstop": 6, "shake": 3.0}),
 		# Capitaine Sel : l'ancre en fléau (moulinet), l'ancre écrasée au sol (onde), l'ancre lancée qui ramène
-		"e_anchor": mv(26, 8, 30, 16, {
+		"e_anchor": mv(20, 8, 26, 16, {
 			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 8, "shake": 4.0, "both_sides": true,
 			"hb": [-70, 96, 0, 80]}),
 		"e_cslam": mv(44, 5, 40, 18, {"anim": "slam",
