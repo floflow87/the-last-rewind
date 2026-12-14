@@ -105,7 +105,9 @@ const MENU := [
 const SUB := {
 	"story": [{"id": "resume", "n": "REPRENDRE"}, {"id": "new", "n": "NOUVELLE PARTIE"}],
 	"coop": [{"id": "local", "n": "LOCAL"}, {"id": "online", "n": "EN LIGNE", "off": true}],
+	"install": [{"id": "pwa", "n": "APPLICATION WEB"}, {"id": "setup", "n": "WINDOWS (SETUP.EXE)"}],
 }
+const ITCH_URL := "https://floflow87.itch.io/the-last-rewind"     # page itch.io : installateur Windows (setup.exe)
 var msel := 0                # choix du menu principal
 var msub := ""               # sous-menu ouvert : "", "story", "coop", "options", "confirm_new", "confirm_quit"
 var ssel := 0                # choix dans le sous-menu
@@ -329,8 +331,7 @@ func _poll_install(d: float) -> void:
 	if _install_poll <= 0.0:
 		_install_poll = 1.0
 		install_ready = bool(JavaScriptBridge.eval("window.__installPrompt ? 1 : 0", true))
-		if not install_ready and msel < MENU.size() and MENU[msel].id == "quit":
-			msel = 0
+		pass
 
 
 func _install() -> void:
@@ -678,7 +679,7 @@ func _story_done() -> bool:
 
 func _menu_off(it: Dictionary) -> bool:
 	if it.id == "quit" and OS.has_feature("web"):
-		return not install_ready
+		return false      # INSTALLER LE JEU : le setup.exe est toujours proposé
 	if it.get("unlock", false):
 		return not (_story_done() or "--unlockall" in OS.get_cmdline_user_args())
 	return it.get("off", false)
@@ -693,7 +694,7 @@ func _done_count() -> int:
 
 
 func _sub_off(it: Dictionary) -> bool:
-	return it.get("off", false) or (it.id == "resume" and _done_count() == 0)
+	return it.get("off", false) or (it.id == "resume" and _done_count() == 0) or (it.id == "pwa" and not install_ready)
 
 
 func _step(list: Array, i: int, dir: int, off: Callable) -> int:
@@ -743,7 +744,15 @@ func _menu_act(a: String) -> void:
 			"ok":
 				var it: Dictionary = list[ssel]
 				if _sub_off(it):
-					_toast("Le jeu en ligne arrive bientôt. En attendant : coop locale, jusqu'à 4 joueurs." if it.id == "online" else "Aucune partie à reprendre.")
+					_toast({"online": "Le jeu en ligne arrive bientôt. En attendant : coop locale, jusqu'à 4 joueurs.",
+						"pwa": "Ce navigateur ne propose pas l'application web (essaie Chrome ou Edge), ou elle est déjà installée."}.get(it.id, "Aucune partie à reprendre."))
+				elif it.id == "pwa":
+					_install()
+					msub = ""
+				elif it.id == "setup":
+					# page itch.io dans un nouvel onglet : on y télécharge TheLastRewind-Setup.exe
+					JavaScriptBridge.eval("window.open('%s','_blank')" % ITCH_URL, true)
+					msub = ""
 				elif it.id == "resume":
 					_to_paladium(false)
 				elif it.id == "new":
@@ -775,7 +784,9 @@ func _menu_act(a: String) -> void:
 				mt = 0.0
 				ssel = 0
 			elif it.id == "quit" and a == "ok" and OS.has_feature("web"):
-				_install()
+				msub = "install"      # choix : application web (PWA) ou installateur Windows
+				mt = 0.0
+				ssel = _step(SUB["install"], -1, 1, _sub_off)
 			elif it.id == "quit" and a == "ok":
 				msub = "confirm_quit"
 
@@ -1287,7 +1298,7 @@ func _draw_menu() -> void:
 					if msub == "":
 						msel = idx)
 	# ---- sous-menu
-	if msub in ["story", "coop"]:
+	if msub in ["story", "coop", "install"]:
 		_draw_submenu()
 	elif msub == "options":
 		_draw_options()
@@ -1311,7 +1322,7 @@ func _draw_submenu() -> void:
 	draw_polyline(pts, Color(C_TEAL, 0.9 * k), 1.2, true)
 	draw_line(Vector2(x0 - 22, iy - 9), Vector2(x0 - 6, iy - 9), Color(C_TEAL, k), 1.2)
 	_hit(r.grow(10), func() -> void: pass)
-	_spaced(Vector2(r.position.x + 12, r.position.y + 14), "HISTOIRE" if msub == "story" else "COOPÉRATION", 6, Color(C_TEAL, k), 1.6)
+	_spaced(Vector2(r.position.x + 12, r.position.y + 14), {"story": "HISTOIRE", "coop": "COOPÉRATION"}.get(msub, "INSTALLER"), 6, Color(C_TEAL, k), 1.6)
 	var y := r.position.y + 38.0
 	for i in list.size():
 		var it: Dictionary = list[i]
@@ -1394,6 +1405,10 @@ func _draw_options() -> void:
 
 func _sub_info(id: String) -> String:
 	match id:
+		"pwa":
+			return "Depuis le navigateur, mises à jour automatiques" if install_ready else "Indisponible sur ce navigateur"
+		"setup":
+			return "Version Windows à télécharger sur itch.io"
 		"resume":
 			var n := _done_count()
 			if n == 0:

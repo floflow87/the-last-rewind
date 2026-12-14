@@ -39,3 +39,11 @@ jobs:
           ver="$(sed -n 's/^const GAME_VERSION := "\(.*\)".*$/\1/p' scripts/globals.gd | tr -d '\r')"
           ./butler/butler push dist_win "$ITCH_TARGET:windows" --userversion "$ver"
           ./butler/butler push dist "$ITCH_TARGET:html5" --userversion "$ver"
+      - name: Installateur Windows (setup.exe)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          ver="$(sed -n 's/^const GAME_VERSION := "\(.*\)".*$/\1/p' scripts/globals.gd | tr -d '\r')"
+          mkdir -p dist_setup
+          makensis -V2 -DVERSION="$ver" -DSRC="$PWD/dist_win" -DOUT="$PWD/dist_setup/TheLastRewind-Setup.exe" installer/setup.nsi
+          test -s dist_setup/TheLastRewind-Setup.exe
+          ./butler/butler push dist_setup "$ITCH_TARGET:windows-setup" --userversion "$ver"

@@ -22,3 +22,4 @@ _avant_*_r3/
 
 # Export Windows généré (zip pour itch.io)
 /dist_win/
+/dist_setup/
