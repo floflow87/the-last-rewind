@@ -7,6 +7,7 @@ extends Node2D
 const ST = G.ST
 
 var team := 0
+var last_hitter = null      # dernier joueur qui l'a touché (score du KO en coop)
 var hp := 100
 var hp_max := 100
 var gx := 0.0
@@ -206,7 +207,7 @@ func attack_check(m: Dictionary = move) -> int:
 		t.take_hit(self, m)
 		hits += 1
 		if team == 0:
-			G.score += m.dmg * 5 + mini(G.combo, 50) * 2
+			G.add_score(m.dmg * 5 + mini(G.combo, 50) * 2, self)
 			if t is Enemy:
 				G.game.focus = t
 				G.game.focus_t = 0
@@ -230,6 +231,8 @@ func attack_check(m: Dictionary = move) -> int:
 
 ## Appliqué sur la VICTIME
 func take_hit(att: Fighter, m: Dictionary) -> void:
+	if att != null and att.team == 0 and att != self:
+		last_hitter = att       # pour créditer le KO au bon joueur
 	var dir := att.facing
 	if m.both_sides:
 		dir = int(signf(gx - att.gx))
@@ -385,6 +388,36 @@ func src_rect(a: Dictionary, i: int) -> Rect2:
 	var r := float(a.get("res", 1))
 	var cols := int(a.get("cols", 100000))     # planches très longues rangées sur plusieurs lignes
 	return Rect2((i % cols) * float(a.w) * r, (i / cols) * float(a.h) * r, float(a.w) * r, float(a.h) * r)
+
+
+## Dessine l'image i de l'animation a dans la case logique (-origin, dw × dh).
+## Planche repackée ("t", voir tools/trim_sheets.py) : seule la zone visible de l'image est dessinée, à sa place.
+func draw_frame(a: Dictionary, i: int, dw: float, dh: float, tint := Color.WHITE) -> void:
+	if not a.has("t"):
+		draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], dw, dh), src_rect(a, i), tint)
+		return
+	var t: Array = a.t
+	var j := i * 6
+	var r := float(a.get("res", 1))
+	var kx := dw / (float(a.w) * r)
+	var ky := dh / (float(a.h) * r)
+	draw_texture_rect_region(a.tex, Rect2(-float(a.origin[0]) + t[j + 4] * kx, -float(a.origin[1]) + t[j + 5] * ky, t[j + 2] * kx, t[j + 3] * ky),
+		Rect2(t[j], t[j + 1], t[j + 2], t[j + 3]), tint)
+
+
+## Image i de l'animation a, recomposée à la taille de sa case (planches repackées comprises)
+static func frame_image(a: Dictionary, i: int) -> Image:
+	var img: Image = a.tex.get_image()
+	if not a.has("t"):
+		var r := float(a.get("res", 1))
+		var cols := int(a.get("cols", 100000))
+		return img.get_region(Rect2i(int((i % cols) * a.w * r), int((i / cols) * a.h * r), int(a.w * r), int(a.h * r)))
+	var t: Array = a.t
+	var j := i * 6
+	var rr := float(a.get("res", 1))
+	var out := Image.create(int(a.w * rr), int(a.h * rr), false, img.get_format())
+	out.blit_rect(img, Rect2i(t[j], t[j + 1], t[j + 2], t[j + 3]), Vector2i(t[j + 4], t[j + 5]))
+	return out
 
 
 func sync_node() -> void:

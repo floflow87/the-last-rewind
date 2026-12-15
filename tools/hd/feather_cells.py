@@ -10,6 +10,8 @@ from PIL import Image
 jp = sys.argv[1]
 PART = float(sys.argv[2]) if len(sys.argv) > 2 else 0.14
 m = json.load(open(jp))
+if any('t' in _a for _a in m['anims'].values()):
+    raise SystemExit("Planches repackées par tools/trim_sheets.py : repartir des planches non repackées (pack_hd), puis relancer trim_sheets.py à la fin.")
 pp = os.path.join(os.path.dirname(jp), m["file"])
 im = Image.open(pp)
 mode = im.mode

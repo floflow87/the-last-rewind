@@ -529,7 +529,7 @@ func _draw() -> void:
 	var xf := Transform2D(0.0, Vector2(sx, -roundf(gz))) * Transform2D(lean * facing, Vector2.ZERO) * Transform2D(0.0, Vector2(facing, 1.0), 0.0, Vector2.ZERO)
 	draw_set_transform_matrix(xf)
 	var armor_tint := Color(1, 0.82, 0.78) if armor_t > 0 and anim % 8 < 4 else Color.WHITE
-	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], a.w, a.h), src_rect(a, fr[1]), armor_tint)
+	draw_frame(a, fr[1], a.w, a.h, armor_tint)
 	_draw_cable()
 	for s in steam:
 		var k: float = s[2] / 40.0

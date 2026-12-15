@@ -35,6 +35,8 @@ if args and args[0] == "--pad":
 for jp in args:
     d = os.path.dirname(jp)
     man = json.load(open(jp))
+    if any('t' in _a for _a in man['anims'].values()):
+        raise SystemExit('Planches repackées par tools/trim_sheets.py : web_safe ne s\'applique qu\'avant le repack.')
     changed = False
     for n, a in man.get("anims", {}).items():
         p = os.path.join(d, a["file"])

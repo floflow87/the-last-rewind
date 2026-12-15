@@ -213,14 +213,16 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 	# 1 · portrait, fond à la couleur du héros (rouge quand elle est touchée)
 	var pr := Rect2(o.x + 5, o.y + 2.5, 28, 28)
 	draw_rect(pr, G.C_DANGER if hurt else (G.C_STATIQUE if full else col))
-	# avatar dessiné de Nyssa (56 px = net en 1280×720)
-	draw_texture_rect(portrait, pr, false, Color(1, 0.75, 0.75) if hurt else Color.WHITE)
+	# avatar dessiné du héros de CE joueur (56 px = net en 1280×720)
+	var port := _portrait(p.hero_id)
+	draw_texture_rect(port, pr, false, Color(1, 0.75, 0.75) if hurt else Color.WHITE)
 	draw_rect(pr, C_INK, false, 1.0)
 	# 2 · nom
 	_str(f_title, o + Vector2(38, 10), ("J%d · " % (p.pidx + 1) if coop else "") + G.hero_data(p.hero_id).name, 9, col, 0)
 	# 5 · score
-	if p.pidx == 0:
-		_str(f_num, o + Vector2(80, 9), "%07d" % G.score, 7, C_TXT, 0, HORIZONTAL_ALIGNMENT_RIGHT, 58)
+	# score de chaque joueur en coop (individuel), score de l'équipe en solo
+	if coop or p.pidx == 0:
+		_str(f_num, o + Vector2(80, 9), "%07d" % (G.pscore[p.pidx] if coop else G.score), 7, C_TXT, 0, HORIZONTAL_ALIGNMENT_RIGHT, 58)
 	if out:
 		_str(f_title, o + Vector2(38, 27), "HORS JEU", 9, G.C_DANGER, 0)
 		return
@@ -278,6 +280,18 @@ func _shard_icon(c: Vector2, r: float) -> void:
 
 
 ## Vies : un bandeau sous le cadre, une tête de Nyssa par essai (grisée quand il est perdu)
+var _ports := {}
+
+## Portrait du héros d'un joueur (mis en cache), celui de J1 par défaut
+func _portrait(id: String) -> Texture2D:
+	if id == "" or id == G.hero:
+		return portrait
+	if not _ports.has(id):
+		var hd: Dictionary = G.hero_data(id)
+		_ports[id] = G.load_texture(hd.portrait) if hd.has("portrait") else portrait
+	return _ports[id]
+
+
 func _draw_lives(p: Player, col: Color, lives_flash: int, o: Vector2) -> void:
 	var total := p.lives + p.lives_lost
 	var w := 44.0 + total * 17.0
@@ -289,7 +303,7 @@ func _draw_lives(p: Player, col: Color, lives_flash: int, o: Vector2) -> void:
 		var r := Rect2(o.x + 33 + i * 17, o.y + 2, 13, 13)
 		var alive := i < p.lives
 		draw_rect(r, col if alive else Color(0.18, 0.15, 0.24))
-		draw_texture_rect(portrait, r, false, Color.WHITE if alive else Color(0.3, 0.27, 0.35, 0.8))
+		draw_texture_rect(_portrait(p.hero_id), r, false, Color.WHITE if alive else Color(0.3, 0.27, 0.35, 0.8))
 		draw_rect(r, C_INK, false, 1.0)
 		if not alive:
 			draw_line(r.position + Vector2(2, 2), r.end - Vector2(2, 2), G.C_DANGER, 1.5)
@@ -401,7 +415,17 @@ func _draw_boss() -> void:
 func _draw_game_over() -> void:
 	draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(0.07, 0.05, 0.13, 0.7))
 	_str(f_title, Vector2(0, 170), "GAME OVER", 44, G.C_DANGER, 2, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
-	_str(f_num, Vector2(0, 196), "Score %d  ·  %s recommencer  ·  %s Paladium" % [G.score, G.btn("ok"), G.btn("back") if G.pad() >= 0 else "Échap"], 8, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+	_str(f_num, Vector2(0, 196), "%s  ·  %s recommencer  ·  %s Paladium" % [_score_line(), G.btn("ok"), G.btn("back") if G.pad() >= 0 else "Échap"], 8, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+
+
+## Fin de partie : le score de chacun en coop, celui de l'équipe en solo
+func _score_line() -> String:
+	if G.game.players.size() <= 1:
+		return "Score %d" % G.score
+	var parts := []
+	for p in G.game.players:
+		parts.append("J%d %d" % [p.pidx + 1, G.pscore[p.pidx]])
+	return "Score " + "  ·  ".join(parts)
 
 
 func _draw_help() -> void:
@@ -455,6 +479,18 @@ func _build_tally() -> void:
 		["Éclats récoltés %d" % G.shards, G.shards * 10],
 		["Aucune vie perdue" if G.lives_lost == 0 else "Vies perdues %d" % G.lives_lost, 5000 if G.lives_lost == 0 else 0],
 	]
+	if G.game.players.size() > 1:
+		# coop : le score du niveau détaillé par joueur (les points non attribués restent à l'équipe)
+		var rows := []
+		var rest := G.score
+		for pl in G.game.players:
+			rows.append(["Score J%d · %s" % [pl.pidx + 1, G.hero_data(pl.hero_id).name], G.pscore[pl.pidx]])
+			rest -= G.pscore[pl.pidx]
+		if rest > 0:
+			rows.append(["Score de l'équipe", rest])
+		tally.remove_at(0)
+		for k in rows.size():
+			tally.insert(k, rows[k])
 	var total := 0
 	for r in tally:
 		total += r[1]

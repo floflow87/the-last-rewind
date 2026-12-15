@@ -492,7 +492,7 @@ func _physics_process(_d: float) -> void:
 			alpha = timer / 70.0
 			if timer <= 0:
 				G.game.kos += 1
-				G.score += hp_max * 3
+				G.add_score(hp_max * 3, last_hitter)
 				# Éclats lâchés au KO
 				var n := 6 if is_boss else (2 if kind == "brute" else (1 if randf() < 0.6 else 0))
 				for i in n:
@@ -545,7 +545,7 @@ func _thrown_hits() -> void:
 			thrown_by.facing = f
 			G.combo += 1
 			G.combo_timer = G.COMBO_WINDOW
-			G.score += m.dmg * 5
+			G.add_score(m.dmg * 5, thrown_by)
 			G.shake = maxf(G.shake, m.shake)
 			G.game.fx_spark(e.gx, e.gy + 1, e.gz + e.body_h * 0.6, true, e)
 
@@ -1169,10 +1169,9 @@ func _draw_frames() -> void:
 	for i in ghosts.size():
 		var gp: Vector2 = ghosts[i] - Vector2(gx, gy)
 		draw_set_transform(gp + Vector2(0, -roundf(gz)), 0.0, Vector2(facing * vis_scale, vis_scale))
-		draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], a.w, a.h), src_rect(a, fr[1]),
-			Color(G.C_STATIQUE, 0.4 - i * 0.07))
+		draw_frame(a, fr[1], a.w, a.h, Color(G.C_STATIQUE, 0.4 - i * 0.07))
 	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * vis_scale, vis_scale))
-	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], a.w, a.h), src_rect(a, fr[1]))
+	draw_frame(a, fr[1], a.w, a.h)
 	draw_set_transform(Vector2.ZERO)
 	if state == ST.ATTACK and move != null and mframe <= move.startup and (mframe % 6) < 3:
 		draw_string(ThemeDB.fallback_font, Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)

@@ -44,7 +44,8 @@ var foe_dmg := 1.0               # coop : coups ennemis plus forts
 var super_flash := 0
 var arena_l := 0.0
 var arena_r := 640.0
-var score := 0
+var score := 0                 # score de l'équipe (records, bilan)
+var pscore := [0, 0, 0, 0]     # coop : score de chaque joueur
 var lives := 3                  # essais restants (affichés ×3 dans le cadre)
 var lives_lost := 0
 var shards := 0                 # Éclats ramassés
@@ -115,7 +116,13 @@ func init_slots() -> void:
 		if s.bot:
 			bots += 1
 	while bots < coop_bots and slots.size() < MAX_PLAYERS:
-		slots.append({"dev": -10 - slots.size(), "hero": hero, "bot": true})
+		# comme en vraie coop, chacun son Égaré : le premier jouable encore libre
+		var bh := hero
+		for id in HEROES:
+			if HEROES[id].ready and not slots.any(func(sl): return sl.hero == id):
+				bh = id
+				break
+		slots.append({"dev": -10 - slots.size(), "hero": bh, "bot": true})
 		bots += 1
 
 
@@ -214,6 +221,7 @@ func reset() -> void:
 	arena_l = 0.0
 	arena_r = GAME_W
 	score = 0
+	pscore = [0, 0, 0, 0]
 	lives = 3
 	lives_lost = 0
 	shards = 0
@@ -832,3 +840,10 @@ func draw_opt_value(ci: CanvasItem, f: Font, x1: float, y: float, row: Array, k:
 			var c := Color(teal, k * (1.0 if on else 0.35)) if i < v else Color(0.25, 0.21, 0.38, k)
 			ci.draw_rect(Rect2(gx + i * 5, y - hh, 3.5, hh), c)
 		draw_tri(ci, Vector2(gx + VOL_STEPS * 5 + 4, y - 2.5), 1, 2.2, Color(dim, k))
+
+
+## Ajoute des points au total et, si on sait qui les a gagnés, au score de ce joueur
+func add_score(n: int, who = null) -> void:
+	score += n
+	if who != null and is_instance_valid(who) and who.get("pidx") != null and who.team == 0:
+		pscore[clampi(who.pidx, 0, 3)] += n

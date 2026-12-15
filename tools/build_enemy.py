@@ -64,9 +64,26 @@ def build(key, cfg):
         if vc.get('track') == 'right':
             # la moto avance dans la vidéo : chaque image est recalée sur son bord avant (image de référence : ref)
             a = load(d, vc['ref']); ref_rx = np.where(alpha_of(a, bgcol(a)) > 0.5)[1].max()
+        wprof = None
+        if vc.get('wall'):
+            # mur vertical derrière lui (adossé) : chaque colonne du mur a sa couleur, relevée sur les images
+            # de fin où il s'est éloigné ; on l'efface jusqu'à x1 (px de la vidéo), avec son ombre violette
+            wl = vc['wall']
+            pl = np.median(np.stack([load(d, j) for j in range(wl['plate'][0], wl['plate'][1] + 1)]), 0)
+            wprof = np.median(pl[200:600], 0)
         for i in idx:
             a = load(d, i); bg = bgcol(a)
             al = alpha_of(a, bg)
+            if wprof is not None:
+                best = np.full(a.shape[:2], 1e9, np.float32)
+                for s_ in range(-4, 5):
+                    best = np.minimum(best, np.abs(a - np.roll(wprof, s_, 0)[None]).sum(2))
+                r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]
+                wall = (best < 30) | ((r_ - g_ > 14) & (b_ - g_ > 14) & ((r_ + g_ + b_) / 3 < 85))
+                wall[:, wl['x1']:] = False
+                wall = np.asarray(Image.fromarray((wall * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+                                  .filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(3))) > 0
+                al = np.where(wall, 0.0, al)
             al[int(anchor[1]) + 14:] = 0   # rien sous le sol (ombre)
             for ex0, ey0, ex1, ey1 in spec.get('erase', []) + vc.get('erase', []):
                 # le bras du héros qui frappe entre dans l'image : on l'efface (rectangle en px de la vidéo, bords adoucis)
@@ -121,7 +138,8 @@ def build(key, cfg):
                 # ce qui sort du cadre de la vidéo (fumée, étincelles, moto éjectée) s'estompe au lieu d'être tranché net
                 hh_, ww_ = al.shape
                 rx_ = np.clip(np.minimum(np.arange(ww_), ww_ - 1 - np.arange(ww_)) / fd, 0, 1)
-                ry_ = np.clip(np.arange(hh_) / fd, 0, 1)
+                # le haut a son propre fondu (fade_top) : une tête bien dans le cadre n'est pas rongée
+                ry_ = np.clip(np.arange(hh_) / max(1, vc.get('fade_top', fd)), 0, 1)
                 al = al * (rx_[None, :] ** 1.5) * (ry_[:, None] ** 1.5)
             rgb = despill(a, al, bg)
             r = np.dstack([rgb, al * 255])

@@ -50,7 +50,7 @@ func collect(p) -> void:
 		Audio.cue("eclat", -2.0, 0.08)
 		G.shards += 1
 		G.add_shards(1)
-		G.score += 100
+		G.add_score(100, p)
 		p.meter = mini(G.METER_MAX, p.meter + 15)
 		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_ECLAT)
 	else:

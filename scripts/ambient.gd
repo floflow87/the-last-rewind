@@ -196,17 +196,17 @@ func _draw() -> void:
 		var pos := Vector2(p[0], p[1])
 		if p[7] == 5:
 			# filet continu : une bouffée par image, qui s'étale et pâlit en montant
-			draw_circle(pos, p[4], Color(0.78, 0.8, 0.88, 0.17 * a))
+			_disc(pos, p[4], Color(0.78, 0.8, 0.88, 0.17 * a))
 			continue
 		if p[7] == 3:
 			# fumée de cigarette : fine, bleutée
-			draw_circle(pos, p[4], Color(0.8, 0.82, 0.9, 0.3 * a))
+			_disc(pos, p[4], Color(0.8, 0.82, 0.9, 0.3 * a))
 			continue
 		# bouffée douce : un halo large et un cœur plus dense, teinté par les néons
 		var tint := Color(0.82, 0.76, 0.9) if p[7] != 2 else Color(0.78, 0.8, 0.88)
-		draw_circle(pos, p[4] * 1.6, Color(tint, 0.07 * a))
-		draw_circle(pos, p[4], Color(tint, 0.15 * a))
-		draw_circle(pos + Vector2(-p[4] * 0.3, -p[4] * 0.25), p[4] * 0.55, Color(tint.lightened(0.15), 0.1 * a))
+		_disc(pos, p[4] * 1.6, Color(tint, 0.07 * a))
+		_disc(pos, p[4], Color(tint, 0.15 * a))
+		_disc(pos + Vector2(-p[4] * 0.3, -p[4] * 0.25), p[4] * 0.55, Color(tint.lightened(0.15), 0.1 * a))
 	_draw_spouts(cx)
 	_draw_pump(cx)
 	# pluie lointaine et moyenne : derrière les personnages
@@ -220,6 +220,24 @@ func _draw() -> void:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(1.0, 0.6, 0.3, al + 0.2))
 		else:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(0.75, 0.7, 0.72, al))
+
+
+static var _disc_tex: Texture2D
+
+
+## Disque plein (vapeur) : un seul carré texturé au lieu d'un cercle découpé en dizaines de triangles,
+## même forme et même couleur, bien moins cher à dessiner quand il y en a des centaines par image
+func _disc(c: Vector2, r: float, col: Color) -> void:
+	if _disc_tex == null:
+		var n := 128
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var h := n / 2.0
+		for y in n:
+			for x in n:
+				var d := Vector2(x + 0.5 - h, y + 0.5 - h).length()
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(h - d, 0.0, 1.0)))
+		_disc_tex = ImageTexture.create_from_image(img)
+	draw_texture_rect(_disc_tex, Rect2(c.x - r, c.y - r, r * 2.0, r * 2.0), false, col)
 
 
 ## Salle des pompes : l'eau qui jaillit des trois bouches et file dans le canal, derrière la rambarde peinte
@@ -585,6 +603,11 @@ func _rain_col(k: int, a: float) -> Color:
 ## La pluie passe toute derrière les personnages : rien ne tombe ni n'éclabousse sur eux (near est ignoré)
 func _draw_rain(cv: CanvasItem, cx: float, _near: bool) -> void:
 	var dens := _rain_density()
+	# toutes les gouttes partent en deux appels (traits fins, traits épais) au lieu d'un appel par goutte
+	var p1 := PackedVector2Array()
+	var c1 := PackedColorArray()
+	var p2 := PackedVector2Array()
+	var c2 := PackedColorArray()
 	for i in rain.size():
 		var r = rain[i]
 		if float(i) / RAIN_N >= dens:
@@ -597,10 +620,20 @@ func _draw_rain(cv: CanvasItem, cx: float, _near: bool) -> void:
 		var sheet := 0.75 + 0.3 * sin(p0.x * 0.011 - t * 0.08)
 		var tail := Vector2(-r[3] * wind, -r[3])
 		if d > 0.93:
-			cv.draw_line(p0, p0 + tail, _rain_col(r[6], 0.10 * sheet), 2.0)
-			cv.draw_line(p0, p0 + tail * 0.6, _rain_col(r[6], 0.14 * sheet), 1.0)
+			p2.append(p0)
+			p2.append(p0 + tail)
+			c2.append(_rain_col(r[6], 0.10 * sheet))
+			p1.append(p0)
+			p1.append(p0 + tail * 0.6)
+			c1.append(_rain_col(r[6], 0.14 * sheet))
 		else:
-			cv.draw_line(p0, p0 + tail, _rain_col(r[6], lerpf(0.14, 0.38, d) * sheet), 1.0)
+			p1.append(p0)
+			p1.append(p0 + tail)
+			c1.append(_rain_col(r[6], lerpf(0.14, 0.38, d) * sheet))
+	if not p2.is_empty():
+		cv.draw_multiline_colors(p2, c2, 2.0)
+	if not p1.is_empty():
+		cv.draw_multiline_colors(p1, c1, 1.0)
 	for sp in splashes:
 		var k: float = sp[2] / 14.0
 		var s: float = sp[3]

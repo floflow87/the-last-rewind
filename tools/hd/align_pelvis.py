@@ -33,6 +33,8 @@ def pelvis(m):
 
 
 man = json.load(open(os.path.join(D, JS)))
+if any('t' in _a for _a in man['anims'].values()):
+    raise SystemExit("Planches repackées par tools/trim_sheets.py : repartir des planches non repackées (pack_hd), puis relancer trim_sheets.py à la fin.")
 A = man["anims"]
 off = {}          # anim -> (bassin image 0, bassin moyen), en pixels logiques par rapport à l'ancrage, échelle comprise
 for n, a in A.items():

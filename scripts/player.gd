@@ -462,7 +462,7 @@ func _grab_hit(m_name: String, dir: int) -> void:
 	G.shake = maxf(G.shake, m.shake)
 	G.combo += 1
 	G.combo_timer = G.COMBO_WINDOW
-	G.score += m.dmg * 5 + mini(G.combo, 50) * 2
+	G.add_score(m.dmg * 5 + mini(G.combo, 50) * 2, self)
 	meter = mini(G.METER_MAX, meter + roundi(m.meter * G.METER_GAIN))
 	G.game.focus = held
 	G.game.focus_t = 0
@@ -1048,7 +1048,7 @@ func _tick_blast_chain() -> void:
 				g.fx_spark(t.gx, t.gy + 1, t.gz + t.body_h * 0.5, true, t)
 				G.combo += 1
 				G.combo_timer = G.COMBO_WINDOW
-				G.score += m.dmg * 5 + mini(G.combo, 50) * 2
+				G.add_score(m.dmg * 5 + mini(G.combo, 50) * 2, self)
 		facing = f
 
 
@@ -1616,7 +1616,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		tint = Color(1.0, 0.82, 0.8).lerp(Color.WHITE, 0.5 - 0.5 * pulse)
 	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * k, k))
-	draw_texture_rect_region(a.tex, Rect2(-a.origin[0], -a.origin[1], w, h), src_rect(a, fr[1]), tint)
+	draw_frame(a, fr[1], w, h, tint)
 	draw_set_transform(Vector2.ZERO)
 	_draw_weapon()
 	if G.game != null and G.game.players.size() > 1:

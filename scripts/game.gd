@@ -216,7 +216,7 @@ func _ready() -> void:
 	# portrait du HUD : la tête de Nyssa, prise dans sa première image d'attente
 	var a: Dictionary = player.anims.idle
 	var rs := int(a.get("res", 1))
-	var img: Image = a.tex.get_image().get_region(Rect2i((int(a.origin[0]) - 14) * rs, 0, 28 * rs, 24 * rs))
+	var img: Image = Fighter.frame_image(a, 0).get_region(Rect2i((int(a.origin[0]) - 14) * rs, 0, 28 * rs, 24 * rs))
 	portrait = ImageTexture.create_from_image(img)
 	if G.demo:
 		show_help = false
@@ -256,6 +256,7 @@ func _ready() -> void:
 		finished = true
 		wave_i = waves.size()
 		G.score = 31240
+		G.pscore = [17900, 12840, 0, 0]
 		G.best_combo = 46
 		G.shards = 23
 		G.time_frames = 60 * 251
@@ -265,6 +266,7 @@ func _ready() -> void:
 		show_help = false
 		posing = true
 		G.score = 12450
+		G.pscore = [7800, 4650, 0, 0]
 		player.meter = 240
 		player.hp = 70
 		G.combo = 27
