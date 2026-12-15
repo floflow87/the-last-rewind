@@ -477,11 +477,20 @@ func _input(ev: InputEvent) -> void:
 				t = 1.0
 		return
 	var a := _action(ev)
-	# coop : au Paladium, seul J1 pilote ; une autre manette qui appuie sur OPTIONS / START (ou ✕) rejoint l'équipe
-	if a != "" and state in ["heroes", "worlds"] and not (ev is InputEventMouse):
+	var pad_press: bool = ev is InputEventJoypadButton and ev.pressed
+	# menus : quand J1 joue à la manette, les autres manettes ne pilotent pas son menu
+	# (sinon la 2e manette qui appuie sur START pour rejoindre lance HISTOIRE en solo)
+	if state == "menu" and G.slots.size() > 0 and G.slots[0].dev >= 0 \
+			and (ev is InputEventJoypadButton or ev is InputEventJoypadMotion) and G.dev_of(ev) != G.slots[0].dev:
+		return
+	# coop : au Paladium, seul J1 pilote ; une autre manette qui appuie sur un bouton rejoint l'équipe
+	if (a != "" or pad_press) and state in ["heroes", "worlds"] and not (ev is InputEventMouse):
 		var d := G.dev_of(ev)
+		if G.coop_on and G.slots.size() > 0 and G.slots[0].dev == G.DEV_ANY:
+			# écran titre passé à la souris : le premier périphérique qui agit ici devient celui de J1
+			G.slots[0].dev = d
 		if G.slots.size() > 0 and G.slots[0].dev != G.DEV_ANY and d != G.slots[0].dev:
-			if G.dev_free(d) and ev is InputEventJoypadButton and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_A]:
+			if G.dev_free(d) and pad_press:
 				var i := G.join(d)
 				if i >= 0:
 					_toast("J%d rejoint l'équipe avec %s !" % [i + 1, G.hero_data(G.slots[i].hero).name])
@@ -1559,6 +1568,16 @@ func _draw_heroes_ui(a: float) -> void:
 		if selc:
 			# sélection : un simple trait sous la bobine
 			draw_rect(Rect2(r.position.x - 2, r.end.y + 5, r.size.x + 4, 2.5), Color(C_TEAL, a))
+		# coop : J2…J4 marquent leur Égaré d'un cadre à leur couleur et d'une étiquette
+		for si in range(1, G.slots.size()):
+			if G.slots[si].bot or G.slots[si].hero != HEROES[i].id:
+				continue
+			var pc: Color = G.PLAYER_COLORS[si % G.PLAYER_COLORS.size()]
+			var rr := r.grow(1.5 + 2.0 * (si - 1))
+			draw_rect(rr, Color(pc, a), false, 1.6)
+			var tag := Rect2(rr.position.x - 1, rr.position.y - 5, 15, 9)
+			draw_rect(tag, Color(pc, a))
+			_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), "J%d" % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
 	# fiche de l'Égaré sélectionné, sous la pellicule
 	var yn := 230.0
 	if h.id != "":
@@ -2588,6 +2607,38 @@ func _bench() -> void:
 					_act(st[1])
 		if _bt > 5.3:
 			G.load_audio()      # banc : les réglages de son du joueur restent ceux du fichier
+			get_tree().quit()
+		return
+	if "--frontcoop" in OS.get_cmdline_user_args():
+		# banc : deux manettes simulées, la n°0 lance la partie (COOP > LOCAL), la n°1 rejoint puis change d'Égaré
+		_bt += get_process_delta_time()
+		var steps := [[0.3, 0, JOY_BUTTON_A], [0.9, 0, JOY_BUTTON_A], [1.6, 0, JOY_BUTTON_A], [2.4, 0, JOY_BUTTON_DPAD_DOWN],
+			[2.7, 0, JOY_BUTTON_A], [3.1, 0, JOY_BUTTON_DPAD_DOWN], [3.4, 1, JOY_BUTTON_A], [3.6, -2, 0],
+			[6.0, 1, JOY_BUTTON_START], [6.4, 1, JOY_BUTTON_DPAD_RIGHT], [6.8, 1, JOY_BUTTON_A], [7.2, -1, 0]]
+		for i in steps.size():
+			var st: Array = steps[i]
+			if _bt >= st[0] and not _done_steps.has(i):
+				_done_steps[i] = true
+				if st[1] == -2:
+					print("[coopbanc] menu après le A de la manette 1 : sous=%s état=%s" % [msub, state])
+					msub = ""
+					if "--frontcoopsouris" in OS.get_cmdline_user_args():
+						G.slots[0].dev = G.DEV_ANY      # écran titre passé à la souris
+					_to_paladium(true)       # COOP > LOCAL
+					print("[coopbanc] COOP > LOCAL : joueurs=%s" % str(G.slots))
+					continue
+				if st[1] < 0:
+					if G.shots_dir != "":
+						get_viewport().get_texture().get_image().save_png("%s/coop.png" % G.shots_dir)
+					continue
+				for pr in [true, false]:
+					var e := InputEventJoypadButton.new()
+					e.device = st[1]
+					e.button_index = st[2]
+					e.pressed = pr
+					Input.parse_input_event(e)
+				print("[coopbanc] t=%.1f manette %d bouton %d -> état=%s sous=%s coop=%s joueurs=%s" % [st[0], st[1], st[2], state, msub, G.coop_on, str(G.slots)])
+		if _bt > 7.5:
 			get_tree().quit()
 		return
 	if "--frontmenu" in OS.get_cmdline_user_args():
