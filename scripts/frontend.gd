@@ -820,6 +820,7 @@ func _to_paladium(coop: bool) -> void:
 			_toast("Coop locale : il faut un 2e Égaré jouable (chacun le sien). Walker arrive bientôt.")
 		else:
 			_toast("Coop locale : une autre manette appuie sur %s pour rejoindre" % ("OPTIONS" if G.pad_ps() else "START"))
+		G.intro_pending = true      # coop aussi : la cinématique d'ouverture avant l'Arène 01
 
 
 ## Coop : J2…J4 changent d'Égaré avec ← → sur leur manette, seulement parmi ceux qui sont libres et jouables
@@ -1500,6 +1501,27 @@ func _draw_team(x: float, y: float, a: float) -> void:
 		_str(f_txt, Vector2(x + 34 + 4 * 24 + 4, y - 7.5), "Autre manette : OPTIONS pour rejoindre" if G.pad_ps() else "Autre manette : START pour rejoindre", 6, Color(C_LAV, a * (0.6 + 0.4 * sin(clock * 3.0))))
 
 
+## Coop : une carte par coéquipier (J2…J4) alignée à droite : portrait cadré à sa couleur, nom, étiquette
+func _draw_mates(top_right: Vector2, a: float, hint: bool) -> void:
+	var y := top_right.y
+	for si in range(1, G.slots.size()):
+		if G.slots[si].bot:
+			continue
+		var pc: Color = G.PLAYER_COLORS[si % G.PLAYER_COLORS.size()]
+		var hid: String = G.slots[si].hero
+		var pr := Rect2(top_right.x - 34, y, 34, 34)
+		draw_rect(pr.grow(2), Color(0.02, 0.01, 0.05, 0.85 * a))
+		draw_texture_rect(tex_port.get(hid, tex_port.nyssa), pr, false, Color(1, 1, 1, a))
+		draw_rect(pr, Color(pc, a), false, 1.6)
+		var tag := Rect2(pr.position.x - 1, pr.position.y - 5, 15, 9)
+		draw_rect(tag, Color(pc, a))
+		_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), "J%d" % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
+		_str(f_txt, Vector2(pr.position.x - 118, y + 16), G.hero_data(hid).name, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
+		var sub := "J%d  ←  →  changer" % (si + 1) if hint else "J%d" % (si + 1)
+		_str(f_txt, Vector2(pr.position.x - 118, y + 27), sub, 7, Color(pc, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
+		y += 42
+
+
 func _neon_rect(r: Rect2, c: Color, w: float) -> void:
 	var cut := 10.0
 	var pts := PackedVector2Array([r.position + Vector2(cut, 0), Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y - cut),
@@ -1604,6 +1626,7 @@ func _draw_heroes_ui(a: float) -> void:
 		_str(f_txt, Vector2(22, yn + 14), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
 		_str(f_txt, Vector2(22, yn + 25), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
 	_draw_team(22, 333, a)
+	_draw_mates(Vector2(620, 44), a, true)
 	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
 	if booth == "":
 		_hints([[_kshop(), "Comptoir du projectionniste", "shop"], [_kfilms(), "Films", "films"]], 430, 349, a)
@@ -1621,6 +1644,7 @@ func _draw_worlds_ui(a: float) -> void:
 	draw_rect(Rect2(586, 14, 34, 34), Color(C_TEAL, a), false, 1.0)
 	_str(f_txt, Vector2(470, 30), G.hero_data().name, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
 	_str(f_txt, Vector2(470, 41), "J1", 7, Color(C_TEAL, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
+	_draw_mates(Vector2(620, 62), a, false)
 	# flèches néon de part et d'autre de l'écran
 	var pulse := 0.75 + 0.25 * sin(clock * 4.0)
 	if a > 0.5:
@@ -2614,7 +2638,7 @@ func _bench() -> void:
 		_bt += get_process_delta_time()
 		var steps := [[0.3, 0, JOY_BUTTON_A], [0.9, 0, JOY_BUTTON_A], [1.6, 0, JOY_BUTTON_A], [2.4, 0, JOY_BUTTON_DPAD_DOWN],
 			[2.7, 0, JOY_BUTTON_A], [3.1, 0, JOY_BUTTON_DPAD_DOWN], [3.4, 1, JOY_BUTTON_A], [3.6, -2, 0],
-			[6.0, 1, JOY_BUTTON_START], [6.4, 1, JOY_BUTTON_DPAD_RIGHT], [6.8, 1, JOY_BUTTON_A], [7.2, -1, 0]]
+			[6.0, 1, JOY_BUTTON_START], [6.4, 1, JOY_BUTTON_DPAD_RIGHT], [6.8, 1, JOY_BUTTON_A], [7.2, -1, 0], [7.4, 0, JOY_BUTTON_A], [9.2, -3, 0]]
 		for i in steps.size():
 			var st: Array = steps[i]
 			if _bt >= st[0] and not _done_steps.has(i):
@@ -2629,7 +2653,8 @@ func _bench() -> void:
 					continue
 				if st[1] < 0:
 					if G.shots_dir != "":
-						get_viewport().get_texture().get_image().save_png("%s/coop.png" % G.shots_dir)
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [G.shots_dir, "coop" if st[1] == -1 else "coop_arene"])
+					print("[coopbanc] capture état=%s intro_pending=%s" % [state, G.intro_pending])
 					continue
 				for pr in [true, false]:
 					var e := InputEventJoypadButton.new()
@@ -2638,7 +2663,7 @@ func _bench() -> void:
 					e.pressed = pr
 					Input.parse_input_event(e)
 				print("[coopbanc] t=%.1f manette %d bouton %d -> état=%s sous=%s coop=%s joueurs=%s" % [st[0], st[1], st[2], state, msub, G.coop_on, str(G.slots)])
-		if _bt > 7.5:
+		if _bt > 9.5:
 			get_tree().quit()
 		return
 	if "--frontmenu" in OS.get_cmdline_user_args():
