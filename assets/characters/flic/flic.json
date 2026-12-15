@@ -48,7 +48,7 @@
   "atk1": {
    "file": "flic_atk1.png",
    "frames": 21,
-   "w": 172,
+   "w": 171,
    "h": 80,
    "origin": [
     44.0,
@@ -79,7 +79,7 @@
    "w": 115,
    "h": 100,
    "origin": [
-    62.0,
+    63.0,
     99.0
    ],
    "fps": 30,
@@ -89,7 +89,7 @@
   "finisher": {
    "file": "flic_finisher.png",
    "frames": 43,
-   "w": 194,
+   "w": 193,
    "h": 111,
    "origin": [
     66.0,
@@ -104,15 +104,15 @@
    "file": "flic_launcher.png",
    "frames": 21,
    "w": 185,
-   "h": 147,
+   "h": 148,
    "origin": [
-    106.0,
-    144.0
+    107.0,
+    145.0
    ],
    "fps": 30,
    "loop": false,
    "res": 4,
-   "root_end": 6.8,
+   "root_end": 6.2,
    "cols": 11
   },
   "jump": {
@@ -122,12 +122,12 @@
    "h": 133,
    "origin": [
     102.0,
-    130.0
+    131.0
    ],
    "fps": 20,
    "loop": true,
    "res": 4,
-   "root_end": 0.5,
+   "root_end": 0.8,
    "cols": 15
   },
   "land": {
@@ -136,13 +136,13 @@
    "w": 154,
    "h": 122,
    "origin": [
-    91.0,
-    120.0
+    85.0,
+    121.0
    ],
    "fps": 30,
    "loop": false,
    "res": 4,
-   "root_end": -14.5,
+   "root_end": -8.5,
    "cols": 13
   },
   "air_attack": {
@@ -152,7 +152,7 @@
    "h": 85,
    "origin": [
     42.0,
-    83.0
+    84.0
    ],
    "fps": 30,
    "loop": false,
@@ -163,17 +163,17 @@
   "slide": {
    "file": "flic_slide.png",
    "frames": 33,
-   "w": 146,
+   "w": 150,
    "h": 83,
    "origin": [
-    62.0,
+    66.0,
     80.0
    ],
    "fps": 30,
    "loop": false,
    "res": 4,
-   "root_end": 3.0,
-   "cols": 14
+   "root_end": -0.8,
+   "cols": 13
   },
   "dodge": {
    "file": "flic_dodge.png",
@@ -181,7 +181,7 @@
    "w": 169,
    "h": 74,
    "origin": [
-    58.0,
+    57.0,
     71.0
    ],
    "fps": 30,
@@ -275,21 +275,21 @@
   "shoot": {
    "file": "flic_shoot.png",
    "frames": 37,
-   "w": 147,
+   "w": 146,
    "h": 99,
    "origin": [
-    45.0,
+    44.0,
     98.0
    ],
    "fps": 30,
    "loop": false,
    "res": 4,
-   "cols": 13
+   "cols": 14
   },
   "super_charge": {
    "file": "flic_super_charge.png",
    "frames": 37,
-   "w": 121,
+   "w": 120,
    "h": 83,
    "origin": [
     39.0,
@@ -299,7 +299,7 @@
    "loop": false,
    "res": 4,
    "scale": 1.0,
-   "cols": 16
+   "cols": 17
   },
   "super_spin": {
    "file": "flic_super_spin.png",
@@ -335,7 +335,7 @@
    "file": "flic_superair_hit.png",
    "frames": 52,
    "w": 208,
-   "h": 85,
+   "h": 86,
    "origin": [
     104.0,
     76.0

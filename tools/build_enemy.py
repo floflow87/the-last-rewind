@@ -112,6 +112,10 @@ def build(key, cfg):
                     keep = comp.copy(); keep[gy:] = mk[gy:] & cols[None, :]
                     keep = np.asarray(Image.fromarray((keep * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
                     al = al * keep
+            if cfg.get('opaque'):
+                # « opaque » : le personnage est plein (aucun pixel à demi transparent dans le corps) ;
+                # seul le fondu du bord de la vidéo, appliqué ensuite, reste progressif
+                al = (al >= 0.43).astype(np.float32)
             fd = vc.get('fade', 0)
             if fd:
                 # ce qui sort du cadre de la vidéo (fumée, étincelles, moto éjectée) s'estompe au lieu d'être tranché net
@@ -147,8 +151,7 @@ def build(key, cfg):
             q = np.asarray(im).astype(np.float32)
             q[..., :3] = np.where(q[..., 3:] > 0, q[..., :3] * 255 / np.maximum(q[..., 3:], 1), 0)
             if cfg.get('opaque'):
-                # « opaque » : aucun pixel semi-transparent, le personnage est plein (bord net)
-                q[..., 3] = np.where(q[..., 3] >= 110, 255, 0)
+                q[..., 3] = np.where(q[..., 3] >= 200, 255, q[..., 3])
             strip.paste(Image.fromarray(np.clip(q, 0, 255).astype(np.uint8), 'RGBA'), ((k % cols) * pw, (k // cols) * ph))
         fn = f'{key}_{name}.png'
         strip.save(f'{OUT}/{key}/{fn}')

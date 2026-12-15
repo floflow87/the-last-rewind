@@ -767,6 +767,24 @@ func _holetest_tick() -> void:
 	if "--boothtest" in OS.get_cmdline_user_args():
 		_boothtest_tick()
 		return
+	if "--splashtest" in OS.get_cmdline_user_args() and street != null:
+		# plongeon : le joueur est posé au bord de la trappe ouverte la plus proche, puis y glisse ; captures rapprochées
+		if frame == 40:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.queue_free()
+			var best = null
+			for h in street.holes:
+				if h[1] and (best == null or absf(h[0].x - player.gx) < absf(best[0].x - player.gx)):
+					best = h
+			if best != null:
+				player.gx = best[0].x
+				player.gy = best[0].y
+				cam_x = clampf(best[0].x - G.GAME_W * 0.5, 0.0, 100000.0)
+		if G.shots_dir != "" and frame >= 40 and frame <= 130 and frame % 4 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/w%05d.png" % [G.shots_dir, frame])
+		if frame == 140:
+			get_tree().quit()
+		return
 	if "--captaintest" in OS.get_cmdline_user_args():
 		# salle des pompes : le Capitaine Sel contre un joueur piloté par l'ordinateur (qui ne meurt pas)
 		if frame == 2:

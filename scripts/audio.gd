@@ -112,6 +112,15 @@ func cue(key: String, db := 0.0, var_pitch := 0.06) -> void:
 	sfx(lst.pick_random(), randf_range(1.0 - var_pitch, 1.0 + var_pitch), db)
 
 
+## Plongeon : le pas dans l'eau, très grave (gros plouf) puis un peu moins grave (retombée des gouttes)
+func splash() -> void:
+	var lst: Array = _cues.get("step_water", [])
+	if lst.is_empty():
+		return
+	sfx(lst.pick_random(), 0.45, 6.0)
+	sfx(lst.pick_random(), 0.7, 0.0)
+
+
 ## Bruit de pas : les deux pas sur terre en alternance, ou le pas dans l'eau dans une flaque
 func step(water: bool) -> void:
 	var lst: Array = _cues.get("step_water" if water else "step_dirt", [])

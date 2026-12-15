@@ -64,6 +64,31 @@ def soft_alpha(a, fg):
         v = np.array([190.0, 220.0, 255.0]) - bg
         t = np.clip((diff * v).sum(2) / (v * v).sum() * 1.15, 0, 1)
         al = np.where(glowish, t, al)
+        # le corps reste plein : tout ce qui est enfermé dans la silhouette du personnage (hors lueurs)
+        # est opaque, même une plaque d'armure éclairée en bleu par la matraque ou le dôme
+        # (sans les franges violettes proches du fond, qui fermeraient une boucle autour des halos)
+        core = fg & ~glowish & (d > 40) & ~(added & (luma < 110) & (af[..., 2] > af[..., 1] + 10))
+        for _ in range(3):
+            g_ = core.copy(); g_[1:] |= core[:-1]; g_[:-1] |= core[1:]; g_[:, 1:] |= core[:, :-1]; g_[:, :-1] |= core[:, 1:]; core = g_
+        for _ in range(3):
+            g_ = core.copy(); g_[1:] &= core[:-1]; g_[:-1] &= core[1:]; g_[:, 1:] &= core[:, :-1]; g_[:, :-1] &= core[:, 1:]; core = g_
+        # remplissage des trous de la silhouette (remplissage depuis un cadre libre ajouté autour de l'image)
+        from PIL import ImageDraw
+        # (à résolution divisée par 4 : un bloc est « mur » s'il contient du corps, l'extérieur reste prudent)
+        h_, w_ = core.shape
+        q4 = 4
+        hh, ww = -(-h_ // q4), -(-w_ // q4)
+        cp = np.zeros((hh * q4, ww * q4), bool)
+        cp[:h_, :w_] = core
+        small = cp.reshape(hh, q4, ww, q4).any(axis=(1, 3))
+        pad = np.zeros((hh + 2, ww + 2), np.uint8)
+        pad[1:-1, 1:-1] = small * 255
+        mimg = Image.fromarray(pad).copy()
+        ImageDraw.floodfill(mimg, (0, 0), 128)
+        outs = np.asarray(mimg)[1:-1, 1:-1] == 128
+        out = np.repeat(np.repeat(outs, q4, 0), q4, 1)[:h_, :w_] | (~core & ~fg)
+        inside = ~out & fg
+        al = np.where(inside & ~band, 1.0, np.where(inside, np.maximum(al, 0.6), al))
     edge = int(os.environ.get("EDGE", "0"))
     if edge:
         h, w = al.shape
@@ -119,9 +144,21 @@ for vid in sorted(os.listdir(SRC)):
     od = os.path.join(OUT, vid)
     os.makedirs(od, exist_ok=True)
     frames = []
+    body_ref = None
     for i, (a, fg) in enumerate(zip(arrs, fgs)):
         if os.environ.get("SOFT"):
-            img = downscale_soft(*soft_alpha(a, fg), scale)
+            rgb_, al_ = soft_alpha(a, fg)
+            # BODYREF=<vidéo>:<image> : le personnage ne bouge plus (dôme du super) ; sa silhouette prise juste
+            # avant l'effet reste opaque sur les images suivantes, même vue à travers la lueur
+            br = os.environ.get("BODYREF", "")
+            if br.startswith(vid + ":") and i >= int(br.split(":")[1]):
+                if body_ref is None:
+                    body_ref = fgs[int(br.split(":")[1])].copy()
+                    for _ in range(2):
+                        g_ = body_ref.copy(); g_[1:] &= body_ref[:-1]; g_[:-1] &= body_ref[1:]; g_[:, 1:] &= body_ref[:, :-1]; g_[:, :-1] &= body_ref[:, 1:]; body_ref = g_
+                al_ = np.where(body_ref, 1.0, al_)
+                rgb_ = np.where(body_ref[..., None], a.astype(np.float32), rgb_)   # couleur vraie (vue à travers le dôme)
+            img = downscale_soft(rgb_, al_, scale)
         else:
             img = downscale(a, fg, scale)
         img.save(os.path.join(od, f"{i:03d}.png"))

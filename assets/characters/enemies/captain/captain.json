@@ -48,48 +48,48 @@
   },
   "slam": {
    "file": "captain_slam.png",
-   "frames": 30,
-   "w": 210,
-   "h": 111,
+   "frames": 28,
+   "w": 219,
+   "h": 172,
    "origin": [
-    91,
-    110
+    78,
+    170
    ],
    "fps": 12,
    "loop": false,
    "res": 3,
-   "cols": 13,
+   "cols": 12,
    "phases": [
-    16,
-    20
+    12,
+    15
    ]
   },
   "hook": {
    "file": "captain_hook.png",
-   "frames": 34,
-   "w": 196,
-   "h": 111,
+   "frames": 31,
+   "w": 334,
+   "h": 156,
    "origin": [
-    78,
-    110
+    80,
+    154
    ],
    "fps": 12,
    "loop": false,
    "res": 3,
-   "cols": 13,
+   "cols": 8,
    "phases": [
-    8,
-    26
+    10,
+    22
    ]
   },
   "hurt": {
    "file": "captain_hurt.png",
    "frames": 3,
-   "w": 131,
-   "h": 94,
+   "w": 130,
+   "h": 93,
    "origin": [
     36,
-    93
+    92
    ],
    "fps": 12,
    "loop": false,
@@ -98,10 +98,10 @@
   "airborne": {
    "file": "captain_airborne.png",
    "frames": 8,
-   "w": 148,
+   "w": 130,
    "h": 101,
    "origin": [
-    53,
+    52,
     101
    ],
    "fps": 12,
@@ -111,11 +111,11 @@
   "knockdown": {
    "file": "captain_knockdown.png",
    "frames": 12,
-   "w": 123,
-   "h": 55,
+   "w": 122,
+   "h": 54,
    "origin": [
     72,
-    54
+    53
    ],
    "fps": 12,
    "loop": false,
@@ -124,11 +124,11 @@
   "getup": {
    "file": "captain_getup.png",
    "frames": 13,
-   "w": 113,
+   "w": 112,
    "h": 95,
    "origin": [
-    62,
-    95
+    61,
+    94
    ],
    "fps": 12,
    "loop": false,
@@ -137,10 +137,10 @@
   "dead": {
    "file": "captain_dead.png",
    "frames": 14,
-   "w": 156,
+   "w": 154,
    "h": 102,
    "origin": [
-    70,
+    69,
     101
    ],
    "fps": 8,

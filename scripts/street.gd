@@ -16,6 +16,7 @@ var pre := ""                # préfixe des images de la Strate (Bas-Port : "por
 var hole_ofs := HOLE_OFS
 var hole_r := HOLE_R
 var fall_text := "AUX ÉGOUTS !"
+var water := false         # trous qui donnent sur l'eau (gerbe au lieu du choc sourd)
 var holes: Array = []       # [centre du trou, ouverte ?, position de l'image]
 var spawners: Array = []    # {x, y, kind ("door"/"booth"), node, open_t}
 var falls: Array = []       # [combattant, âge, centre du trou, x et y de départ]
@@ -35,6 +36,7 @@ func setup(d: Dictionary, bg_root: Node2D) -> void:
 		hole_ofs = Vector2(d.hole[0], d.hole[1])
 		hole_r = Vector2(d.hole[2], d.hole[3])
 	fall_text = d.get("fall_text", fall_text)
+	water = d.get("weather", "") == "fog" or d.get("water_holes", false)    # Le Bas-Port : les trappes donnent sur l'eau
 	for m in d.get("manholes", []):
 		var open: bool = m[2]
 		var img: Texture2D = tex(pre + ("manhole_open" if open else "manhole_closed"))
@@ -189,7 +191,17 @@ func _fall_tick(fa: Array) -> void:
 	f.alpha = 1.0 if k < 0.8 else (1.0 - k) * 5.0
 	f.queue_redraw()
 	if fa[1] == 10:
-		Audio.hit(1, f, f is Player, false, false, "none")
+		if water:
+			# plongeon dans l'eau du port : grosse gerbe, puis une seconde plus petite quand il disparaît
+			var sp: Fx = G.game._fx("splash", fa[2].x, fa[2].y + 3, 0, 70)
+			sp.size = hole_r.x * 2.0
+			Audio.splash()
+			G.shake = maxf(G.shake, 2.5)
+		else:
+			Audio.hit(1, f, f is Player, false, false, "none")
+	if water and fa[1] == 30:
+		var sp2: Fx = G.game._fx("splash", fa[2].x + randf_range(-3, 3), fa[2].y + 3, 0, 46)
+		sp2.size = hole_r.x * 1.1
 	if fa[1] < FALL_LEN:
 		return
 	fa[1] = -1

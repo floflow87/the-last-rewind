@@ -85,6 +85,78 @@ func _physics_process(_d: float) -> void:
 	queue_redraw()
 
 
+## Plongeon dans l'eau du port : éclair blanc, colonne d'eau qui jaillit puis s'effondre, couronne de gouttes
+## qui retombent, écume, ronds qui s'élargissent et bulles qui remontent. size = largeur du trou.
+func _draw_splash(t: float) -> void:
+	var f := float(life_max - life)
+	var s := size / 30.0
+	var white := Color(0.95, 1.0, 1.0)
+	var aqua := Color(0.55, 0.85, 0.95)
+	# ronds dans l'eau (trois, en cascade)
+	for j in 3:
+		var rt := clampf(t * 1.4 - j * 0.18, 0.0, 1.0)
+		if rt > 0.0 and rt < 1.0:
+			_ring(Vector2.ZERO, (8.0 + rt * 46.0) * s, (2.6 + rt * 13.0) * s, Color(0.75, 0.95, 1.0, 0.7 * (1.0 - rt)))
+	# écume au ras de l'eau
+	if t < 0.75:
+		var fa := 1.0 - t / 0.75
+		_ellipse(Vector2.ZERO, (10.0 + t * 30.0) * s, (3.0 + t * 6.0) * s, Color(0.85, 0.97, 1.0, 0.55 * fa))
+		for k in 10:
+			var a := ang + k * TAU / 10.0
+			var r := (9.0 + t * 26.0 + sin(k * 3.1) * 3.0) * s
+			draw_circle(Vector2(cos(a) * r, sin(a) * r * 0.28), (2.2 - t * 1.6) * s + 0.6, Color(white, 0.8 * fa))
+	# éclair blanc à l'impact
+	if t < 0.12:
+		_ellipse(Vector2(0, -2), 16.0 * s, 6.0 * s, Color(1, 1, 1, 0.9 * (1.0 - t / 0.12)))
+	# gerbe : un éventail de jets irréguliers (plus large en haut) qui jaillit puis retombe en pluie
+	var ch: float = 0.0
+	if t < 0.2:
+		ch = sin(t / 0.2 * PI * 0.5) * 44.0 * s
+	elif t < 0.5:
+		ch = 44.0 * s * (1.0 - (t - 0.2) / 0.3)
+	if ch > 2.0:
+		var fade := 1.0 if t < 0.3 else 1.0 - (t - 0.3) / 0.2
+		for j in 7:
+			var u := (j - 3) / 3.0                       # -1 .. 1 : jets penchés vers l'extérieur
+			var hj := ch * (1.0 - absf(u) * 0.35) * (0.85 + 0.3 * absf(sin(ang * 5.0 + j * 1.7)))
+			var tip := Vector2(u * 16.0 * s + sin(f * 0.3 + j) * 1.5, -hj)
+			var base := Vector2(u * 5.0 * s, 0)
+			var w0 := (3.2 - absf(u) * 1.2) * s
+			var pts := PackedVector2Array([base + Vector2(-w0, 0), tip + Vector2(-w0 * 0.5, 0), tip + Vector2(w0 * 0.5, 0), base + Vector2(w0, 0)])
+			draw_colored_polygon(pts, Color(aqua, 0.55 * fade))
+			draw_line(base, tip, Color(white, 0.7 * fade), 1.0)
+			# le bout du jet éclate en gouttelettes
+			for q in 4:
+				var o := Vector2(sin(j * 3.0 + q * 2.1) * 3.0, cos(j * 1.3 + q * 1.7) * 2.5 - q * 1.2) * s
+				draw_rect(Rect2((tip + o).round(), Vector2(1, 1)), Color(white, 0.9 * fade))
+	# couronne de gouttes : partent en éventail et retombent (gravité)
+	for k in 26:
+		var a := ang * 7.0 + k * 2.399
+		var spread := cos(a)
+		var vx := spread * (1.1 + fmod(k * 0.37, 1.0) * 1.6) * s
+		var vy := (2.6 + fmod(k * 0.61, 1.0) * 2.6) * s
+		var y := vy * f - 0.11 * f * f
+		if y < 0.0 and f > 4.0:
+			continue
+		var p := Vector2(vx * f, -y + sin(a) * 3.0 * s)
+		var col := white if k % 3 == 0 else aqua
+		draw_rect(Rect2(p.round(), Vector2(1, 2 if vy * 1.0 - 0.22 * f > 0 else 1)), Color(col, 0.95))
+	# bulles qui remontent ensuite
+	if t > 0.35:
+		for k in 6:
+			var bt := fmod((t - 0.35) * 2.2 + k * 0.21, 1.0)
+			var bx := sin(k * 2.7 + f * 0.08) * 7.0 * s
+			draw_arc(Vector2(bx, -1.0 - bt * 2.0), 0.8 + bt * 1.2, 0, TAU, 8, Color(white, 0.7 * (1.0 - bt)), 1.0)
+
+
+func _ring(c0: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 29:
+		var a := TAU * i / 28.0
+		pts.append(c0 + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_polyline(pts, col, 1.0)
+
+
 func _draw() -> void:
 	var t := 1.0 - float(life) / life_max
 	var c := Vector2(0, -gz)
@@ -127,6 +199,8 @@ func _draw() -> void:
 			var f := ThemeDB.fallback_font
 			draw_string(f, c + Vector2(-59, 1), txt, HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(0, 0, 0, a))
 			draw_string(f, c + Vector2(-60, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(col, a))
+		"splash":
+			_draw_splash(t)
 		"dust":
 			var w := 8.0 + t * 18.0
 			_ellipse(Vector2(0, -t * 3), w, 3 + t * 2, Color(0.85, 0.78, 0.68, 0.5 * (1 - t)))
