@@ -149,10 +149,12 @@ func _held() -> Dictionary:
 		# (titre validé au clavier puis manette branchée, ou l'inverse)
 		if dev == G.DEV_KEYS:
 			pid = G.free_pad(0)
-		elif G.dev_free_for(G.DEV_KEYS, 0):
+		if dev == G.DEV_KEYS or G.dev_free_for(G.DEV_KEYS, 0):
+			# son clavier (le sien, ou personne d'autre ne l'a pris)
 			for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump"]:
 				h[a] = G.key_held(a)
 			h.attack = G.key_held("atk")
+			h.ultra = h.super and h.dodge
 		return _pad_held(h, pid)
 	if dev != G.DEV_ANY and dev != G.DEV_KEYS:
 		return _pad_held(h, pid)

@@ -2007,6 +2007,24 @@ func _physics_process(_d: float) -> void:
 			print("[perf] lowres=%s fps=%.0f process=%.2fms physics=%.2fms pire_process=%.1fms vram=%.0fMo" % [G.lowres, _perf[3] / n, _perf[1] / n, _perf[2] / n, _perf[4],
 				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 			get_tree().quit()
+	if "--keytest" in OS.get_cmdline_user_args():
+		# banc : J1 au clavier ; D enfoncé (code logique seul) puis relâché, puis D enfoncé (position physique seule)
+		if frame == 1:
+			G.slots[0].dev = G.DEV_KEYS
+			player.dev = G.DEV_KEYS
+			wave_i = waves.size()
+		if frame in [20, 60, 80, 120]:
+			var ev := InputEventKey.new()
+			ev.pressed = frame in [20, 80]
+			if frame < 70:
+				ev.keycode = KEY_D
+			else:
+				ev.physical_keycode = KEY_D
+			Input.parse_input_event(ev)
+		if frame in [19, 59, 79, 119]:
+			print("[clavier] f=%d x=%.0f" % [frame, player.gx])
+		if frame == 130:
+			get_tree().quit()
 	var jt := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--jointest"):

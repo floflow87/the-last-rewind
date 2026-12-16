@@ -233,6 +233,7 @@ func reset() -> void:
 
 
 func _ready() -> void:
+	get_tree().root.window_input.connect(_raw_input)
 	load_progress()
 	load_binds()
 	load_audio()
@@ -491,9 +492,35 @@ func set_pad(action: String, b: int) -> void:
 
 func key_held(action: String) -> bool:
 	for k in keys.get(action, []):
-		if Input.is_key_pressed(k):
+		if _kdown.has(k) or Input.is_key_pressed(k) or Input.is_physical_key_pressed(k):
 			return true
 	return false
+
+
+# Touches tenues, suivies à la source (fenêtre racine, avant tout traitement) : le navigateur sur Mac ne
+# remonte pas toujours l'état des touches au moteur comme sur PC ; on garde le code logique ET la position
+# physique, et on vide tout quand la page perd le focus ou que Cmd est relâché (macOS avale alors les relâchés).
+var _kdown := {}
+
+
+func _raw_input(ev: InputEvent) -> void:
+	if not (ev is InputEventKey) or ev.echo:
+		return
+	if ev.keycode == KEY_META and not ev.pressed:
+		_kdown.clear()
+		return
+	for code in [ev.keycode, ev.physical_keycode]:
+		if code == KEY_NONE:
+			continue
+		if ev.pressed:
+			_kdown[code] = true
+		else:
+			_kdown.erase(code)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_kdown.clear()
 
 
 func pad_held(pid: int, action: String) -> bool:
