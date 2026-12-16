@@ -29,6 +29,9 @@ var loop := false            # planche jouée en boucle sur toute la vie (feu au
 var fly := false             # planche qui vole (missile) : boucle, monte/descend avec vel.y, tournée dans le sens du vol
 var launch_at := 0           # planche : la vitesse ne s'applique qu'à partir de cette image (dragon qui se déploie)
 var travel := 0.0            # distance parcourue sur la durée de vie (sorts chargés qui filent)
+var hold_a := -1             # planche : une fois l'image hold_b atteinte, va-et-vient entre hold_a et hold_b
+var hold_b := -1             # (dragon de Bu : le corps formé ondule pendant qu'il traverse l'écran)
+var lock_y := 0.0            # planche avec "exits" : part de l'ondulation verticale annulée au point de sortie (poing de Bu)
 
 
 func _ready() -> void:
@@ -167,6 +170,16 @@ func _draw() -> void:
 			var i := mini(int((life_max - life) * sheet.fps / 60.0), n - 1)
 			if fly or loop:
 				i = int((life_max - life) * sheet.fps / 60.0) % n
+			var fi := int((life_max - life) * sheet.fps / 60.0)
+			var head_dx := 0.0
+			if hold_b >= 0 and fi > hold_b:
+				var span: int = maxi(1, hold_b - hold_a)
+				var p: int = (fi - hold_b) % (2 * span)
+				i = hold_b - p if p <= span else hold_a + (p - span)
+				modulate.a = clampf(life / 18.0, 0.0, 1.0)
+				if sheet.has("heads"):
+					# la tête reste sur sa trajectoire : seul le corps ondule
+					head_dx = float(sheet.heads[i]) - float(sheet.heads[hold_b])
 			if loop:
 				modulate.a = clampf(life / 14.0, 0.0, 1.0) * clampf((life_max - life) / 6.0, 0.0, 1.0)
 			var w: float = sheet.w
@@ -176,7 +189,10 @@ func _draw() -> void:
 			var ax: float = sheet.ax
 			if flip:
 				ax = 1.0 - ax
-			var dst := Rect2(-w * k * ax, -h * k + dy, w * k, h * k)
+			var lift := 0.0
+			if lock_y > 0.0 and sheet.has("exits") and hold_b >= 0:
+				lift = (float(sheet.exits[hold_b]) - float(sheet.exits[i])) * k * lock_y
+			var dst := Rect2(-w * k * ax - head_dx * k * (-1.0 if flip else 1.0), -h * k + dy + lift, w * k, h * k)
 			if fly:
 				# missile : centré sur sa position en vol, pointe dans le sens de la vitesse
 				draw_set_transform(Vector2(0, -gz), atan2(-vel.y, vel.x))
@@ -303,8 +319,13 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([c, mid, c + d * l]), Color(1.0, 0.5, 0.1, 0.85 * a * (1 - t)), 1.0)
 		"flare":
 			# traînée de comète pendant la chute
-			_ellipse(c, size * (1 - t) * 0.55, size * (1 - t), Color(1.0, (0.75 if gold else 0.5) + 0.2 * (1 - t), 0.1 + (0.2 if gold else 0.0), 0.7 * (1 - t)))
-			_ellipse(c, size * (1 - t) * 0.25, size * (1 - t) * 0.6, Color(1, 0.95, 0.75, 0.8 * (1 - t)))
+			if violet:
+				# flamme violette (bras de Bu pendant sa rafale) : halo violet, cœur lavande
+				_ellipse(c, size * (1 - t) * 0.55, size * (1 - t), Color(0.6, 0.2 + 0.15 * (1 - t), 1.0, 0.6 * (1 - t)))
+				_ellipse(c, size * (1 - t) * 0.25, size * (1 - t) * 0.6, Color(0.93, 0.82, 1.0, 0.75 * (1 - t)))
+			else:
+				_ellipse(c, size * (1 - t) * 0.55, size * (1 - t), Color(1.0, (0.75 if gold else 0.5) + 0.2 * (1 - t), 0.1 + (0.2 if gold else 0.0), 0.7 * (1 - t)))
+				_ellipse(c, size * (1 - t) * 0.25, size * (1 - t) * 0.6, Color(1, 0.95, 0.75, 0.8 * (1 - t)))
 
 
 		# ---------------- supers de Wu ----------------

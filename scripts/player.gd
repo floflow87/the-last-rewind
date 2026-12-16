@@ -615,7 +615,7 @@ func update_dive() -> void:
 		vx = 0.0
 		hit_list = []
 		if not gravel:
-			attack_check(Moves.get_move("dive_wave"))
+			attack_check(Moves.get_move("dive_zone" if hero_id == "wu" else "dive_wave"))
 		if not gravel and hero_id != "wu":
 			_sands_impact()
 		G.shake = max(G.shake, 7.0)
@@ -873,12 +873,22 @@ func _wu_spin_fx(m: Dictionary) -> void:
 	if mframe < m.startup + m.active:
 		# rafale : cent paumes d'énergie et sceaux d'or (vidéo Higgsfield) qui filent devant lui
 		if mframe == m.startup + 1:
-			g.fx_sheet("wu_palms", fist, gy + 1, 84.0, facing < 0)
+			g.fx_sheet("wu_palms", fist, gy + 1, 84.0, facing < 0, true)      # paumes et sceaux recolorés en violet
+		# ses bras s'embrasent de violet : flammes le long des avant-bras, poings fantômes qui partent à toute vitesse
+		var arm_z := gz + body_h * 0.62
+		for k in 2:
+			var fl: Fx = g._fx("flare", gx + facing * randf_range(10.0, FIST_DX + 4.0), gy, arm_z + randf_range(-7.0, 7.0), 9)
+			fl.size = randf_range(12.0, 20.0)
+			fl.violet = true
+		if mframe % 2 == 0:
+			var pf: Fx = g._fx("fist", fist - facing * 6.0, gy, arm_z + randf_range(-9.0, 9.0), 8)
+			pf.size = randf_range(26.0, 40.0)
+			pf.dir = facing
+			pf.violet = true
 		if mframe % 3 == 0:
 			var em: Fx = g._fx("ember", fist + facing * randf_range(0, 28), gy, gz + body_h * randf_range(0.45, 0.75), 14)
 			em.vel = Vector2(facing * randf_range(2.0, 4.0), randf_range(-0.5, 1.5))
-			em.violet = randf() < 0.5
-			em.gold = not em.violet
+			em.violet = true
 
 
 func _wu_finish_fx() -> void:
@@ -886,16 +896,22 @@ func _wu_finish_fx() -> void:
 	var mid := gz + body_h * 0.55
 	G.shake = maxf(G.shake, 11.0)
 	G.super_flash = 14
-	# spectre du dragon d'or (vidéo Higgsfield), à la taille de l'écran : il sort du dernier poing de Bu et
-	# déroule tout son corps depuis lui (la queue reste accrochée à son poing), puis il file et sort de l'écran
-	var dh := 290.0
+	# spectre du dragon d'or (vidéo Higgsfield) : il sort du dernier poing de Bu, tête la première, et déroule
+	# tout son corps depuis lui ; une fois formé il file droit devant et traverse l'écran, la queue sortant en dernier
+	var dh := 190.0
 	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * FIST_DX, gy + 2, dh, facing < 0)
 	if dr != null:
-		dr.dy = dh * (1.0 - 161.0 / 300.0) - mid      # le corps du dragon à hauteur de poitrine
-		dr.vel = Vector2(facing * 6.0, 0)
-		dr.launch_at = 52                    # immobile le temps que le corps se déploie en entier
-	var f: Fx = g._fx("flash", gx + facing * 40, gy, mid, 14)
-	f.size = 44.0
+		# le corps sort de son poing : point de sortie de la planche calé à hauteur de poitrine
+		dr.dy = dh * (1.0 - float(dr.sheet.exits[26]) / 300.0) - mid if dr.sheet.has("exits") else dh * (1.0 - 161.0 / 300.0) - mid
+		dr.lock_y = 0.7
+		dr.vel = Vector2(facing * 7.5, 0)
+		dr.launch_at = 44                    # il commence à filer quand le corps est presque entier
+		dr.hold_a = 22
+		dr.hold_b = 26
+		dr.life = 150
+		dr.life_max = 150
+	var f: Fx = g._fx("flash", gx + facing * FIST_DX, gy, mid, 12)
+	f.size = 26.0
 	f.gold = true
 	for k in 3:
 		_gold_ring(gx + facing * 40, gy, 70.0 + k * 45.0, k * 4)
@@ -965,7 +981,7 @@ func _phoenix_impact(dx := 0.0) -> void:
 	f.size = 46.0
 	f.violet = true
 	for k in 4:
-		_gold_ring(cx, gy, 80.0 + k * 50.0, k * 4, 26, true)
+		_gold_ring(cx, gy, 40.0 + k * 26.0, k * 4, 26, true)     # anneaux serrés : tout part du point de chute
 	var cr: Fx = g._fx("crack", cx, gy, 0, 70)
 	cr.size = 70.0
 	for side in [-1, 1]:
@@ -1012,7 +1028,7 @@ func _largage_impact() -> void:
 	blast_chain = [[DIVE_WAVE_DELAY, "wave"]]
 	for k in range(1, 4):
 		for side in [-1, 1]:
-			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (8.0 + k * 11.0)])     # serrés autour de lui
+			blast_chain.append([DIVE_WAVE_DELAY + k * 5, gx + side * (4.0 + k * 7.0)])     # concentrés sur le point de chute
 
 
 func _tick_blast_chain() -> void:
@@ -1026,12 +1042,12 @@ func _tick_blast_chain() -> void:
 		blast_chain.erase(b)
 		if b[1] is String:
 			hit_list = []
-			attack_check(Moves.get_move("dive_wave"))
+			attack_check(Moves.get_move("dive_zone"))
 			G.shake = maxf(G.shake, 12.0)
 			continue
 		var x: float = b[1]
 		if g.fx_sheet("fire_pillar", x, gy, randf_range(105.0, 130.0), randf() < 0.5) == null:
-			g.fx_sheet("fire_burst", x, gy + 7, randf_range(78.0, 98.0), randf() < 0.5, false, hero_id == "flic")   # pied fondu, enfoncé sous le sol
+			g.fx_sheet("fire_burst", x, gy + 7, randf_range(56.0, 72.0), randf() < 0.5, false, hero_id == "flic")   # pied fondu, enfoncé sous le sol
 		for i in 5:
 			var em: Fx = g._fx("ember", x, gy, 6, randi_range(20, 32))
 			em.vel = Vector2(randf_range(-1.6, 1.6), randf_range(3.0, 6.0))
@@ -1044,7 +1060,7 @@ func _tick_blast_chain() -> void:
 		for t in targets():
 			if not is_instance_valid(t) or t.state == ST.DEAD or t.invuln > 0 or t is Player:
 				continue
-			if absf(t.gx - x) < 18.0 and absf(t.gy - gy) < G.DEPTH_TOL + 14.0 and t.gz < 40.0 and t.state != ST.GETUP:
+			if absf(t.gx - x) < 16.0 and absf(t.gy - gy) < G.DEPTH_TOL + 12.0 and t.gz < 40.0 and t.state != ST.GETUP:
 				t.take_hit(self, m)
 				g.fx_spark(t.gx, t.gy + 1, t.gz + t.body_h * 0.5, true, t)
 				G.combo += 1

@@ -472,11 +472,11 @@ func _build_tally() -> void:
 	var life := int(round(100.0 * maxf(0, p.hp) / p.hp_max))
 	tally = [
 		["Score du niveau", G.score],
+		["Ennemis vaincus %d" % G.game.kos, G.game.kos * 50],
+		["Éclats récoltés %d" % G.shards, G.shards * 10],
 		["Temps %s" % _clock(G.time_frames), maxi(0, 12000 - secs * 20)],
 		["Meilleur combo %d" % G.best_combo, G.best_combo * 100],
 		["Vie restante %d %%" % life, life * 50],
-		["Ennemis vaincus %d" % G.game.kos, G.game.kos * 50],
-		["Éclats récoltés %d" % G.shards, G.shards * 10],
 		["Aucune vie perdue" if G.lives_lost == 0 else "Vies perdues %d" % G.lives_lost, 5000 if G.lives_lost == 0 else 0],
 	]
 	if G.game.players.size() > 1:
@@ -486,11 +486,11 @@ func _build_tally() -> void:
 		var col := func(f: Callable) -> Array: return pls.map(f)
 		tally = [
 			["Score", col.call(func(pl): return G.pscore[pl.pidx])],
+			["Ennemis vaincus", col.call(func(pl): return G.pkos[pl.pidx] * 50)],
+			["Éclats récoltés", col.call(func(pl): return G.pshards[pl.pidx] * 10)],
 			["Temps %s" % _clock(G.time_frames), col.call(func(_pl): return maxi(0, 12000 - secs * 20))],
 			["Meilleur combo %d" % G.best_combo, col.call(func(_pl): return G.best_combo * 100)],
 			["Vie restante", col.call(func(pl): return int(round(100.0 * maxf(0, pl.hp) / pl.hp_max)) * 50)],
-			["Ennemis vaincus", col.call(func(pl): return G.pkos[pl.pidx] * 50)],
-			["Éclats récoltés", col.call(func(pl): return G.pshards[pl.pidx] * 10)],
 			["Aucune vie perdue", col.call(func(pl): return 5000 if pl.lives_lost == 0 else 0)],
 		]
 		tally_heads = pls.map(func(pl): return [pl.pidx, G.hero_data(pl.hero_id).name])

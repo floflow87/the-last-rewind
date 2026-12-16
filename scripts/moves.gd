@@ -136,6 +136,13 @@ static func _build() -> void:
 			"launch_vz": 8.5, "launch_vx": 4.5,
 			"hitstop": 14, "shake": 10.0, "meter": 0,
 			"hb": [0, 118, -6, 54]}),
+		# retombée des supers aériens de Walker et de Bu : zone serrée autour du point de chute
+		# (ce qui est loin de lui n'est pas touché)
+		"dive_zone": mv(0, 1, 0, 34, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 24, "otg": true, "small_spark": true,
+			"launch_vz": 8.5, "launch_vx": 4.5,
+			"hitstop": 14, "shake": 10.0, "meter": 0,
+			"hb": [0, 78, -6, 54]}),
 
 		# ================= SERGENT GRAVEL (commando, jungle 1985) =================
 		# Lent mais dévastateur : moins de coups par seconde, plus de dégâts, plus de recul, plus d'allonge (le fusil).
