@@ -250,9 +250,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		var force := 2 if (m.hitstop >= 10 or m.get("super_hit", false)) else (1 if m.hitstop >= 7 else 0)
 		var k: String = get("kind") if get("kind") != null else ""
 		var impact := ""
-		if att.has_method("blade_move") and att.blade_move(m):
-			impact = "blade"
-		elif att.get("hero_id") == "gravel" and m.name == "super_spin":
+		# lame qui touche : un vrai impact (le sifflement de lame est réservé aux coups dans le vide)
+		if att.get("hero_id") == "gravel" and m.name == "super_spin":
 			impact = "none"
 		Audio.hit(force, self, k != "skater", k in ["brute", "boss"], hp <= 0 or m.get("launch_vz", 0.0) > 0.0, impact)
 	hitstop = m.hitstop

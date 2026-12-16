@@ -49,6 +49,8 @@ func collect(p) -> void:
 	if kind == "eclat":
 		Audio.cue("eclat", -2.0, 0.08)
 		G.shards += 1
+		if G.pidx_of(p) >= 0:
+			G.pshards[G.pidx_of(p)] += 1
 		G.add_shards(1)
 		G.add_score(100, p)
 		p.meter = mini(G.METER_MAX, p.meter + 15)

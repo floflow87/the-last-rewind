@@ -257,6 +257,8 @@ func _ready() -> void:
 		wave_i = waves.size()
 		G.score = 31240
 		G.pscore = [17900, 12840, 0, 0]
+		G.pkos = [24, 17, 0, 0]
+		G.pshards = [14, 9, 0, 0]
 		G.best_combo = 46
 		G.shards = 23
 		G.time_frames = 60 * 251

@@ -78,6 +78,12 @@ func _scan_cues(dir: String) -> void:
 			key = "wood_break" if ("cass" in n or "break" in n) else "wood_hit"
 		elif "glissade" in n or "slide" in n:
 			key = "slide"
+		elif "check_yeah" in n:
+			key = "check_f"            # check entre héros avec une héroïne : « Yeah ! »
+		elif "check_buddy" in n:
+			key = "check_m"            # check entre deux héros : « Ok buddy ! »
+		elif "reload" in n or "recharg" in n:
+			key = "reload"             # fusil à pompe qu'on réarme (intimidation de Walker)
 		elif "shotgun" in n or "fusil" in n:
 			key = "shotgun"            # coup de fusil à pompe de Walker
 		elif "sword" in n:

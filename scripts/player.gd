@@ -23,6 +23,7 @@ var check_with = null        # coop : le partenaire avec qui il se fait un check
 const CHECK_LEN := 48
 ## pose du check : planche, image bras replié, image bras tendu vers le partenaire
 const CHECK_REACH := {"wu": 40.0, "gravel": 34.0, "nyssa": 30.0, "flic": 34.0}   # demi-écart au contact
+const FEMALE_HEROES := ["nyssa"]
 const CHECK_POSE := {"wu": ["atk1", 0, 7], "gravel": ["call", 18, 29], "nyssa": ["taunt", 0, 8]}
 var dodge_vy := 0.0
 var anim_name := "idle"
@@ -1340,8 +1341,8 @@ func _update_attack() -> void:
 					was_air[tg] = tg.gz > 8
 		var n_before := hit_list.size()
 		var landed := attack_check()
-		# coup de lame : la lame fend l'air à chaque coup ; sinon, coup dans le vide : le son du coup part quand même
-		if mframe == m.startup + 1 and blade_move(m):
+		# coup de lame dans le vide : la lame fend l'air ; si elle touche, c'est le son d'impact (take_hit)
+		if mframe == m.startup + 1 and blade_move(m) and hit_list.size() == n_before:
 			Audio.cue("sword", -4.0, 0.08)
 		elif mframe == m.startup + 1 and hit_list.is_empty() and (weapon == "bar" or m.get("weapon", "") == "bar"):
 			Audio.cue("melee", -4.0, 0.08)        # barre de fer dans le vide
@@ -1688,6 +1689,8 @@ func _check_tick() -> void:
 		G.game.fx_text(cx, gy, 96, "CHECK !", G.C_ECLAT)
 		G.shake = maxf(G.shake, 1.5)
 		Audio.cue("melee", -4.0)
+		# la voix du check : « Yeah ! » s'il y a une héroïne, « Ok buddy ! » entre deux héros
+		Audio.cue("check_f" if hero_id in FEMALE_HEROES or mate.hero_id in FEMALE_HEROES else "check_m", 0.0, 0.02)
 		for q in [self, mate]:
 			q.meter = mini(G.METER_MAX, q.meter + G.METER_BAR / 4)
 	if timer >= CHECK_LEN:
@@ -1699,6 +1702,8 @@ func _check_tick() -> void:
 func _taunt_tick() -> void:
 	# PROVOCATION : vulnérable, mais remplit une demi-barre de super
 	timer += 1
+	if timer == 10 and hero_id == "gravel":
+		Audio.cue("reload", -2.0, 0.03)      # Walker réarme son fusil à pompe, une fois
 	if timer == 36 and taunt_cd == 0:
 		meter = mini(G.METER_MAX, meter + G.METER_BAR / 2)
 		G.game.fx_text(gx, gy, 86, "+½ SUPER", G.C_LUEUR)

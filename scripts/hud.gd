@@ -480,21 +480,48 @@ func _build_tally() -> void:
 		["Aucune vie perdue" if G.lives_lost == 0 else "Vies perdues %d" % G.lives_lost, 5000 if G.lives_lost == 0 else 0],
 	]
 	if G.game.players.size() > 1:
-		# coop : le score du niveau détaillé par joueur (les points non attribués restent à l'équipe)
-		var rows := []
-		var rest := G.score
-		for pl in G.game.players:
-			rows.append(["Score J%d · %s" % [pl.pidx + 1, G.hero_data(pl.hero_id).name], G.pscore[pl.pidx]])
-			rest -= G.pscore[pl.pidx]
-		if rest > 0:
-			rows.append(["Score de l'équipe", rest])
-		tally.remove_at(0)
-		for k in rows.size():
-			tally.insert(k, rows[k])
+		# coop : une colonne de points par joueur ; temps et meilleur combo sont des primes d'équipe, comptées à chacun
+		var pls: Array = G.game.players.duplicate()
+		pls.sort_custom(func(x, y): return x.pidx < y.pidx)
+		var col := func(f: Callable) -> Array: return pls.map(f)
+		tally = [
+			["Score", col.call(func(pl): return G.pscore[pl.pidx])],
+			["Temps %s" % _clock(G.time_frames), col.call(func(_pl): return maxi(0, 12000 - secs * 20))],
+			["Meilleur combo %d" % G.best_combo, col.call(func(_pl): return G.best_combo * 100)],
+			["Vie restante", col.call(func(pl): return int(round(100.0 * maxf(0, pl.hp) / pl.hp_max)) * 50)],
+			["Ennemis vaincus", col.call(func(pl): return G.pkos[pl.pidx] * 50)],
+			["Éclats récoltés", col.call(func(pl): return G.pshards[pl.pidx] * 10)],
+			["Aucune vie perdue", col.call(func(pl): return 5000 if pl.lives_lost == 0 else 0)],
+		]
+		tally_heads = pls.map(func(pl): return [pl.pidx, G.hero_data(pl.hero_id).name])
+		var tots: Array = []
+		for c in pls.size():
+			var sm := 0
+			for r in tally:
+				sm += r[1][c]
+			tots.append(sm)
+		tally.append(["TOTAL", tots])
+		var avg := 0
+		for v in tots:
+			avg += v
+		_set_record(int(avg / tots.size()))
+		return
 	var total := 0
 	for r in tally:
 		total += r[1]
 	tally.append(["TOTAL", total])
+	_set_record(total)
+
+
+var tally_heads: Array = []     # coop : [index du joueur, nom du héros] de chaque colonne
+
+
+## Total retenu pour le rang et le record (en coop : la moyenne des colonnes)
+var tally_total := 0
+
+
+func _set_record(total: int) -> void:
+	tally_total = total
 	new_record = total > save_best
 	if new_record and not G.demo and not ("--victory" in OS.get_cmdline_user_args()):
 		var cf := ConfigFile.new()
@@ -558,6 +585,13 @@ func _draw_victory() -> void:
 	# décompte ligne par ligne, chiffres qui défilent
 	var x0 := 335.0
 	var x1 := 528.0
+	var coop := not tally_heads.is_empty()
+	var cols_x := [x1 - 64.0, x1] if coop else [x1]     # bord droit de chaque colonne de chiffres
+	if coop:
+		# en-têtes des colonnes : J1 · SHEIRA, J2 · WALKER, à la couleur de chaque joueur
+		for c in tally_heads.size():
+			var pc: Color = G.PLAYER_COLORS[int(tally_heads[c][0]) % G.PLAYER_COLORS.size()]
+			_str(f_num, Vector2(cols_x[c] - 62, 86), "J%d · %s" % [int(tally_heads[c][0]) + 1, tally_heads[c][1]], 6, pc, 0, HORIZONTAL_ALIGNMENT_RIGHT, 62)
 	for i in tally.size() - 1:
 		var t0 := 40 + i * TALLY_STEP
 		if t < t0:
@@ -568,20 +602,26 @@ func _draw_victory() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(x0, y), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, C_TXT)
 		var lw := ThemeDB.fallback_font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 		var dx := x0 + lw + 5
-		while dx < x1 - 62:
+		while dx < cols_x[0] - 52:
 			draw_rect(Rect2(dx, y - 2, 1, 1), Color(C_TXT, 0.35))
 			dx += 3
-		var v := int(tally[i][1] * k)
-		_str(f_num, Vector2(x1 - 60, y), ("" if i == 0 else "+ ") + _fmt(v), 11, Color("ffd166"), 1, HORIZONTAL_ALIGNMENT_RIGHT, 60)
+		var vals: Array = tally[i][1] if coop else [tally[i][1]]
+		for c in vals.size():
+			var v := int(vals[c] * k)
+			_str(f_num, Vector2(cols_x[c] - 60, y), ("" if i == 0 else "+ ") + _fmt(v), 11 if not coop else 10, Color("ffd166"), 1, HORIZONTAL_ALIGNMENT_RIGHT, 60)
 	var tt := 40 + (tally.size() - 1) * TALLY_STEP
 	if t < tt:
 		return
-	var total: int = tally[-1][1]
+	var total: int = tally_total
 	var yt := 98.0 + (tally.size() - 1) * 19 - 6
 	draw_rect(Rect2(x0, yt, x1 - x0, 1.5), C_TXT)
 	_str(f_title, Vector2(x0, yt + 22), "TOTAL", 15, C_TXT, 1)
 	var kt := clampf((t - tt) / 25.0, 0, 1)
-	_str(f_num, Vector2(x1 - 140, yt + 24), _fmt(int(total * kt)), 20, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+	if coop:
+		for c in tally[-1][1].size():
+			_str(f_num, Vector2(cols_x[c] - 64, yt + 22), _fmt(int(tally[-1][1][c] * kt)), 14, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 64)
+	else:
+		_str(f_num, Vector2(x1 - 140, yt + 24), _fmt(int(total * kt)), 20, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 	if t < tt + 30:
 		return
 	# rang, qui tombe en tournant

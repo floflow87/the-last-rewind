@@ -492,6 +492,8 @@ func _physics_process(_d: float) -> void:
 			alpha = timer / 70.0
 			if timer <= 0:
 				G.game.kos += 1
+				if G.pidx_of(last_hitter) >= 0:
+					G.pkos[G.pidx_of(last_hitter)] += 1
 				G.add_score(hp_max * 3, last_hitter)
 				# Éclats lâchés au KO
 				var n := 6 if is_boss else (2 if kind == "brute" else (1 if randf() < 0.6 else 0))

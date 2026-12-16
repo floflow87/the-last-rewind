@@ -212,6 +212,8 @@ func _fall_tick(fa: Array) -> void:
 	if f is Enemy:
 		# un ennemi qui tombe ne remonte pas : KO compté, mais rien ne tombe de ses poches
 		G.game.kos += 1
+		if G.pidx_of(f.last_hitter) >= 0:
+			G.pkos[G.pidx_of(f.last_hitter)] += 1
 		G.add_score(f.hp_max * 3, f.last_hitter)
 		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, fall_text, G.C_DANGER)
 		f.queue_free()

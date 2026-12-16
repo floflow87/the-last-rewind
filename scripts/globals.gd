@@ -46,6 +46,8 @@ var arena_l := 0.0
 var arena_r := 640.0
 var score := 0                 # score de l'équipe (records, bilan)
 var pscore := [0, 0, 0, 0]     # coop : score de chaque joueur
+var pkos := [0, 0, 0, 0]       # coop : ennemis vaincus par chaque joueur
+var pshards := [0, 0, 0, 0]    # coop : Éclats ramassés par chaque joueur
 var lives := 3                  # essais restants (affichés ×3 dans le cadre)
 var lives_lost := 0
 var shards := 0                 # Éclats ramassés
@@ -222,6 +224,8 @@ func reset() -> void:
 	arena_r = GAME_W
 	score = 0
 	pscore = [0, 0, 0, 0]
+	pkos = [0, 0, 0, 0]
+	pshards = [0, 0, 0, 0]
 	lives = 3
 	lives_lost = 0
 	shards = 0
@@ -847,3 +851,10 @@ func add_score(n: int, who = null) -> void:
 	score += n
 	if who != null and is_instance_valid(who) and who.get("pidx") != null and who.team == 0:
 		pscore[clampi(who.pidx, 0, 3)] += n
+
+
+## Index du joueur qui a fait l'action (ou -1)
+func pidx_of(who) -> int:
+	if who != null and is_instance_valid(who) and who.get("pidx") != null and who.team == 0:
+		return clampi(who.pidx, 0, 3)
+	return -1
