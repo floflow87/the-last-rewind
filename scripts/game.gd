@@ -236,6 +236,15 @@ func _ready() -> void:
 	if "--tour" in OS.get_cmdline_user_args():
 		show_help = false
 		tour = true
+	for sa in OS.get_cmdline_user_args():
+		if sa.begins_with("--startx="):
+			# banc : la partie commence à cette abscisse (vagues déjà passées sautées), ex. --demo --startx=2300 pour l'atelier
+			var sx := float(sa.substr(9))
+			while wave_i < waves.size() and waves[wave_i].trigger < sx - 100.0:
+				wave_i += 1
+			for i in players.size():
+				players[i].gx = sx - i * 14
+			cam_x = clampf(sx - G.GAME_W * 0.4, 0, G.level_w - G.GAME_W)
 	if "--gameover" in OS.get_cmdline_user_args():
 		# banc de test de l'écran de fin de partie
 		show_help = false
@@ -2164,6 +2173,10 @@ func _physics_process(_d: float) -> void:
 	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger:
 		locked = true
 		lock_x = clampf(roundf(cam_x), 0, G.level_w - G.GAME_W)
+		# intérieur (atelier, repaire) : l'arène tient entre ses murs, on ne voit pas la rue derrière la cloison
+		for z in zones:
+			if "_int_" in str(z.name) and lead >= float(z.x) and lead < float(z.x) + float(z.w):
+				lock_x = clampf(lock_x, float(z.x), maxf(float(z.x), float(z.x) + float(z.w) - G.GAME_W))
 		spawn_queue = waves[wave_i].list.duplicate()
 		for e in world.get_children():
 			if e is Enemy and e.lurk == "phone" and e.wave_idx == wave_i:
