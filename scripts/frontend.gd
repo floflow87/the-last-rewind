@@ -170,6 +170,9 @@ var bsel := 0
 var film_i := 0
 var film_card := 0
 var film_t := 0.0
+var film_vid: VideoStreamPlayer = null   # film de la bobine (vidéo Higgsfield), projeté avant les intertitres
+const FILM_VIDEO := "res://assets/video/reel_%s.ogv"
+const FILM_RECT := Rect2(64, 24, 512, 288)   # écran de projection pendant le film (16:9)
 var buy_flash := 0.0
 
 ## Les bobines : une cachée dans chaque Strate (dans un décor cassable). Des intertitres façon cinéma muet.
@@ -380,6 +383,8 @@ func _process(d: float) -> void:
 	say_age += d
 	brief_age += d
 	film_t += d
+	if film_vid != null and booth != "film":
+		_film_stop()
 	buy_flash = maxf(0.0, buy_flash - d)
 	if booth != "" and state != "heroes":
 		booth = ""
@@ -2032,6 +2037,7 @@ func _booth_act(a: String) -> void:
 						film_i = bsel
 						film_card = 0
 						film_t = 0.0
+						_film_play()
 					else:
 						_toast("Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
 		"film":
@@ -2039,11 +2045,17 @@ func _booth_act(a: String) -> void:
 				"ok", "right":
 					film_card += 1
 					film_t = 0.0
+					_film_stop()
 					if film_card >= FILMS[film_i].cards.size():
 						booth = "films"
 				"left":
-					film_card = maxi(0, film_card - 1)
-					film_t = 0.0
+					if film_card < 0:
+						pass              # pendant le film : rien
+					elif film_card == 0:
+						_film_play()      # retour au film
+					else:
+						film_card = maxi(0, film_card - 1)
+						film_t = 0.0
 				"back":
 					booth = "films"
 
@@ -2421,8 +2433,54 @@ func _draw_booth() -> void:
 
 
 ## Projection d'une bobine : intertitres de cinéma muet, pellicule qui sautille, grain et rayures
+## Film de la bobine : joué au centre de l'écran, avant les intertitres (s'il existe pour cette bobine)
+func _film_play() -> void:
+	var path := FILM_VIDEO % FILMS[film_i].id
+	if not ResourceLoader.exists(path):
+		return
+	var st: VideoStream = load(path)
+	if st == null:
+		return
+	_film_stop()
+	film_vid = VideoStreamPlayer.new()
+	film_vid.bus = "Musique"
+	film_vid.expand = true
+	film_vid.position = FILM_RECT.position
+	film_vid.size = FILM_RECT.size
+	film_vid.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	film_vid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	film_vid.stream = st
+	film_vid.finished.connect(func() -> void:
+		film_card = 0
+		film_t = 0.0
+		_film_stop())
+	add_child(film_vid)
+	film_vid.play()
+	film_card = -1
+	film_t = 0.0
+	Audio.stop_music(0.4)
+	print("[film] lecture : %s" % path)
+
+
+func _film_stop() -> void:
+	if film_card < 0:
+		film_card = 0
+	if film_vid == null:
+		return
+	film_vid.queue_free()
+	film_vid = null
+	Audio.music("theme", 0.8)
+
+
 func _draw_film() -> void:
 	var f: Dictionary = FILMS[film_i]
+	if film_card < 0:
+		# projection du film : écran noir, cadre fin autour de l'image, titre de la bobine au-dessus
+		draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.03))
+		draw_rect(FILM_RECT.grow(3), Color(C_TXT, 0.35), false, 1.0)
+		_spaced_c(Vector2(320, 16), "BOBINE %d · %s" % [film_i + 1, f.n], 7, Color(C_AMBER, clampf(film_t / 0.5, 0, 1)), 2.0)
+		_hints([[G.btn("ok"), "Passer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Quitter la salle", "back"]], 240, 340, 1.0)
+		return
 	var flick := 0.9 + 0.1 * sin(clock * 37.0) * sin(clock * 13.0)
 	var jump := Vector2(0, round(sin(clock * 21.0) * 0.6))
 	draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.03))
@@ -2687,6 +2745,36 @@ func _bench() -> void:
 					_act(st[1])
 		if _bt > 6.4:
 			get_tree().quit()
+		return
+	var ff := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--frontfilm="):
+			ff = a.substr(12)
+	if ff != "":
+		# banc : Salle des films, projection de la bobine <id> (film puis intertitres) ; avec --reels=<id>
+		_bt += get_process_delta_time()
+		if state != "heroes":
+			_enter("heroes")
+			zk = 1.0
+		var steps := [[0.5, "open"], [1.5, "shot"], [6.0, "shot"], [12.0, "shot"], [19.0, "shot"], [22.5, "shot"],
+			[22.7, "left"], [23.5, "shot"], [23.7, "ok"], [24.3, "shot"], [24.5, "back"], [25.0, "quit"]]
+		for i in steps.size():
+			var st: Array = steps[i]
+			if _bt >= st[0] and not _done_steps.has(i):
+				_done_steps[i] = true
+				match st[1]:
+					"open":
+						booth = "films"
+						bsel = FILMS.map(func(f): return f.id).find(ff)
+						_booth_act("ok")
+					"shot":
+						if G.shots_dir != "":
+							get_viewport().get_texture().get_image().save_png("%s/film_%04.1f.png" % [G.shots_dir, st[0]])
+					"quit":
+						get_tree().quit()
+					_:
+						_booth_act(st[1])
+				print("[film] t=%.1f %s booth=%s carton=%d vidéo=%s" % [st[0], st[1], booth, film_card, film_vid != null and film_vid.is_playing()])
 		return
 	# banc : sélection du Sergent Gravel et captures pendant sa bande-annonce
 	var fi_hero := "nyssa" if "--frontintro=nyssa" in OS.get_cmdline_user_args() else "gravel"
