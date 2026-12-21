@@ -102,7 +102,7 @@ func _physics_process(_d: float) -> void:
 				kind = "fire"
 				gz = 0.0
 				t = 0
-				gy = clampf(gy, G.FLOOR_TOP + 4, G.FLOOR_BOTTOM - 4)
+				gy = clampf(gy, G.band(gx, gy).x + 4, G.band(gx, gy).y - 4)
 				G.shake = maxf(G.shake, 2.0)
 				G.game.fx_spark(gx, gy, 6, true)
 				Audio.cue("wood_hit", -4.0)
@@ -155,7 +155,7 @@ func _physics_process(_d: float) -> void:
 			vz -= G.GRAV
 			if gz <= 0.0:
 				gz = 0.0
-				gy = clampf(gy, G.FLOOR_TOP + 4, G.FLOOR_BOTTOM - 4)
+				gy = clampf(gy, G.band(gx, gy).x + 4, G.band(gx, gy).y - 4)
 				G.shake = maxf(G.shake, 3.0)
 				Audio.cue("wood_hit", -2.0)
 				G.game.fx_dust(gx - 10, gy)

@@ -11,6 +11,8 @@ var last_hitter = null      # dernier joueur qui l'a touché (score du KO en coo
 var hp := 100
 var hp_max := 100
 var gx := 0.0
+var _fpx := NAN             # position au sol à l'image précédente (zones de sol, voir G.floor_fix)
+var _fpy := NAN
 var gy := 0.0
 var gz := 0.0
 var vx := 0.0
@@ -378,7 +380,16 @@ func common_tick() -> void:
 	hit_flash = maxi(0, hit_flash - 1)
 	invuln = maxi(0, invuln - 1)
 	anim += 1
-	gy = clampf(gy, G.FLOOR_TOP, G.FLOOR_BOTTOM)
+	if G.floors.is_empty():
+		gy = clampf(gy, G.FLOOR_TOP, G.FLOOR_BOTTOM)
+	else:
+		var fp := G.floor_fix(gx, gy, gx if is_nan(_fpx) else _fpx, gy if is_nan(_fpy) else _fpy)
+		gx = fp.x
+		gy = fp.y
+		if team == 0:
+			gy = clampf(gy, G.arena_t, G.arena_b)
+		_fpx = gx
+		_fpy = gy
 
 
 ## Zone d'une image dans sa planche. "res" = finesse de la planche : les planches HD sont 3× plus détaillées

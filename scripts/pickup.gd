@@ -19,7 +19,7 @@ var placed := false          # posé dans le niveau (pas lâché) : il attend pl
 func setup(k: String, x: float, y: float) -> void:
 	kind = k
 	gx = x
-	gy = clampf(y, G.FLOOR_TOP + 2, G.FLOOR_BOTTOM - 2)
+	gy = clampf(y, G.band(x, y).x + 2, G.band(x, y).y - 2)
 	add_to_group("pickups")
 	if k == "eclat":
 		vz = randf_range(3.0, 5.0)

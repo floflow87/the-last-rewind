@@ -1,0 +1,45 @@
+{
+ "level_w": 4200,
+ "floor_y": 236,
+ "res": 1,
+ "street_y": -540,
+ "chunks": {
+  "sky": 1,
+  "street": 3,
+  "ground": 0
+ },
+ "zones": [
+  {
+   "name": "70_rue_basse",
+   "x": 0,
+   "w": 1500
+  },
+  {
+   "name": "71_escalier",
+   "x": 1500,
+   "w": 400
+  },
+  {
+   "name": "72_terrasse",
+   "x": 1900,
+   "w": 640
+  },
+  {
+   "name": "73_allee",
+   "x": 2540,
+   "w": 160
+  },
+  {
+   "name": "74_rue_haute",
+   "x": 2700,
+   "w": 1500
+  }
+ ],
+ "layers": [
+  [
+   "sky",
+   0.05,
+   -50
+  ]
+ ]
+}

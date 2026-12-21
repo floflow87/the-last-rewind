@@ -200,6 +200,11 @@ func _demo_held() -> Dictionary:
 	var f := demo_frame + pidx * 37      # les robots ne frappent pas en même temps
 	if best == null:
 		h.right = true
+		# allée verticale : une fois entre ses murs, on la remonte jusqu'à la rue du haut
+		for r in G.floors:
+			if r.get("cam", "") == "follow" and gx >= float(r.x0) + 20.0 and gx <= float(r.x1) and gy > float(r.top) + 60.0:
+				h.right = gx < (float(r.x0) + float(r.x1)) * 0.5
+				h.up = true
 		return h
 	var dx := best.gx - gx
 	var dy := best.gy - gy

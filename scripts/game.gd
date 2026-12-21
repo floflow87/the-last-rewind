@@ -66,6 +66,9 @@ var training := false              # mode ENTRAÎNEMENT : le dojo, des mannequin
 var tour := false                   # banc --tour : la caméra parcourt tout le niveau
 var locked := false
 var lock_x := 0.0
+var cam_y := 0.0                    # mondes à étages : la caméra monte avec le sol (escaliers, allées verticales)
+var lock_y := 0.0
+var lock_alley := false             # vague verrouillée dans une allée verticale : les renforts viennent du haut et du bas
 var spawn_queue: Array = []
 var spawn_timer := 0
 var go_timer := 0
@@ -973,6 +976,7 @@ func _load_world() -> void:
 	if not FileAccess.file_exists(LVL + "world.json"):
 		return
 	wdata = G.load_json(LVL + "world.json")
+	G.floors = wdata.get("regions", [])
 	for k in ["waves", "bars", "props", "wrecks", "rat_nests", "zone_names"]:
 		if not wdata.has(k):
 			continue
@@ -1002,7 +1006,9 @@ func _build_level() -> void:
 	var gr := _layer("ground", meta)
 	gr.position.y = meta.floor_y
 	bg.add_child(gr)
-	bg.add_child(_layer("street", meta))
+	var st_ly := _layer("street", meta)
+	st_ly.position.y = float(meta.get("street_y", 0))     # mondes à étages : la carte monte au-dessus de l'écran de départ
+	bg.add_child(st_ly)
 	var amb := Ambient.new()
 	amb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.add_child(amb)
@@ -1126,7 +1132,18 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 		e.hp = roundi(e.hp * hp_k)
 		e.hp_max = e.hp
 	e.gx = x
-	e.gy = randf_range(G.FLOOR_TOP + 10, G.FLOOR_BOTTOM - 10)
+	var sbd := G.band(clampf(x, lock_x, lock_x + G.GAME_W), lock_y + 300.0)
+	e.gy = randf_range(sbd.x + 10, sbd.y - 10)
+	if lock_alley:
+		# allée verticale : il arrive par le haut ou par le bas de l'écran, entre les murs
+		var ar: Dictionary = G.floor_region(players[0].gx, players[0].gy) if G.floor_region(players[0].gx, players[0].gy) != null else {}
+		for r in G.floors:
+			if r.get("cam", "") == "follow" and lock_y + 300.0 >= float(r.top) and lock_y <= float(r.top) + float(r.h):
+				ar = r
+		if not ar.is_empty():
+			e.gx = randf_range(float(ar.x0) + 24, float(ar.x1) - 24)
+			e.gy = clampf(lock_y - 12.0 if side < 0 else lock_y + G.GAME_H + 70.0, float(ar.top) + 4, float(ar.top) + float(ar.h) - 4)
+			e.entering = false
 	# Le Bas-Port : le Plongeur jaillit d'une trappe ouverte sur l'eau, si l'une est à l'écran
 	if street != null and k == "diver":
 		var tr = trap if trap != null else street.trap_near(lock_x, lock_x + G.GAME_W)
@@ -1347,10 +1364,11 @@ func _apply_cam() -> void:
 	if G.shake > 0:
 		s = Vector2(randf_range(-G.shake, G.shake), randf_range(-G.shake, G.shake) * 0.6)
 		G.shake = maxf(0, G.shake - 0.5)
-	cam.position = Vector2(roundf(cam_x + s.x), roundf(s.y))
+	cam.position = Vector2(roundf(cam_x + s.x), roundf(cam_y + s.y))
 	# parallaxe : chaque couche avance à sa vitesse
 	for l in parallax:
 		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
+		l[0].position.y = roundf(cam_y * (1.0 - l[1]))
 	if jamb_sp != null:
 		jamb_sp.visible = fade_rect == null or garage_st < 3
 	# pas de premier plan de rue (lampadaires, poteaux) à l'intérieur des bâtiments
@@ -2170,8 +2188,17 @@ func _physics_process(_d: float) -> void:
 		lead = maxf(lead, p.gx)
 		last = minf(last, p.gx)
 	_garage_tick(lead)
-	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger:
+	var lp: Fighter = null             # joueur de tête (caméra en hauteur, déclenchement des vagues d'allée)
+	for p in alive_players():
+		if lp == null or p.gx > lp.gx or (p.gx == lp.gx and p.gy < lp.gy):
+			lp = p
+	var lreg = G.floor_region(lp.gx, lp.gy) if lp != null else null
+	var in_alley: bool = lreg != null and lreg.get("cam", "") == "follow"
+	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger \
+			and (not waves[wave_i].has("ty") or (lp != null and lp.gy <= float(waves[wave_i].ty))):
 		locked = true
+		lock_y = roundf(cam_y)
+		lock_alley = in_alley
 		lock_x = clampf(roundf(cam_x), 0, G.level_w - G.GAME_W)
 		# intérieur (atelier, repaire) : l'arène tient entre ses murs, on ne voit pas la rue derrière la cloison
 		for z in zones:
@@ -2228,9 +2255,26 @@ func _physics_process(_d: float) -> void:
 		target = minf(target, wdata.garage[3] - G.GAME_W)     # le repaire ne se voit qu'une fois la porte passée
 	if locked:
 		target = lock_x
+	elif in_alley:
+		target = (float(lreg.x0) + float(lreg.x1)) * 0.5 - G.GAME_W * 0.5      # allée verticale : cadrée au milieu
 	else:
 		target = maxf(target, cam_x)
 	cam_x = lerpf(cam_x, target, 0.12)
+	# hauteur de la caméra : la bande où marche le joueur de tête garde sa place à l'écran ;
+	# dans une allée verticale, la caméra le suit de bas en haut
+	var ty := 0.0
+	if lreg != null:
+		if in_alley:
+			ty = clampf(lp.gy - 300.0, float(lreg.top) - G.FLOOR_TOP, float(lreg.top) + float(lreg.h) - G.FLOOR_BOTTOM)
+		else:
+			ty = G.floor_top_at(lreg, lp.gx) - G.FLOOR_TOP
+	elif not G.floors.is_empty():
+		ty = cam_y
+	if locked:
+		ty = lock_y
+	cam_y = lerpf(cam_y, ty, 0.12)
+	G.arena_t = lock_y + 150.0 if locked and lock_alley else -INF
+	G.arena_b = lock_y + G.GAME_H - 8.0 if locked and lock_alley else INF
 	G.arena_l = cam_x
 	G.arena_r = minf(cam_x + G.GAME_W, G.level_w)
 	if locked:

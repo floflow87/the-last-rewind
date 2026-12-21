@@ -27,6 +27,78 @@ const C_NEON := Color("FF5FA2")
 const C_ECLAT := Color("F6B74A")
 const C_DANGER := Color("E03A3A")
 
+# ------------------------------------------------------------------ ZONES DE SOL (mondes à étages)
+# Sans zones (Ferrailles, Néon, Bas-Port) : le sol est la bande FLOOR_TOP..FLOOR_BOTTOM sur toute la rue.
+# Avec zones (world.json, "regions") : le sol est l'union de zones [x0, x1] × [top, top + h] ;
+#   "rise" : la zone monte de tant de pixels entre x0 et x1 (escalier, rampe) ;
+#   "cam" = "follow" : allée verticale, la caméra suit le joueur en hauteur (sinon elle cadre la bande).
+# Les bandes sont listées avant les allées : à un croisement, c'est la bande qui compte.
+var floors: Array = []
+var arena_t := -INF            # allée verticale verrouillée : limites en profondeur des joueurs
+var arena_b := INF
+
+
+func floor_top_at(r: Dictionary, x: float) -> float:
+	return float(r.top) - float(r.get("rise", 0.0)) * clampf((x - float(r.x0)) / (float(r.x1) - float(r.x0)), 0.0, 1.0)
+
+
+func _floor_in(r: Dictionary, x: float, y: float, tol := 0.01) -> bool:
+	if x < float(r.x0) - tol or x > float(r.x1) + tol:
+		return false
+	var t := floor_top_at(r, x)
+	return y >= t - tol and y <= t + float(r.h) + tol
+
+
+## Zone qui contient le point (null hors du sol)
+func floor_region(x: float, y: float) -> Variant:
+	for r in floors:
+		if _floor_in(r, x, y):
+			return r
+	return null
+
+
+## Ramène (x, y) sur le sol. (px, py) : position à l'image précédente (on suit la pente d'un escalier,
+## et on ne traverse pas un mur pour passer d'une zone à une autre).
+func floor_fix(x: float, y: float, px: float, py: float) -> Vector2:
+	if floors.is_empty():
+		return Vector2(x, clampf(y, FLOOR_TOP, FLOOR_BOTTOM))
+	var pr = floor_region(px, py)
+	if pr != null and float(pr.get("rise", 0.0)) != 0.0 and x != px:
+		y += floor_top_at(pr, x) - floor_top_at(pr, px)
+	if floor_region(x, y) != null:
+		return Vector2(x, y)
+	var best := Vector2(x, y)
+	var bd := INF
+	for pass_i in 2:
+		for r in floors:
+			if pass_i == 0 and (pr == null or not _floor_in(r, px, py, 1.5)):
+				continue
+			var cx := clampf(x, float(r.x0), float(r.x1))
+			var t := floor_top_at(r, cx)
+			var c := Vector2(cx, clampf(y, t, t + float(r.h)))
+			var d := c.distance_squared_to(Vector2(x, y))
+			if d < bd:
+				bd = d
+				best = c
+		if bd < INF:
+			break
+	return best
+
+
+## Bande de sol (haut, bas) à cet endroit : remplace FLOOR_TOP / FLOOR_BOTTOM dans les mondes à étages
+func band(x: float, y: float) -> Vector2:
+	if floors.is_empty():
+		return Vector2(FLOOR_TOP, FLOOR_BOTTOM)
+	var r = floor_region(x, y)
+	if r == null:
+		var p := floor_fix(x, y, x, y)
+		r = floor_region(p.x, p.y)
+		if r == null:
+			return Vector2(FLOOR_TOP, FLOOR_BOTTOM)
+	var t := floor_top_at(r, clampf(x, float(r.x0), float(r.x1)))
+	return Vector2(t, t + float(r.h))
+
+
 enum ST { IDLE, WALK, JUMP, ATTACK, HITSTUN, AIRBORNE, KNOCKDOWN, GETUP, TAUNT, DODGE, LAND, DEAD, PICKUP, GRAB, GRABBED }
 
 var level_w := 2572
@@ -213,6 +285,9 @@ var shot_step := 30
 
 func reset() -> void:
 	shake = 0.0
+	floors = []
+	arena_t = -INF
+	arena_b = INF
 	combo = 0
 	combo_timer = 0
 	best_combo = 0

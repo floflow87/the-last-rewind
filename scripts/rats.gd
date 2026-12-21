@@ -94,7 +94,7 @@ func _physics_process(_d: float) -> void:
 					else:
 						r.t = 40
 		r.p += r.v
-		r.p.y = clampf(r.p.y, G.FLOOR_TOP, G.FLOOR_BOTTOM)
+		r.p.y = clampf(r.p.y, G.band(r.p.x, r.p.y).x, G.band(r.p.x, r.p.y).y)
 		if absf(r.v.x) > 0.1:
 			r.dir = signf(r.v.x)
 	queue_redraw()

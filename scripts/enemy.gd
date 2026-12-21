@@ -436,7 +436,8 @@ func _physics_process(_d: float) -> void:
 				ghosts.pop_back()
 			gx += vx
 			vx *= 0.9
-			gy = clampf(gy + dodge_vy, G.FLOOR_TOP, G.FLOOR_BOTTOM)
+			var dbd := G.band(gx, gy)
+			gy = clampf(gy + dodge_vy, dbd.x, dbd.y)
 			if timer <= 0:
 				ghosts.clear()
 				state = ST.IDLE
@@ -563,7 +564,7 @@ func _release_tires() -> void:
 	var x0: float = (G.arena_l - 30.0) if dir > 0 else (G.arena_r + 30.0)
 	var lanes: Array = []
 	for i in 4:
-		lanes.append(lerpf(G.FLOOR_TOP + 12.0, G.FLOOR_BOTTOM - 10.0, i / 3.0))
+		lanes.append(lerpf(G.band(gx, gy).x + 12.0, G.band(gx, gy).y - 10.0, i / 3.0))
 	lanes.shuffle()
 	for i in 3:
 		var tr := Projectile.new()
@@ -752,7 +753,7 @@ func _ride_tick(p: Fighter) -> void:
 			skid_t += 1
 		facing = 1 if gx < (G.arena_l + G.arena_r) * 0.5 else -1
 		if p != null:
-			ride_ty = clampf(p.gy, G.FLOOR_TOP + 6, G.FLOOR_BOTTOM - 6)
+			ride_ty = clampf(p.gy, G.band(gx, gy).x + 6, G.band(gx, gy).y - 6)
 		if timer <= 0:
 			ride_phase = 1
 			ride_hits = []
@@ -894,7 +895,7 @@ func try_dodge(p: Fighter) -> bool:
 		qstat.esquive += 1
 	vx = -facing * 6.0
 	dodge_vy = (-1.0 if gy < p.gy else 1.0) * 1.4
-	if gy + dodge_vy * 20 > G.FLOOR_BOTTOM or gy + dodge_vy * 20 < G.FLOOR_TOP:
+	if gy + dodge_vy * 20 > G.band(gx, gy).y or gy + dodge_vy * 20 < G.band(gx, gy).x:
 		dodge_vy = -dodge_vy
 	ghosts.clear()
 	G.game.fx_dust(gx, gy)

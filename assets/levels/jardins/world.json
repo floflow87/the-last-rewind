@@ -1,0 +1,118 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "regions": [
+  {
+   "x0": 0,
+   "x1": 1500,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 1500,
+   "x1": 1900,
+   "top": 246,
+   "h": 104,
+   "rise": 120
+  },
+  {
+   "x0": 1900,
+   "x1": 2700,
+   "top": 126,
+   "h": 104
+  },
+  {
+   "x0": 2540,
+   "x1": 4200,
+   "top": -294,
+   "h": 104
+  },
+  {
+   "x0": 2540,
+   "x1": 2700,
+   "top": -294,
+   "h": 524,
+   "cam": "follow"
+  }
+ ],
+ "waves": [
+  {
+   "trigger": 320,
+   "list": [
+    "grunt",
+    "grunt",
+    "thief"
+   ]
+  },
+  {
+   "trigger": 1640,
+   "list": [
+    "grunt",
+    "thief",
+    "skater"
+   ]
+  },
+  {
+   "trigger": 2200,
+   "list": [
+    "brute",
+    "grunt",
+    "thief"
+   ]
+  },
+  {
+   "trigger": 2540,
+   "ty": -40,
+   "list": [
+    "grunt",
+    "thief",
+    "grunt_r",
+    "grunt"
+   ]
+  },
+  {
+   "trigger": 3350,
+   "list": [
+    "brute",
+    "skater",
+    "grunt",
+    "thief"
+   ]
+  }
+ ],
+ "bars": [
+  [
+   700,
+   300
+  ]
+ ],
+ "props": [
+  [
+   500,
+   270,
+   "barrel",
+   "can"
+  ],
+  [
+   2300,
+   150,
+   "crate",
+   "chicken"
+  ],
+  [
+   3000,
+   -270,
+   "barrel",
+   "can"
+  ]
+ ],
+ "wrecks": [],
+ "rat_nests": [],
+ "zone_names": {
+  "70_rue_basse": "LA RUE DES SERRES",
+  "71_escalier": "LE GRAND ESCALIER",
+  "72_terrasse": "LA TERRASSE",
+  "73_allee": "L'ALLÉE DES VERRIERS",
+  "74_rue_haute": "LES JARDINS HAUTS"
+ }
+}
