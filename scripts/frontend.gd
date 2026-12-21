@@ -172,7 +172,7 @@ var film_card := 0
 var film_t := 0.0
 var film_vid: VideoStreamPlayer = null   # film de la bobine (vidéo Higgsfield), projeté avant les intertitres
 const FILM_VIDEO := "res://assets/video/reel_%s.ogv"
-const FILM_RECT := Rect2(64, 24, 512, 288)   # écran de projection pendant le film (16:9)
+const FILM_RECT := Rect2(0, 72, 768, 432)    # le film (16:9) dans la diapositive 4:3 projetée sur l'écran du Paladium
 var buy_flash := 0.0
 
 ## Les bobines : une cachée dans chaque Strate (dans un décor cassable). Des intertitres façon cinéma muet.
@@ -408,7 +408,10 @@ func _process(d: float) -> void:
 		"heroes":
 			fade = maxf(0.0, fade - d * 1.6)
 			beam = minf(1.0, beam + d * 0.8)
-			zk = maxf(0.0, zk - d * 1.4)
+			if booth == "film" and film_card < 0:
+				zk = minf(1.0, zk + d * 1.6)      # film d'une bobine : on s'avance face à l'écran du Paladium
+			else:
+				zk = maxf(0.0, zk - d * 1.4)
 		"to_worlds":
 			zk = minf(1.0, zk + d * 1.2)
 			# le projecteur « change de bobine » pendant le trajet : il s'éteint puis se rallume
@@ -924,6 +927,8 @@ func _draw() -> void:
 		_draw_heroes_ui(1.0 - zk / 0.6)
 		if state == "heroes" and booth != "":
 			_draw_booth()
+	elif state == "heroes" and booth == "film":
+		_draw_booth()
 	if state in ["worlds", "to_worlds", "launch"] and zk > 0.6:
 		_draw_worlds_ui((zk - 0.6) / 0.4)
 	if state == "heroes" and say_t > 0.0 and booth != "film":
@@ -1689,6 +1694,8 @@ func _arrow(p: Vector2, dir: float, c: Color) -> void:
 func _draw_slide() -> void:
 	var cv := slide_cv
 	cv.draw_rect(Rect2(0, 0, SLIDE_W, SLIDE_H), Color(0.02, 0.015, 0.03))
+	if film_vid != null:
+		return        # film d'une bobine en cours : la vidéo occupe l'écran
 	if state in ["heroes", "to_heroes"] or (state == "to_worlds" and t < 0.45):
 		_slide_hero(cv, HEROES[hsel])
 	else:
@@ -2454,7 +2461,7 @@ func _film_play() -> void:
 		film_card = 0
 		film_t = 0.0
 		_film_stop())
-	add_child(film_vid)
+	sv.add_child(film_vid)      # projeté sur l'écran du cinéma, comme les diapositives
 	film_vid.play()
 	film_card = -1
 	film_t = 0.0
@@ -2475,9 +2482,7 @@ func _film_stop() -> void:
 func _draw_film() -> void:
 	var f: Dictionary = FILMS[film_i]
 	if film_card < 0:
-		# projection du film : écran noir, cadre fin autour de l'image, titre de la bobine au-dessus
-		draw_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.03))
-		draw_rect(FILM_RECT.grow(3), Color(C_TXT, 0.35), false, 1.0)
+		# le film passe sur l'écran du Paladium (voir _film_play) : ici, seulement le titre et les touches
 		_spaced_c(Vector2(320, 16), "BOBINE %d · %s" % [film_i + 1, f.n], 7, Color(C_AMBER, clampf(film_t / 0.5, 0, 1)), 2.0)
 		_hints([[G.btn("ok"), "Passer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Quitter la salle", "back"]], 240, 340, 1.0)
 		return
