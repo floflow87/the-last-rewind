@@ -343,7 +343,7 @@ world = {"music": "map1", "no_rats": True, "fall_text": "À TRAVERS LA VERRIÈRE
          "waves": [{"trigger": 380, "list": ["gunner", "knife", "thief"]},
                    {"trigger": 1120, "list": ["gunner", "croupier", "bouncer"]},
                    {"trigger": 1720, "list": ["croupier", "knife", "gunner", "croupier"]},
-                   {"trigger": 2640, "list": ["bouncer", "gunner", "croupier", "gunner"]},
+                   {"trigger": 2640, "list": ["gunner", "croupier", "knife"]},
                    {"trigger": 3300, "list": ["vault", "croupier", "gunner"]},
                    {"trigger": 4260, "list": ["knife", "gunner", "vault", "knife"]},
                    {"trigger": 5170, "list": ["knife", "gunner", "croupier", "gunner", "bouncer", "croupier", "knife"]},

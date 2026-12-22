@@ -76,7 +76,7 @@ const VARIANTS := {
 	"shield":  {"base": "shield", "name": "MYRMILLON", "hp": 150, "spd": 0.85, "cd": 1.1},
 	# Le Quartier Doré : la Maison Valcroze
 	"gunner":  {"base": "gunner", "name": "PORTE-FLINGUE", "hp": 60, "spd": 1.55, "cd": 1.0, "hold": 1.6},
-	"croupier": {"base": "croupier", "name": "CROUPIÈRE", "hp": 75, "spd": 2.0, "cd": 0.9, "hold": 1.15},
+	"croupier": {"base": "croupier", "name": "CROUPIÈRE", "hp": 70, "spd": 2.0, "cd": 1.7, "hold": 1.15},
 	"vault":   {"base": "vault", "name": "LE COFFRE", "hp": 170, "spd": 0.8, "cd": 1.1},
 	"aurelio": {"base": "aurelio", "name": "DON AURELIO VALCROZE - LE PARRAIN", "hp": 540, "spd": 1.25, "cd": 0.5, "boss": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.35, "cd": 0.5, "boss": true},
@@ -486,11 +486,12 @@ func _physics_process(_d: float) -> void:
 					sync_node()
 					return
 				# Croupière : de loin, trois cartes en éventail
-				if kind == "croupier" and throw_cd == 0 and not has_token and absf(p.gx - gx) > 90 and absf(p.gx - gx) < 330 \
+				# (jamais pendant qu'un Porte-flingue tire ou qu'une autre lance : on peut toujours esquiver une chose à la fois)
+				if kind == "croupier" and throw_cd == 0 and not has_token and not _ranged_busy() and absf(p.gx - gx) > 90 and absf(p.gx - gx) < 330 \
 						and gx > G.arena_l + 10 and gx < G.arena_r - 10:
 					move_start("e_cards")
 					thrown = false
-					throw_cd = randi_range(150, 240)
+					throw_cd = randi_range(210, 320)
 					sync_node()
 					return
 				# Porte-flingue : il se met sur la ligne du joueur, à bonne distance, et lâche une rafale
@@ -713,6 +714,13 @@ func _physics_process(_d: float) -> void:
 
 
 ## Porte-flingue : vrai s'il vient de lancer sa rafale. Un seul tireur à la fois (deux en coop).
+func _ranged_busy() -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Enemy and e.move != null and e.move.name in ["e_burst", "e_cards"]:
+			return true
+	return false
+
+
 func _gunner_tick(p: Fighter, side: int) -> bool:
 	var d := absf(p.gx - gx)
 	var busy := 0
