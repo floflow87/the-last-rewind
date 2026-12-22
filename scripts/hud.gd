@@ -578,7 +578,11 @@ func _draw_victory() -> void:
 	if t < 12:
 		return
 	# titre
-	_str(f_num, Vector2(345, 28), "MONDE 1 · LES FERRAILLES", 7, G.C_STATIQUE, 0)
+	var wt := "MONDE 1 · LES FERRAILLES"
+	for wi in Frontend.WORLDS.size():
+		if Frontend.WORLDS[wi].id == G.world_id:
+			wt = "MONDE %d · %s" % [wi + 1, Frontend.WORLDS[wi].n]
+	_str(f_num, Vector2(345, 28), wt, 7, G.C_STATIQUE, 0)
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(300, 64)))
 	_str(f_title, Vector2(8, 0), "ZONE NETTOYÉE !", 34, Color("ffd166"), 2)
 	draw_set_transform(Vector2.ZERO)

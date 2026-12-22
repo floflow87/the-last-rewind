@@ -71,7 +71,10 @@ const VARIANTS := {
 	"docker":  {"base": "docker", "name": "DÉBARDEUR", "hp": 150, "spd": 0.85, "cd": 0.9, "hold": 1.5},
 	"captain": {"base": "captain", "name": "CAPITAINE SEL - MAÎTRE DE LA MARÉE NOIRE", "hp": 620, "spd": 1.4, "cd": 0.4, "boss": true},
 	# Les Jardins Suspendus : les Fils de l'Arène
-	"spear":   {"base": "spear", "name": "LANCIER", "hp": 80, "spd": 1.45, "cd": 0.85, "hold": 1.25},
+	"spear":   {"base": "spear", "name": "LANCIER", "hp": 80, "spd": 1.45, "cd": 1.2, "hold": 1.25},
+	"net":     {"base": "net", "name": "RÉTIAIRE", "hp": 65, "spd": 1.9, "cd": 1.1, "hold": 1.35},
+	"shield":  {"base": "shield", "name": "MYRMILLON", "hp": 150, "spd": 0.85, "cd": 1.1},
+	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.35, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
@@ -112,6 +115,16 @@ var slam_cd := 0         # Capitaine Sel : ancre écrasée au sol (onde de choc)
 var hook_cd := 0         # Capitaine Sel : ancre lancée qui ramène sa cible
 var hook_target = null
 var cstat := {"fleau": 0, "onde": 0, "ancre": 0, "abordage": 0, "esquive": 0}   # banc --captaintest
+
+var guard := 0           # Myrmillon, Varron : coups de face que le bouclier arrête encore
+var guard_max := 0
+var guard_cd := 0        # images avant que la garde se referme
+var block_t := 0         # il encaisse derrière son bouclier (images restantes)
+const BLOCK_LEN := 20
+var rage_t := 0          # Varron : il jette son bouclier et tire sa seconde épée (images restantes)
+const RAGE_LEN := 110
+var dash_cd := 0         # Varron à deux épées : charge
+var vstat := {"garde": 0, "brisee": 0, "charge": 0, "renforts": 0, "phase": 1}   # banc --varrontest
 
 
 func setup(vk: String) -> void:
@@ -185,6 +198,25 @@ func setup(vk: String) -> void:
 	elif k == "spear":
 		reach = 112.0
 		atk_move = "e_spear"
+	elif k == "net":
+		reach = 112.0
+		atk_move = "e_trident"
+		throw_cd = randi_range(60, 150)
+	elif k == "shield":
+		reach = 70.0
+		atk_move = "e_gladius"
+		body_w = 30.0
+		body_h = 78.0
+		guard_max = 3
+	elif k == "varron":
+		reach = 104.0
+		atk_move = "e_vslash"
+		body_w = 34.0
+		body_h = 88.0
+		guard_max = 3
+		summon_cd = 300
+		dash_cd = 120
+		preload_kind("varron2")
 	elif k == "diver":
 		reach = 50.0
 		atk_move = "e_stab"
@@ -207,6 +239,7 @@ func setup(vk: String) -> void:
 		queen = true
 		body_w = 44.0
 		body_h = 80.0
+	guard = guard_max
 	hp = vd.hp
 	spd = vd.spd
 	hold_dist *= vd.get("hold", 1.0)
@@ -254,6 +287,21 @@ func _physics_process(_d: float) -> void:
 			Audio.cue("slide", -6.0)
 		if emerge_t == 0:
 			attack_cd = 20
+		sync_node()
+		return
+	block_t = maxi(0, block_t - 1)
+	if guard < guard_max:
+		guard_cd -= 1
+		if guard_cd <= 0:
+			guard = guard_max
+	if kind == "varron2" and Engine.get_physics_frames() % 90 == 0:
+		armor = mini(armor + 1, 3)
+	if (kind == "varron" or kind == "varron2") and hp > 0 and state in [ST.IDLE, ST.WALK] and move == null:
+		if _varron_tick(p):
+			sync_node()
+			return
+	if block_t > 0 and state in [ST.IDLE, ST.WALK]:
+		anim += 1          # derrière son bouclier : il ne bouge pas
 		sync_node()
 		return
 	if kind == "captain" and Engine.get_physics_frames() % 90 == 0:
@@ -343,11 +391,11 @@ func _physics_process(_d: float) -> void:
 				var tx: float
 				var ty: float
 				# Molotov : de loin, il lance une bouteille enflammée là où se tient le joueur
-				if (kind == "molotov" or kind == "docker") and throw_cd == 0 and not has_token and absf(p.gx - gx) > 120 and absf(p.gx - gx) < 330 \
+				if (kind == "molotov" or kind == "docker" or kind == "net") and throw_cd == 0 and not has_token and absf(p.gx - gx) > 120 and absf(p.gx - gx) < 330 \
 						and p.gz < 20 and gx > G.arena_l + 10 and gx < G.arena_r - 10:
-					move_start("e_throw")
+					move_start("e_net" if kind == "net" else "e_throw")
 					thrown = false
-					throw_cd = randi_range(170, 260)
+					throw_cd = randi_range(170, 260) if kind != "net" else randi_range(260, 380)
 					sync_node()
 					return
 				if not has_token and attack_cd == 0 and absf(p.gx - gx) < 170:
@@ -357,8 +405,13 @@ func _physics_process(_d: float) -> void:
 					tx = p.gx + side * reach
 					ty = p.gy
 					token_time += 1
-					if absf(tx - gx) < 6 and absf(p.gy - gy) < 6 and p.gz < 20:
-						move_start(atk_move)
+					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
+					var long_arm: bool = kind in ["spear", "net", "shield", "varron", "varron2"] and absf(p.gx - gx) < reach + 6.0
+					if long_arm:
+						tx = gx
+					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
+						# le Myrmillon alterne le glaive et le coup de bouclier
+						move_start("e_bash" if kind == "shield" and randf() < 0.45 else atk_move)
 						if atk_move == "e_saw":
 							qstat.scie += 1
 						attacked = true
@@ -394,6 +447,21 @@ func _physics_process(_d: float) -> void:
 						else:
 							pr.throw_to(gx + facing * 14, gy, 52, pl.gx + randf_range(-10, 10), pl.gy, self)
 						G.game.world.add_child(pr)
+			elif move.name == "e_net":
+				if mframe >= move.startup and not thrown:
+					thrown = true
+					var pl: Fighter = pick_player()
+					if pl != null:
+						var nt := Projectile.new()
+						nt.net_to(gx + facing * 40.0, gy, 62.0, pl.gx, pl.gy, self)
+						G.game.world.add_child(nt)
+						Audio.cue("slide", -8.0)
+			elif move.name == "e_vdash" and mframe > move.startup and mframe <= move.startup + move.active:
+				gx += facing * 5.4
+				if mframe % 4 == 0:
+					G.game.fx_dust(gx - facing * 20, gy)
+				if mframe == move.startup + 1:
+					Audio.cue("slide", -4.0)
 			elif move.name == "e_chook":
 				_chook_tick()
 			elif move.name == "e_cslam" and mframe == move.startup + 1:
@@ -412,7 +480,7 @@ func _physics_process(_d: float) -> void:
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook"]):
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net"]):
 				attack_check()
 			if mframe >= move_total():
 				var done: String = move.name
@@ -420,6 +488,8 @@ func _physics_process(_d: float) -> void:
 				state = ST.IDLE
 				token_release()
 				attack_cd = int(randi_range(50, 110) * cd_mul)
+				if kind == "varron2":
+					attack_cd = randi_range(110, 170)     # il souffle entre deux doubles tailles : la fenêtre du joueur
 				if done == "e_chook":
 					hook_target = null
 				if done == "e_throw" and kind == "docker":
@@ -614,8 +684,8 @@ func _summon() -> void:
 		return
 	G.shake = maxf(G.shake, 2.0)
 	Audio.cue("metal", -6.0)
-	var pool: Array = ["docker", "hooker", "diver"] if kind == "captain" else ["biker", "knife", "molotov"]
-	for i in 2:
+	var pool: Array = ["docker", "hooker", "diver"] if kind == "captain" else ["spear", "net", "shield"] if kind == "varron2" else ["biker", "knife", "molotov"]
+	for i in (1 if kind == "varron2" else 2):
 		if get_tree().get_nodes_in_group("enemies").size() < 4:
 			G.game.spawn_enemy(pool[randi() % pool.size()])
 
@@ -676,6 +746,97 @@ func _captain_tick(p: Fighter) -> bool:
 		G.tokens -= 1
 		has_token = true
 	return false
+
+
+## pas de clignotement pendant sa transformation
+func steady() -> bool:
+	return rage_t > 0
+
+
+## Varron : à mi-vie il jette son bouclier et tire sa seconde épée ; ensuite il charge et fait ouvrir les grilles
+func _varron_tick(p: Fighter) -> bool:
+	if rage_t > 0:
+		rage_t -= 1
+		anim += 1
+		vx = 0.0
+		state = ST.IDLE
+		invuln = maxi(invuln, 2)
+		if rage_t == RAGE_LEN / 2:
+			Audio.cue("metal", 0.0)
+			G.shake = maxf(G.shake, 4.0)
+		if rage_t == 0:
+			_set_kind("varron2")
+			atk_move = "e_twin"
+			reach = 100.0 * vis_scale
+			spd *= 1.3
+			armor = 3
+			attack_cd = 20
+		return true
+	if kind == "varron" and hp < hp_max * 0.5:
+		rage_t = RAGE_LEN
+		if p != null:
+			facing = 1 if p.gx >= gx else -1
+		guard = 0
+		guard_max = 0
+		block_t = 0
+		vstat.phase = 2
+		token_release()
+		G.game.fx_text(gx, gy - 4, 78, "ASSEZ JOUÉ !", Color(1.0, 0.75, 0.3))
+		return true
+	if p == null or p.state == ST.DEAD:
+		return false
+	var dx := absf(p.gx - gx)
+	var dy := absf(p.gy - gy)
+	if kind == "varron2":
+		dash_cd -= 1
+		summon_cd -= 1
+		if summon_cd <= 0 and get_tree().get_nodes_in_group("enemies").size() < 3:
+			summon_cd = randi_range(700, 1000)
+			vstat.renforts += 1
+			G.game.fx_text(gx, gy - 4, 78, "OUVREZ LES GRILLES !", Color(1.0, 0.75, 0.3))
+			_summon()
+			return false
+		if dash_cd <= 0 and dx > 120 and dx < 320 and dy < G.DEPTH_TOL + 8:
+			facing = 1 if p.gx >= gx else -1
+			token_release()
+			move_start("e_vdash")
+			dash_cd = randi_range(200, 320)
+			vstat.charge += 1
+			return true
+	# le maître de l'arène n'attend pas son tour pour frapper
+	if attack_cd == 0 and not has_token and dx < 240:
+		G.tokens -= 1
+		has_token = true
+	return false
+
+
+## Bouclier : un coup ordinaire venu de face est arrêté ; un coup sauté, lourd ou dans le dos passe
+func _shield_stops(att: Fighter, m: Dictionary, heavy: bool) -> bool:
+	if guard <= 0 or heavy or hp <= 0 or att == null or not (state in [ST.IDLE, ST.WALK]):
+		return false
+	if signf(att.gx - gx) != float(facing) and absf(att.gx - gx) > 4.0:
+		return false
+	if att.team == 0:
+		last_hitter = att
+	hp = maxi(1, hp - 1)
+	guard -= 1
+	guard_cd = 210
+	hitstop = mini(int(m.hitstop), 5)
+	hshake = 6
+	block_t = BLOCK_LEN
+	vstat.garde += 1
+	Audio.cue("metal", -5.0)
+	if guard == 0:
+		# garde brisée : il titube, c'est le moment de frapper
+		block_t = 0
+		vstat.brisee += 1
+		token_release()
+		state = ST.HITSTUN
+		stun = 55
+		vx = -facing * 2.0
+		G.shake = maxf(G.shake, 3.0)
+		G.game.fx_text(gx, gy - 4, 70, "GARDE BRISÉE !", Color(1.0, 0.85, 0.35))
+	return true
 
 
 ## Ancre lancée : la chaîne file droit devant ; le premier joueur sur sa ligne est harponné et ramené à ses pieds
@@ -805,6 +966,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	var vx0 := vx
 	var f0 := facing
 	var heavy: bool = att.gz > 8.0 or m.get("launch_vz", 0.0) > 0.0 or m.get("super_hit", false)
+	if _shield_stops(att, m, heavy):
+		return
 	super(att, m)
 	if riding and queen:
 		# la Reine ne tombe de sa moto qu'une fois bien entamée (moins de 55 % de vie)
@@ -876,13 +1039,16 @@ func hit_shake_x() -> float:
 func try_dodge(p: Fighter) -> bool:
 	var q := queen and kind == "queen_foot"
 	var cap := kind == "captain"
-	if not (kind == "skater" or q or cap) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
+	var twin := kind == "varron2"
+	if not (kind == "skater" or q or cap or twin) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
 		return false
 	if p.mframe > p.move.startup or absf(p.gx - gx) > 95 or absf(p.gy - gy) > G.DEPTH_TOL + 8 or p.gz > 30:
 		return false
 	var chance := 0.6
 	if q:
 		chance = 0.45
+	elif twin:
+		chance = 0.35
 	elif cap:
 		chance = 0.55 if rage else 0.35     # le vieux loup de mer lit les coups venir, plus encore quand il enrage
 	if randf() > chance:
@@ -892,7 +1058,7 @@ func try_dodge(p: Fighter) -> bool:
 	state = ST.DODGE
 	timer = 20
 	invuln = 16
-	dodge_cd = 150 if q else 80
+	dodge_cd = 150 if q or twin else 80
 	if cap:
 		dodge_cd = 80 if rage else 130
 		cstat.esquive += 1
@@ -1118,6 +1284,10 @@ func _current_frame() -> Array:
 		var si := int(skid_t * sa.fps / 60.0)
 		if si < int(sa.frames):
 			return ["stop", si]
+	if rage_t > 0 and _anims[kind].has("rage"):
+		return _over("rage", 1.0 - float(rage_t) / RAGE_LEN)
+	if block_t > 0 and state in [ST.IDLE, ST.WALK] and _anims[kind].has("block"):
+		return _over("block", 1.0 - float(block_t) / BLOCK_LEN)
 	match state:
 		ST.WALK:
 			return _fr("walk", anim, true)

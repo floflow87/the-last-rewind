@@ -430,6 +430,11 @@ static func frame_image(a: Dictionary, i: int) -> Image:
 	return out
 
 
+## invulnérable sans clignoter (ex. transformation de Varron)
+func steady() -> bool:
+	return false
+
+
 func sync_node() -> void:
 	if G.game != null and not is_in_group("props"):
 		G.game.block(self)
@@ -437,7 +442,7 @@ func sync_node() -> void:
 	# plus de flash blanc à l'impact (ni joueuse ni ennemis) : on tremble à la place, voir hit_shake_x()
 	(material as ShaderMaterial).set_shader_parameter("flash", 0.0)
 	var a := alpha
-	if invuln > 0 and state != ST.ATTACK and state != ST.DODGE and state != ST.LAND and anim % 6 < 3:   # pas de clignotement à la réception d'un super
+	if invuln > 0 and state != ST.ATTACK and state != ST.DODGE and state != ST.LAND and not steady() and anim % 6 < 3:   # pas de clignotement à la réception d'un super
 		a *= 0.5
 	modulate.a = a
 	queue_redraw()

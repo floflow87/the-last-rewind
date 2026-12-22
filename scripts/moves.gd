@@ -409,6 +409,29 @@ static func _build() -> void:
 		"e_spear": mv(26, 5, 30, 10, {
 			"hitstun": 28, "kb": 4.2, "meter": 0, "hitstop": 7, "shake": 2.0,
 			"hb": [16, 146, 34, 54]}),
+		# Rétiaire : le trident, et le filet qui immobilise
+		"e_trident": mv(20, 5, 26, 9, {
+			"hitstun": 26, "kb": 3.4, "meter": 0, "hitstop": 6, "shake": 1.5,
+			"hb": [16, 148, 34, 60]}),
+		"e_net": mv(34, 2, 34, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
+		"e_net_hit": mv(0, 1, 0, 4, {"hitstun": 70, "kb": 0.0, "meter": 0, "hitstop": 5, "shake": 1.0}),
+		# Myrmillon : le glaive abattu, et le coup de bouclier qui projette loin
+		"e_gladius": mv(28, 5, 32, 14, {
+			"hitstun": 34, "kb": 3.0, "meter": 0, "hitstop": 8, "shake": 3.0,
+			"hb": [0, 94, 20, 84]}),
+		"e_bash": mv(24, 6, 36, 11, {"anim": "bash",
+			"launch_vz": 3.6, "launch_vx": 5.4, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 90, 6, 76]}),
+		# Varron : l'épée longue, puis les deux lames et la charge
+		"e_vslash": mv(22, 6, 26, 14, {
+			"hitstun": 32, "kb": 4.0, "meter": 0, "hitstop": 8, "shake": 3.0,
+			"hb": [0, 138, 26, 80]}),
+		"e_twin": mv(22, 10, 36, 14, {
+			"launch_vz": 4.4, "launch_vx": 3.6, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [-10, 138, 16, 90]}),
+		"e_vdash": mv(26, 24, 34, 16, {
+			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 8, "shake": 5.0,
+			"hb": [-10, 138, 16, 90]}),
 		# Débardeur : la caisse écrasée à deux mains, puis il en ramasse une autre sur le quai
 		"e_crate": mv(26, 5, 34, 15, {
 			"launch_vz": 4.6, "launch_vx": 3.2, "meter": 0, "hitstop": 8, "shake": 4.0,

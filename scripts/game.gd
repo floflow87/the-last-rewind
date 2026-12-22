@@ -197,6 +197,9 @@ func _ready() -> void:
 				Enemy.preload_kind("queen_foot")
 			if "captain" in w.list:
 				Enemy.preload_kind("captain")
+			if "varron" in w.list:
+				Enemy.preload_kind("varron")
+				Enemy.preload_kind("varron2")
 	print("[chargement] planches du boss : %d ms" % (Time.get_ticks_msec() - t_pre))
 	G.init_slots()
 	for i in G.slots.size():
@@ -784,6 +787,62 @@ func _place_lurkers() -> void:
 			world.add_child(e)
 
 
+## Banc --duel=<ennemi>
+func _duel_tick() -> void:
+	if "--finale" in OS.get_cmdline_user_args():
+		# banc : --finale : vraie dernière vague du niveau, ennemis affaiblis, jusqu'à l'écran de victoire
+		if frame == 2:
+			wave_i = waves.size() - 1
+			player.bot = true
+			player.hp = 100
+			set_meta("subi", 0)
+		if not victory():
+			set_meta("subi", int(get_meta("subi", 0)) + maxi(0, 100 - player.hp))     # dégâts encaissés depuis le début
+		player.hp = 100
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if "--full" in OS.get_cmdline_user_args():
+				break
+			e.hp = mini(e.hp, 8)
+		if frame % 100 == 0:
+			print("[finale] f=%d vague=%d/%d ennemis=%s fini=%s victoire=%s" % [frame, wave_i, waves.size(), get_tree().get_nodes_in_group("enemies").map(func(e): return "%s:%d(%d,%d,%d e%d)" % [e.kind, e.hp, e.gx, e.gy, e.gz, e.state]), finished, victory()])
+			print("   subi=%d joueur %d,%d,%d etat=%d cam=%d jetons=%d" % [int(get_meta("subi", 0)), player.gx, player.gy, player.gz, player.state, cam_x, G.tokens])
+		if G.shots_dir != "" and frame % 4 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/d%05d.png" % [G.shots_dir, frame])
+		if frame >= 3000:
+			get_tree().quit()
+	for sa in OS.get_cmdline_user_args():
+		# banc : --duel=shield (ou net, varron...) : un seul ennemi contre un joueur piloté par l'ordinateur, qui ne meurt pas
+		if not sa.begins_with("--duel="):
+			continue
+		if frame == 2:
+			wave_i = waves.size()
+			spawn_queue.clear()
+			var du := Enemy.new()
+			du.setup(sa.trim_prefix("--duel="))
+			if "--half" in OS.get_cmdline_user_args():
+				du.hp = du.hp_max / 2 - 1       # directement à la seconde phase du boss
+			if "--low" in OS.get_cmdline_user_args():
+				du.hp = 12                      # fin de combat : victoire
+			if du.kind == "net":
+				du.throw_cd = 1                 # le filet part tout de suite
+			du.gx = player.gx + 260.0
+			du.gy = player.gy
+			world.add_child(du)
+			player.bot = true
+		player.hp = maxi(player.hp, 60)
+		if victory() and frame % 60 == 0:
+			print("[duel] f=%d VICTOIRE" % frame)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.move != null and e.mframe == 1:
+				print("[duel] f=%d %s coup %s" % [frame, e.kind, e.move.name])
+			if frame % 200 == 0:
+				print("[duel] f=%d %s pv=%d/%d etat=%d garde=%d %s" % [frame, e.kind, e.hp, e.hp_max, e.state, e.guard, e.vstat])
+		if G.shots_dir != "" and frame % 4 == 0:
+			get_viewport().get_texture().get_image().save_png("%s/d%05d.png" % [G.shots_dir, frame])
+		if frame == 3000:
+			get_tree().quit()
+
+
 ## Banc --holetest (avec --world=neon) : arène du club, renforts par la porte, un ennemi puis le joueur tombent dans une plaque
 func _holetest_tick() -> void:
 	if "--boothtest" in OS.get_cmdline_user_args():
@@ -1099,7 +1158,7 @@ func _coop_scale() -> void:
 		spawn_queue.append(pool[i % pool.size()])
 
 
-const BOSSES := ["boss", "queen", "captain"]
+const BOSSES := ["boss", "queen", "captain", "varron"]
 const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
 const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
 var diver_wait := 0
@@ -2025,6 +2084,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 func _physics_process(_d: float) -> void:
 	frame += 1
+	_duel_tick()
 	if "--perf" in OS.get_cmdline_user_args():
 		if frame == 1:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

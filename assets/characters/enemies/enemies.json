@@ -166,8 +166,44 @@
   "w": 135,
   "h": 78,
   "origin": [
-   39,
+   37,
    77
+  ]
+ },
+ "net": {
+  "file": "net/net_idle.png",
+  "w": 134,
+  "h": 74,
+  "origin": [
+   46,
+   72
+  ]
+ },
+ "shield": {
+  "file": "shield/shield_idle.png",
+  "w": 80,
+  "h": 85,
+  "origin": [
+   41,
+   84
+  ]
+ },
+ "varron": {
+  "file": "varron/varron_idle.png",
+  "w": 180,
+  "h": 95,
+  "origin": [
+   63,
+   93
+  ]
+ },
+ "varron2": {
+  "file": "varron2/varron2_idle.png",
+  "w": 181,
+  "h": 95,
+  "origin": [
+   64,
+   93
   ]
  }
 }

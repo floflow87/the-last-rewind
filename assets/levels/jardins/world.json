@@ -74,15 +74,15 @@
    "trigger": 320,
    "list": [
     "spear",
-    "grunt",
-    "thief"
+    "thief",
+    "spear"
    ]
   },
   {
    "trigger": 1040,
    "list": [
     "spear",
-    "skater",
+    "net",
     "grunt_r"
    ]
   },
@@ -91,15 +91,15 @@
    "list": [
     "spear",
     "spear",
-    "thief"
+    "net"
    ]
   },
   {
    "trigger": 2200,
    "list": [
-    "brute",
-    "spear",
-    "thief"
+    "shield",
+    "net",
+    "spear"
    ]
   },
   {
@@ -107,47 +107,51 @@
    "ty": -40,
    "list": [
     "spear",
-    "thief",
-    "grunt_r",
-    "spear"
+    "net",
+    "spear",
+    "net"
    ]
   },
   {
    "trigger": 3350,
    "list": [
-    "brute",
-    "skater",
+    "shield",
     "spear",
-    "thief"
+    "net",
+    "spear"
    ]
   },
   {
    "trigger": 4470,
    "list": [
     "spear",
-    "thief",
-    "spear",
-    "grunt_r"
-   ]
-  },
-  {
-   "trigger": 5120,
-   "list": [
-    "skater",
-    "brute",
+    "net",
     "spear",
     "thief"
    ]
   },
   {
+   "trigger": 5120,
+   "list": [
+    "shield",
+    "net",
+    "shield",
+    "spear"
+   ]
+  },
+  {
    "trigger": 6060,
    "list": [
+    "shield",
     "spear",
-    "brute",
-    "spear",
-    "grunt_r",
-    "spear",
-    "skater"
+    "net",
+    "spear"
+   ]
+  },
+  {
+   "trigger": 6070,
+   "list": [
+    "varron"
    ]
   }
  ],

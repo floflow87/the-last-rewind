@@ -30,7 +30,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_basport.png", "ready": true,
 		"pal": [Color("f39a3a"), Color("0f2a2e"), Color("5fa8a0")]},
 	{"id": "jardins", "n": "LES JARDINS SUSPENDUS", "era": "ANTIQUITÉ PARALLÈLE", "faction": "Les Fils de l'Arène",
-		"img": "res://assets/ui/world_jardins.png",
+		"img": "res://assets/ui/world_jardins.png", "ready": true,
 		"pal": [Color("e8c15a"), Color("3a1a3a"), Color("6fbf6a")]},
 	{"id": "dore", "n": "LE QUARTIER DORÉ", "era": "ANNÉES 30", "faction": "La Maison Valcroze",
 		"img": "res://assets/ui/world_dore.png",

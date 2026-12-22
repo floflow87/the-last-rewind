@@ -63,6 +63,21 @@ func crate_to(x: float, y: float, z: float, tx: float, ty: float, by) -> void:
 	vz = (0.5 * G.GRAV * n * n - z) / n
 
 
+## Les Jardins : filet du Rétiaire ; il s'ouvre en vol et colle sur le premier joueur touché
+static var _net_tex: Texture2D = null
+var netted = null
+
+
+func net_to(x: float, y: float, z: float, tx: float, ty: float, by) -> void:
+	throw_to(x, y, z, tx, ty, by)
+	kind = "net"
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var n := 34.0
+	vx = (tx - x) / n
+	vy = (ty - y) / n
+	vz = (0.5 * G.GRAV * n * n - z + 14.0) / n
+
+
 ## Onde de choc de l'ancre du Capitaine Sel : elle file au ras du sol, on la saute
 func wave_from(x: float, y: float, dir: int, by) -> void:
 	kind = "wave"
@@ -189,6 +204,43 @@ func _physics_process(_d: float) -> void:
 			if t > 70:
 				queue_free()
 				return
+		"net":
+			gx += vx
+			gy += vy
+			gz += vz
+			vz -= G.GRAV
+			if is_instance_valid(owner_e) and t > 8:
+				for p in G.game.players:
+					if not is_instance_valid(p) or p.invuln > 0 or p.state in [G.ST.DEAD, G.ST.KNOCKDOWN, G.ST.AIRBORNE]:
+						continue
+					if absf(p.gx - gx) < 24.0 and absf(p.gy - gy) < G.DEPTH_TOL + 4 and gz < p.gz + p.body_h and gz + 34.0 > p.gz:
+						var f: int = owner_e.facing
+						owner_e.facing = 1 if vx > 0 else -1
+						p.take_hit(owner_e, Moves.get_move("e_net_hit"))
+						owner_e.facing = f
+						netted = p
+						kind = "netted"
+						t = 0
+						Audio.cue("wood_hit", -8.0)
+						break
+			if kind == "net" and gz <= 0.0:
+				gz = 0.0
+				kind = "netdown"
+				t = 0
+		"netted":
+			# pris dans les mailles : le filet le suit tant qu'il est sonné
+			if not is_instance_valid(netted) or netted.state != G.ST.HITSTUN:
+				kind = "netdown"
+				t = 0
+			else:
+				gx = netted.gx
+				gy = netted.gy + 1.0
+				gz = netted.gz
+		"netdown":
+			modulate.a = 1.0 - clampf((t - 20) / 25.0, 0.0, 1.0)
+			if t > 45:
+				queue_free()
+				return
 		"wave":
 			gx += vx
 			if t % 4 == 0:
@@ -261,6 +313,26 @@ func _draw() -> void:
 			draw_set_transform(Vector2(0, -gz - ch * 0.5), t * 0.12 * signf(vx), Vector2.ONE)
 			draw_texture_rect(_crate_tex, Rect2(-cw * 0.5, -ch * 0.5, cw, ch), false)
 			draw_set_transform(Vector2.ZERO)
+		"net", "netted", "netdown":
+			if _net_tex == null:
+				_net_tex = G.load_texture("res://assets/props/net.png")
+			var asp := float(_net_tex.get_height()) / _net_tex.get_width()
+			var nw := 30.0 + 40.0 * clampf(t / 16.0, 0.0, 1.0)
+			var nh := nw * asp
+			var nc := Vector2(0, -gz - 17.0)
+			if kind == "netted":
+				nw = 58.0 + sin(t * 0.9) * 2.5
+				nh = 88.0
+				nc = Vector2(0, -gz - 42.0)
+			elif kind == "netdown":
+				nw = 70.0
+				nh = 16.0
+				nc = Vector2(0, -6.0)
+			else:
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.3))
+				draw_circle(Vector2.ZERO, nw * 0.4, Color(0, 0, 0, 0.3))
+				draw_set_transform(Vector2.ZERO)
+			draw_texture_rect(_net_tex, Rect2(nc.x - nw * 0.5, nc.y - nh * 0.5, nw, nh), false)
 		"wave":
 			# vague d'écume et de gravats qui file au ras du quai
 			var k := clampf((90 - t) / 20.0, 0.0, 1.0)
