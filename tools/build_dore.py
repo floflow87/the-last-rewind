@@ -83,7 +83,28 @@ def ground(n, w, k, sat=1.0, y0=0.0, y1=1.0, tint=None):
 
 paves = ground("15_paves", 520, 1.25, 0.9, 0.12, 1)
 marbre = ground("16_marbre", 420, 0.62, 0.8, 0.1, 1)
-carrel = ground("17_carrelage", 420, 0.66, 0.8, 0.1, 1)
+
+
+def redresse(n):
+    """carrelage en perspective -> colonnes verticales : la fuite des lignes dessinait un « V » à chaque raccord"""
+    im = np.asarray(src(n, False).convert("RGB")).astype(np.float32); g = im.mean(2); h, w = g.shape
+    ys, per = [], []
+    for y in range(int(h * 0.12), h - 12, 24):                    # période horizontale du damier, ligne par ligne
+        r = g[y] - g[y].mean(); f = np.abs(np.fft.rfft(r * np.hanning(w), 8 * w)); lo = int(8 * w / 420); hi = int(8 * w / 90)
+        ys.append(y); per.append(8 * w / (lo + f[lo:hi].argmax()))
+    ys, per = np.array(ys), np.array(per); ok = np.ones(len(ys), bool)
+    for _ in range(4):
+        c = np.polyfit(ys[ok], per[ok], 1); e = np.abs(np.polyval(c, ys) - per); ok = e < max(4, 2 * np.median(e))
+    print(n, "période", round(np.polyval(c, 0.12 * h)), "->", round(np.polyval(c, h)), "lignes sûres", ok.sum(), "/", len(ok))
+    P0 = np.polyval(c, h * 0.1); y0 = int(h * 0.1); W2 = int(4 * P0); W2 -= W2 % 2; o = np.zeros((h - y0, W2, 3), np.float32)
+    for y in range(y0, h):
+        k = np.polyval(c, y) / P0; x = np.clip(w / 2 + (np.arange(W2) - W2 / 2) * k, 0, w - 1.001); i = x.astype(int); t = (x - i)[:, None]
+        o[y - y0] = im[y, i] * (1 - t) + im[y, i + 1] * t
+    return Image.fromarray(o.astype(np.uint8)).convert("RGBA")
+
+
+carrel = redresse("17_carrelage")
+carrel = dim(carrel.resize((round(110 * R), (BAND + 10) * R), Image.LANCZOS), 0.66, 0.8)
 toit = ground("18_toit_sol", 460, 1.25, 0.9, 0.05, 1)
 TRIM = {"rue": ((92, 84, 92), (142, 130, 128), (44, 36, 50)), "or": ((140, 96, 44), (226, 178, 92), (70, 44, 34)),
         "toit": ((60, 66, 72), (112, 116, 112), (30, 30, 42))}
