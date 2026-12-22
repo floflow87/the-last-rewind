@@ -1,0 +1,129 @@
+{
+ "anims": {
+  "idle": {
+   "file": "croupier_idle.png",
+   "frames": 12,
+   "w": 48,
+   "h": 71,
+   "origin": [
+    21,
+    70
+   ],
+   "fps": 9,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "croupier_walk.png",
+   "frames": 18,
+   "w": 41,
+   "h": 74,
+   "origin": [
+    7,
+    74
+   ],
+   "fps": 17,
+   "loop": true,
+   "res": 3
+  },
+  "throw": {
+   "file": "croupier_throw.png",
+   "frames": 17,
+   "w": 77,
+   "h": 72,
+   "origin": [
+    30,
+    71
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    8
+   ]
+  },
+  "attack": {
+   "file": "croupier_attack.png",
+   "frames": 19,
+   "w": 73,
+   "h": 73,
+   "origin": [
+    30,
+    72
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    11
+   ]
+  },
+  "dodge": {
+   "file": "croupier_dodge.png",
+   "frames": 24,
+   "w": 63,
+   "h": 107,
+   "origin": [
+    29,
+    105
+   ],
+   "fps": 60,
+   "loop": false,
+   "res": 3
+  },
+  "hurt": {
+   "file": "croupier_hurt.png",
+   "frames": 3,
+   "w": 48,
+   "h": 71,
+   "origin": [
+    32,
+    69
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "croupier_airborne.png",
+   "frames": 6,
+   "w": 79,
+   "h": 22,
+   "origin": [
+    36,
+    35
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "croupier_knockdown.png",
+   "frames": 8,
+   "w": 79,
+   "h": 28,
+   "origin": [
+    36,
+    24
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "croupier_getup.png",
+   "frames": 16,
+   "w": 79,
+   "h": 80,
+   "origin": [
+    35,
+    70
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

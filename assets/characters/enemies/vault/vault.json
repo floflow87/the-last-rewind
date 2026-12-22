@@ -1,0 +1,131 @@
+{
+ "anims": {
+  "idle": {
+   "file": "vault_idle.png",
+   "frames": 12,
+   "w": 133,
+   "h": 84,
+   "origin": [
+    67,
+    83
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "vault_walk.png",
+   "frames": 20,
+   "w": 134,
+   "h": 88,
+   "origin": [
+    67,
+    87
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "vault_attack.png",
+   "frames": 24,
+   "w": 195,
+   "h": 137,
+   "origin": [
+    85,
+    133
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 14,
+   "phases": [
+    10,
+    14
+   ]
+  },
+  "block": {
+   "file": "vault_block.png",
+   "frames": 9,
+   "w": 107,
+   "h": 83,
+   "origin": [
+    63,
+    82
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "bash": {
+   "file": "vault_bash.png",
+   "frames": 19,
+   "w": 174,
+   "h": 96,
+   "origin": [
+    68,
+    95
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 15,
+   "phases": [
+    8,
+    12
+   ]
+  },
+  "hurt": {
+   "file": "vault_hurt.png",
+   "frames": 3,
+   "w": 142,
+   "h": 104,
+   "origin": [
+    90,
+    103
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "vault_airborne.png",
+   "frames": 9,
+   "w": 152,
+   "h": 95,
+   "origin": [
+    73,
+    83
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "vault_knockdown.png",
+   "frames": 8,
+   "w": 138,
+   "h": 91,
+   "origin": [
+    65,
+    87
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "vault_getup.png",
+   "frames": 18,
+   "w": 145,
+   "h": 89,
+   "origin": [
+    71,
+    83
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

@@ -7,7 +7,8 @@
  "cell_kinds": [
   "gunner",
   "knife",
-  "bouncer"
+  "bouncer",
+  "croupier"
  ],
  "regions": [
   {
@@ -85,17 +86,17 @@
    "trigger": 1120,
    "list": [
     "gunner",
-    "knife",
+    "croupier",
     "bouncer"
    ]
   },
   {
    "trigger": 1720,
    "list": [
-    "gunner",
+    "croupier",
     "knife",
-    "thief",
-    "gunner"
+    "gunner",
+    "croupier"
    ]
   },
   {
@@ -103,16 +104,15 @@
    "list": [
     "bouncer",
     "gunner",
-    "knife",
+    "croupier",
     "gunner"
    ]
   },
   {
    "trigger": 3300,
    "list": [
-    "gunner",
-    "knife",
-    "bouncer",
+    "vault",
+    "croupier",
     "gunner"
    ]
   },
@@ -121,7 +121,7 @@
    "list": [
     "knife",
     "gunner",
-    "bouncer",
+    "vault",
     "knife"
    ]
   },
@@ -130,10 +130,10 @@
    "list": [
     "knife",
     "gunner",
-    "knife",
+    "croupier",
     "gunner",
     "bouncer",
-    "gunner",
+    "croupier",
     "knife"
    ]
   },
@@ -141,17 +141,17 @@
    "trigger": 5900,
    "list": [
     "gunner",
-    "knife",
+    "croupier",
     "gunner",
-    "bouncer"
+    "vault"
    ]
   },
   {
    "trigger": 6560,
    "list": [
     "gunner",
-    "gunner",
-    "bouncer",
+    "vault",
+    "croupier",
     "knife"
    ]
   },
@@ -159,11 +159,16 @@
    "trigger": 7440,
    "list": [
     "gunner",
-    "bouncer",
-    "knife",
+    "vault",
+    "croupier",
     "gunner",
-    "bouncer",
-    "gunner"
+    "vault"
+   ]
+  },
+  {
+   "trigger": 7450,
+   "list": [
+    "aurelio"
    ]
   }
  ],

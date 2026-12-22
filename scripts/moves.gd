@@ -417,6 +417,26 @@ static func _build() -> void:
 		"e_burst": mv(46, 36, 34, 0, {"hb": [0, 0, 0, 0]}),
 		"e_bullet": mv(0, 1, 0, 3, {"hitstun": 14, "kb": 1.2, "meter": 0, "hitstop": 2, "shake": 1.0, "small_spark": true}),
 		"e_bullet_end": mv(0, 1, 0, 5, {"launch_vz": 2.8, "launch_vx": 2.4, "meter": 0, "hitstop": 5, "shake": 2.0}),
+		# Croupière : les cartes (voir Projectile), et le coup de pied haut
+		"e_cards": mv(28, 2, 28, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
+		"e_card_hit": mv(0, 1, 0, 6, {"hitstun": 20, "kb": 1.8, "meter": 0, "hitstop": 4, "shake": 1.0, "small_spark": true}),
+		"e_highkick": mv(18, 5, 22, 9, {
+			"hitstun": 26, "kb": 3.6, "meter": 0, "hitstop": 6, "shake": 1.5,
+			"hb": [4, 84, 34, 58]}),
+		# Le Coffre : le petit coffre au bout de sa chaîne, et la porte blindée en pleine face
+		"e_safe": mv(34, 6, 44, 17, {
+			"launch_vz": 4.0, "launch_vx": 2.4, "meter": 0, "hitstop": 10, "shake": 5.0,
+			"hb": [6, 100, 0, 84]}),
+		"e_vbash": mv(26, 7, 38, 11, {"anim": "bash",
+			"launch_vz": 3.6, "launch_vx": 5.4, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 98, 6, 80]}),
+		# Don Aurelio : l'estoc de la canne-épée, puis le poing d'or
+		"e_thrust": mv(22, 6, 26, 13, {
+			"hitstun": 32, "kb": 4.2, "meter": 0, "hitstop": 8, "shake": 3.0,
+			"hb": [6, 146, 28, 60]}),
+		"e_gslam": mv(38, 8, 54, 18, {
+			"launch_vz": 5.2, "launch_vx": 3.6, "meter": 0, "hitstop": 10, "shake": 6.0,
+			"hb": [-10, 122, 0, 90]}),
 		"e_net": mv(34, 2, 34, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
 		"e_net_hit": mv(0, 1, 0, 4, {"hitstun": 70, "kb": 0.0, "meter": 0, "hitstop": 5, "shake": 1.0}),
 		# Myrmillon : le glaive abattu, et le coup de bouclier qui projette loin

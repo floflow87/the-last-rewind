@@ -1,0 +1,129 @@
+{
+ "anims": {
+  "idle": {
+   "file": "aurelio_idle.png",
+   "frames": 12,
+   "w": 115,
+   "h": 95,
+   "origin": [
+    38,
+    94
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "aurelio_walk.png",
+   "frames": 23,
+   "w": 117,
+   "h": 97,
+   "origin": [
+    37,
+    96
+   ],
+   "fps": 22,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "aurelio_attack.png",
+   "frames": 17,
+   "w": 196,
+   "h": 119,
+   "origin": [
+    47,
+    118
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    7,
+    10
+   ]
+  },
+  "order": {
+   "file": "aurelio_order.png",
+   "frames": 18,
+   "w": 165,
+   "h": 122,
+   "origin": [
+    41,
+    120
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 16
+  },
+  "rage": {
+   "file": "aurelio_rage.png",
+   "frames": 36,
+   "w": 131,
+   "h": 123,
+   "origin": [
+    44,
+    122
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 20
+  },
+  "hurt": {
+   "file": "aurelio_hurt.png",
+   "frames": 3,
+   "w": 129,
+   "h": 96,
+   "origin": [
+    50,
+    95
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "aurelio_airborne.png",
+   "frames": 7,
+   "w": 135,
+   "h": 46,
+   "origin": [
+    60,
+    62
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "aurelio_knockdown.png",
+   "frames": 9,
+   "w": 136,
+   "h": 59,
+   "origin": [
+    60,
+    55
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "aurelio_getup.png",
+   "frames": 19,
+   "w": 145,
+   "h": 98,
+   "origin": [
+    58,
+    92
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 18
+  }
+ }
+}

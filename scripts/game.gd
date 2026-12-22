@@ -206,6 +206,11 @@ func _ready() -> void:
 			if "varron" in w.list:
 				Enemy.preload_kind("varron")
 				Enemy.preload_kind("varron2")
+			for bk in ["croupier", "vault", "aurelio"]:
+				if bk in w.list:
+					Enemy.preload_kind(bk)
+			if "aurelio" in w.list:
+				Enemy.preload_kind("aurelio2")
 	print("[chargement] planches du boss : %d ms" % (Time.get_ticks_msec() - t_pre))
 	G.init_slots()
 	for i in G.slots.size():
@@ -1164,7 +1169,7 @@ func _coop_scale() -> void:
 		spawn_queue.append(pool[i % pool.size()])
 
 
-const BOSSES := ["boss", "queen", "captain", "varron"]
+const BOSSES := ["boss", "queen", "captain", "varron", "aurelio"]
 const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
 const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
 var diver_wait := 0

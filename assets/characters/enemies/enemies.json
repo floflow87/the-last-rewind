@@ -214,5 +214,41 @@
    28,
    90
   ]
+ },
+ "croupier": {
+  "file": "croupier/croupier_idle.png",
+  "w": 48,
+  "h": 71,
+  "origin": [
+   21,
+   70
+  ]
+ },
+ "aurelio": {
+  "file": "aurelio/aurelio_idle.png",
+  "w": 115,
+  "h": 95,
+  "origin": [
+   38,
+   94
+  ]
+ },
+ "vault": {
+  "file": "vault/vault_idle.png",
+  "w": 133,
+  "h": 84,
+  "origin": [
+   67,
+   83
+  ]
+ },
+ "aurelio2": {
+  "file": "aurelio2/aurelio2_idle.png",
+  "w": 108,
+  "h": 90,
+  "origin": [
+   37,
+   89
+  ]
  }
 }

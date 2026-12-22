@@ -76,6 +76,9 @@ const VARIANTS := {
 	"shield":  {"base": "shield", "name": "MYRMILLON", "hp": 150, "spd": 0.85, "cd": 1.1},
 	# Le Quartier Doré : la Maison Valcroze
 	"gunner":  {"base": "gunner", "name": "PORTE-FLINGUE", "hp": 60, "spd": 1.55, "cd": 1.0, "hold": 1.6},
+	"croupier": {"base": "croupier", "name": "CROUPIÈRE", "hp": 75, "spd": 2.0, "cd": 0.9, "hold": 1.15},
+	"vault":   {"base": "vault", "name": "LE COFFRE", "hp": 170, "spd": 0.8, "cd": 1.1},
+	"aurelio": {"base": "aurelio", "name": "DON AURELIO VALCROZE - LE PARRAIN", "hp": 600, "spd": 1.25, "cd": 0.5, "boss": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.35, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -132,6 +135,10 @@ const BLOCK_LEN := 20
 var rage_t := 0          # Varron : il jette son bouclier et tire sa seconde épée (images restantes)
 const RAGE_LEN := 110
 var dash_cd := 0         # Varron à deux épées : charge
+var turn_t := 0          # Coffre : il met du temps à se retourner, c'est là qu'on le frappe dans le dos
+const TURN_LEN := 46
+var order_t := 0         # Don Aurelio : il donne un ordre à ses hommes (images restantes)
+const ORDER_LEN := 56
 var vstat := {"garde": 0, "brisee": 0, "charge": 0, "renforts": 0, "phase": 1}   # banc --varrontest
 
 
@@ -210,6 +217,24 @@ func setup(vk: String) -> void:
 		reach = 60.0
 		atk_move = "e_burst"
 		throw_cd = randi_range(20, 90)
+	elif k == "croupier":
+		reach = 62.0
+		atk_move = "e_highkick"
+		throw_cd = randi_range(40, 120)
+	elif k == "vault":
+		reach = 84.0
+		atk_move = "e_safe"
+		body_w = 32.0
+		body_h = 80.0
+		guard_max = 5
+	elif k == "aurelio":
+		reach = 112.0
+		atk_move = "e_thrust"
+		body_w = 34.0
+		body_h = 88.0
+		armor = 3
+		summon_cd = 200
+		preload_kind("aurelio2")
 	elif k == "net":
 		reach = 112.0
 		atk_move = "e_trident"
@@ -348,6 +373,10 @@ func _physics_process(_d: float) -> void:
 		if _varron_tick(p):
 			sync_node()
 			return
+	if (kind == "aurelio" or kind == "aurelio2") and hp > 0 and state in [ST.IDLE, ST.WALK] and move == null:
+		if _aurelio_tick(p):
+			sync_node()
+			return
 	if block_t > 0 and state in [ST.IDLE, ST.WALK]:
 		anim += 1          # derrière son bouclier : il ne bouge pas
 		sync_node()
@@ -431,7 +460,17 @@ func _physics_process(_d: float) -> void:
 				token_release()
 				state = ST.IDLE
 			else:
-				facing = 1 if p.gx >= gx else -1
+				var want := 1 if p.gx >= gx else -1
+				if kind == "vault" and want != facing and not entering:
+					# lourd et encombré : il ne se retourne pas tout de suite
+					turn_t += 1
+					token_release()
+					if turn_t < TURN_LEN:
+						state = ST.IDLE
+						sync_node()
+						return
+				turn_t = 0
+				facing = want
 				if try_dodge(p):
 					sync_node()
 					return
@@ -444,6 +483,14 @@ func _physics_process(_d: float) -> void:
 					move_start("e_net" if kind == "net" else "e_throw")
 					thrown = false
 					throw_cd = randi_range(170, 260) if kind != "net" else randi_range(260, 380)
+					sync_node()
+					return
+				# Croupière : de loin, trois cartes en éventail
+				if kind == "croupier" and throw_cd == 0 and not has_token and absf(p.gx - gx) > 90 and absf(p.gx - gx) < 330 \
+						and gx > G.arena_l + 10 and gx < G.arena_r - 10:
+					move_start("e_cards")
+					thrown = false
+					throw_cd = randi_range(150, 240)
 					sync_node()
 					return
 				# Porte-flingue : il se met sur la ligne du joueur, à bonne distance, et lâche une rafale
@@ -461,12 +508,12 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "varron", "varron2"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "varron", "varron2", "vault", "aurelio", "aurelio2"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
 						# le Myrmillon alterne le glaive et le coup de bouclier
-						move_start("e_bash" if kind == "shield" and randf() < 0.45 else atk_move)
+						move_start("e_bash" if kind == "shield" and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else atk_move)
 						if atk_move == "e_saw":
 							qstat.scie += 1
 						attacked = true
@@ -511,6 +558,25 @@ func _physics_process(_d: float) -> void:
 						nt.net_to(gx + facing * 40.0, gy, 62.0, pl.gx, pl.gy, self)
 						G.game.world.add_child(nt)
 						Audio.cue("slide", -8.0)
+			elif move.name == "e_cards":
+				if mframe >= move.startup and not thrown:
+					thrown = true
+					Audio.cue("slide", -7.0)
+					for i in 3:
+						var cd := Projectile.new()
+						cd.card_from(gx + facing * 34.0, gy, 46.0, facing, (i - 1) * 0.75, self)
+						G.game.world.add_child(cd)
+			elif move.name == "e_gslam" and mframe == move.startup + 1:
+				# le poing d'or s'abat : deux ondes au ras du sol ; ensuite il est vidé, son or ne le protège plus
+				G.shake = maxf(G.shake, 7.0)
+				Audio.cue("metal", 0.0)
+				armor = 0
+				for d in [-1, 1]:
+					G.game.fx_dust(gx + d * 34, gy)
+					var wv := Projectile.new()
+					wv.wave_from(gx + d * 44, gy, d, self)
+					wv.gold = true
+					G.game.world.add_child(wv)
 			elif move.name == "e_vdash" and mframe > move.startup and mframe <= move.startup + move.active:
 				gx += facing * 5.4
 				if mframe % 4 == 0:
@@ -530,12 +596,12 @@ func _physics_process(_d: float) -> void:
 					G.game.world.add_child(wv)
 			elif mframe == move.startup + 1:
 				# impact au sol du coup lourd : poussière + secousse, même dans le vide
-				if kind == "brute" or kind == "bouncer" or kind == "docker" or kind == "captain":
+				if kind == "brute" or kind == "bouncer" or kind == "docker" or kind == "captain" or kind == "vault":
 					G.game.fx_dust(gx + facing * 30, gy)
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst"]):
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards"]):
 				attack_check()
 			if mframe >= move_total():
 				var done: String = move.name
@@ -545,6 +611,8 @@ func _physics_process(_d: float) -> void:
 				attack_cd = int(randi_range(50, 110) * cd_mul)
 				if kind == "varron2":
 					attack_cd = randi_range(110, 170)     # il souffle entre deux doubles tailles : la fenêtre du joueur
+				if kind == "aurelio2":
+					attack_cd = randi_range(90, 140)
 				if done == "e_chook":
 					hook_target = null
 				if done == "e_throw" and kind == "docker":
@@ -778,8 +846,8 @@ func _summon() -> void:
 		return
 	G.shake = maxf(G.shake, 2.0)
 	Audio.cue("metal", -6.0)
-	var pool: Array = ["docker", "hooker", "diver"] if kind == "captain" else ["spear", "net", "shield"] if kind == "varron2" else ["biker", "knife", "molotov"]
-	for i in (1 if kind == "varron2" else 2):
+	var pool: Array = ["docker", "hooker", "diver"] if kind == "captain" else ["spear", "net", "shield"] if kind == "varron2" else ["gunner", "croupier", "gunner"] if kind.begins_with("aurelio") else ["biker", "knife", "molotov"]
+	for i in (1 if kind == "varron2" or kind == "aurelio2" else 2):
 		if get_tree().get_nodes_in_group("enemies").size() < 4:
 			G.game.spawn_enemy(pool[randi() % pool.size()])
 
@@ -904,16 +972,75 @@ func _varron_tick(p: Fighter) -> bool:
 	return false
 
 
+## Don Aurelio : à la canne-épée, il fait donner ses hommes ; à mi-vie il avale un Éclat et devient une statue d'or vivante
+func _aurelio_tick(p: Fighter) -> bool:
+	if rage_t > 0:
+		rage_t -= 1
+		anim += 1
+		vx = 0.0
+		state = ST.IDLE
+		invuln = maxi(invuln, 2)
+		if rage_t == RAGE_LEN / 3:
+			Audio.cue("metal", 0.0)
+			G.shake = maxf(G.shake, 5.0)
+		if rage_t == 0:
+			_set_kind("aurelio2")
+			atk_move = "e_gslam"
+			reach = 92.0 * vis_scale
+			spd *= 0.72
+			armor = 5
+			summon_cd = 420
+			attack_cd = 30
+		return true
+	if order_t > 0:
+		order_t -= 1
+		anim += 1
+		vx = 0.0
+		state = ST.IDLE
+		if order_t == ORDER_LEN / 2:
+			_summon()
+		return true
+	if kind == "aurelio" and hp < hp_max * 0.5:
+		rage_t = RAGE_LEN
+		if p != null:
+			facing = 1 if p.gx >= gx else -1
+		vstat.phase = 2
+		token_release()
+		G.game.fx_text(gx, gy - 4, 78, "JE VAUX DE L'OR !", Color(1.0, 0.82, 0.3))
+		return true
+	if kind == "aurelio2" and Engine.get_physics_frames() % 70 == 0:
+		armor = mini(armor + 1, 5)      # l'or se referme peu à peu
+	elif kind == "aurelio" and Engine.get_physics_frames() % 90 == 0:
+		armor = mini(armor + 1, 3)
+	if p == null or p.state == ST.DEAD or entering:
+		return false
+	summon_cd -= 1
+	if summon_cd <= 0 and get_tree().get_nodes_in_group("enemies").size() < 3:
+		summon_cd = randi_range(720, 960) if kind == "aurelio" else randi_range(900, 1200)
+		vstat.renforts += 1
+		token_release()
+		G.game.fx_text(gx, gy - 4, 78, "MESSIEURS, FAITES VOS JEUX !" if kind == "aurelio" else "RIEN NE VA PLUS !", Color(1.0, 0.82, 0.3))
+		if kind == "aurelio":
+			order_t = ORDER_LEN
+			return true
+		_summon()
+		return false
+	if attack_cd == 0 and not has_token and absf(p.gx - gx) < 240:
+		G.tokens -= 1
+		has_token = true
+	return false
+
+
 ## Bouclier : un coup ordinaire venu de face est arrêté ; un coup sauté, lourd ou dans le dos passe
 func _shield_stops(att: Fighter, m: Dictionary, heavy: bool) -> bool:
-	if guard <= 0 or heavy or hp <= 0 or att == null or not (state in [ST.IDLE, ST.WALK]):
+	if guard <= 0 or (heavy and kind != "vault") or hp <= 0 or att == null or not (state in [ST.IDLE, ST.WALK]):
 		return false
 	if signf(att.gx - gx) != float(facing) and absf(att.gx - gx) > 4.0:
 		return false
 	if att.team == 0:
 		last_hitter = att
 	hp = maxi(1, hp - 1)
-	guard -= 1
+	guard -= 2 if heavy and guard > 1 else 1      # la porte du Coffre arrête même les coups lourds, mais ils la fatiguent
 	guard_cd = 210
 	hitstop = mini(int(m.hitstop), 5)
 	hshake = 6
@@ -1062,6 +1189,11 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	var heavy: bool = att.gz > 8.0 or m.get("launch_vz", 0.0) > 0.0 or m.get("super_hit", false)
 	if _shield_stops(att, m, heavy):
 		return
+	if kind == "vault" and guard > 0 and st in [ST.IDLE, ST.WALK] and hp > 0:
+		# pris à revers : ça fait bien plus mal
+		m = m.duplicate()
+		m["dmg"] = roundi(int(m.dmg) * 1.6)
+		G.game.fx_text(gx, gy - 4, 70, "DANS LE DOS !", Color(1.0, 0.85, 0.35))
 	super(att, m)
 	if riding and queen:
 		# la Reine ne tombe de sa moto qu'une fois bien entamée (moins de 55 % de vie)
@@ -1134,7 +1266,7 @@ func try_dodge(p: Fighter) -> bool:
 	var q := queen and kind == "queen_foot"
 	var cap := kind == "captain"
 	var twin := kind == "varron2"
-	if not (kind == "skater" or q or cap or twin) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
+	if not (kind == "skater" or kind == "croupier" or q or cap or twin) or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
 		return false
 	if p.mframe > p.move.startup or absf(p.gx - gx) > 95 or absf(p.gy - gy) > G.DEPTH_TOL + 8 or p.gz > 30:
 		return false
@@ -1143,6 +1275,8 @@ func try_dodge(p: Fighter) -> bool:
 		chance = 0.45
 	elif twin:
 		chance = 0.35
+	elif kind == "croupier":
+		chance = 0.5
 	elif cap:
 		chance = 0.55 if rage else 0.35     # le vieux loup de mer lit les coups venir, plus encore quand il enrage
 	if randf() > chance:
@@ -1152,7 +1286,7 @@ func try_dodge(p: Fighter) -> bool:
 	state = ST.DODGE
 	timer = 20
 	invuln = 16
-	dodge_cd = 150 if q or twin else 80
+	dodge_cd = 150 if q or twin or kind == "croupier" else 80
 	if cap:
 		dodge_cd = 80 if rage else 130
 		cstat.esquive += 1
@@ -1380,6 +1514,8 @@ func _current_frame() -> Array:
 			return ["stop", si]
 	if rage_t > 0 and _anims[kind].has("rage"):
 		return _over("rage", 1.0 - float(rage_t) / RAGE_LEN)
+	if order_t > 0 and _anims[kind].has("order"):
+		return _over("order", 1.0 - float(order_t) / ORDER_LEN)
 	if block_t > 0 and state in [ST.IDLE, ST.WALK] and _anims[kind].has("block"):
 		return _over("block", 1.0 - float(block_t) / BLOCK_LEN)
 	match state:
@@ -1413,6 +1549,8 @@ func _current_frame() -> Array:
 				return ["hurt", hn - 1 - (anim / 4) % 2]
 			return ["hurt", hn - 1]
 		ST.DODGE:
+			if _anims[kind].has("dodge"):
+				return _over("dodge", 1.0 - timer / 20.0)
 			return _fr("walk", anim * 2, true)
 		ST.AIRBORNE:
 			return _fr("airborne", anim_t, false)

@@ -88,6 +88,22 @@ func wave_from(x: float, y: float, dir: int, by) -> void:
 	_place()
 
 
+## Carte de la Croupière : file droit devant, s'arrête sur les obstacles ; on l'évite en profondeur ou d'un saut
+const CARD_HOP := 34.0
+var gold := false            # onde du poing d'or de Don Aurelio
+
+
+func card_from(x: float, y: float, z: float, dir: int, drift: float, by) -> void:
+	kind = "card"
+	gx = x
+	gy = y
+	gz = z
+	vx = dir * 5.6
+	vy = drift
+	owner_e = by
+	_place()
+
+
 func knife_from(x: float, y: float, dir: int) -> void:
 	kind = "knife"
 	gx = x
@@ -241,6 +257,31 @@ func _physics_process(_d: float) -> void:
 			if t > 45:
 				queue_free()
 				return
+		"card":
+			gx += vx
+			gy += vy
+			if is_instance_valid(owner_e):
+				for p in G.game.players:
+					if not is_instance_valid(p) or p.invuln > 0 or p.gz > CARD_HOP or p.state in [G.ST.DEAD, G.ST.KNOCKDOWN, G.ST.AIRBORNE]:
+						continue
+					if absf(p.gx - gx) < 14.0 and absf(p.gy - gy) < G.DEPTH_TOL:
+						var f: int = owner_e.facing
+						owner_e.facing = 1 if vx > 0 else -1
+						p.take_hit(owner_e, Moves.get_move("e_card_hit"))
+						owner_e.facing = f
+						G.game.fx_spark(p.gx, p.gy + 1, p.gz + 44.0, false, p)
+						queue_free()
+						return
+			for w in get_tree().get_nodes_in_group("wrecks"):
+				var b: Array = w.box()
+				if gx > b[0] and gx < b[1] and gy > b[2] - 3.0 and gy < b[3] + 3.0:
+					G.game.fx_spark(gx, gy + 1, gz, false)
+					queue_free()
+					return
+			var cb := G.band(gx, gy)
+			if gx > G.arena_r + 30 or gx < G.arena_l - 30 or gy < cb.x - 4 or gy > cb.y + 8:
+				queue_free()
+				return
 		"wave":
 			gx += vx
 			if t % 4 == 0:
@@ -295,6 +336,17 @@ func _spread_flames() -> void:
 
 func _draw() -> void:
 	match kind:
+		"card":
+			draw_rect(Rect2(-5, -1, 10, 2), Color(0, 0, 0, 0.35))
+			var flip := 0.35 + 0.65 * absf(cos(t * 0.5))            # elle tournoie : on la voit de face puis de tranche
+			var cx := -gz
+			draw_line(Vector2(-signf(vx) * 22.0, cx), Vector2(0, cx), Color(1.0, 0.85, 0.4, 0.35), 2.0)
+			draw_set_transform(Vector2(0, cx), t * 0.35 * signf(vx), Vector2(1.0, flip))
+			draw_rect(Rect2(-5.5, -4.0, 11, 8), Color(0.16, 0.08, 0.05))
+			draw_rect(Rect2(-4.5, -3.0, 9, 6), Color(0.98, 0.78, 0.26))
+			draw_rect(Rect2(-4.5, -3.0, 9, 1.5), Color(1.0, 0.94, 0.62))
+			draw_rect(Rect2(-1.0, -1.0, 2, 2), Color(0.55, 0.1, 0.15))
+			draw_set_transform(Vector2.ZERO)
 		"crate", "splinters":
 			if _crate_tex == null:
 				_crate_tex = G.load_texture("res://assets/props/port_crate.png")
@@ -345,7 +397,7 @@ func _draw() -> void:
 				var h := (18.0 - u * 10.0) * (0.8 + 0.2 * sin(t * 0.6 + i))
 				var x0 := -dir * u * 22.0
 				var pts := PackedVector2Array([Vector2(x0 - 5, 0), Vector2(x0 + 5, 0), Vector2(x0 + dir * 3, -h)])
-				draw_colored_polygon(pts, Color(0.75, 0.92, 0.95, (0.75 - u * 0.5) * k))
+				draw_colored_polygon(pts, Color(1.0, 0.8, 0.3, (0.85 - u * 0.5) * k) if gold else Color(0.75, 0.92, 0.95, (0.75 - u * 0.5) * k))
 			draw_line(Vector2(-dir * 26, 0), Vector2(dir * 6, 0), Color(1, 1, 1, 0.8 * k), 2.0)
 		"molotov":
 			# ombre, bouteille qui tournoie, mèche allumée

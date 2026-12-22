@@ -17,6 +17,45 @@ def R(a, b, s=1):
 
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
+# "k" : la vidéo montre le personnage un peu plus petit que la première ; on compense
+"croupier": {"scale": 0.168, "dir": "anims_dore", "anims": {
+    "idle": {"v": "croupiere_1", "f": R(0, 36, 3), "fps": 9, "loop": True},
+    "walk": {"v": "croupiere_1", "f": R(64, 100, 2), "fps": 17, "loop": True},
+    "throw": {"v": "croupiere_1", "f": [115, 116, 117, 118, 124, 134, 137, 138, 140, 143, 152, 162, 172, 173, 174, 176, 178], "erase_from": {138: 700, 140: 700}, "fps": 14, "phases": [6, 8]},
+    "attack": {"v": "croupiere_3", "k": 1.032, "ref": 51, "f": [52, 53, 54, 55, 58, 66, 77, 78, 79, 80, 84, 92, 97, 98, 99, 100, 101, 102, 105], "fps": 14, "phases": [7, 11]},
+    "dodge": {"v": "croupiere_3", "k": 1.032, "follow": True, "f": [8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 30, 31, 32, 33, 35, 38, 39, 41], "fps": 60},
+    "hurt": {"v": "croupiere_2", "k": 1.067, "f": [4, 6, 10], "fps": 14},
+    "airborne": {"v": "croupiere_2", "k": 1.067, "follow": True, "lift": 140, "f": R(24, 35, 2), "fps": 12},
+    "knockdown": {"v": "croupiere_2", "k": 1.067, "follow": True, "f": [36, 37, 38, 39, 41, 42, 45, 50], "fps": 14},
+    "getup": {"v": "croupiere_2", "k": 1.067, "follow": True, "f": [71, 72, 74, 80, 82, 83, 84, 85, 86, 88, 90, 94, 97, 98, 99, 102], "fps": 14}}},
+"aurelio2": {"scale": 0.235, "dir": "anims_dore", "anims": {
+    "idle": {"v": "aurelio_4", "k": 0.985, "f": R(0, 24, 3), "fps": 7, "loop": True},
+    "walk": {"v": "aurelio_4", "k": 0.985, "f": R(36, 84, 2), "fps": 15, "loop": True},
+    "attack": {"v": "aurelio_4", "k": 0.985, "f": [95, 97, 98, 99, 101, 105, 111, 112, 113, 114, 116, 118, 126, 136, 146, 148, 150, 152, 154, 158, 162], "fps": 14, "phases": [8, 12]},
+    "hurt": {"v": "aurelio_5", "k": 1.075, "f": [3, 5, 11], "fps": 14},
+    "airborne": {"v": "aurelio_5", "k": 1.075, "follow": True, "lift": 140, "f": R(21, 41, 3), "fps": 12},
+    "knockdown": {"v": "aurelio_5", "k": 1.075, "follow": True, "f": [42, 43, 44, 45, 46, 48, 52], "fps": 14},
+    "getup": {"v": "aurelio_5", "k": 1.075, "follow": True, "f": [73, 75, 77, 79, 81, 84, 90, 94, 96, 98, 101, 105, 107, 109, 112], "fps": 14}}},
+"vault": {"scale": 0.242, "dir": "anims_dore", "anims": {
+    "idle": {"v": "coffre_1", "f": R(0, 36, 3), "fps": 7, "loop": True},
+    "walk": {"v": "coffre_1", "f": R(64, 104, 2), "fps": 14, "loop": True},
+    "attack": {"v": "coffre_1", "f": [115, 117, 119, 120, 122, 124, 127, 132, 136, 138, 140, 141, 142, 144, 147, 156, 170, 173, 175, 177, 178, 180, 182, 184], "fps": 14, "phases": [10, 14]},
+    "block": {"v": "coffre_3", "k": 0.929, "f": [5, 6, 8, 12, 20, 34, 40, 41, 42], "fps": 14},
+    "bash": {"v": "coffre_3", "k": 0.929, "f": [53, 54, 55, 56, 58, 64, 67, 68, 69, 70, 71, 73, 80, 90, 98, 101, 103, 105, 108], "fps": 14, "phases": [8, 12]},
+    "hurt": {"v": "coffre_2", "k": 1.04, "f": [4, 6, 9], "fps": 14},
+    "airborne": {"v": "coffre_2", "k": 1.04, "follow": True, "lift": 150, "f": R(21, 46, 3), "fps": 14},
+    "knockdown": {"v": "coffre_2", "k": 1.04, "follow": True, "f": [48, 49, 50, 51, 53, 55, 57, 60], "fps": 14},
+    "getup": {"v": "coffre_2", "k": 1.04, "follow": True, "f": [82, 84, 86, 88, 90, 92, 93, 97, 99, 101, 105, 106, 107, 109, 110, 111, 112, 114], "fps": 14}}},
+"aurelio": {"scale": 0.235, "dir": "anims_dore", "anims": {
+    "idle": {"v": "aurelio_1", "f": R(0, 36, 3), "fps": 8, "loop": True},
+    "walk": {"v": "aurelio_1", "f": R(79, 102, 1), "fps": 22, "loop": True},
+    "attack": {"v": "aurelio_1", "f": [121, 123, 124, 126, 127, 133, 139, 140, 141, 143, 150, 160, 170, 179, 180, 181, 184], "fps": 14, "phases": [7, 10]},
+    "order": {"v": "aurelio_3", "f": [3, 5, 6, 7, 9, 12, 14, 15, 16, 18, 20, 22, 24, 27, 29, 30, 31, 33], "fps": 14},
+    "rage": {"v": "aurelio_3", "f": [40, 42, 44, 48, 52, 53, 54, 57, 59, 60, 62, 64, 66, 68, 70, 72, 74, 78, 82, 86, 90, 94, 96, 97, 98, 99, 100, 102, 104, 108, 112, 116, 118, 120, 126, 132], "fps": 14},
+    "hurt": {"v": "aurelio_2", "k": 1.111, "f": [2, 4, 10], "fps": 14},
+    "airborne": {"v": "aurelio_2", "k": 1.111, "follow": True, "lift": 150, "f": R(28, 41, 2), "fps": 12},
+    "knockdown": {"v": "aurelio_2", "k": 1.111, "follow": True, "f": [41, 42, 43, 44, 45, 46, 48, 50, 54], "fps": 14},
+    "getup": {"v": "aurelio_2", "k": 1.111, "follow": True, "f": [71, 72, 73, 75, 78, 80, 81, 83, 85, 87, 88, 91, 97, 100, 101, 103, 104, 105, 108], "fps": 14}}},
 "gunner": {"scale": 0.182, "dir": "anims_dore", "anims": {
     "idle": {"v": "porteflingue_1", "f": R(0, 36, 3), "fps": 8, "loop": True},
     "walk": {"v": "porteflingue_1", "f": R(68, 113, 2), "fps": 15, "loop": True},
@@ -137,9 +176,12 @@ def build(k, cfg, tmp):
             for r in fr:
                 r[ey0:ey1, ex0:ex1, 3] = 0
         crops = []
+        for j, n in enumerate(s["f"]):               # carte déjà partie : c'est le jeu qui la dessine
+            if n in s.get("erase_from", {}):
+                fr[j][:, s["erase_from"][n]:, 3] = 0
         for r in fr:
             al = r[..., 3]
-            ax = body_x(al) - off if s.get("follow") else s.get("x", fx)
+            ax = body_x(al) - off / s.get("k", 1) if s.get("follow") else s.get("x", fx)
             ay = s.get("ground", ground)
             if "lift" in s:                         # en l'air : hauteur du corps constante, le jeu gère l'altitude
                 rows = np.where((al > 128).sum(1) > 40)[0]
@@ -150,7 +192,7 @@ def build(k, cfg, tmp):
         x1 = max(np.where((r[..., 3] > 8).any(0))[0].max() - ax for r, ax, ay in crops) + 4
         y0 = min(np.where((r[..., 3] > 8).any(1))[0].min() - ay for r, ax, ay in crops) - 4
         y1 = max(np.where((r[..., 3] > 8).any(1))[0].max() - ay for r, ax, ay in crops) + 4
-        sc = cfg["scale"]
+        sc = cfg["scale"] * s.get("k", 1)
         w, h = int(np.ceil((x1 - x0) * sc)), int(np.ceil((y1 - y0) * sc))
         cols = max(1, min(len(crops), 8192 // (w * RES)))
         rows = (len(crops) + cols - 1) // cols
