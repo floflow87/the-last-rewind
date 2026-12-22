@@ -16,6 +16,7 @@ var flip := false
 var half_w := 60.0
 var bias := 0.0              # biais : la carcasse part en diagonale vers le fond (pente y par x)
 var tilt := 0.0              # roulis : posée de travers (radians)
+var fine := false            # dessin déjà en volume (Jardins)
 var px := SCALE               # unités de jeu par pixel d'image (les obstacles du Néon sont en double finesse)
 
 
@@ -25,7 +26,8 @@ func setup(kind: String, x: float, y: float, flipped := false, _slant := 0.0, ro
 	if not _tex.has(kind):
 		_tex[kind] = G.load_texture("res://assets/props/%s.png" % kind)
 	tex = _tex[kind]
-	px = SCALE * (0.5 if kind.begins_with("neon_") or kind.begins_with("port_") else 1.0)
+	px = SCALE * (0.5 if kind.begins_with("neon_") or kind.begins_with("port_") or kind.begins_with("jardins_") else 1.0)
+	fine = kind.begins_with("jardins_")
 	gx = x
 	gy = y
 	flip = flipped
@@ -87,7 +89,7 @@ func _draw() -> void:
 	# 2. volume : la silhouette est tirée vers le fond (vue 3/4 plongeante, comme le décor) ;
 	#    on voit ainsi le toit et le flanc opposé, au lieu d'une découpe plate
 	var roll := Transform2D(tilt, Vector2(sx, 1.0), 0.0, Vector2(0, 1.0))
-	var steps := 9
+	var steps := 3 if fine else 9      # objets des Jardins : déjà dessinés en volume
 	for k in range(steps, 0, -1):
 		var off := Vector2(k * 0.55, -k * 0.95)
 		var c := 0.16 + 0.22 * (1.0 - float(k) / steps)

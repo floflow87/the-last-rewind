@@ -2046,7 +2046,7 @@ func _booth_act(a: String) -> void:
 						film_t = 0.0
 						_film_play()
 					else:
-						_toast("Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
+						_toast("Celle-là, Marius la garde pour toi. Termine l'histoire." if FILMS[bsel].id == G.LAST_WORLD else "Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
 		"film":
 			match a:
 				"ok", "right":
@@ -2403,7 +2403,7 @@ func _draw_booth() -> void:
 		_hints([[_kfilms(), "Films", "films"]], 492, 349, 1.0)
 		return
 	# salle des films
-	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. Le projectionniste les projette pour toi.")
+	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. La dernière se gagne au bout de l'histoire.")
 	var found := 0
 	for f in FILMS:
 		if G.reels.has(f.id):
@@ -2429,7 +2429,7 @@ func _draw_booth() -> void:
 			_str(f_title, Vector2(row.end.x - 98, row.position.y + 16), "PROJETER", 8, C_AMBER if sel else C_LAV, HORIZONTAL_ALIGNMENT_RIGHT, 80)
 			G.draw_tri(self, Vector2(row.end.x - 11, row.position.y + 13), 1, 3.0, C_AMBER if sel else C_LAV)
 		else:
-			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Se débloque à la fin de l'histoire" if f.id == G.LAST_WORLD else "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 		var ri := i
 		_hit(row, func() -> void:
 			if bsel == ri:

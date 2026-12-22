@@ -11,6 +11,7 @@ var broken := false
 var wobble := 0
 var pieces: Array = []      # chaque éclat : {p, v, r, vr, src}
 var life := 0
+var px := 1.0              # unités de jeu par pixel d'image (objets des Jardins : 3 fois plus fins)
 
 
 func setup(k: String, d: String) -> void:
@@ -21,10 +22,13 @@ func setup(k: String, d: String) -> void:
 	if not _tex.has(k):
 		_tex[k] = G.load_texture("res://assets/props/%s.png" % k)
 	tex = _tex[k]
-	hp = 3 if k == "barrel" else 2
+	if k.begins_with("jardins_"):
+		px = 1.0 / 3.0
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	hp = 3 if k in ["barrel", "jardins_bust"] else 2
 	hp_max = hp
-	body_w = tex.get_width() + 6.0
-	body_h = tex.get_height()
+	body_w = tex.get_width() * px + 6.0
+	body_h = tex.get_height() * px
 
 
 func take_hit(att: Fighter, m: Dictionary) -> void:
@@ -47,8 +51,8 @@ func _break(dir: int) -> void:
 	G.game.fx_dust(gx, gy)
 	G.game.fx_spark(gx, gy + 1, body_h * 0.5, true)
 	# l'image est découpée en 3 x 3 éclats qui volent
-	var w := float(tex.get_width())
-	var h := float(tex.get_height())
+	var w := tex.get_width() * px
+	var h := tex.get_height() * px
 	for j in 3:
 		for i in 3:
 			var src := Rect2(i * w / 3, j * h / 3, w / 3, h / 3)
@@ -87,15 +91,15 @@ func _physics_process(_d: float) -> void:
 
 
 func _draw() -> void:
-	var w := float(tex.get_width())
-	var h := float(tex.get_height())
+	var w := tex.get_width() * px
+	var h := tex.get_height() * px
 	if not broken:
 		draw_shadow(w / 26.0)
 		var sx := sin(wobble * 1.7) * wobble * 0.25
-		draw_texture(tex, Vector2(roundf(-w / 2 + sx), -h))
+		draw_texture_rect(tex, Rect2(roundf(-w / 2 + sx), -h, w, h), false)
 		return
 	for pc in pieces:
 		var src: Rect2 = pc.src
 		draw_set_transform(pc.p.round(), pc.r, Vector2.ONE)
-		draw_texture_rect_region(tex, Rect2(-src.size / 2, src.size), src)
+		draw_texture_rect_region(tex, Rect2(-src.size / 2, src.size), Rect2(src.position / px, src.size / px))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

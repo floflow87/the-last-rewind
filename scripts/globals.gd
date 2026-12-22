@@ -352,6 +352,8 @@ func load_progress() -> void:
 			upgrades[k] = cf.get_value("ameliorations", k, {})
 		for k in cf.get_section_keys("bobines") if cf.has_section("bobines") else PackedStringArray():
 			reels[k] = true
+	if done_worlds.get(LAST_WORLD, false):
+		reels[LAST_WORLD] = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bank="):              # banc : Éclats en poche (en mémoire seulement)
 			bank = int(a.substr(7))
@@ -465,6 +467,9 @@ func _save_eco() -> void:
 	cf.save(SAVE_PATH)
 
 
+const LAST_WORLD := "coeur"        # dernier monde de l'histoire : sa bobine ne se ramasse pas, elle se gagne
+
+
 func mark_world_done(id: String) -> void:
 	if done_worlds.get(id, false):
 		return
@@ -472,6 +477,9 @@ func mark_world_done(id: String) -> void:
 	var cf := ConfigFile.new()
 	cf.load(SAVE_PATH)
 	cf.set_value("mondes", id, true)
+	if id == LAST_WORLD:                      # histoire terminée : la dernière bobine, celle de Marius, se débloque
+		reels[id] = true
+		cf.set_value("bobines", id, true)
 	cf.save(SAVE_PATH)
 
 

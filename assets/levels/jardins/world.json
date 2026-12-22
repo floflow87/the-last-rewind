@@ -167,22 +167,64 @@
  ],
  "props": [
   [
-   500,
+   430,
+   262,
+   "jardins_amphora",
+   ""
+  ],
+  [
+   462,
    270,
-   "barrel",
+   "jardins_amphora",
    "can"
   ],
   [
-   1300,
-   330,
+   780,
+   334,
+   "jardins_flowers",
+   ""
+  ],
+  [
+   1090,
+   262,
+   "jardins_fruits",
+   "chicken"
+  ],
+  [
+   1330,
+   334,
    "crate",
+   ""
+  ],
+  [
+   1410,
+   260,
+   "jardins_bust",
+   ""
+  ],
+  [
+   1960,
+   140,
+   "jardins_flowers",
    ""
   ],
   [
    2300,
    150,
-   "crate",
+   "jardins_bust",
    "chicken"
+  ],
+  [
+   2440,
+   214,
+   "jardins_amphora",
+   ""
+  ],
+  [
+   2860,
+   -276,
+   "jardins_fruits",
+   ""
   ],
   [
    3000,
@@ -191,10 +233,34 @@
    "can"
   ],
   [
+   3370,
+   -206,
+   "jardins_amphora",
+   ""
+  ],
+  [
+   3404,
+   -200,
+   "jardins_amphora",
+   "can"
+  ],
+  [
    3900,
    -210,
-   "crate",
+   "jardins_fruits",
    "chicken"
+  ],
+  [
+   4080,
+   -278,
+   "jardins_flowers",
+   ""
+  ],
+  [
+   4800,
+   -276,
+   "jardins_bust",
+   ""
   ],
   [
    5300,
@@ -203,13 +269,74 @@
    "reel"
   ],
   [
+   5380,
+   -204,
+   "jardins_amphora",
+   "can"
+  ],
+  [
+   5830,
+   -188,
+   "jardins_amphora",
+   ""
+  ],
+  [
    6340,
    -180,
    "crate",
    "chicken"
   ]
  ],
- "wrecks": [],
+ "wrecks": [
+  [
+   900,
+   298,
+   "jardins_chariot",
+   false,
+   0.0,
+   -2.0
+  ],
+  [
+   1240,
+   290,
+   "jardins_cart",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   2160,
+   178,
+   "jardins_column",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   3180,
+   -240,
+   "jardins_cage",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   3680,
+   -244,
+   "jardins_column",
+   true,
+   0.0,
+   0.0
+  ],
+  [
+   5020,
+   -240,
+   "jardins_chariot",
+   true,
+   0.0,
+   2.0
+  ]
+ ],
  "rat_nests": [],
  "zone_names": {
   "70_rue_basse": "LA RUE DES SERRES",
