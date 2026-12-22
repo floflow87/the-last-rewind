@@ -217,11 +217,11 @@
  },
  "croupier": {
   "file": "croupier/croupier_idle.png",
-  "w": 48,
-  "h": 71,
+  "w": 55,
+  "h": 82,
   "origin": [
-   21,
-   70
+   24,
+   81
   ]
  },
  "aurelio": {

@@ -18,7 +18,7 @@ def R(a, b, s=1):
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
 # "k" : la vidéo montre le personnage un peu plus petit que la première ; on compense
-"croupier": {"scale": 0.168, "dir": "anims_dore", "anims": {
+"croupier": {"scale": 0.193, "dir": "anims_dore", "anims": {
     "idle": {"v": "croupiere_1", "f": R(0, 36, 3), "fps": 9, "loop": True},
     "walk": {"v": "croupiere_1", "f": R(64, 100, 2), "fps": 17, "loop": True},
     "throw": {"v": "croupiere_1", "f": [115, 116, 117, 118, 124, 134, 137, 138, 140, 143, 152, 162, 172, 173, 174, 176, 178], "erase_from": {138: 700, 140: 700}, "fps": 14, "phases": [6, 8]},
@@ -39,7 +39,7 @@ CFG = {
 "vault": {"scale": 0.242, "dir": "anims_dore", "anims": {
     "idle": {"v": "coffre_1", "f": R(0, 36, 3), "fps": 7, "loop": True},
     "walk": {"v": "coffre_1", "f": R(64, 104, 2), "fps": 14, "loop": True},
-    "attack": {"v": "coffre_1", "f": [115, 117, 119, 120, 122, 124, 127, 132, 136, 138, 140, 141, 142, 144, 147, 156, 170, 173, 175, 177, 178, 180, 182, 184], "fps": 14, "phases": [10, 14]},
+    "attack": {"v": "coffre_1", "f": [115, 117, 119, 120, 122, 124, 127, 132, 136, 138, 141, 142, 143, 145, 148, 156, 170, 173, 175, 177, 178, 180, 182, 184], "fps": 14, "phases": [10, 14]},
     "block": {"v": "coffre_3", "k": 0.929, "f": [5, 6, 8, 12, 20, 34, 40, 41, 42], "fps": 14},
     "bash": {"v": "coffre_3", "k": 0.929, "f": [53, 54, 55, 56, 58, 64, 67, 68, 69, 70, 71, 73, 80, 90, 98, 101, 103, 105, 108], "fps": 14, "phases": [8, 12]},
     "hurt": {"v": "coffre_2", "k": 1.04, "f": [4, 6, 9], "fps": 14},

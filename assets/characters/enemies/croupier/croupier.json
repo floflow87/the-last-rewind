@@ -3,11 +3,11 @@
   "idle": {
    "file": "croupier_idle.png",
    "frames": 12,
-   "w": 48,
-   "h": 71,
+   "w": 55,
+   "h": 82,
    "origin": [
-    21,
-    70
+    24,
+    81
    ],
    "fps": 9,
    "loop": true,
@@ -16,11 +16,11 @@
   "walk": {
    "file": "croupier_walk.png",
    "frames": 18,
-   "w": 41,
-   "h": 74,
+   "w": 47,
+   "h": 85,
    "origin": [
-    7,
-    74
+    8,
+    85
    ],
    "fps": 17,
    "loop": true,
@@ -29,11 +29,11 @@
   "throw": {
    "file": "croupier_throw.png",
    "frames": 17,
-   "w": 77,
-   "h": 72,
+   "w": 88,
+   "h": 82,
    "origin": [
-    30,
-    71
+    35,
+    81
    ],
    "fps": 14,
    "loop": false,
@@ -46,11 +46,11 @@
   "attack": {
    "file": "croupier_attack.png",
    "frames": 19,
-   "w": 73,
-   "h": 73,
+   "w": 84,
+   "h": 84,
    "origin": [
-    30,
-    72
+    35,
+    83
    ],
    "fps": 14,
    "loop": false,
@@ -63,11 +63,11 @@
   "dodge": {
    "file": "croupier_dodge.png",
    "frames": 24,
-   "w": 63,
-   "h": 107,
+   "w": 72,
+   "h": 123,
    "origin": [
-    29,
-    105
+    34,
+    121
    ],
    "fps": 60,
    "loop": false,
@@ -76,11 +76,11 @@
   "hurt": {
    "file": "croupier_hurt.png",
    "frames": 3,
-   "w": 48,
-   "h": 71,
+   "w": 55,
+   "h": 81,
    "origin": [
-    32,
-    69
+    37,
+    80
    ],
    "fps": 14,
    "loop": false,
@@ -89,11 +89,11 @@
   "airborne": {
    "file": "croupier_airborne.png",
    "frames": 6,
-   "w": 79,
-   "h": 22,
+   "w": 91,
+   "h": 25,
    "origin": [
-    36,
-    35
+    41,
+    41
    ],
    "fps": 12,
    "loop": false,
@@ -102,11 +102,11 @@
   "knockdown": {
    "file": "croupier_knockdown.png",
    "frames": 8,
-   "w": 79,
-   "h": 28,
+   "w": 91,
+   "h": 32,
    "origin": [
-    36,
-    24
+    41,
+    27
    ],
    "fps": 14,
    "loop": false,
@@ -115,11 +115,11 @@
   "getup": {
    "file": "croupier_getup.png",
    "frames": 16,
-   "w": 79,
-   "h": 80,
+   "w": 90,
+   "h": 92,
    "origin": [
-    35,
-    70
+    41,
+    81
    ],
    "fps": 14,
    "loop": false,

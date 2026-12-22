@@ -198,7 +198,8 @@ func _draw() -> void:
 				draw_set_transform(Vector2(0, -gz), atan2(-vel.y, vel.x))
 				dst = Rect2(-w * k * 0.5, -h * k * 0.5, w * k, h * k)
 			if flip:
-				dst = Rect2(dst.position.x + dst.size.x, dst.position.y, -dst.size.x, dst.size.y)
+				# largeur négative = miroir SUR PLACE (Godot ne décale pas le rectangle)
+				dst = Rect2(dst.position.x, dst.position.y, -dst.size.x, dst.size.y)
 			draw_texture_rect_region(tex, dst, src)
 		"spark":
 			var r := (30.0 if big else 18.0) * (0.35 + t)

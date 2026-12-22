@@ -78,7 +78,7 @@ const VARIANTS := {
 	"gunner":  {"base": "gunner", "name": "PORTE-FLINGUE", "hp": 60, "spd": 1.55, "cd": 1.0, "hold": 1.6},
 	"croupier": {"base": "croupier", "name": "CROUPIÈRE", "hp": 75, "spd": 2.0, "cd": 0.9, "hold": 1.15},
 	"vault":   {"base": "vault", "name": "LE COFFRE", "hp": 170, "spd": 0.8, "cd": 1.1},
-	"aurelio": {"base": "aurelio", "name": "DON AURELIO VALCROZE - LE PARRAIN", "hp": 600, "spd": 1.25, "cd": 0.5, "boss": true},
+	"aurelio": {"base": "aurelio", "name": "DON AURELIO VALCROZE - LE PARRAIN", "hp": 540, "spd": 1.25, "cd": 0.5, "boss": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.35, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -508,7 +508,7 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "varron", "varron2", "vault", "aurelio", "aurelio2"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
@@ -611,8 +611,8 @@ func _physics_process(_d: float) -> void:
 				attack_cd = int(randi_range(50, 110) * cd_mul)
 				if kind == "varron2":
 					attack_cd = randi_range(110, 170)     # il souffle entre deux doubles tailles : la fenêtre du joueur
-				if kind == "aurelio2":
-					attack_cd = randi_range(90, 140)
+				if kind.begins_with("aurelio"):
+					attack_cd = randi_range(90, 140)      # il reprend son souffle : la fenêtre du joueur
 				if done == "e_chook":
 					hook_target = null
 				if done == "e_throw" and kind == "docker":
@@ -847,7 +847,7 @@ func _summon() -> void:
 	G.shake = maxf(G.shake, 2.0)
 	Audio.cue("metal", -6.0)
 	var pool: Array = ["docker", "hooker", "diver"] if kind == "captain" else ["spear", "net", "shield"] if kind == "varron2" else ["gunner", "croupier", "gunner"] if kind.begins_with("aurelio") else ["biker", "knife", "molotov"]
-	for i in (1 if kind == "varron2" or kind == "aurelio2" else 2):
+	for i in (1 if kind == "varron2" or kind.begins_with("aurelio") else 2):
 		if get_tree().get_nodes_in_group("enemies").size() < 4:
 			G.game.spawn_enemy(pool[randi() % pool.size()])
 
@@ -1227,6 +1227,12 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 			move = mv0
 			hitstop = mini(hitstop, 3)
 		return
+	if kind == "aurelio2" and hp > 0 and armor >= 2 and state == ST.AIRBORNE and st in [ST.IDLE, ST.WALK, ST.ATTACK]:
+		# statue d'or massive : tant que l'or n'est pas fendu, impossible de la soulever
+		armor -= 1
+		state = ST.HITSTUN
+		gz = 0.0
+		vz = 0.0
 	if hp > 0 and armor > 0 and state == ST.HITSTUN and st in [ST.IDLE, ST.WALK, ST.ATTACK]:
 		# Videur : il encaisse sans broncher
 		armor -= 1

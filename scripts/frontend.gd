@@ -33,7 +33,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_jardins.png", "ready": true,
 		"pal": [Color("e8c15a"), Color("3a1a3a"), Color("6fbf6a")]},
 	{"id": "dore", "n": "LE QUARTIER DORÉ", "era": "ANNÉES 30", "faction": "La Maison Valcroze",
-		"img": "res://assets/ui/world_dore.png",
+		"img": "res://assets/ui/world_dore.png", "ready": true,
 		"pal": [Color("e6b84a"), Color("0e1f18"), Color("2f9a6a")]},
 	{"id": "kairos", "n": "LA CITÉ KAIROS", "era": "2080", "faction": "Le Consortium Kairos",
 		"img": "res://assets/ui/world_kairos.png",
