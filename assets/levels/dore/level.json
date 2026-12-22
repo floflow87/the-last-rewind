@@ -1,0 +1,72 @@
+{
+ "level_w": 7840,
+ "floor_y": 236,
+ "res": 2,
+ "street_y": -590,
+ "chunks": {
+  "sky": 1,
+  "city": 1,
+  "mid": 2,
+  "street": 7,
+  "ground": 0
+ },
+ "zones": [
+  {
+   "name": "80_avenue",
+   "x": 0,
+   "w": 1980
+  },
+  {
+   "name": "81_descente",
+   "x": 1980,
+   "w": 300
+  },
+  {
+   "name": "82_int_speakeasy",
+   "x": 2280,
+   "w": 598
+  },
+  {
+   "name": "83_int_jeux",
+   "x": 2878,
+   "w": 1194
+  },
+  {
+   "name": "84_int_cuisines",
+   "x": 4072,
+   "w": 788
+  },
+  {
+   "name": "85_int_montecharge",
+   "x": 4860,
+   "w": 640
+  },
+  {
+   "name": "86_toits",
+   "x": 5500,
+   "w": 1660
+  },
+  {
+   "name": "87_int_coffre",
+   "x": 7160,
+   "w": 680
+  }
+ ],
+ "layers": [
+  [
+   "sky",
+   0.05,
+   -40
+  ],
+  [
+   "city",
+   0.15,
+   10
+  ],
+  [
+   "mid",
+   0.4,
+   30
+  ]
+ ]
+}

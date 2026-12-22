@@ -413,6 +413,10 @@ static func _build() -> void:
 		"e_trident": mv(20, 5, 26, 9, {
 			"hitstun": 26, "kb": 3.4, "meter": 0, "hitstop": 6, "shake": 1.5,
 			"hb": [16, 148, 34, 60]}),
+		# Porte-flingue : la rafale (les balles sont gérées par Gunfire)
+		"e_burst": mv(46, 36, 34, 0, {"hb": [0, 0, 0, 0]}),
+		"e_bullet": mv(0, 1, 0, 3, {"hitstun": 14, "kb": 1.2, "meter": 0, "hitstop": 2, "shake": 1.0, "small_spark": true}),
+		"e_bullet_end": mv(0, 1, 0, 5, {"launch_vz": 2.8, "launch_vx": 2.4, "meter": 0, "hitstop": 5, "shake": 2.0}),
 		"e_net": mv(34, 2, 34, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
 		"e_net_hit": mv(0, 1, 0, 4, {"hitstun": 70, "kb": 0.0, "meter": 0, "hitstop": 5, "shake": 1.0}),
 		# Myrmillon : le glaive abattu, et le coup de bouclier qui projette loin

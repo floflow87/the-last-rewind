@@ -1,5 +1,5 @@
 """Planches des gladiateurs des Jardins, à partir des vidéos Higgsfield sur fond vert
-(docs/higgsfield/anims_jardins/). Numéros d'images : ceux de la vidéo à 24 i/s.
+(docs/higgsfield/anims_jardins/, et anims_dore/ pour le Quartier Doré). Numéros d'images : ceux de la vidéo à 24 i/s.
 Usage : python tools/build_gladiators.py [spear ...]   puis   godot --headless --import
 Chaque image est recentrée sur le corps ("follow") quand la vidéo déplace le personnage : c'est le jeu qui le déplace."""
 import json, os, subprocess, sys, tempfile
@@ -7,7 +7,6 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-VID = os.path.join(ROOT, "docs", "higgsfield", "anims_jardins")
 OUT = os.path.join(ROOT, "assets", "characters", "enemies")
 RES = 3
 GAMMA = 0.72
@@ -18,6 +17,14 @@ def R(a, b, s=1):
 
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
+"gunner": {"scale": 0.182, "dir": "anims_dore", "anims": {
+    "idle": {"v": "porteflingue_1", "f": R(0, 36, 3), "fps": 8, "loop": True},
+    "walk": {"v": "porteflingue_1", "f": R(68, 113, 2), "fps": 15, "loop": True},
+    "attack": {"v": "porteflingue_1", "f": [119, 121, 123, 124, 126, 136, 144, 146, 148, 152, 154, 155, 157, 158, 160, 162, 166, 172, 174, 175, 176, 178, 182], "fps": 14, "phases": [6, 16]},
+    "hurt": {"v": "porteflingue_2", "f": [3, 6, 11], "fps": 14},
+    "airborne": {"v": "porteflingue_2", "follow": True, "lift": 150, "f": R(27, 44, 2), "fps": 12},
+    "knockdown": {"v": "porteflingue_2", "follow": True, "f": [44, 45, 46, 47, 48, 50, 52, 54, 60], "fps": 14},
+    "getup": {"v": "porteflingue_2", "follow": True, "f": [78, 80, 81, 82, 83, 84, 87, 88, 89, 90, 93, 94, 95, 96, 100], "fps": 14}}},
 "spear": {"scale": 0.185, "anims": {
     "idle": {"v": "lancier_1", "f": R(0, 36, 3), "fps": 8, "loop": True},
     "walk": {"v": "lancier_1", "f": R(50, 96, 2), "fps": 14, "loop": True},
@@ -104,15 +111,20 @@ def body_x(al):
     return float((w * np.arange(w.size)).sum() / max(1.0, w.sum()))
 
 
+DIR = "anims_jardins"
+
+
 def frames(video, idx, tmp, fine=False):
     d = os.path.join(tmp, video)
     if not os.path.isdir(d):
         os.makedirs(d)
-        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(VID, video + ".mp4"), "-start_number", "0", os.path.join(d, "f%03d.png")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "docs", "higgsfield", DIR, video + ".mp4"), "-start_number", "0", os.path.join(d, "f%03d.png")], check=True)
     return [key(np.asarray(Image.open(os.path.join(d, "f%03d.png" % i)).convert("RGB")), fine) for i in idx]
 
 
 def build(k, cfg, tmp):
+    global DIR
+    DIR = cfg.get("dir", "anims_jardins")
     os.makedirs(os.path.join(OUT, k), exist_ok=True)
     man = {"anims": {}}
     # écart entre le centre du corps et celui des pieds, en garde : les images recentrées finissent pile sur l'attente

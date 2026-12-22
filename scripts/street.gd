@@ -20,6 +20,10 @@ var fall_text := "AUX ÉGOUTS !"
 var water := false         # trous qui donnent sur l'eau (gerbe au lieu du choc sourd)
 var holes: Array = []       # [centre du trou, ouverte ?, position de l'image]
 var spawners: Array = []    # {x, y, kind ("door"/"booth"), node, open_t}
+var cell_tex := "jardins_cell"
+var glass: Array = []       # verrières : {c (centre), t (fatigue), crack}
+const GLASS_CRACK := 40.0    # fatigue à laquelle la vitre se fend, puis cède
+const GLASS_BREAK := 100.0
 var falls: Array = []       # [combattant, âge, centre du trou, x et y de départ]
 var back: Node2D            # portes et cabines, dans le décor du fond
 
@@ -38,6 +42,12 @@ func setup(d: Dictionary, bg_root: Node2D) -> void:
 		hole_r = Vector2(d.hole[2], d.hole[3])
 	fall_text = d.get("fall_text", fall_text)
 	water = d.get("weather", "") == "fog" or d.get("water_holes", false)    # Le Bas-Port : les trappes donnent sur l'eau
+	cell_tex = d.get("cell_tex", cell_tex)
+	for g in d.get("glass", []):
+		glass.append({"c": Vector2(g[0], g[1]), "t": 0.0, "crack": false})
+	if not glass.is_empty():
+		hole_ofs = Vector2(66.0, 25.0)
+		hole_r = Vector2(42.0, 12.0)
 	for m in d.get("manholes", []):
 		var open: bool = m[2]
 		var img: Texture2D = tex(pre + ("manhole_open" if open else "manhole_closed"))
@@ -79,7 +89,7 @@ func setup(d: Dictionary, bg_root: Node2D) -> void:
 		sh.position = Vector2(c[0], c[1] - 3.0)
 		back.add_child(sh)
 		var sp := Sprite2D.new()
-		sp.texture = tex("jardins_cell_closed")
+		sp.texture = tex(cell_tex + "_closed")
 		sp.centered = false
 		sp.scale = Vector2.ONE * CELL_SCALE
 		sp.position = Vector2(c[0] - sp.texture.get_width() * CELL_SCALE * 0.5, c[1] - sp.texture.get_height() * CELL_SCALE)
@@ -103,7 +113,7 @@ func open_cell(s: Dictionary) -> void:
 		Audio.cue("metal_hit", -2.0)
 	s.used = true
 	s.node.position.x = s.px
-	s.node.texture = tex("jardins_cell_open")
+	s.node.texture = tex(cell_tex + "_open")
 
 
 ## Bas-Port : une trappe ouverte visible dans l'arène, au hasard (null s'il n'y en a pas)
@@ -192,6 +202,7 @@ func _physics_process(_d: float) -> void:
 		return
 	# qui marche sur un trou ouvert bascule
 	var who: Array = G.game.get_tree().get_nodes_in_group("enemies") + G.game.players
+	_glass_tick(who)
 	for f in who:
 		if not is_instance_valid(f) or f.gz > 0.5 or f.state in [G.ST.DEAD, G.ST.GRABBED] or f.has_meta("falling"):
 			continue
@@ -218,10 +229,40 @@ func _physics_process(_d: float) -> void:
 	queue_redraw()
 
 
+## Verrières : la vitre fatigue sous les pieds, se fend, puis cède. Un corps jeté dessus la brise bien plus vite.
+func _glass_tick(who: Array) -> void:
+	for g in glass:
+		var add := 0.0
+		for f in who:
+			if not is_instance_valid(f) or f.gz > 0.5 or absf(f.gx - g.c.x) > 54.0 or absf(f.gy - g.c.y) > 18.0:
+				continue
+			if f.state == G.ST.KNOCKDOWN:
+				add += 2.0
+			elif f is Player:
+				add += 1.0
+			elif f.is_boss == false:
+				add += 0.2
+		g.t += add
+		if not g.crack and g.t >= GLASS_CRACK:
+			g.crack = true
+			Audio.cue("metal_hit", -8.0)
+			G.game.fx_text(g.c.x, g.c.y - 14, 60, "CRAC !", G.C_DANGER)
+		if g.t >= GLASS_BREAK:
+			var img := tex("dore_glass_open")
+			holes.append([g.c, true, g.c - hole_ofs, img])
+			Audio.cue("metal_break", -2.0)
+			G.shake = maxf(G.shake, 3.0)
+			for i in 5:
+				G.game.fx_spark(g.c.x + randf_range(-40, 40), g.c.y + randf_range(-8, 8), randf_range(4, 26), false)
+	glass = glass.filter(func(g): return g.t < GLASS_BREAK)
+
+
 func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
 	f.set_meta("falling", true)
 	f.token_release()
 	f.move = null
+	if f.state == G.ST.ATTACK:
+		f.state = G.ST.IDLE        # tombé en plein coup
 	f.vx = 0.0
 	f.vz = 0.0
 	if f is Player and f.held != null and is_instance_valid(f.held):
@@ -309,13 +350,18 @@ func _fall_tick(fa: Array) -> void:
 
 func _draw() -> void:
 	var cx: float = G.game.cam_x if G.game != null else 0.0
+	for g in glass:
+		if absf(g.c.x - cx - G.GAME_W * 0.5) < G.GAME_W * 0.5 + 80.0:
+			var gi := tex("dore_glass_crack" if g.crack else "dore_glass")
+			var jit := Vector2(randf_range(-0.6, 0.6), 0) if g.t > 75.0 else Vector2.ZERO
+			draw_texture_rect(gi, Rect2(g.c - hole_ofs + jit, Vector2(gi.get_width(), gi.get_height()) * MH_SCALE), false)
 	for h in holes:
 		var tl: Vector2 = h[2]
 		var img: Texture2D = h[3]
 		if tl.x > cx + G.GAME_W + 20 or tl.x + img.get_width() * MH_SCALE < cx - 20:
 			continue
 		draw_texture_rect(img, Rect2(tl, Vector2(img.get_width(), img.get_height()) * MH_SCALE), false)
-		if h[1]:
+		if h[1] and hole_r.x < 40.0:
 			# lueur verdâtre qui monte du trou, pour qu'on le repère de loin
 			var a := 0.18 + 0.08 * sin(Time.get_ticks_msec() * 0.004 + tl.x)
 			draw_set_transform(h[0], 0.0, Vector2(1.0, 0.4))

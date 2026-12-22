@@ -1,0 +1,385 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "fall_text": "À TRAVERS LA VERRIÈRE !",
+ "cell_tex": "dore_cell",
+ "cell_h": 31,
+ "cell_kinds": [
+  "gunner",
+  "knife",
+  "bouncer"
+ ],
+ "regions": [
+  {
+   "x0": 0,
+   "x1": 1980,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 1980,
+   "x1": 2280,
+   "top": 246,
+   "h": 104,
+   "rise": -120
+  },
+  {
+   "x0": 2280,
+   "x1": 4860,
+   "top": 366,
+   "h": 104
+  },
+  {
+   "x0": 4860,
+   "x1": 5500,
+   "top": 366,
+   "h": 104,
+   "lift": -334
+  },
+  {
+   "x0": 5500,
+   "x1": 6900,
+   "top": -334,
+   "h": 104
+  },
+  {
+   "x0": 6900,
+   "x1": 7160,
+   "top": -334,
+   "h": 104,
+   "rise": -90
+  },
+  {
+   "x0": 7160,
+   "x1": 7840,
+   "top": -244,
+   "h": 104
+  }
+ ],
+ "interiors": [
+  [
+   2280,
+   5500
+  ],
+  [
+   6900,
+   7840
+  ]
+ ],
+ "lift": {
+  "region": 3,
+  "wave": 6,
+  "back": 276.8,
+  "speed": 0.5
+ },
+ "waves": [
+  {
+   "trigger": 380,
+   "list": [
+    "gunner",
+    "knife",
+    "thief"
+   ]
+  },
+  {
+   "trigger": 1120,
+   "list": [
+    "gunner",
+    "knife",
+    "bouncer"
+   ]
+  },
+  {
+   "trigger": 1720,
+   "list": [
+    "gunner",
+    "knife",
+    "thief",
+    "gunner"
+   ]
+  },
+  {
+   "trigger": 2640,
+   "list": [
+    "bouncer",
+    "gunner",
+    "knife",
+    "gunner"
+   ]
+  },
+  {
+   "trigger": 3300,
+   "list": [
+    "gunner",
+    "knife",
+    "bouncer",
+    "gunner"
+   ]
+  },
+  {
+   "trigger": 4260,
+   "list": [
+    "knife",
+    "gunner",
+    "bouncer",
+    "knife"
+   ]
+  },
+  {
+   "trigger": 5170,
+   "list": [
+    "knife",
+    "gunner",
+    "knife",
+    "gunner",
+    "bouncer",
+    "gunner",
+    "knife"
+   ]
+  },
+  {
+   "trigger": 5900,
+   "list": [
+    "gunner",
+    "knife",
+    "gunner",
+    "bouncer"
+   ]
+  },
+  {
+   "trigger": 6560,
+   "list": [
+    "gunner",
+    "gunner",
+    "bouncer",
+    "knife"
+   ]
+  },
+  {
+   "trigger": 7440,
+   "list": [
+    "gunner",
+    "bouncer",
+    "knife",
+    "gunner",
+    "bouncer",
+    "gunner"
+   ]
+  }
+ ],
+ "bars": [
+  [
+   900,
+   300
+  ],
+  [
+   5620,
+   -274
+  ]
+ ],
+ "props": [
+  [
+   600,
+   262,
+   "dore_whisky",
+   ""
+  ],
+  [
+   640,
+   270,
+   "dore_whisky",
+   "can"
+  ],
+  [
+   980,
+   330,
+   "crate",
+   ""
+  ],
+  [
+   1290,
+   262,
+   "dore_bust",
+   ""
+  ],
+  [
+   1600,
+   334,
+   "dore_whisky",
+   "chicken"
+  ],
+  [
+   1880,
+   264,
+   "dore_champagne",
+   ""
+  ],
+  [
+   2420,
+   384,
+   "dore_champagne",
+   ""
+  ],
+  [
+   2560,
+   456,
+   "dore_whisky",
+   ""
+  ],
+  [
+   2830,
+   384,
+   "dore_champagne",
+   "chicken"
+  ],
+  [
+   3068,
+   382,
+   "dore_slot",
+   ""
+  ],
+  [
+   3110,
+   382,
+   "dore_slot",
+   "can"
+  ],
+  [
+   3578,
+   382,
+   "dore_slot",
+   ""
+  ],
+  [
+   3878,
+   456,
+   "dore_bust",
+   ""
+  ],
+  [
+   4222,
+   384,
+   "dore_trolley",
+   "chicken"
+  ],
+  [
+   4592,
+   456,
+   "dore_trolley",
+   ""
+  ],
+  [
+   4832,
+   384,
+   "dore_trolley",
+   "can"
+  ],
+  [
+   5560,
+   -244,
+   "crate",
+   ""
+  ],
+  [
+   6120,
+   -316,
+   "dore_whisky",
+   "chicken"
+  ],
+  [
+   6700,
+   -248,
+   "dore_bust",
+   "reel"
+  ],
+  [
+   7230,
+   -226,
+   "dore_bust",
+   ""
+  ],
+  [
+   7770,
+   -226,
+   "dore_bust",
+   "chicken"
+  ]
+ ],
+ "wrecks": [
+  [
+   820,
+   296,
+   "dore_taxi",
+   false,
+   0.0,
+   -1.0
+  ],
+  [
+   2720,
+   424,
+   "dore_piano",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   3318,
+   420,
+   "dore_roulette",
+   false,
+   0.0,
+   0.0
+  ],
+  [
+   3758,
+   426,
+   "dore_roulette",
+   true,
+   0.0,
+   0.0
+  ]
+ ],
+ "cells": [
+  [
+   1440,
+   262,
+   31,
+   3
+  ],
+  [
+   260,
+   262,
+   31,
+   2
+  ]
+ ],
+ "glass": [
+  [
+   5900,
+   -272
+  ],
+  [
+   6240,
+   -294
+  ],
+  [
+   6480,
+   -262
+  ],
+  [
+   6780,
+   -290
+  ]
+ ],
+ "rat_nests": [],
+ "zone_names": {
+  "80_avenue": "L'AVENUE DU CASINO",
+  "81_descente": "LA PORTE DÉROBÉE",
+  "82_int_speakeasy": "LE SPEAKEASY",
+  "83_int_jeux": "LA SALLE DE JEUX",
+  "84_int_cuisines": "LES CUISINES",
+  "85_int_montecharge": "LE MONTE-CHARGE",
+  "86_toits": "LES TOITS",
+  "87_int_coffre": "LA SALLE DES COFFRES"
+ }
+}

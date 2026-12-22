@@ -74,6 +74,8 @@ const VARIANTS := {
 	"spear":   {"base": "spear", "name": "LANCIER", "hp": 80, "spd": 1.45, "cd": 1.2, "hold": 1.25},
 	"net":     {"base": "net", "name": "RÉTIAIRE", "hp": 65, "spd": 1.9, "cd": 1.1, "hold": 1.35},
 	"shield":  {"base": "shield", "name": "MYRMILLON", "hp": 150, "spd": 0.85, "cd": 1.1},
+	# Le Quartier Doré : la Maison Valcroze
+	"gunner":  {"base": "gunner", "name": "PORTE-FLINGUE", "hp": 60, "spd": 1.55, "cd": 1.0, "hold": 1.6},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.35, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -112,6 +114,9 @@ var emerge_t := 0        # Plongeur : il sort de l'eau par une trappe du quai (i
 const EMERGE_LEN := 60
 var cell_t := 0          # gladiateur qui sort du cachot : de l'ombre vers la rue (images restantes)
 const CELL_LEN := 44
+var cell_h := CELL_H
+var drop_vz := 0.0       # il saute sur le monte-charge : chute en cours
+var dropping := false
 const CELL_H := 46.0     # hauteur du plancher de la charrette
 var rage := false        # Capitaine Sel : en colère sous la moitié de sa vie
 var slam_cd := 0         # Capitaine Sel : ancre écrasée au sol (onde de choc)
@@ -201,6 +206,10 @@ func setup(vk: String) -> void:
 	elif k == "spear":
 		reach = 112.0
 		atk_move = "e_spear"
+	elif k == "gunner":
+		reach = 60.0
+		atk_move = "e_burst"
+		throw_cd = randi_range(20, 90)
 	elif k == "net":
 		reach = 112.0
 		atk_move = "e_trident"
@@ -292,6 +301,23 @@ func _physics_process(_d: float) -> void:
 			attack_cd = 20
 		sync_node()
 		return
+	if dropping:
+		# il tombe d'un palier sur la plateforme ; intouchable jusqu'à l'atterrissage
+		anim += 1
+		invuln = maxi(invuln, 2)
+		state = ST.IDLE
+		drop_vz -= G.GRAV
+		gz += drop_vz
+		if gz <= 0.0:
+			gz = 0.0
+			dropping = false
+			attack_cd = maxi(attack_cd, 24)
+			G.shake = maxf(G.shake, 2.0)
+			G.game.fx_dust(gx - 8, gy)
+			G.game.fx_dust(gx + 8, gy)
+			Audio.cue("wood_hit", -8.0)
+		sync_node()
+		return
 	if cell_t > 0:
 		# il sort de l'ombre du cachot, saute de la charrette, puis se bat ; intouchable jusque-là
 		cell_t -= 1
@@ -299,7 +325,7 @@ func _physics_process(_d: float) -> void:
 		invuln = maxi(invuln, 2)
 		state = ST.WALK if cell_t > 0 else ST.IDLE
 		var k := 1.0 - float(cell_t) / CELL_LEN
-		gz = CELL_H * (1.0 - clampf((k - 0.6) / 0.4, 0.0, 1.0) ** 2)
+		gz = cell_h * (1.0 - clampf((k - 0.6) / 0.4, 0.0, 1.0) ** 2)
 		if k > 0.6:
 			gy += 0.9
 		var l := clampf(k / 0.5, 0.0, 1.0)
@@ -420,10 +446,17 @@ func _physics_process(_d: float) -> void:
 					throw_cd = randi_range(170, 260) if kind != "net" else randi_range(260, 380)
 					sync_node()
 					return
-				if not has_token and attack_cd == 0 and absf(p.gx - gx) < 170:
+				# Porte-flingue : il se met sur la ligne du joueur, à bonne distance, et lâche une rafale
+				if kind == "gunner":
+					if _gunner_tick(p, side):
+						sync_node()
+						return
+				elif not has_token and attack_cd == 0 and absf(p.gx - gx) < 170:
 					token_take()
 				var attacked := false
-				if has_token:
+				if kind == "gunner":
+					attacked = true      # déplacement déjà fait
+				elif has_token:
 					tx = p.gx + side * reach
 					ty = p.gy
 					token_time += 1
@@ -502,7 +535,7 @@ func _physics_process(_d: float) -> void:
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net"]):
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst"]):
 				attack_check()
 			if mframe >= move_total():
 				var done: String = move.name
@@ -609,6 +642,45 @@ func _physics_process(_d: float) -> void:
 	else:
 		gx = clampf(gx, G.arena_l + 10, G.arena_r - 10)
 	sync_node()
+
+
+## Porte-flingue : vrai s'il vient de lancer sa rafale. Un seul tireur à la fois (deux en coop).
+func _gunner_tick(p: Fighter, side: int) -> bool:
+	var d := absf(p.gx - gx)
+	var busy := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e.move != null and e.move.name == "e_burst":
+			busy += 1
+	var ready: bool = throw_cd == 0 and busy < (1 if G.game.players.size() < 2 else 2) and not entering
+	var inside := gx > G.arena_l + 14 and gx < G.arena_r - 14
+	var cornered := gx < G.arena_l + 46 or gx > G.arena_r - 46
+	if ready and inside and absf(p.gy - gy) < 5.0 and (d > 90.0 or cornered) and d < 420.0:
+		vx = 0.0
+		move_start("e_burst")
+		throw_cd = randi_range(170, 260)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != self and e.kind == "gunner":
+				e.throw_cd = maxi(e.throw_cd, 150)       # les autres tireurs attendent : pas de relais sans répit
+		var gf := Gunfire.new()
+		gf.setup(self)
+		G.game.ground_fx.add_child(gf)
+		Audio.cue("metal_hit", -14.0)       # il arme
+		return true
+	if attack_cd > 0 and throw_cd > 90 and not entering:
+		state = ST.IDLE           # il recharge sur place : c'est le moment de lui tomber dessus
+		return false
+	var want := clampf(170.0 if ready else hold_dist, 120.0, 250.0)
+	var tx := clampf(p.gx + side * want, G.arena_l + 30, G.arena_r - 30)
+	var ty: float = p.gy if ready else p.gy + slot_y_off * 1.4
+	var k := 0.8 if d < 90.0 else 1.0        # à reculons, il est plus lent que n'importe quel héros
+	var mx := clampf(tx - gx, -spd * k, spd * k)
+	var my := clampf(ty - gy, -spd * 0.7, spd * 0.7)
+	if absf(tx - gx) < 3: mx = 0.0
+	if absf(ty - gy) < 3: my = 0.0
+	gx += mx
+	gy += my
+	state = ST.WALK if (mx != 0 or my != 0) else ST.IDLE
+	return false
 
 
 # ------------------------------------------------------------------ saisie

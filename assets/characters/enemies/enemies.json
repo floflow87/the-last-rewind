@@ -205,5 +205,14 @@
    64,
    93
   ]
+ },
+ "gunner": {
+  "file": "gunner/gunner_idle.png",
+  "w": 74,
+  "h": 92,
+  "origin": [
+   28,
+   90
+  ]
  }
 }

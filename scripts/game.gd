@@ -62,6 +62,8 @@ var ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE DES
 	"13_grue": "LA GRUE", "14_station": "LA STATION",
 	"30_int_garage": "L'ATELIER", "31_int_entrepot": "LE REPAIRE DU ROI"}
 var wave_i := 0
+var ground_fx: Node2D               # posé au sol, sous les personnages
+var lift: Lift = null                # monte-charge de la Strate (Quartier Doré)
 var training := false              # mode ENTRAÎNEMENT : le dojo, des mannequins, ni vagues ni défaite
 var tour := false                   # banc --tour : la caméra parcourt tout le niveau
 var locked := false
@@ -116,7 +118,7 @@ func _ready() -> void:
 		_build_level()
 		Audio.music(wdata.get("music", "map1"), 0.8)     # ouverture puis boucle sans blanc, jusqu'au boss
 	# sol vivant : rats qui grouillent, sous les personnages et les épaves
-	var ground_fx := Node2D.new()
+	ground_fx = Node2D.new()
 	add_child(ground_fx)
 	world = Node2D.new()
 	world.y_sort_enabled = true
@@ -134,11 +136,15 @@ func _ready() -> void:
 		var col := RatColony.new()
 		col.setup(Vector2(n[0], n[1]), randi_range(4, 6), 55.0)
 		ground_fx.add_child(col)
-	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths") or wdata.has("cells") or wdata.has("void_text")):
+	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths") or wdata.has("cells") or wdata.has("glass") or wdata.has("void_text")):
 		street = Street.new()
 		ground_fx.add_child(street)
 		street.setup(wdata, bg)
 		_place_lurkers()
+	if not training and wdata.has("lift"):
+		lift = Lift.new()
+		lift.setup(wdata.lift, LVL, lvl_res, world)
+		ground_fx.add_child(lift)
 	if not training and wdata.has("jamb"):
 		# entrée du repaire : le pilier et le linteau de la porte passent devant les personnages
 		var jb := Sprite2D.new()
@@ -1209,6 +1215,17 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			e.gx = randf_range(float(ar.x0) + 24, float(ar.x1) - 24)
 			e.gy = clampf(lock_y - 12.0 if side < 0 else lock_y + G.GAME_H + 70.0, float(ar.top) + 4, float(ar.top) + float(ar.h) - 4)
 			e.entering = false
+	# monte-charge : ils sautent des paliers sur la plateforme
+	if lift != null and lift.riding:
+		var lr := lift.reg
+		e.gx = clampf(players[0].gx + side * randf_range(110, 200), float(lr.x0) + 130, float(lr.x1) - 130)
+		e.gy = float(lr.top) + randf_range(20, float(lr.h) - 16)
+		e.gz = 250.0
+		e.dropping = true
+		e.entering = false
+		e.facing = 1 if players[0].gx >= e.gx else -1
+		world.add_child(e)
+		return
 	# Le Bas-Port : le Plongeur jaillit d'une trappe ouverte sur l'eau, si l'une est à l'écran
 	if street != null and k == "diver":
 		var tr = trap if trap != null else street.trap_near(lock_x, lock_x + G.GAME_W)
@@ -1221,7 +1238,7 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			world.add_child(e)
 			return
 	# Jardins : les premiers de la vague sortent du cachot, s'il y en a un à l'écran
-	if street != null and not (k in BOSSES) and k in ["spear", "net", "shield"]:
+	if street != null and not (k in BOSSES) and k in wdata.get("cell_kinds", ["spear", "net", "shield"]):
 		var cell = street.cell_in(lock_x, lock_x + G.GAME_W, players[0].gy)
 		if cell != null:
 			street.open_cell(cell)
@@ -1230,6 +1247,7 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			e.facing = 1 if players[0].gx >= cell.x else -1
 			e.entering = false
 			e.cell_t = Enemy.CELL_LEN
+			e.cell_h = float(wdata.get("cell_h", Enemy.CELL_H))
 			world.add_child(e)
 			return
 	# Néon-Boulevard : certains sortent par la porte du club ou d'une cabine téléphonique
@@ -2272,6 +2290,8 @@ func _physics_process(_d: float) -> void:
 			lp = p
 	var lreg = G.floor_region(lp.gx, lp.gy) if lp != null else null
 	var in_alley: bool = lreg != null and lreg.get("cam", "") == "follow"
+	if lift != null and not lift.riding and not lift.arrived() and wave_i > lift.wave:
+		lift.skip()
 	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger \
 			and (not waves[wave_i].has("ty") or (lp != null and lp.gy <= float(waves[wave_i].ty))):
 		locked = true
@@ -2289,7 +2309,15 @@ func _physics_process(_d: float) -> void:
 				spawn_queue.erase(e.variant)
 		_coop_scale()
 		spawn_timer = 20
+		if lift != null and wave_i == lift.wave:
+			lock_x = float(lift.reg.x0)
+			lift.start()
 	if locked:
+		if lift != null and lift.riding:
+			lift.tick(spawn_queue.is_empty() and get_tree().get_nodes_in_group("enemies").is_empty())
+			lock_y = float(lift.reg.top) - G.FLOOR_TOP
+			if get_tree().get_nodes_in_group("enemies").size() >= 3 + _coop_n() - 1:
+				spawn_timer = maxi(spawn_timer, 12)        # les suivants attendent sur les paliers
 		if spawn_queue.size() > 0:
 			spawn_timer -= 1
 			_diver_tick()
@@ -2307,7 +2335,7 @@ func _physics_process(_d: float) -> void:
 					# plus que des Plongeurs : ils sortent en dernier, 5 s après le dernier renfort
 					spawn_enemy(spawn_queue.pop_front())
 				spawn_timer = maxi(20, 45 - 8 * (_coop_n() - 1))     # coop : les renforts arrivent plus vite
-		elif get_tree().get_nodes_in_group("enemies").is_empty():
+		elif get_tree().get_nodes_in_group("enemies").is_empty() and (lift == null or not lift.riding):
 			locked = false
 			wave_i += 1
 			go_timer = 150
@@ -2350,7 +2378,7 @@ func _physics_process(_d: float) -> void:
 		ty = cam_y
 	if locked:
 		ty = lock_y
-	cam_y = lerpf(cam_y, ty, 0.12)
+	cam_y = lerpf(cam_y, ty, 0.12) if lift == null or not lift.riding or absf(ty - cam_y) > 3.0 else ty
 	G.arena_t = lock_y + 150.0 if locked and lock_alley else -INF
 	G.arena_b = lock_y + G.GAME_H - 8.0 if locked and lock_alley else INF
 	G.arena_l = cam_x

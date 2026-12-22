@@ -22,10 +22,10 @@ func setup(k: String, d: String) -> void:
 	if not _tex.has(k):
 		_tex[k] = G.load_texture("res://assets/props/%s.png" % k)
 	tex = _tex[k]
-	if k.begins_with("jardins_"):
+	if k.begins_with("jardins_") or k.begins_with("dore_"):
 		px = 1.0 / 3.0
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	hp = 3 if k in ["barrel", "jardins_bust"] else 2
+	hp = 3 if k in ["barrel", "jardins_bust", "dore_bust", "dore_slot"] else 2
 	hp_max = hp
 	body_w = tex.get_width() * px + 6.0
 	body_h = tex.get_height() * px
