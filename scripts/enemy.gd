@@ -70,6 +70,8 @@ const VARIANTS := {
 	"diver":   {"base": "diver", "name": "PLONGEUR", "hp": 55, "spd": 2.0, "cd": 0.6, "hold": 1.2},
 	"docker":  {"base": "docker", "name": "DÉBARDEUR", "hp": 150, "spd": 0.85, "cd": 0.9, "hold": 1.5},
 	"captain": {"base": "captain", "name": "CAPITAINE SEL - MAÎTRE DE LA MARÉE NOIRE", "hp": 620, "spd": 1.4, "cd": 0.4, "boss": true},
+	# Les Jardins Suspendus : les Fils de l'Arène
+	"spear":   {"base": "spear", "name": "LANCIER", "hp": 80, "spd": 1.45, "cd": 0.85, "hold": 1.25},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
@@ -180,6 +182,9 @@ func setup(vk: String) -> void:
 	elif k == "hooker":
 		reach = 66.0
 		atk_move = "e_hook"
+	elif k == "spear":
+		reach = 112.0
+		atk_move = "e_spear"
 	elif k == "diver":
 		reach = 50.0
 		atk_move = "e_stab"

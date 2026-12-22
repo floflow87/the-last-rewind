@@ -73,7 +73,7 @@
   {
    "trigger": 320,
    "list": [
-    "grunt",
+    "spear",
     "grunt",
     "thief"
    ]
@@ -81,7 +81,7 @@
   {
    "trigger": 1040,
    "list": [
-    "grunt",
+    "spear",
     "skater",
     "grunt_r"
    ]
@@ -89,16 +89,16 @@
   {
    "trigger": 1640,
    "list": [
-    "grunt",
-    "thief",
-    "skater"
+    "spear",
+    "spear",
+    "thief"
    ]
   },
   {
    "trigger": 2200,
    "list": [
     "brute",
-    "grunt",
+    "spear",
     "thief"
    ]
   },
@@ -106,10 +106,10 @@
    "trigger": 2540,
    "ty": -40,
    "list": [
-    "grunt",
+    "spear",
     "thief",
     "grunt_r",
-    "grunt"
+    "spear"
    ]
   },
   {
@@ -117,16 +117,16 @@
    "list": [
     "brute",
     "skater",
-    "grunt",
+    "spear",
     "thief"
    ]
   },
   {
    "trigger": 4470,
    "list": [
-    "grunt",
+    "spear",
     "thief",
-    "grunt",
+    "spear",
     "grunt_r"
    ]
   },
@@ -135,18 +135,18 @@
    "list": [
     "skater",
     "brute",
-    "grunt",
+    "spear",
     "thief"
    ]
   },
   {
    "trigger": 6060,
    "list": [
+    "spear",
     "brute",
-    "grunt",
+    "spear",
     "grunt_r",
-    "brute",
-    "thief",
+    "spear",
     "skater"
    ]
   }

@@ -160,5 +160,14 @@
    76,
    101
   ]
+ },
+ "spear": {
+  "file": "spear/spear_idle.png",
+  "w": 135,
+  "h": 78,
+  "origin": [
+   39,
+   77
+  ]
  }
 }

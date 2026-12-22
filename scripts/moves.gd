@@ -405,6 +405,10 @@ static func _build() -> void:
 		"e_hook": mv(22, 5, 26, 9, {
 			"hitstun": 30, "kb": -3.4, "meter": 0, "hitstop": 7, "shake": 2.0,
 			"hb": [10, 92, 14, 58]}),
+		# Les Jardins : l'estoc du Lancier, long mais étroit en hauteur (on l'évite en profondeur ou d'un saut)
+		"e_spear": mv(26, 5, 30, 10, {
+			"hitstun": 28, "kb": 4.2, "meter": 0, "hitstop": 7, "shake": 2.0,
+			"hb": [16, 146, 34, 54]}),
 		# Débardeur : la caisse écrasée à deux mains, puis il en ramasse une autre sur le quai
 		"e_crate": mv(26, 5, 34, 15, {
 			"launch_vz": 4.6, "launch_vx": 3.2, "meter": 0, "hitstop": 8, "shake": 4.0,
