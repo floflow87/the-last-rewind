@@ -1,6 +1,8 @@
 {
  "music": "map1",
  "no_rats": true,
+ "weather": "dust",
+ "void_text": "DANS LE VIDE !",
  "regions": [
   {
    "x0": 0,
@@ -28,12 +30,44 @@
    "h": 104
   },
   {
+   "x0": 4200,
+   "x1": 4720,
+   "top": -262,
+   "h": 38,
+   "void": true
+  },
+  {
+   "x0": 4720,
+   "x1": 5500,
+   "top": -294,
+   "h": 104
+  },
+  {
+   "x0": 5500,
+   "x1": 5760,
+   "top": -294,
+   "h": 104,
+   "rise": -90
+  },
+  {
+   "x0": 5760,
+   "x1": 6440,
+   "top": -204,
+   "h": 104
+  },
+  {
    "x0": 2540,
    "x1": 2700,
    "top": -294,
    "h": 524,
    "cam": "follow"
   }
+ ],
+ "interiors": [
+  [
+   5760,
+   6440
+  ]
  ],
  "waves": [
   {
@@ -42,6 +76,14 @@
     "grunt",
     "grunt",
     "thief"
+   ]
+  },
+  {
+   "trigger": 1040,
+   "list": [
+    "grunt",
+    "skater",
+    "grunt_r"
    ]
   },
   {
@@ -78,12 +120,45 @@
     "grunt",
     "thief"
    ]
+  },
+  {
+   "trigger": 4470,
+   "list": [
+    "grunt",
+    "thief",
+    "grunt",
+    "grunt_r"
+   ]
+  },
+  {
+   "trigger": 5120,
+   "list": [
+    "skater",
+    "brute",
+    "grunt",
+    "thief"
+   ]
+  },
+  {
+   "trigger": 6060,
+   "list": [
+    "brute",
+    "grunt",
+    "grunt_r",
+    "brute",
+    "thief",
+    "skater"
+   ]
   }
  ],
  "bars": [
   [
    700,
    300
+  ],
+  [
+   5000,
+   -240
   ]
  ],
  "props": [
@@ -92,6 +167,12 @@
    270,
    "barrel",
    "can"
+  ],
+  [
+   1300,
+   330,
+   "crate",
+   ""
   ],
   [
    2300,
@@ -104,6 +185,24 @@
    -270,
    "barrel",
    "can"
+  ],
+  [
+   3900,
+   -210,
+   "crate",
+   "chicken"
+  ],
+  [
+   5300,
+   -270,
+   "barrel",
+   "can"
+  ],
+  [
+   6340,
+   -180,
+   "crate",
+   "chicken"
   ]
  ],
  "wrecks": [],
@@ -113,6 +212,9 @@
   "71_escalier": "LE GRAND ESCALIER",
   "72_terrasse": "LA TERRASSE",
   "73_allee": "L'ALLÉE DES VERRIERS",
-  "74_rue_haute": "LES JARDINS HAUTS"
+  "74_rue_haute": "LES JARDINS HAUTS",
+  "75_passerelle": "LA PASSERELLE",
+  "76_parvis": "LE PARVIS DE L'ARÈNE",
+  "77_int_fosse": "LA FOSSE"
  }
 }

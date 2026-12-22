@@ -82,6 +82,11 @@ func floor_fix(x: float, y: float, px: float, py: float) -> Vector2:
 				best = c
 		if bd < INF:
 			break
+	# bloqué au bout d'une rue qui se resserre (passerelle) : on glisse en profondeur vers l'entrée
+	if absf(best.x - x) > 0.01:
+		for r in floors:
+			if r.get("void", false) and x >= float(r.x0) and x <= float(r.x1):
+				best.y = move_toward(best.y, clampf(best.y, float(r.top) + 1.0, float(r.top) + float(r.h) - 1.0), 1.8)
 	return best
 
 

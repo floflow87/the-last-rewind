@@ -1,11 +1,13 @@
 {
- "level_w": 4200,
+ "level_w": 6440,
  "floor_y": 236,
- "res": 1,
+ "res": 2,
  "street_y": -540,
  "chunks": {
   "sky": 1,
-  "street": 3,
+  "city": 1,
+  "mid": 2,
+  "street": 5,
   "ground": 0
  },
  "zones": [
@@ -33,13 +35,38 @@
    "name": "74_rue_haute",
    "x": 2700,
    "w": 1500
+  },
+  {
+   "name": "75_passerelle",
+   "x": 4200,
+   "w": 520
+  },
+  {
+   "name": "76_parvis",
+   "x": 4720,
+   "w": 1040
+  },
+  {
+   "name": "77_int_fosse",
+   "x": 5760,
+   "w": 680
   }
  ],
  "layers": [
   [
    "sky",
    0.05,
-   -50
+   -40
+  ],
+  [
+   "city",
+   0.15,
+   14
+  ],
+  [
+   "mid",
+   0.4,
+   40
   ]
  ]
 }

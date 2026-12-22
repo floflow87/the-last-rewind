@@ -134,7 +134,7 @@ func _ready() -> void:
 		var col := RatColony.new()
 		col.setup(Vector2(n[0], n[1]), randi_range(4, 6), 55.0)
 		ground_fx.add_child(col)
-	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths")):
+	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths") or wdata.has("void_text")):
 		street = Street.new()
 		ground_fx.add_child(street)
 		street.setup(wdata, bg)
@@ -247,6 +247,12 @@ func _ready() -> void:
 				wave_i += 1
 			for i in players.size():
 				players[i].gx = sx - i * 14
+				for r in G.floors:       # mondes à étages : posé sur l'étage le plus haut à cet endroit
+					if r.get("cam", "") != "follow" and sx - i * 14 >= float(r.x0) and sx - i * 14 <= float(r.x1):
+						players[i].gy = G.floor_top_at(r, sx - i * 14) + float(r.h) * 0.4
+						cam_y = G.floor_top_at(r, sx - i * 14) - G.FLOOR_TOP
+						if sx < 2700.0:
+							break
 			cam_x = clampf(sx - G.GAME_W * 0.4, 0, G.level_w - G.GAME_W)
 	if "--gameover" in OS.get_cmdline_user_args():
 		# banc de test de l'écran de fin de partie
@@ -1002,7 +1008,7 @@ func _build_level() -> void:
 	for l in meta.layers:
 		var ly := _layer(l[0], meta)
 		bg.add_child(ly)
-		parallax.append([ly, float(l[1])])
+		parallax.append([ly, float(l[1]), float(l[2]) if l.size() > 2 else 0.0])
 	var gr := _layer("ground", meta)
 	gr.position.y = meta.floor_y
 	bg.add_child(gr)
@@ -1368,7 +1374,7 @@ func _apply_cam() -> void:
 	# parallaxe : chaque couche avance à sa vitesse
 	for l in parallax:
 		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
-		l[0].position.y = roundf(cam_y * (1.0 - l[1]))
+		l[0].position.y = roundf(cam_y * (1.0 - l[1]) + l[2])
 	if jamb_sp != null:
 		jamb_sp.visible = fade_rect == null or garage_st < 3
 	# pas de premier plan de rue (lampadaires, poteaux) à l'intérieur des bâtiments

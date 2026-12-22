@@ -154,13 +154,18 @@ func _physics_process(_d: float) -> void:
 			if dx * dx + dy * dy < 1.0:
 				_start_fall(f, h[0])
 				break
+		# passerelle : mis à terre près du bord, on bascule dans le vide
+		if f.state == G.ST.KNOCKDOWN and f.invuln <= 0 and not f.has_meta("falling"):
+			var r = G.floor_region(f.gx, f.gy)
+			if r != null and r.get("void", false) and f.gy > float(r.top) + float(r.h) * 0.45:
+				_start_fall(f, Vector2(f.gx + 6.0 * signf(f.vx), float(r.top) + float(r.h) + 16.0), true)
 	for fa in falls:
 		_fall_tick(fa)
 	falls = falls.filter(func(fa): return fa[1] >= 0)
 	queue_redraw()
 
 
-func _start_fall(f: Fighter, c: Vector2) -> void:
+func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
 	f.set_meta("falling", true)
 	f.token_release()
 	f.move = null
@@ -169,7 +174,9 @@ func _start_fall(f: Fighter, c: Vector2) -> void:
 	if f is Player and f.held != null and is_instance_valid(f.held):
 		f.held.state = G.ST.IDLE     # il lâche l'ennemi qu'il tenait
 		f.held = null
-	falls.append([f, 0, c, Vector2(f.gx, f.gy)])
+	falls.append([f, 0, c, Vector2(f.gx, f.gy), void_])
+	if void_ and G.demo:
+		print("[vide] chute de %s en x=%d" % ["la joueuse" if f is Player else "l'ennemi", int(f.gx)])
 	Audio.cue("slide", -4.0)
 
 
@@ -187,7 +194,8 @@ func _fall_tick(fa: Array) -> void:
 	var depth := k * k * 130.0
 	f.sink = depth
 	f.position = Vector2(roundf(f.gx), roundf(f.gy) + depth)
-	(f.material as ShaderMaterial).set_shader_parameter("cut_y", -depth + 2.0)
+	if not fa[4]:
+		(f.material as ShaderMaterial).set_shader_parameter("cut_y", -depth + 2.0)
 	f.alpha = 1.0 if k < 0.8 else (1.0 - k) * 5.0
 	f.queue_redraw()
 	if fa[1] == 10:
@@ -215,7 +223,7 @@ func _fall_tick(fa: Array) -> void:
 		if G.pidx_of(f.last_hitter) >= 0:
 			G.pkos[G.pidx_of(f.last_hitter)] += 1
 		G.add_score(f.hp_max * 3, f.last_hitter)
-		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, fall_text, G.C_DANGER)
+		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, G.game.wdata.get("void_text", fall_text) if fa[4] else fall_text, G.C_DANGER)
 		f.queue_free()
 		return
 	# un joueur ressort à côté de la plaque, sonné, avec la moitié de sa vie en moins
@@ -223,7 +231,11 @@ func _fall_tick(fa: Array) -> void:
 	var lose := int(ceil(p.hp_max * 0.5))
 	p.gx = fa[2].x + (36.0 if fa[3].x >= fa[2].x else -36.0)
 	p.gx = clampf(p.gx, G.arena_l + 20, G.arena_r - 20)
-	p.gy = clampf(fa[2].y + 10.0, G.FLOOR_TOP + 6, G.FLOOR_BOTTOM - 6)
+	var bd := G.band(p.gx, fa[3].y)
+	p.gy = clampf(fa[2].y + 10.0, bd.x + 6, bd.y - 6)
+	if fa[4]:
+		p.gx = fa[3].x
+		p.gy = bd.x + 8.0      # remonté du côté du parapet, loin du vide
 	p.alpha = 1.0
 	G.game.fx_text(p.gx, p.gy - 50, 70, "-50 %", G.C_DANGER)
 	G.shake = maxf(G.shake, 4.0)

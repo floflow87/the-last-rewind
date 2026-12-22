@@ -14,6 +14,7 @@ const ASHTRAY := Vector2(8130, 212)   # cendrier posé sur le bidon, salle du bo
 var dry: Array = []        # [x0, x1] des intérieurs : il n'y pleut pas
 var rain: Array = []       # Néon-Boulevard : pluie [x écran, y, vitesse, longueur, profondeur, y d'impact, teinte]
 var splashes: Array = []   # éclaboussures : [x, y, âge, taille, teinte, devant ?]
+var dusty := false         # Les Jardins Suspendus : ni pluie ni brouillard, de la poussière dorée
 var front: Node2D = null   # pluie proche, dessinée devant les personnages
 var wind := -0.25          # inclinaison de la pluie (rafales)
 const RAIN_N := 320
@@ -50,6 +51,8 @@ func _ready() -> void:
 		FIRES = FIRES_FERRAILLES
 	var d: Dictionary = G.load_json(dir + "ambient.json")
 	neons = d.get("neons", [])
+	if d.has("fires"):
+		FIRES = d.fires
 	vents = d.get("vents", [])
 	if FileAccess.file_exists(dir + "world.json"):
 		# fumée qui sort des grilles et des plaques d'égout de la rue, et du cendrier du repaire de la Reine
@@ -75,7 +78,9 @@ func _ready() -> void:
 			fences.append([float(z.x) + 10, float(z.x) + float(z.w) - 10])
 	if FileAccess.file_exists(dir + "world.json"):
 		dry = G.load_json(dir + "world.json").get("interiors", [])
-	var foggy: bool = FileAccess.file_exists(dir + "world.json") and G.load_json(dir + "world.json").get("weather", "") == "fog"
+	var weather: String = G.load_json(dir + "world.json").get("weather", "") if FileAccess.file_exists(dir + "world.json") else ""
+	var foggy := weather == "fog"
+	dusty = weather == "dust"
 	if foggy:
 		# brouillard du port : de grandes nappes bleu-vert qui dérivent, au fond et au ras du quai devant les personnages
 		for i in 34:
@@ -84,7 +89,7 @@ func _ready() -> void:
 				randf_range(70, 150), randf_range(0.08, 0.3) * (1.6 if near else 1.0), randf() * TAU, near])
 		front = Node2D.new()
 		front.draw.connect(_draw_front)
-	elif not ferr:
+	elif not ferr and not dusty:
 		for i in RAIN_N:
 			var r := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0]
 			_rain_spawn(r)
@@ -93,8 +98,12 @@ func _ready() -> void:
 		front = Node2D.new()
 		front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		front.draw.connect(_draw_front)
-	for i in (70 if ferr else 0):
+	for i in (70 if ferr or dusty else 0):
 		ash.append([randf() * G.GAME_W, randf() * G.GAME_H, randf_range(-0.25, 0.1), randf_range(-0.15, 0.1), randf() * TAU])
+
+
+func _cam_y() -> float:
+	return G.game.cam.position.y if G.game != null and G.game.cam != null else 0.0
 
 
 func _cam_x() -> float:
@@ -214,8 +223,12 @@ func _draw() -> void:
 	_draw_fog(self, cx, false)
 	# cendres qui flottent devant la caméra (repère écran)
 	for a in ash:
-		var p := Vector2(cx + a[0], a[1])
+		var p := Vector2(cx + a[0], _cam_y() + a[1])
 		var al := 0.25 + 0.2 * sin(t * 0.05 + a[4])
+		if dusty:
+			# Les Jardins : poussière d'or dans le couchant
+			draw_rect(Rect2(p, Vector2(1, 1)), Color(1.0, 0.84, 0.45, al + 0.1))
+			continue
 		if int(a[4] * 10) % 4 == 0:
 			draw_rect(Rect2(p, Vector2(1, 1)), Color(1.0, 0.6, 0.3, al + 0.2))
 		else:
@@ -358,7 +371,7 @@ func _draw_glow() -> void:
 		for r in [60.0, 40.0, 22.0]:
 			glow.draw_circle(Vector2(x, y - 8), r * (0.95 + 0.08 * fl), Color(0.9, 0.35, 0.08, a))
 		# reflet au sol
-		glow.draw_set_transform(Vector2(x, 252), 0.0, Vector2(1.0, 0.25))
+		glow.draw_set_transform(Vector2(x, y + 62.0 if dusty else 252.0), 0.0, Vector2(1.0, 0.25))
 		glow.draw_circle(Vector2.ZERO, 46.0 * (0.9 + 0.1 * fl), Color(0.8, 0.3, 0.06, a * 0.8))
 		glow.draw_set_transform(Vector2.ZERO)
 
