@@ -265,7 +265,7 @@ world = {"music": "map1", "no_rats": True, "weather": "dust", "void_text": "DANS
                    {"trigger": 6070, "list": ["varron"]}],
          "bars": [[700, 300], [5000, -240]],
          "props": [[500, 270, "barrel", "can"], [1300, 330, "crate", ""], [2300, 150, "crate", "chicken"],
-                   [3000, -270, "barrel", "can"], [3900, -210, "crate", "chicken"], [5300, -270, "barrel", "can"], [6340, -180, "crate", "chicken"]],
+                   [3000, -270, "barrel", "can"], [3900, -210, "crate", "chicken"], [5300, -270, "barrel", "reel"], [6340, -180, "crate", "chicken"]],
          "wrecks": [], "rat_nests": [],
          "zone_names": {"70_rue_basse": "LA RUE DES SERRES", "71_escalier": "LE GRAND ESCALIER", "72_terrasse": "LA TERRASSE",
                         "73_allee": "L'ALLÉE DES VERRIERS", "74_rue_haute": "LES JARDINS HAUTS", "75_passerelle": "LA PASSERELLE",
