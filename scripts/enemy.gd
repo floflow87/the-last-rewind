@@ -110,6 +110,9 @@ const CHARGE_WIND := 24  # préavis : elle fait rugir la tronçonneuse avant de 
 const SUMMON_LEN := 50
 var emerge_t := 0        # Plongeur : il sort de l'eau par une trappe du quai (images restantes)
 const EMERGE_LEN := 60
+var cell_t := 0          # gladiateur qui sort du cachot : de l'ombre vers la rue (images restantes)
+const CELL_LEN := 44
+const CELL_H := 46.0     # hauteur du plancher de la charrette
 var rage := false        # Capitaine Sel : en colère sous la moitié de sa vie
 var slam_cd := 0         # Capitaine Sel : ancre écrasée au sol (onde de choc)
 var hook_cd := 0         # Capitaine Sel : ancre lancée qui ramène sa cible
@@ -288,6 +291,25 @@ func _physics_process(_d: float) -> void:
 		if emerge_t == 0:
 			attack_cd = 20
 		sync_node()
+		return
+	if cell_t > 0:
+		# il sort de l'ombre du cachot, saute de la charrette, puis se bat ; intouchable jusque-là
+		cell_t -= 1
+		anim += 1
+		invuln = maxi(invuln, 2)
+		state = ST.WALK if cell_t > 0 else ST.IDLE
+		var k := 1.0 - float(cell_t) / CELL_LEN
+		gz = CELL_H * (1.0 - clampf((k - 0.6) / 0.4, 0.0, 1.0) ** 2)
+		if k > 0.6:
+			gy += 0.9
+		var l := clampf(k / 0.5, 0.0, 1.0)
+		if cell_t == 0:
+			gz = 0.0
+			attack_cd = 24
+			G.game.fx_dust(gx, gy)
+			Audio.cue("slide", -8.0)
+		sync_node()
+		modulate = Color(l, l, l, clampf(k / 0.2, 0.0, 1.0))      # après sync_node : pas de clignotement
 		return
 	block_t = maxi(0, block_t - 1)
 	if guard < guard_max:

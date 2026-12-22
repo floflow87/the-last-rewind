@@ -89,7 +89,7 @@ func _draw() -> void:
 	# 2. volume : la silhouette est tirée vers le fond (vue 3/4 plongeante, comme le décor) ;
 	#    on voit ainsi le toit et le flanc opposé, au lieu d'une découpe plate
 	var roll := Transform2D(tilt, Vector2(sx, 1.0), 0.0, Vector2(0, 1.0))
-	var steps := 3 if fine else 9      # objets des Jardins : déjà dessinés en volume
+	var steps := 0 if fine else 9      # objets des Jardins : déjà dessinés en volume, aucun liseré sombre autour
 	for k in range(steps, 0, -1):
 		var off := Vector2(k * 0.55, -k * 0.95)
 		var c := 0.16 + 0.22 * (1.0 - float(k) / steps)

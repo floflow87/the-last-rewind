@@ -10,6 +10,7 @@ const HOLE_R := Vector2(15.0, 6.0)     # demi-axes de la zone où l'on bascule
 const FALL_LEN := 40                   # images de la chute
 const DOOR_OPEN := 70                  # images où la porte reste ouverte après une sortie
 const BOOTH_SCALE := 0.7
+const CELL_SCALE := 0.4       # charrette-cachot : 2,5 pixels par unité
 
 static var _tex: Dictionary = {}
 var pre := ""                # préfixe des images de la Strate (Bas-Port : "port_", trappes du quai)
@@ -67,6 +68,42 @@ func setup(d: Dictionary, bg_root: Node2D) -> void:
 		sp.position = Vector2(b[0] - sp.texture.get_width() * BOOTH_SCALE * 0.5, b[1] - sp.texture.get_height() * BOOTH_SCALE)
 		back.add_child(sp)
 		spawners.append({"x": float(b[0]), "y": G.FLOOR_TOP + 4.0, "kind": "booth", "node": sp, "open_t": 0, "used": false})
+	# Jardins : la charrette-cachot ; sa porte s'ouvre à la vague et plusieurs gladiateurs en sortent
+	for c in d.get("cells", []):
+		var sh := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for i in 24:
+			pts.append(Vector2(cos(TAU * i / 24.0) * 118.0, sin(TAU * i / 24.0) * 9.0))
+		sh.polygon = pts
+		sh.color = Color(0.05, 0.02, 0.08, 0.45)
+		sh.position = Vector2(c[0], c[1] - 3.0)
+		back.add_child(sh)
+		var sp := Sprite2D.new()
+		sp.texture = tex("jardins_cell_closed")
+		sp.centered = false
+		sp.scale = Vector2.ONE * CELL_SCALE
+		sp.position = Vector2(c[0] - sp.texture.get_width() * CELL_SCALE * 0.5, c[1] - sp.texture.get_height() * CELL_SCALE)
+		back.add_child(sp)
+		spawners.append({"x": float(c[0]) + float(c[2]), "y": float(c[1]) + 8.0, "kind": "cell", "node": sp, "open_t": 0,
+			"left": int(c[3]), "px": sp.position.x, "used": false})
+
+
+## Cachot encore plein, visible dans l'arène (null sinon)
+func cell_in(l: float, r: float, y: float) -> Variant:
+	for s in spawners:
+		if s.kind == "cell" and s.left > 0 and s.x > l + 30 and s.x < r - 30 and absf(s.y - y) < 120.0:
+			return s
+	return null
+
+
+## Un prisonnier de moins ; la porte reste ouverte ensuite
+func open_cell(s: Dictionary) -> void:
+	s.left -= 1
+	if not s.used:
+		Audio.cue("metal_hit", -2.0)
+	s.used = true
+	s.node.position.x = s.px
+	s.node.texture = tex("jardins_cell_open")
 
 
 ## Bas-Port : une trappe ouverte visible dans l'arène, au hasard (null s'il n'y en a pas)
@@ -86,7 +123,7 @@ func trap_close(x: float, y: float, r: float, l: float, rr: float) -> Variant:
 ## Une porte ou une cabine visible dans l'arène, au hasard (null s'il n'y en a pas).
 ## Une cabine ne laisse sortir qu'un seul ennemi : une fois servie, elle ne sert plus.
 func pick_spawner(l: float, r: float) -> Variant:
-	var c: Array = spawners.filter(func(s): return s.x > l + 30 and s.x < r - 30 and s.open_t <= 0 and not s.get("used", false))
+	var c: Array = spawners.filter(func(s): return s.x > l + 30 and s.x < r - 30 and s.kind != "cell" and s.open_t <= 0 and not s.get("used", false))
 	return null if c.is_empty() else c[randi() % c.size()]
 
 
@@ -115,6 +152,19 @@ func release_booth(x: float) -> void:
 		Audio.cue("wood_hit", -8.0)
 
 
+## Les prisonniers secouent la porte quand un héros approche
+func _cell_shake(s: Dictionary) -> void:
+	if s.used or G.game == null:
+		return
+	var t := Engine.get_physics_frames() % 100
+	var near := false
+	for p in G.game.players:
+		near = near or (absf(p.gx - s.x) < 260.0 and absf(p.gy - s.y) < 120.0)
+	s.node.position.x = s.px + (([0.8, -0.8][int(t / 3.0) % 2]) if near and t < 18 else 0.0)
+	if near and t == 0:
+		Audio.cue("metal_hit", -16.0)
+
+
 func open(s: Dictionary) -> void:
 	s.open_t = DOOR_OPEN
 	if s.kind == "booth":
@@ -128,6 +178,9 @@ func open(s: Dictionary) -> void:
 
 func _physics_process(_d: float) -> void:
 	for s in spawners:
+		if s.kind == "cell":
+			_cell_shake(s)
+			continue
 		if s.open_t > 0:
 			s.open_t -= 1
 			if s.open_t == 0:

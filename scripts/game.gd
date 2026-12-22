@@ -134,7 +134,7 @@ func _ready() -> void:
 		var col := RatColony.new()
 		col.setup(Vector2(n[0], n[1]), randi_range(4, 6), 55.0)
 		ground_fx.add_child(col)
-	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths") or wdata.has("void_text")):
+	if not training and (wdata.has("manholes") or wdata.has("door") or wdata.has("booths") or wdata.has("cells") or wdata.has("void_text")):
 		street = Street.new()
 		ground_fx.add_child(street)
 		street.setup(wdata, bg)
@@ -1218,6 +1218,18 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			e.entering = false
 			e.emerge_t = Enemy.EMERGE_LEN
 			e.facing = 1 if players.is_empty() or players[0].gx >= tr.x else -1
+			world.add_child(e)
+			return
+	# Jardins : les premiers de la vague sortent du cachot, s'il y en a un à l'écran
+	if street != null and not (k in BOSSES) and k in ["spear", "net", "shield"]:
+		var cell = street.cell_in(lock_x, lock_x + G.GAME_W, players[0].gy)
+		if cell != null:
+			street.open_cell(cell)
+			e.gx = cell.x
+			e.gy = cell.y
+			e.facing = 1 if players[0].gx >= cell.x else -1
+			e.entering = false
+			e.cell_t = Enemy.CELL_LEN
 			world.add_child(e)
 			return
 	# Néon-Boulevard : certains sortent par la porte du club ou d'une cabine téléphonique

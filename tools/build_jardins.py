@@ -133,19 +133,25 @@ ramp_wall.alpha_composite(dim(tile(frieze, X(262)), 0.75))
 put(ramp_wall, 5500, -540)
 floor(0, 1500, 246)
 floor(1900, 2811, 126, 300)
-# escalier : 10 marches larges, le nez éclairé et la contremarche dans l'ombre
-n = 10; sw = (S["x1"] - S["x0"]) / n
-pv = tile(paving, X(400))
+# escalier : 16 marches de pierre claire ; la maçonnerie du dessous est d'un seul tenant
+n = 16; sw = (S["x1"] - S["x0"]) / n
+marche = src("20_marches", False).crop((0, 330, 3061, 1312)).resize((900, (BAND + 10) * R), Image.LANCZOS)
+marche = dim(marche, 0.7, 1.0)
+pv = tile(marche, X(420))
+socle = vtile(tile(under, X(1700)), Y(360) - Y(126 + BAND))
 for i in range(n):
     x0 = S["x0"] + i * sw; t = S["top"] - S["rise"] * (i + 0.5) / n
-    c = pv.crop((X(i * sw), 0, X((i + 1) * sw), pv.height))
-    put(c, x0, t - 10)
-    massif(x0, x0 + sw, t + BAND, 360)
-    edge(x0, x0 + sw, t + BAND)
-    lit = Image.new("RGBA", (X(sw), X(BAND + 10 + EDGE)))      # contremarche sombre, nez éclairé, puis la dalle s'assombrit
-    a_ = np.zeros((lit.height, lit.width, 4), np.uint8)
-    a_[:, :5] = (48, 24, 36, 170); a_[:, 5:8] = (255, 206, 130, 95)
-    a_[:, 8:, 3] = np.linspace(0, 70, lit.width - 8).astype(np.uint8)
+    xa, xb = X(x0), X(x0 + sw)
+    yb = Y(t + BAND); y0 = Y(126 + BAND)
+    street.paste(socle.crop((xa - X(1500), max(0, yb - y0), xb - X(1500), socle.height)), (xa, max(yb, y0)))
+    put(pv.crop((xa - X(1500), 0, xb - X(1500), pv.height)), x0, t - 10)
+    dr.rectangle([xa, yb, xb - 1, yb + EDGE * R - 1], fill=(176, 122, 74, 255))      # nez de marche vu de face
+    dr.rectangle([xa, yb, xb - 1, yb + 3], fill=SAN)
+    dr.rectangle([xa, yb + EDGE * R - 5, xb - 1, yb + EDGE * R - 1], fill=SAN_D)
+    a_ = np.zeros((X(BAND + 10 + EDGE), xb - xa, 4), np.uint8)
+    a_[:, :2] = (255, 220, 150, 80); a_[:, 2:, 3] = np.linspace(0, 58, xb - xa - 2).astype(np.uint8)
+    a_[:, 2:, :3] = (52, 26, 40)
+    a_[:14, 2:, 3] = np.maximum(a_[:14, 2:, 3], np.linspace(150, 0, 14).astype(np.uint8)[:, None])      # contact avec le mur
     put(Image.fromarray(a_, "RGBA"), x0, t - 10)
 # rampe : le dallage suit la pente, colonne par colonne
 pv = tile(paving, X(260))
@@ -153,6 +159,26 @@ for i in range(X(260)):
     t = Q["top"] - Q["rise"] * i / X(260)
     street.paste(pv.crop((i, 0, i + 1, pv.height)), (X(Q["x0"]) + i, Y(t - 10)))
     dr.rectangle([X(Q["x0"]) + i, Y(t + BAND), X(Q["x0"]) + i, Y(t + BAND + EDGE)], fill=(176, 122, 74, 255))
+
+_pil = src("19_pilier"); PK = 72 * R / _pil.width                # 72 unités de large
+_pil = dim(_pil.resize((72 * R, round(_pil.height * PK)), Image.LANCZOS), 0.9, 0.9)
+
+
+def pillar(x, base, top, urn=True, k=1.0):
+    """pilier d'angle : cache la coupe d'un mur. Le fût est raccourci ou répété sur ses joints ; top = haut du chapiteau"""
+    h = _pil.height; cap0, shaft0, shaft1 = round(h * 0.181), round(h * 0.437), round(h * 0.885)
+    head = _pil.crop((0, 0 if urn else cap0, _pil.width, shaft0)); foot_ = _pil.crop((0, shaft1, _pil.width, h))
+    lum = np.asarray(_pil.convert("L")).astype(np.float32).mean(1)
+    need = X(base - top) - (shaft0 - cap0) - foot_.height
+    shaft = _pil.crop((0, shaft0, _pil.width, shaft1))
+    o = Image.new("RGBA", (_pil.width, head.height + max(0, need) + foot_.height))
+    y = head.height + need
+    while y > head.height:                                      # du pied vers le haut : la coupe tombe sous le chapiteau
+        c = shaft if y - head.height >= shaft.height else shaft.crop((0, shaft.height - (y - head.height), shaft.width, shaft.height))
+        y -= c.height; o.paste(c, (0, y))
+    o.paste(head, (0, 0)); o.paste(foot_, (0, head.height + need))
+    put(dim(o, k), x - 36, base - o.height / R)
+
 
 # ---------------------------------------------------------------- allée verticale
 al = src("12_allee", False); al = al.resize((765, 1360), Image.LANCZOS); al = dim(al, 0.88, 0.85)
@@ -189,7 +215,6 @@ hh = X(F["top"] + 6 - (F["top"] - 246) + 0)
 need = 252 * R
 put(dim(pit.crop((0, pit.height - need, pit.width, pit.height)), 0.9), F["x0"], F["top"] + 6 - 252)
 put(sand, F["x0"], F["top"] - 2)
-street.alpha_composite(dim(vtile(tile(blocks, X(26)), X(256)), 0.5), (X(F["x0"]) - X(14), Y(F["top"] - 250)))   # pilier d'entrée
 
 # ---------------------------------------------------------------- façades et objets
 G1 = 8
@@ -208,11 +233,11 @@ def obj(o, x, h, t, flip=False):
     foot(im, x - im.width / R / 2, t + 12)
 def brazier(x, t):
     obj(bra, x, 84, t); FIRES.append([x, t + 12 - 62])
-obj(col, 502, 128, 246); obj(cyp, 1018, 150, 246); obj(ban, 1488, 150, 246)
-obj(sta, 1912, 130, 126); obj(cyp, 2374, 150, 126); brazier(2408, 126)
+obj(col, 502, 128, 246); obj(cyp, 1018, 150, 246); pillar(1500, 256, -14)
+pillar(1902, 136, -14); pillar(2429, 136, -190, False, 0.92); pillar(2811, 136, -190, False, 0.92); obj(cyp, 2374, 150, 126); brazier(2408, 126)
 obj(cyp, 2446, 150, -294); brazier(2500, -294); obj(sta, 2620, 140, -294); obj(ban, 2716, 150, -294)
 obj(col, 3214, 130, -294); obj(cyp, 3682, 150, -294); obj(bro, 4180, 92, -294)
-obj(bro, 4742, 92, -294, True); obj(sta, 4812, 140, -294); obj(sta, 5404, 140, -294, True); brazier(5462, -294)
+obj(bro, 4742, 92, -294, True); obj(sta, 4812, 140, -294); obj(sta, 5404, 140, -294, True); brazier(5452, -294); pillar(5512, -284, -540, True, 0.92); pillar(5748, -194, -540, True, 0.8)
 
 # ---------------------------------------------------------------- écriture
 os.makedirs(OUT, exist_ok=True)
@@ -264,16 +289,17 @@ world = {"music": "map1", "no_rats": True, "weather": "dust", "void_text": "DANS
                    {"trigger": 6060, "list": ["shield", "spear", "net", "spear"]},
                    {"trigger": 6070, "list": ["varron"]}],
          "bars": [[700, 300], [5000, -240]],
-         "props": [[430, 262, "jardins_amphora", ""], [462, 270, "jardins_amphora", "can"], [780, 334, "jardins_flowers", ""],
+         "props": [[640, 262, "jardins_amphora", ""], [672, 270, "jardins_amphora", "can"], [780, 334, "jardins_flowers", ""],
                    [1090, 262, "jardins_fruits", "chicken"], [1330, 334, "crate", ""], [1410, 260, "jardins_bust", ""],
                    [1960, 140, "jardins_flowers", ""], [2300, 150, "jardins_bust", "chicken"], [2440, 214, "jardins_amphora", ""],
                    [2860, -276, "jardins_fruits", ""], [3000, -270, "barrel", "can"], [3370, -206, "jardins_amphora", ""],
                    [3404, -200, "jardins_amphora", "can"], [3900, -210, "jardins_fruits", "chicken"], [4080, -278, "jardins_flowers", ""],
-                   [4800, -276, "jardins_bust", ""], [5300, -270, "barrel", "reel"], [5380, -204, "jardins_amphora", "can"],
+                   [5300, -270, "barrel", "reel"], [5380, -204, "jardins_amphora", "can"],
                    [5830, -188, "jardins_amphora", ""], [6340, -180, "crate", "chicken"]],
          "wrecks": [[900, 298, "jardins_chariot", False, 0.0, -2.0], [1240, 290, "jardins_cart", False, 0.0, 0.0],
                     [2160, 178, "jardins_column", False, 0.0, 0.0], [3180, -240, "jardins_cage", False, 0.0, 0.0],
                     [3680, -244, "jardins_column", True, 0.0, 0.0], [5020, -240, "jardins_chariot", True, 0.0, 2.0]],
+         "cells": [[400, 256, 3, 2], [3480, -284, 3, 3], [4860, -284, 3, 2]],      # charrettes-cachots : x, sol, porte, prisonniers
          "rat_nests": [],
          "zone_names": {"70_rue_basse": "LA RUE DES SERRES", "71_escalier": "LE GRAND ESCALIER", "72_terrasse": "LA TERRASSE",
                         "73_allee": "L'ALLÉE DES VERRIERS", "74_rue_haute": "LES JARDINS HAUTS", "75_passerelle": "LA PASSERELLE",

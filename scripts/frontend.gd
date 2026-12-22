@@ -202,10 +202,25 @@ const FILMS := [
 		"Le Pendule n'est pas mort.\nIl bat encore, sous la ville.",
 		"Il attire les vies les plus intenses,\ncelles qui ont survécu à l'impossible.",
 		"Ce n'est pas un hasard.\nKairos l'a réglé ainsi.\nIl se bâtit une armée de légendes."]},
-	{"id": "coeur", "n": "MARIUS", "cards": [
-		"Le vieux projectionniste du Paladium\nn'a jamais dit d'où il venait.",
-		"Parce qu'il ne s'en souvient plus.\nChaque rembobinage lui a pris un souvenir.",
-		"Marius est le tout premier Égaré.\nLa preuve de ce qui attend ceux qui restent."]},
+	# La dernière : une minute, racontée par des sous-titres [début, fin, texte] ; gagnée en terminant l'histoire
+	{"id": "coeur", "n": "MARIUS", "subs": [
+		[0.8, 6.0, "Il s'appelle Marius. Il projette des films\ndans une ville que le temps a recousue."],
+		[6.4, 12.0, "Chaque fois que tu rembobines,\nc'est un de ses souvenirs qui s'efface."],
+		[12.4, 16.2, "Il lui reste une bobine\nqu'il n'a jamais osé projeter."],
+		[16.6, 19.8, "Elle montre un homme. Il ne le reconnaît pas."],
+		[20.4, 26.4, "Cet homme avait une fille.\nChaque dimanche, il l'emmenait au Paladium."],
+		[26.8, 29.7, "Puis il est venu seul."],
+		[30.1, 34.6, "Alors il a construit une machine\npour rembobiner le monde."],
+		[35.2, 39.6, "14 novembre 2049, 3 h 12.\nLe monde s'est déchiré."],
+		[40.6, 43.2, "Il s'appelait Marius Kairos."],
+		[43.6, 46.4, "La Déchirure, c'est lui."],
+		[47.0, 50.4, "Et le Pendule bat ici.\nDerrière l'écran."],
+		[50.9, 54.6, "Le détruire, et tout s'arrête.\nMais elle ne vit plus que dans ce film."],
+		[55.0, 57.2, "Alors il rembobine. Et il oublie."],
+		[57.6, 59.9, "« Encore un Égaré... Bienvenue au Paladium. »"]], "cards": [
+		"Marius Kairos a brisé le temps\npour revoir sa fille une dernière fois.",
+		"Il ne s'en souvient jamais.\nC'est toi, à chaque rembobinage,\nqui remontes sa machine.",
+		"Combien de fois\nas-tu déjà vu ce film ?"]},
 ]
 
 
@@ -2479,12 +2494,29 @@ func _film_stop() -> void:
 	Audio.music("theme", 0.8)
 
 
+## Sous-titres du film, calés sur la lecture de la vidéo
+func _draw_film_subs(f: Dictionary) -> void:
+	if film_vid == null or not f.has("subs"):
+		return
+	var t := film_vid.stream_position
+	for sb in f.subs:
+		if t < sb[0] or t > sb[1]:
+			continue
+		var a := clampf(minf(t - sb[0], sb[1] - t) / 0.35, 0.0, 1.0)
+		var lines: PackedStringArray = str(sb[2]).split("\n")
+		var y := 318.0 - (lines.size() - 1) * 15.0
+		draw_rect(Rect2(110, y - 13, 420, lines.size() * 15.0 + 4), Color(0.02, 0.01, 0.05, 0.62 * a))
+		for i in lines.size():
+			_str(f_txt, Vector2(0, y + i * 15.0), lines[i], 11, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, 640)
+
+
 func _draw_film() -> void:
 	var f: Dictionary = FILMS[film_i]
 	if film_card < 0:
 		# le film passe sur l'écran du Paladium (voir _film_play) : ici, seulement le titre et les touches
 		_spaced_c(Vector2(320, 16), "BOBINE %d · %s" % [film_i + 1, f.n], 7, Color(C_AMBER, clampf(film_t / 0.5, 0, 1)), 2.0)
 		_hints([[G.btn("ok"), "Passer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Quitter la salle", "back"]], 240, 340, 1.0)
+		_draw_film_subs(f)
 		return
 	var flick := 0.9 + 0.1 * sin(clock * 37.0) * sin(clock * 13.0)
 	var jump := Vector2(0, round(sin(clock * 21.0) * 0.6))
@@ -2763,6 +2795,11 @@ func _bench() -> void:
 			zk = 1.0
 		var steps := [[0.5, "open"], [1.5, "shot"], [6.0, "shot"], [12.0, "shot"], [19.0, "shot"], [22.5, "shot"],
 			[22.7, "left"], [23.5, "shot"], [23.7, "ok"], [24.3, "shot"], [24.5, "back"], [25.0, "quit"]]
+		if ff == G.LAST_WORLD:      # une minute : une capture toutes les 5 s, puis les trois cartons
+			steps = [[0.5, "open"]]
+			for i in 12:
+				steps.append([4.0 + i * 5.0, "shot"])
+			steps += [[62.5, "shot"], [62.7, "ok"], [63.5, "shot"], [63.7, "ok"], [64.5, "shot"], [64.7, "back"], [65.2, "quit"]]
 		for i in steps.size():
 			var st: Array = steps[i]
 			if _bt >= st[0] and not _done_steps.has(i):
