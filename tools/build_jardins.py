@@ -15,9 +15,12 @@ W, TOPY, H = 6440, -540, 900            # la carte couvre y = -540 .. 360
 BAND, EDGE = 104, 12                    # profondeur du sol, bordure devant
 A = dict(x0=0, x1=1500, top=246, h=BAND)
 S = dict(x0=1500, x1=1900, top=246, h=BAND, rise=120)
-B = dict(x0=1900, x1=2700, top=126, h=BAND)
-C = dict(x0=2540, x1=4200, top=-294, h=BAND)
-V = dict(x0=2540, x1=2700, top=-294, h=126 + BAND + 294, cam="follow")
+B = dict(x0=1900, x1=2800, top=126, h=BAND)
+C = dict(x0=2636, x1=4200, top=-294, h=BAND)
+# montée en biais : le passage part vers le fond ET vers la droite. ALB / ALT = bord gauche en bas (y 126) et en haut (y -190)
+ALB, ALT, ALW, LEAN = 2480, 2612, 216, 132 / 316
+V = dict(x0=round(ALB + 14 + LEAN * (126 + 294), 1), x1=round(ALB + ALW - 14 + LEAN * (126 + 294), 1), top=-294, h=126 + BAND + 294, cam="follow",
+         slant=round(-LEAN * (126 + BAND + 294), 1))          # slant : décalage du bas par rapport au haut
 P = dict(x0=4200, x1=4720, top=-262, h=38, void=True)          # passerelle : on tombe si on est mis à terre au bord
 D = dict(x0=4720, x1=5500, top=-294, h=BAND)
 Q = dict(x0=5500, x1=5760, top=-294, h=BAND, rise=-90)         # rampe qui descend dans la fosse
@@ -181,11 +184,11 @@ def seuil(x, top, bot=None, w=18):
 
 # ---------------------------------------------------------------- massifs et sols
 massif(1500, 3200, 126 + BAND, 360)
-massif(2811, 3200, C["top"] + BAND + 10, 360)
+massif(2872, 3200, C["top"] + BAND + 10, 360)
 massif(3200, 4200, C["top"] + BAND + 10, -30)
 massif(4720, W, C["top"] + BAND + 10, 120, True)              # parvis, rampe et fosse : un seul mur, sans niche coupée par la pente
 tile_low = tile(low, X(W))
-for x0, x1, t in ((0, 1500, 246), (1900, 2470, 126), (2430, 4200, -294), (4720, 5500, -294)):
+for x0, x1, t in ((0, 1500, 246), (1900, 2470, 126), (2590, 4200, -294), (4720, 5500, -294)):
     put(tile_low.crop((X(x0), 0, X(x1), low.height)), x0, t + 4 - low.height / R)
 # grand mur derrière l'escalier (assises fixes) puis derrière la rampe
 stair_wall = dim(vtile(wide(blocks, X(400)), X(280)), 0.85)
@@ -195,7 +198,7 @@ ramp_wall = dim(vtile(wide(blocks, X(262)), X(350)), 0.66)
 ramp_wall.alpha_composite(dim(tile(frieze, X(262)), 0.75))
 put(ramp_wall, 5500, -540)
 floor(0, 1500, 246)
-floor(1900, 2811, 126, 300)
+floor(1900, 2872, 126, 300)
 # escalier : 16 marches de pierre claire ; la maçonnerie du dessous est d'un seul tenant
 n = 16; sw = (S["x1"] - S["x0"]) / n
 marche = src("20_marches", False).crop((0, 330, 3061, 1312)).resize((900, (BAND + 10) * R), Image.LANCZOS)
@@ -247,36 +250,86 @@ def pillar(x, base, top, urn=True, k=1.0):
 
 
 # ---------------------------------------------------------------- allée verticale
-# la rue haute est portée par un mur de soutènement ; un escalier droit monte vers elle, vu sous le même angle que les rues :
-# chaque marche montre son dessus (dalle claire) et sa face (dans l'ombre)
-y0, y1 = C["top"] + BAND + EDGE, B["top"] + 4
-face = dim(vtile(wide(blocks, X(2811 - 2429)), Y(y1) - Y(y0), True), 0.74)
-fz = dim(tile(frieze, X(2811 - 2429)), 0.8); face.alpha_composite(fz, (0, 0))
-put(face, 2429, y0)
-SX0, SX1, NS = 2540, 2700, 15
-ya, yb = Y(C["top"] + BAND), Y(B["top"] + 14); pas = (yb - ya) / NS; rng = np.random.default_rng(8)
-for sx in (SX0 - 16, SX1):                                      # échiffres : murets rampants de part et d'autre
-    dr.rectangle([X(sx), ya + 24, X(sx + 16) - 1, yb - 10], fill=(168, 118, 74, 255))
-    dr.rectangle([X(sx), ya + 24, X(sx) + 3, yb - 10], fill=SAN); dr.rectangle([X(sx + 16) - 4, ya + 24, X(sx + 16) - 1, yb - 10], fill=SAN_D)
-    for yy in range(ya + 24 + 46, yb - 20, 46): dr.rectangle([X(sx), yy, X(sx + 16) - 1, yy + 1], fill=INK)
-for i in range(NS):
-    a_, b_ = round(ya + i * pas), round(ya + (i + 1) * pas); rh = round(pas * 0.36)       # face (dans l'ombre) puis dessus
-    ox = int(rng.integers(0, 900 - X(160))); oy = int(rng.integers(0, pale.height - 40))
-    st = pale.crop((ox, oy, ox + X(160), oy + b_ - a_)); st = dim(st, 1.02 + 0.16 * i / NS); street.paste(st, (X(SX0), a_))
-    ov_ = np.zeros((b_ - a_, X(160), 4), np.uint8)
-    ov_[:rh] = (44, 22, 38, 150); ov_[rh:rh + 7, :, :3] = (30, 14, 28); ov_[rh:rh + 7, :, 3] = np.linspace(120, 0, 7).astype(np.uint8)[:, None]
-    ov_[-3:] = (255, 222, 160, 130); ov_[:2] = INK[:3] + (150,)
-    sh = np.linspace(110, 0, 34).astype(np.uint8); ov_[rh + 7:-3, :34, :3] = (36, 18, 32); ov_[rh + 7:-3, :34, 3] = sh; ov_[-3:, :34, 3] = np.linspace(40, 130, 34).astype(np.uint8)
-    for xx in range(int(rng.integers(20, 70)), X(160), 84): ov_[:, xx:xx + 2] = INK[:3] + (150,)
-    street.alpha_composite(Image.fromarray(ov_, "RGBA"), (X(SX0), a_))
-gr = np.zeros((16, X(196), 4), np.uint8); gr[..., :3] = (30, 14, 28); gr[..., 3] = np.linspace(130, 0, 16).astype(np.uint8)[:, None]
-FOOT = (Image.fromarray(gr, "RGBA"), (X(SX0 - 18), yb))
-STAIR = street.crop((X(SX0 - 16), ya, X(SX1 + 16), yb)).copy()
-floor(2429, 4200, -294, 700)
+# passage en biais, vu sous le même angle que les rues (projection oblique, sans fuite) : trois volées et deux paliers.
+# Une contremarche est verticale (elle ne se décale pas), un dessus de marche ou un palier part vers le fond : il se décale.
+floor(2590, 4200, -294, 700)
 floor(4720, 5500, -294, 700 + X(4720 - 2429))                  # même dallage d'un bout à l'autre
-street.paste(STAIR.crop((X(16), 0, X(176), STAIR.height)), (X(SX0), ya))     # la rue s'ouvre sur la première marche
-street.alpha_composite(*FOOT)
-dr.rectangle([X(2429), Y(-304), X(2429) + 11, Y(-294 + BAND + EDGE) - 1], fill=(176, 122, 74, 255)); dr.rectangle([X(2429), Y(-304), X(2429) + 2, Y(-294 + BAND + EDGE) - 1], fill=SAN)
+FL, LA, NM = 64, 62, 5                                          # hauteur à l'écran d'une volée, d'un palier ; marches par volée
+yb, ya = Y(126), Y(C["top"] + BAND); NR = yb - ya
+rows = []                                                       # de bas en haut : (nature, avancement 0..1 dans la pièce, n°)
+for k in range(3):
+    for m in range(NM):
+        n0 = round(X(FL) * m / NM); n1 = round(X(FL) * (m + 1) / NM); nr = round((n1 - n0) * 0.46)
+        rows += [("r", q / nr, k * NM + m) for q in range(nr)] + [("t", q / (n1 - n0 - nr), k * NM + m) for q in range(n1 - n0 - nr)]
+    if k < 2: rows += [("p", q / X(LA), k) for q in range(X(LA))]
+assert len(rows) == NR, (len(rows), NR)
+deep = np.cumsum([q[0] != "r" for q in rows]).astype(np.float64); SK = X(ALT - ALB) / deep[-1]      # décalage par pixel de profondeur
+EL = X(ALB) + deep * SK                                         # bord gauche du passage, ligne par ligne
+AWP = X(ALW)
+al_ = src("12_allee", False); q_ = al_.width / 675.0            # dalles des paliers : la planche de l'allée (paysage plan : on peut le biaiser)
+lands = [al_.crop((round(210 * q_), round(a * q_), round(466 * q_), round(b * q_))) for a, b in ((200, 404), (490, 692))]
+lands = [np.asarray(dim(q.resize((AWP, round(q.height * AWP / q.width)), Image.LANCZOS), 0.74, 0.86).convert("RGB")).astype(np.float32) for q in lands]
+pal_ = np.asarray(wide(pale, AWP + 400).convert("RGB")).astype(np.float32)
+A_ = np.asarray(street).copy(); rng = np.random.default_rng(8)
+jo = [int(v) for v in rng.integers(10, 90, 3 * NM)]
+for n_r, (kd, f_, idx) in enumerate(rows):
+    y = yb - 1 - n_r; x0 = int(round(EL[n_r]))
+    if kd == "p":
+        L_ = lands[idx % 2]; ln = L_[L_.shape[0] - 1 - int(f_ * (X(LA) - 1)) - 8].copy()
+        ln *= 0.8 + 0.2 * min(1.0, f_ * 6)                      # bord avant du palier
+        ln *= 1.0 - 0.22 * max(0.0, (f_ - 0.82) / 0.18)         # ombre au pied de la volée suivante
+    else:
+        b_ = (idx * 37) % (pal_.shape[0] - 30) + int((1 - f_) * 12); o_ = (idx * 83) % 380; ln = pal_[b_, o_:o_ + AWP].copy()
+        if kd == "r": ln = ln * 0.56 + np.array([6, 0, 10])
+        else: ln = ln * (1.24 - 0.2 * f_)
+        if kd == "t" and f_ < 0.17: ln = ln * 0.5 + np.array(SAN[:3]) * 0.5 + 14          # nez de marche éclairé
+        if kd == "r" and f_ > 0.8: ln = ln * 0.72
+        for xx in range(jo[idx], AWP, 104): ln[xx:xx + 2] = ln[xx:xx + 2] * 0.5
+    sh = np.ones(AWP); sh[:70] = np.linspace(0.62, 1.0, 70); ln *= sh[:, None]            # ombre portée du mur de gauche
+    A_[y, x0:x0 + AWP, :3] = np.clip(ln, 0, 255); A_[y, x0:x0 + AWP, 3] = 255
+# mur de gauche : on voit son flanc, dont les assises fuient dans la même direction que le passage, puis son couronnement
+HW, TH = X(78), X(24)
+side = wall.crop((0, 0, 1500, min(wall.height, HW + 60))); nc = X(ALT) - X(ALB)
+side = np.asarray(dim(side.crop((0, 0, round(nc * 1.9), HW + 60)).resize((nc, HW + 60), Image.LANCZOS), 0.66, 0.92).convert("RGB")).astype(np.float32)
+line = lambda c: yb - c * NR / nc                               # base moyenne du mur (droite)
+base_y = np.zeros(nc)
+for n_r in range(NR): base_y[min(nc - 1, max(0, int(EL[n_r]) - X(ALB)))] = yb - 1 - n_r
+for c in range(1, nc):
+    if base_y[c] == 0: base_y[c] = base_y[c - 1]
+base_y[0] = yb
+for c in range(nc):
+    t0 = int(line(c)) - HW; b0 = int(base_y[c]); hh_ = min(b0 - t0, side.shape[0]); x = X(ALB) + c
+    sg = side[:hh_, c].copy(); sg[-10:] *= np.linspace(1.0, 0.5, 10)[:, None]; A_[t0:t0 + hh_, x, :3] = sg; A_[t0:t0 + hh_, x, 3] = 255
+for y in range(ya - HW, yb - HW):
+    xr = X(ALB) + int(round((yb - HW - y) * nc / NR)); d_ = yb - HW - y
+    ln = np.zeros((TH, 3)); ln[:] = (150, 104, 66); ln[:4] = SAN_D[:3]; ln[-5:] = SAN[:3]
+    if d_ % 58 < 2: ln[:] = INK[:3]
+    elif d_ % 58 < 5: ln[4:-5] = (186, 134, 84)
+    A_[y, xr - TH:xr, :3] = ln; A_[y, xr - TH:xr, 3] = 255; A_[y, xr - TH, :3] = INK[:3]
+street.paste(Image.fromarray(A_, "RGBA")); dr = ImageDraw.Draw(street)
+# à droite : jardins en terrasses, un gradin par volée (face du muret, puis dessus dallé qui part dans le même biais)
+GX = X(2872); HF = X(44); tops = []
+grass = np.asarray(dim(tile(lands and Image.fromarray(lands[0].astype(np.uint8)), 900), 0.72, 0.9)).astype(np.float32)
+fw = dim(wide(wall.convert("RGB"), 900), 0.8, 0.95).convert("RGBA")
+for k in (2, 1, 0):
+    yk = yb - X((FL + LA) * k); xk_ = int(EL[min(NR - 1, X((FL + LA) * k))]) + AWP
+    yn = max(ya + X(EDGE), yb - X((FL + LA) * (k + 1)))
+    A_ = np.asarray(street).copy()
+    for y in range(yn, yk - HF):
+        d_ = yk - HF - y; xl = xk_ + int(d_ * SK)
+        if xl >= GX: break
+        g_ = grass[(d_ * 1) % grass.shape[0]][[(q + 90 * k) % 900 for q in range(GX - xl)], :3]
+        ln = g_ * (0.8 + 0.2 * min(1, d_ / 30)); m_ = min(len(ln), 12); ln[:m_] = np.array(SAN[:3]) * 0.9; ln[:min(len(ln), 2)] = INK[:3]
+        if m_ > 9: ln[9:m_] = SAN_D[:3]
+        A_[y, xl:GX, :3] = np.clip(ln, 0, 255); A_[y, xl:GX, 3] = 255
+    street.paste(Image.fromarray(A_, "RGBA")); dr = ImageDraw.Draw(street)
+    if xk_ < GX:
+        street.paste(fw.crop((60 * k, 0, 60 * k + GX - xk_, HF)), (xk_, yk - HF))
+        dr.rectangle([xk_, yk - HF, GX, yk - HF + 7], fill=SAN); dr.rectangle([xk_, yk - HF + 8, GX, yk - HF + 10], fill=SAN_D)
+        dr.rectangle([xk_, yk - HF, xk_ + 1, yk - 1], fill=INK); dr.rectangle([xk_ + 2, yk - HF + 8, xk_ + 6, yk - 1], fill=(188, 132, 80, 255))
+    tops.append((k, xk_ / R, yk / R + TOPY))
+gr = np.zeros((16, X(ALW), 4), np.uint8); gr[..., :3] = (30, 14, 28); gr[..., 3] = np.linspace(130, 0, 16).astype(np.uint8)[:, None]
+street.alpha_composite(Image.fromarray(gr, "RGBA"), (X(ALB), yb))
 
 # ---------------------------------------------------------------- passerelle
 px0, px1 = P["x0"], P["x1"]
@@ -333,15 +386,19 @@ def obj(o, x, h, t, flip=False):
 def brazier(x, t):
     obj(bra, x, 84, t); FIRES.append([x, t + 12 - 62])
 obj(col, 502, 128, 246); obj(cyp, 1018, 150, 246); pillar(1500, 256, -14)
-pillar(1902, 136, -14); pillar(2429, 136, -204, False, 0.92)
-pillar(2443, -284, -404, True, 0.94); brazier(2516, -294); obj(sta, 2620, 140, -294); obj(ban, 2716, 150, -294)
+pillar(1902, 136, -14)
+pillar(2622, -284, -404, True, 0.94); brazier(2690, -294)
 obj(col, 3214, 130, -294); obj(cyp, 3682, 150, -294); 
 for x in (4186, 4734): pillar(x, -284, -404, True, 0.94)          # piles d'entrée de la passerelle, posées sur le quai
 for x in (4186, 4734): pillar(x, 60, -294 + BAND, False, 0.86)   # et leur pied, dans le vide
 obj(sta, 4812, 140, -294); obj(sta, 5404, 140, -294, True); brazier(5452, -294); pillar(5512, -284, -540, True, 0.92); pillar(5748, -194, -540, True, 0.8)
 
-pillar(2811, 360, -204, False, 0.9)                              # la terrasse s'arrête derrière une seule grande pile
-for x in (2515, 2725): brazier(x, 126)                           # deux feux au pied de l'escalier
+for k, x, y in tops:                                           # massifs des terrasses, du fond vers l'avant
+    if k == 1: obj(cyp, x + 78, 104, y - 44 - 36); obj(ban, x + 118, 96, y - 44 - 20)
+    if k == 0: obj(cyp, x + 142, 122, y - 44 - 46); obj(sta, x + 84, 100, y - 44 - 26)
+pillar(2872, 360, -204, False, 0.9)                              # la terrasse s'arrête derrière une seule grande pile
+pillar(ALT - 14, -180, -262, False, 0.96)                        # le mur du passage finit sur une pile, et commence par une autre
+pillar(ALB - 14, 138, 20, True, 0.98); brazier(2744, 128)
 
 # ---------------------------------------------------------------- écriture
 os.makedirs(OUT, exist_ok=True)
@@ -374,7 +431,7 @@ jobs += [(m.crop((x, 0, min(x + 4096, m.width), m.height)), "mid_%d" % i) for i,
 with ThreadPoolExecutor(3) as ex:
     list(ex.map(lambda j: j[0].save(os.path.join(OUT, j[1] + ".png")), jobs))
 
-names = [("70_rue_basse", 0, 1500), ("71_escalier", 1500, 400), ("72_terrasse", 1900, 640), ("73_allee", 2540, 160),
+names = [("70_rue_basse", 0, 1500), ("71_escalier", 1500, 400), ("72_terrasse", 1900, 580), ("73_allee", 2480, 220),
          ("74_rue_haute", 2700, 1500), ("75_passerelle", 4200, 520), ("76_parvis", 4720, 1040), ("77_int_fosse", 5760, 680)]
 level = {"level_w": W, "floor_y": 236, "res": R, "street_y": TOPY,
          "chunks": {"sky": 1, "city": 1, "mid": sum(j[1].startswith("mid") for j in jobs), "street": W * R // CH, "ground": 0},

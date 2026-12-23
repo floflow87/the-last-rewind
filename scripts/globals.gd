@@ -31,6 +31,7 @@ const C_DANGER := Color("E03A3A")
 # Sans zones (Ferrailles, Néon, Bas-Port) : le sol est la bande FLOOR_TOP..FLOOR_BOTTOM sur toute la rue.
 # Avec zones (world.json, "regions") : le sol est l'union de zones [x0, x1] × [top, top + h] ;
 #   "rise" : la zone monte de tant de pixels entre x0 et x1 (escalier, rampe) ;
+#   "slant" : la zone penche, son bas est décalé de tant par rapport à son haut (passage en biais) ;
 #   "cam" = "follow" : allée verticale, la caméra suit le joueur en hauteur (sinon elle cadre la bande).
 # Les bandes sont listées avant les allées : à un croisement, c'est la bande qui compte.
 var floors: Array = []
@@ -42,7 +43,13 @@ func floor_top_at(r: Dictionary, x: float) -> float:
 	return float(r.top) - float(r.get("rise", 0.0)) * clampf((x - float(r.x0)) / (float(r.x1) - float(r.x0)), 0.0, 1.0)
 
 
+## Décalage latéral d'une zone en biais à cette profondeur
+func floor_dx(r: Dictionary, y: float) -> float:
+	return float(r.get("slant", 0.0)) * clampf((y - float(r.top)) / float(r.h), 0.0, 1.0)
+
+
 func _floor_in(r: Dictionary, x: float, y: float, tol := 0.01) -> bool:
+	x -= floor_dx(r, y)
 	if x < float(r.x0) - tol or x > float(r.x1) + tol:
 		return false
 	var t := floor_top_at(r, x)
@@ -65,6 +72,8 @@ func floor_fix(x: float, y: float, px: float, py: float) -> Vector2:
 	var pr = floor_region(px, py)
 	if pr != null and float(pr.get("rise", 0.0)) != 0.0 and x != px:
 		y += floor_top_at(pr, x) - floor_top_at(pr, px)
+	if pr != null and pr.has("slant") and y != py:
+		x += floor_dx(pr, y) - floor_dx(pr, py)       # passage en biais : monter, c'est aussi partir de côté
 	if floor_region(x, y) != null:
 		return Vector2(x, y)
 	var best := Vector2(x, y)
@@ -73,7 +82,8 @@ func floor_fix(x: float, y: float, px: float, py: float) -> Vector2:
 		for r in floors:
 			if pass_i == 0 and (pr == null or not _floor_in(r, px, py, 1.5)):
 				continue
-			var cx := clampf(x, float(r.x0), float(r.x1))
+			var ox := floor_dx(r, clampf(y, float(r.top), float(r.top) + float(r.h)))
+			var cx := clampf(x, float(r.x0) + ox, float(r.x1) + ox)
 			var t := floor_top_at(r, cx)
 			var c := Vector2(cx, clampf(y, t, t + float(r.h)))
 			var d := c.distance_squared_to(Vector2(x, y))

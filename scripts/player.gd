@@ -202,8 +202,9 @@ func _demo_held() -> Dictionary:
 		h.right = true
 		# allée verticale : une fois entre ses murs, on la remonte jusqu'à la rue du haut
 		for r in G.floors:
-			if r.get("cam", "") == "follow" and gx >= float(r.x0) + 20.0 and gx <= float(r.x1) and gy > float(r.top) + 60.0:
-				h.right = gx < (float(r.x0) + float(r.x1)) * 0.5
+			var ox := G.floor_dx(r, gy)
+			if r.get("cam", "") == "follow" and gx >= float(r.x0) + ox + 20.0 and gx <= float(r.x1) + ox + 3.0 and gy > float(r.top) + 60.0:
+				h.right = gx < (float(r.x0) + float(r.x1)) * 0.5 + ox
 				h.up = true
 		return h
 	var dx := best.gx - gx

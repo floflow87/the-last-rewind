@@ -1221,8 +1221,8 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			if r.get("cam", "") == "follow" and lock_y + 300.0 >= float(r.top) and lock_y <= float(r.top) + float(r.h):
 				ar = r
 		if not ar.is_empty():
-			e.gx = randf_range(float(ar.x0) + 24, float(ar.x1) - 24)
 			e.gy = clampf(lock_y - 12.0 if side < 0 else lock_y + G.GAME_H + 70.0, float(ar.top) + 4, float(ar.top) + float(ar.h) - 4)
+			e.gx = randf_range(float(ar.x0) + 24, float(ar.x1) - 24) + G.floor_dx(ar, e.gy)
 			e.entering = false
 	# monte-charge : ils sautent des paliers sur la plateforme
 	if lift != null and lift.riding:
@@ -2396,7 +2396,7 @@ func _physics_process(_d: float) -> void:
 	if locked:
 		target = lock_x
 	elif in_alley:
-		target = (float(lreg.x0) + float(lreg.x1)) * 0.5 - G.GAME_W * 0.5      # allée verticale : cadrée au milieu
+		target = (float(lreg.x0) + float(lreg.x1)) * 0.5 + G.floor_dx(lreg, lp.gy) - G.GAME_W * 0.5      # allée verticale : cadrée au milieu
 	else:
 		target = maxf(target, cam_x)
 	cam_x = lerpf(cam_x, target, 0.12)
