@@ -392,12 +392,21 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, 0.4))
 			draw_circle(Vector2.ZERO, 18.0, Color(0, 0, 0, 0.25 * k))
 			draw_set_transform(Vector2.ZERO)
+			if gold:
+				# le poing d'or : les pics (Higgsfield) crèvent le sol l'un après l'autre derrière le front de l'onde
+				texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				for i in [2, 1, 0]:
+					var sk: float = [0.6, 0.62, 0.46][i] * (0.92 + 0.08 * sin(t * 0.7 + i * 2.0))
+					var sz := Vector2(256, 360) / 3.0 * sk
+					var n := "boss_spikes_1" if i == 0 else "boss_spikes_0"
+					draw_texture_rect(BossHazard.tex(n), Rect2(-dir * i * 24.0 - sz.x * 0.5, 3.0 - sz.y, sz.x, sz.y), false, Color(1, 1, 1, k * (1.0 - i * 0.2)))
+				return
 			for i in 6:
 				var u := i / 5.0
 				var h := (18.0 - u * 10.0) * (0.8 + 0.2 * sin(t * 0.6 + i))
 				var x0 := -dir * u * 22.0
 				var pts := PackedVector2Array([Vector2(x0 - 5, 0), Vector2(x0 + 5, 0), Vector2(x0 + dir * 3, -h)])
-				draw_colored_polygon(pts, Color(1.0, 0.8, 0.3, (0.85 - u * 0.5) * k) if gold else Color(0.75, 0.92, 0.95, (0.75 - u * 0.5) * k))
+				draw_colored_polygon(pts, Color(0.75, 0.92, 0.95, (0.75 - u * 0.5) * k))
 			draw_line(Vector2(-dir * 26, 0), Vector2(dir * 6, 0), Color(1, 1, 1, 0.8 * k), 2.0)
 		"molotov":
 			# ombre, bouteille qui tournoie, mèche allumée
@@ -480,14 +489,9 @@ func _draw_tire_warning(dir: float) -> void:
 		var a := (1.0 - ph / 36.0) * (0.55 + 0.45 * pulse)
 		var w := 9.0 + 3.0 * near
 		var hgt := 13.0 + 4.0 * near
-		var pts := PackedVector2Array([Vector2(cx, cy - hgt), Vector2(cx + dir * w, cy), Vector2(cx, cy + hgt),
-			Vector2(cx - dir * 4.0, cy + hgt), Vector2(cx + dir * (w - 4.0), cy), Vector2(cx - dir * 4.0, cy - hgt)])
-		# halo
-		var glow := PackedVector2Array()
-		for q in pts:
-			glow.append(Vector2(cx, cy) + (q - Vector2(cx, cy)) * 1.35)
-		draw_colored_polygon(glow, Color(red, 0.18 * a))
-		draw_colored_polygon(pts, Color(1.0, 0.25 + 0.25 * pulse, 0.18, a))
+		draw_set_transform(Vector2(cx, cy), 0.0, Vector2(dir, 1.0))
+		draw_texture_rect(BossHazard.tex("boss_arrow_red"), Rect2(-w, -hgt, w * 2.0, hgt * 2.0), false, Color(1.0, 0.85 + 0.15 * pulse, 0.85 + 0.15 * pulse, a))
+		draw_set_transform(Vector2.ZERO)
 	# panneau « ! » au-dessus de la ligne
 	var sc := 1.0 + 0.15 * pulse * near
 	var sp := Vector2(x0 + dir * 8.0, cy - 32.0)

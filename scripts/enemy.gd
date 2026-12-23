@@ -379,6 +379,7 @@ func _physics_process(_d: float) -> void:
 		sync_node()
 		modulate = Color(l, l, l, clampf(k / 0.2, 0.0, 1.0))      # après sync_node : pas de clignotement
 		return
+	_power_tick()
 	block_t = maxi(0, block_t - 1)
 	if guard < guard_max:
 		guard_cd -= 1
@@ -1043,6 +1044,8 @@ func _aurelio_tick(p: Fighter) -> bool:
 			G.shake = maxf(G.shake, 5.0)
 		if rage_t == 0:
 			_set_kind("aurelio2")
+			power_t = POWER_LEN
+			G.game.fx_text(gx, gy - 4, 100, "INVINCIBLE !", Color(1.0, 0.85, 0.35), true)
 			atk_move = "e_gslam"
 			reach = 92.0 * vis_scale
 			spd *= 0.86        # tout en or, mais il ne traîne plus
@@ -1090,6 +1093,48 @@ func _aurelio_tick(p: Fighter) -> bool:
 		G.tokens -= 1
 		has_token = true
 	return false
+
+
+# ------------------------------------------------------------------ l'Éclat avalé par Don Aurelio
+const POWER_LEN := 600       # dix secondes
+const POWER_SIZE := 1.24     # taille gagnée
+var power_t := 0             # images de puissance restantes
+var power_k := 1.0           # taille actuelle
+var power_msg := 0
+
+
+## Il grandit pendant qu'il se change en or ; quand l'Éclat s'éteint, il rapetisse et reste sonné
+func _power_tick() -> void:
+	if not kind.begins_with("aurelio"):
+		return
+	power_msg = maxi(0, power_msg - 1)
+	var goal := POWER_SIZE if power_t > 0 or (kind == "aurelio" and rage_t > 0 and rage_t < RAGE_LEN / 3) else 1.0
+	if power_k != goal and hp > 0:
+		var k := move_toward(power_k, goal, 0.008)
+		var r := k / power_k
+		power_k = k
+		vis_scale *= r
+		body_w *= r
+		body_h *= r
+		reach *= r
+	if power_t <= 0 or hp <= 0:
+		return
+	power_t -= 1
+	if power_t % 16 == 0:
+		G.game.fx_dust(gx + randf_range(-20, 20), gy)
+	if power_t == 0:
+		_spec_stop()
+		move = null
+		token_release()
+		armor = 0
+		gz = 0.0
+		vx = 0.0
+		invuln = 0
+		state = ST.HITSTUN
+		stun = 80
+		G.shake = maxf(G.shake, 5.0)
+		Audio.cue("metal_break", 0.0)
+		G.game.fx_text(gx, gy - 4, 90, "L'ÉCLAT S'ÉTEINT !", Color(0.45, 0.95, 0.9), true)
 
 
 # ------------------------------------------------------------------ coups spéciaux des boss (Varron, Don Aurelio)
@@ -1290,6 +1335,9 @@ func _pass_tick(p: Fighter) -> void:
 	gx = spec_from.x
 	var speed := 10.5 if kind == "varron2" else 9.0
 	var run: Array = ["walk", (anim / 2) % int(_anims[kind]["walk"].frames)]
+	var rush: bool = _anims[kind].has("charge")      # vraie course de charge (Higgsfield), dès qu'elle est livrée
+	if rush:
+		run = _fr("charge", anim, true)
 	if spec_n == 0:
 		# il prend son élan et sort par le bord le plus proche
 		if spec_t < 22:
@@ -1319,7 +1367,7 @@ func _pass_tick(p: Fighter) -> void:
 	ghosts.push_front(Vector2(gx - facing * 8.0, gy))
 	if ghosts.size() > 5:
 		ghosts.pop_back()
-	pose = ["attack", 7 + (anim / 3) % 4] if kind == "varron2" else run
+	pose = ["attack", 7 + (anim / 3) % 4] if kind == "varron2" and not rush else run
 	if anim % 3 == 0:
 		G.game.fx_dust(gx - facing * 16.0, gy)
 	hit_list = spec_hit.keys()
@@ -1630,7 +1678,30 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		m = m.duplicate()
 		m["dmg"] = roundi(int(m.dmg) * 1.6)
 		G.game.fx_text(gx, gy - 4, 70, "DANS LE DOS !", Color(1.0, 0.85, 0.35))
-	super(att, m)
+	if power_t > 0:
+		# gavé d'Éclat : les coups ricochent, il ne bronche pas ; seuls les supers l'entament un peu
+		m = m.duplicate()
+		m["dmg"] = maxi(1, roundi(int(m.dmg) * (0.25 if m.get("super_hit", false) else 0.08)))
+		var gz0 := gz
+		var vz0 := vz
+		var stun0 := stun
+		super(att, m)
+		if hp > 0:
+			state = st
+			move = mv0
+			mframe = mf
+			vx = vx0
+			vz = vz0
+			gz = gz0
+			stun = stun0
+			facing = f0
+			if power_msg == 0:
+				power_msg = 90
+				Audio.cue("metal", 0.0)
+				G.game.fx_text(gx, gy - 4, body_h + 6.0, "IL NE SENT RIEN !", Color(1.0, 0.85, 0.35))
+			return
+	else:
+		super(att, m)
 	if riding and queen:
 		# la Reine ne tombe de sa moto qu'une fois bien entamée (moins de 55 % de vie)
 		heavy = hp <= hp_max * 0.55
@@ -2026,6 +2097,13 @@ func _draw_frames() -> void:
 		draw_set_transform(gp + Vector2(0, -roundf(gz)), 0.0, Vector2(facing * vis_scale, vis_scale))
 		draw_frame(a, fr[1], a.w, a.h, Color(G.C_STATIQUE, 0.4 - i * 0.07))
 	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * vis_scale, vis_scale))
+	if power_t > 0:
+		# contour d'or qui palpite, plus nerveux quand l'Éclat va s'éteindre
+		var pk := 0.5 + 0.5 * sin(power_t * (0.18 if power_t > 150 else 0.5))
+		for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
+			draw_set_transform(Vector2(shake_x, -roundf(gz)) + o, 0.0, Vector2(facing * vis_scale, vis_scale))
+			draw_frame(a, fr[1], a.w, a.h, Color(3.0, 2.2, 0.7, 0.35 + 0.4 * pk))
+		draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * vis_scale, vis_scale))
 	draw_frame(a, fr[1], a.w, a.h)
 	draw_set_transform(Vector2.ZERO)
 	if spec == "testudo" and spec_t > 14:

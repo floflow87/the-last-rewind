@@ -409,6 +409,10 @@ func _draw_boss() -> void:
 	_para(x - 1, y - 1, 307, 9, C_INK)
 	_para(x, y, 305, 7, Color("7a1f2b"))
 	_para(x, y, 305.0 * maxf(0, boss.hp) / boss.hp_max, 7, G.C_BRAISE)
+	if boss.power_t > 0:
+		# Don Aurelio gavé d'Éclat : sa vie est plaquée d'or, le filet turquoise dit combien de temps encore
+		_para(x, y, 305.0 * maxf(0, boss.hp) / boss.hp_max, 7, Color("ffd35a"))
+		_para(x, y + 9, 305.0 * boss.power_t / Enemy.POWER_LEN, 3, Color("3de0d0"))
 
 
 # ------------------------------------------------------------------ fin de partie

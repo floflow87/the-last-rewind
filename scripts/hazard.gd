@@ -225,9 +225,14 @@ func _draw() -> void:
 			var a := (0.12 + 0.14 * absf(sin(t * 0.35))) * clampf((delay + 10 - t) / 10.0, 0.0, 1.0)
 			draw_rect(Rect2(0, 2, w, 24), Color(1.0, 0.16, 0.12, a))
 			draw_rect(Rect2(0 if vx > 0 else w * (1.0 - k), 2, w * k, 24), Color(1.0, 0.4, 0.2, a * 0.9))
+			# chevrons gravés qui défilent dans le sens de la charge : braise pour Varron, or pour Don Aurelio
+			var ar := tex("boss_arrow_gold" if str(owner_e.get("kind")).begins_with("aurelio") else "boss_arrow_red") if is_instance_valid(owner_e) else tex("boss_arrow_red")
+			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			for i in 9:
 				var x := fposmod(i * 76.0 + vx * t * 5.0, w)
-				draw_polyline(PackedVector2Array([Vector2(x - vx * 5.0, 6), Vector2(x + vx * 5.0, 14), Vector2(x - vx * 5.0, 22)]), Color(1.0, 0.75, 0.5, a * 3.0), 2.5)
+				draw_set_transform(Vector2(x, 14), 0.0, Vector2(vx, 0.92))
+				draw_texture_rect(ar, Rect2(-11.2, -12, 22.4, 24), false, Color(1, 1, 1, clampf(a * 4.5, 0.0, 1.0)))
+			draw_set_transform(Vector2.ZERO)
 		"shield":
 			if _shield_tex == null:
 				_shield_tex = G.load_texture("res://assets/props/jardins_shield.png")
@@ -254,25 +259,33 @@ func _draw_drop() -> void:
 		return
 	var a := clampf((delay + 46 - t) / 14.0, 0.0, 1.0)
 	if kind == "spear":
+		# planté dans le sable, il vibre encore un peu
 		var tilt := 0.16 + (0.05 * sin(t * 1.1) * clampf((delay + 16 - t) / 16.0, 0.0, 1.0) if t > delay else 0.0)
 		draw_set_transform(Vector2(h * 46.0, -h * 330.0), tilt, Vector2.ONE)
-		draw_rect(Rect2(-1.5, -74, 3, 70), Color(0.42, 0.26, 0.16, a))
-		draw_rect(Rect2(-1.5, -74, 1, 70), Color(0.72, 0.5, 0.3, a))
-		draw_colored_polygon(PackedVector2Array([Vector2(-4, -16), Vector2(4, -16), Vector2(0, 2)]), Color(0.78, 0.82, 0.88, a))
-		draw_colored_polygon(PackedVector2Array([Vector2(-1.5, -74), Vector2(1.5, -74), Vector2(9, -62), Vector2(1.5, -58)]), Color(0.62, 0.1, 0.16, a))
+		_img("boss_javelin", Vector2(0, 5), Vector2(41, 276) / 3.0, Color(1, 1, 1, a))
 		draw_set_transform(Vector2.ZERO)
 	else:
-		# pièce géante : elle tombe sur la tranche, tourne, puis se couche
-		var spin := absf(cos(t * 0.4)) if t < delay else maxf(0.25, absf(cos((t - delay) * 0.25)))
-		var y := -h * 330.0 - 16.0 - (absf(sin((t - delay) * 0.2)) * 12.0 * clampf((delay + 30 - t) / 30.0, 0.0, 1.0) if t > delay else 0.0)
-		draw_set_transform(Vector2(0, y), 0.0, Vector2(0.25 + 0.75 * spin, 1.0))
-		draw_circle(Vector2.ZERO, 17.0, Color(0.42, 0.22, 0.05, a))
-		draw_circle(Vector2.ZERO, 15.5, Color(0.96, 0.7, 0.18, a))
-		draw_circle(Vector2.ZERO, 11.5, Color(0.78, 0.48, 0.1, a))
-		draw_circle(Vector2(-1, -1), 10.5, Color(1.0, 0.82, 0.34, a))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(5, -1), Vector2(0, 8), Vector2(-5, -1)]), Color(0.3, 0.85, 0.8, a))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(0, 8), Vector2(-5, -1)]), Color(0.65, 1.0, 0.95, a))
-		draw_set_transform(Vector2.ZERO)
+		# pièce géante : elle tombe en tournant sur elle-même (face, puis tranche), rebondit et s'arrête
+		var ph := t * 0.4 if t < delay else delay * 0.4 + (t - delay) * 0.25
+		var face := absf(cos(ph))
+		var y := -h * 330.0 - (absf(sin((t - delay) * 0.2)) * 12.0 * clampf((delay + 30 - t) / 30.0, 0.0, 1.0) if t > delay else 0.0)
+		if face < 0.24:
+			_img("boss_coin_edge", Vector2(0, y), Vector2(9.5, 40), Color(1, 1, 1, a))
+		else:
+			_img("boss_coin", Vector2(0, y), Vector2(40.0 * face, 40), Color(1, 1, 1, a))
+
+
+## Image Higgsfield (assets/fx) posée sur le point p par le milieu de son bord bas
+static var _fx_tex := {}
+static func tex(n: String) -> Texture2D:
+	if not _fx_tex.has(n):
+		_fx_tex[n] = G.load_texture("res://assets/fx/%s.png" % n)
+	return _fx_tex[n]
+
+
+func _img(n: String, p: Vector2, size: Vector2, c := Color.WHITE) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	draw_texture_rect(tex(n), Rect2(p.x - size.x * 0.5, p.y - size.y, size.x, size.y), false, c)
 
 
 func _draw_case() -> void:
@@ -292,21 +305,14 @@ func _draw_case() -> void:
 		var m := Vector2(w * 0.5, h * 0.5)
 		draw_colored_polygon(PackedVector2Array([m + Vector2(0, -12), m + Vector2(14, 0), m + Vector2(0, 12), m + Vector2(-14, 0)]), Color(1.0, 0.82, 0.4, 0.55 * fade if hot else 0.22 * fade))
 		return
-	# gerbe d'or
-	var e := float(t - delay) / 34.0
-	var a := 1.0 - e
-	draw_rect(Rect2(1, 0, w - 2, h), Color(1.0, 0.8, 0.3, 0.55 * a))
-	for i in 7:
-		var x := (i + 0.5) * w / 7.0
-		var ph := sin(i * 2.4 + 1.0) * 0.5 + 0.5
-		var top := (110.0 + 70.0 * ph) * sin(minf(1.0, e * 2.2) * PI * 0.5) * (1.0 - e * 0.35)
-		var y0 := h * (0.2 + 0.7 * fmod(i * 0.37, 1.0))
-		var ww := w / 9.0 * (1.0 - e * 0.5)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - ww, y0), Vector2(x + ww, y0), Vector2(x + ww * 0.25, y0 - top), Vector2(x - ww * 0.25, y0 - top)]), Color(1.0, 0.66, 0.14, 0.75 * a))
-		draw_colored_polygon(PackedVector2Array([Vector2(x - ww * 0.5, y0), Vector2(x + ww * 0.5, y0), Vector2(x, y0 - top * 0.86)]), Color(1.0, 0.95, 0.66, 0.9 * a))
-	for i in 12:
-		var q := e * 34.0
-		var cx := w * fmod(i * 0.293, 1.0) + sin(i * 3.1) * q * 1.2
-		var cy := h * fmod(i * 0.41, 1.0) - (5.0 + 2.5 * fmod(i * 0.7, 1.0)) * q + 0.19 * q * q
-		draw_circle(Vector2(cx, cy), 3.4, Color(0.55, 0.3, 0.05, a))
-		draw_circle(Vector2(cx, cy), 2.4, Color(1.0, 0.86, 0.36, a))
+	# les pics d'or jaillissent du sol sur toute la case, puis se brisent
+	var q := t - delay
+	var a := clampf((34 - q) / 8.0, 0.0, 1.0)
+	draw_rect(Rect2(1, 0, w - 2, h), Color(1.0, 0.8, 0.3, 0.45 * a))
+	var st := 0 if q < 3 else (1 if q < 6 else (2 if q < 23 else 3))
+	for r in 3:
+		# trois rangs, du fond vers l'avant, décalés
+		var k2 := 0.62 + 0.14 * r
+		var sz := Vector2(256, 360) / 3.0 * k2
+		var x: float = w * float([0.36, 0.66, 0.48][r])
+		_img("boss_spikes_%d" % st, Vector2(x, h * (0.26 + 0.34 * r)), sz, Color(1, 1, 1, a))
