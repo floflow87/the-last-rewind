@@ -19,7 +19,7 @@ B = dict(x0=1900, x1=2800, top=126, h=BAND)
 C = dict(x0=2636, x1=4200, top=-294, h=BAND)
 # montée en biais : le passage part vers le fond ET vers la droite. ALB / ALT = bord gauche en bas (y 126) et en haut (y -190)
 ALB, ALT, ALW, LEAN = 2480, 2612, 216, 132 / 316
-V = dict(x0=round(ALB + 14 + LEAN * (126 + 294), 1), x1=round(ALB + ALW - 14 + LEAN * (126 + 294), 1), top=-294, h=126 + BAND + 294, cam="follow",
+V = dict(x0=round(ALB + 38 + LEAN * (126 + 294), 1), x1=round(ALB + ALW - 24 + LEAN * (126 + 294), 1), top=-294, h=126 + BAND + 294, cam="follow",
          slant=round(-LEAN * (126 + BAND + 294), 1))          # slant : décalage du bas par rapport au haut
 P = dict(x0=4200, x1=4720, top=-262, h=38, void=True)          # passerelle : on tombe si on est mis à terre au bord
 D = dict(x0=4720, x1=5500, top=-294, h=BAND)
