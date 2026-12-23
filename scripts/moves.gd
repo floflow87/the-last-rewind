@@ -38,11 +38,12 @@ static func mv(s: int, a: int, r: int, dmg: int, props: Dictionary) -> Dictionar
 	return m
 
 
-static func get_move(n: String) -> Dictionary:
+static func get_move(n: String, hero := "") -> Dictionary:
 	if _data.is_empty():
 		_build()
 	# chaque héros a sa propre version d'un coup ("gravel:jab1"), qui garde le nom du rôle ("jab1")
-	var hk := G.hero + ":" + n
+	# (en coop, chacun donne le sien : sans héros précisé, c'est celui du joueur 1)
+	var hk := (G.hero if hero == "" else hero) + ":" + n
 	if _data.has(hk):
 		return _data[hk]
 	return _data[n]

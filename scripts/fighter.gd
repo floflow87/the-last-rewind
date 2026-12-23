@@ -92,7 +92,7 @@ void fragment() {
 
 # ------------------------------------------------------------------ coups
 func move_start(n: String) -> void:
-	var m: Dictionary = Moves.get_move(n)
+	var m: Dictionary = Moves.get_move(n, move_hero())
 	move = m
 	mframe = 0
 	if m.get("anim", "") == "slide":
@@ -474,3 +474,8 @@ func draw_debug_boxes() -> void:
 	if state == ST.ATTACK and move != null:
 		s = "%s %d" % [move.name, mframe]
 	draw_string(ThemeDB.fallback_font, Vector2(-30, -gz - body_h - 26), s, HORIZONTAL_ALIGNMENT_CENTER, 60, 8)
+
+
+## Héros dont on lit la table de coups (vide : pas un joueur)
+func move_hero() -> String:
+	return ""

@@ -1611,7 +1611,7 @@ func _ultra_tick() -> void:
 					p._largage_impact()
 				_:
 					p._phoenix_impact()
-		var hit: Dictionary = Moves.get_move("dive_wave").duplicate()
+		var hit: Dictionary = Moves.get_move("dive_wave", p.hero_id if is_instance_valid(p) else "").duplicate()
 		hit.super_hit = true
 		hit.small_spark = true
 		hit.hitstop = 6

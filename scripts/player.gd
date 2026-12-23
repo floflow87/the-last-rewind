@@ -461,7 +461,7 @@ func release_grab() -> void:
 
 func _grab_hit(m_name: String, dir: int) -> void:
 	# même effet qu'une touche normale (score, combo, jauge, étincelle, micro-pause), sur la seule victime tenue
-	var m: Dictionary = Moves.get_move(m_name)
+	var m: Dictionary = Moves.get_move(m_name, hero_id)
 	var f := facing
 	facing = dir
 	held.take_hit(self, m)
@@ -622,7 +622,7 @@ func update_dive() -> void:
 		vx = 0.0
 		hit_list = []
 		if not gravel:
-			attack_check(Moves.get_move("dive_zone" if hero_id == "wu" else "dive_wave"))
+			attack_check(Moves.get_move("dive_zone" if hero_id == "wu" else "dive_wave", hero_id))
 		if not gravel and hero_id != "wu":
 			_sands_impact()
 		G.shake = max(G.shake, 7.0)
@@ -821,7 +821,7 @@ func _mortar_blast(m: Dictionary) -> void:
 
 ## Attaque plongée arrivée au sol (sans rebond de jongle) : onde de choc qui renverse autour, poussière, secousse
 func _dive_impact() -> void:
-	attack_check(Moves.get_move("dive_land"))
+	attack_check(Moves.get_move("dive_land", hero_id))
 	G.game.fx_dust(gx - 10, gy)
 	G.game.fx_dust(gx + 10, gy)
 	var r: Fx = G.game._fx("ring", gx, gy, 0, 16)
@@ -1049,7 +1049,7 @@ func _tick_blast_chain() -> void:
 		blast_chain.erase(b)
 		if b[1] is String:
 			hit_list = []
-			attack_check(Moves.get_move("dive_zone"))
+			attack_check(Moves.get_move("dive_zone", hero_id))
 			G.shake = maxf(G.shake, 12.0)
 			continue
 		var x: float = b[1]
@@ -1061,7 +1061,7 @@ func _tick_blast_chain() -> void:
 			em.blue = hero_id == "flic"
 		G.shake = maxf(G.shake, 4.0)
 		# la flamme frappe ce qui se trouve dessus (une seule fois par pilier)
-		var m: Dictionary = Moves.get_move("dive_blast")
+		var m: Dictionary = Moves.get_move("dive_blast", hero_id)
 		var f := facing
 		facing = 1 if x >= gx else -1
 		for t in targets():
@@ -1344,14 +1344,14 @@ func _update_attack() -> void:
 			G.game._fx("flare", gx + randf_range(-60, 60), gy, randf_range(10, body_h), 8).size = 14.0
 		if mframe == m.startup + m.active:
 			hit_list = []
-			attack_check(Moves.get_move("super_finish"))
+			attack_check(Moves.get_move("super_finish", hero_id))
 			G.game.fx_wave(gx, gy)
 			G.shake = maxf(G.shake, 8.0)
 	if m.name == "super_spin" and hero_id == "wu":
 		_wu_spin_fx(m)
 		if mframe == m.startup + m.active:
 			hit_list = []
-			attack_check(Moves.get_move("super_finish"))
+			attack_check(Moves.get_move("super_finish", hero_id))
 			_wu_finish_fx()
 	if move_is_active():
 		if m.multihit > 0 and (mframe - m.startup) % m.multihit == 0:
@@ -1732,3 +1732,7 @@ func _taunt_tick() -> void:
 		G.game.fx_text(gx, gy, 86, "+½ SUPER", G.C_LUEUR)
 		taunt_cd = TAUNT_CD      # la fine jauge sous l'énergie se recharge avant la prochaine
 	if timer >= 60: state = ST.IDLE
+
+
+func move_hero() -> String:
+	return hero_id
