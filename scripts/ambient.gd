@@ -179,6 +179,8 @@ func _draw() -> void:
 		var x: float = f[0]
 		if x < cx - 60 or x > cx + G.GAME_W + 60:
 			continue
+		if f.size() > 2:
+			continue            # brasero : sa flamme peinte est animée (Living)
 		var y: float = f[1]
 		var fl := _flicker(x)
 		for i in 5:

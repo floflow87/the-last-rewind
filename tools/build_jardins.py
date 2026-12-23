@@ -379,12 +379,20 @@ for name, x, w, t in (("07_serre", 14, 470, 246), ("01_marche", 520, 480, 246), 
 for x, t in ((1500, 246), (1900, 126), (4200 - 7, -294), (4720 + 7, -294), (5500, -294), (5760, -204)): seuil(x, t)
 col, bra, sta, cyp, bro, ban = objects("16_objets")
 FIRES = []
+# brasero : la flamme peinte est détachée de sa vasque, c'est elle qui s'anime en jeu (une seule flamme)
+ba = np.asarray(bra).astype(np.int32); bh_, bw_ = ba.shape[:2]; yy_, xx_ = np.mgrid[0:bh_, 0:bw_]
+hot = (ba[..., 0] > 205) & (ba[..., 0] - ba[..., 2] > 95) & (yy_ < bh_ * 0.372) & (abs(xx_ - bw_ * 0.5) < bw_ * 0.36)
+hot |= yy_ < bh_ * 0.31
+RIM = 0.365
+fa = ba.copy(); fa[~hot] = 0; bb = ba.copy(); bb[hot] = 0
+coals = hot & (yy_ > bh_ * 0.335); bb[coals] = (92, 34, 20, 255); bb[coals & ((xx_ // 9 + yy_ // 7) % 3 == 0)] = (214, 92, 30, 255)
+flame = Image.fromarray(fa.astype(np.uint8), "RGBA"); bra = Image.fromarray(bb.astype(np.uint8), "RGBA")
 def obj(o, x, h, t, flip=False):
     im = dim(fit(o, h=h), 0.92, 0.92)
     if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
     foot(im, x - im.width / R / 2, t + 12)
 def brazier(x, t):
-    obj(bra, x, 84, t); FIRES.append([x, t + 12 - 62])
+    obj(bra, x, 84, t); FIRES.append([x, round(t + 12 - 84 * (1 - RIM), 1), 1])      # 3e valeur : flamme en image
 obj(col, 502, 128, 246); obj(cyp, 1018, 150, 246); pillar(1500, 256, -14)
 pillar(1902, 136, -14)
 pillar(2622, -284, -404, True, 0.94); brazier(2690, -294)
@@ -399,6 +407,52 @@ for k, x, y in tops:                                           # massifs des ter
 pillar(2872, 360, -204, False, 0.9)                              # la terrasse s'arrête derrière une seule grande pile
 pillar(ALT - 14, -180, -262, False, 0.96)                        # le mur du passage finit sur une pile, et commence par une autre
 pillar(ALB - 14, 138, 20, True, 0.98); brazier(2744, 128)
+
+# ---------------------------------------------------------------- eau et feu vivants (scripts/living.gd)
+LIVING, PATCH = [], []
+
+
+def flow(layer, im, rect, name, rule, ox=0.0, oy=0.0, mode="fall", pad=0):
+    """découpe une chute d'eau de l'image d'un calque : couleurs de l'eau partout (la roche est remplacée par l'eau voisine),
+    transparence = où il y a de l'eau. Le jeu la fait couler par-dessus le décor peint."""
+    from scipy import ndimage as nd
+    x0, y0, x1, y1 = [round(v) for v in rect]; x0 = max(0, x0); x1 = min(im.width, x1)
+    a = np.asarray(im.crop((x0, y0, x1, y1)).convert("RGBA")).astype(np.float32)
+    m = rule(a[..., 0], a[..., 1], a[..., 2]) & (a[..., 3] > 200)
+    if mode == "fall":                                          # filets verticaux : on referme surtout dans le sens de la chute
+        mp = np.pad(m, 12); mp = nd.binary_closing(mp, np.ones((9, 3)), iterations=2); mp = nd.binary_closing(mp, np.ones((3, 5)))
+        m = nd.binary_fill_holes(mp)[12:-12, 12:-12] & (a[..., 3] > 200)
+        m = nd.binary_opening(m, np.ones((3, 3)))
+    else: m = nd.binary_fill_holes(nd.binary_closing(m, iterations=2)) & (nd.binary_opening(m, iterations=2) | nd.binary_fill_holes(m))
+    if mode == "fall":
+        lb, n_ = nd.label(m); sz = nd.sum(m, lb, range(1, n_ + 1)); m = np.isin(lb, 1 + np.where(sz > max(sz) * 0.12)[0])
+    core = nd.binary_erosion(m) if m.sum() > 200 else m
+    if mode == "fall":                                          # couleur prise dans l'eau franche : ni pierre, ni feuille, ni creux noir
+        lu = a[..., :3].sum(2); core &= (a[..., 2] > a[..., 0] + 4) & (a[..., 2] > a[..., 1] - 26) & (lu > np.median(lu[m]) * 0.62)
+    _, ind = nd.distance_transform_edt(~core, return_indices=True); rgb = a[..., :3][ind[0], ind[1]]
+    al = np.clip(nd.gaussian_filter(m.astype(np.float32), 0.8) * 2 - 0.9, 0, 1)
+    PATCH.append((Image.fromarray(np.dstack([rgb, 10 + 245 * al]).astype(np.uint8), "RGBA"), name))
+    LIVING.append({"layer": layer, "img": name, "x": x0 / R + ox, "y": y0 / R + oy, "mode": mode})
+    print("eau", name, m.mean().round(2), m.shape)
+
+
+water = lambda r_, g_, b_: (b_ > r_ + 6) & (g_ > r_ - 4) & (r_ + g_ + b_ > 235)
+def on_bat(name, x, w, base, rect):
+    """rectangle de l'image source -> pixels de la rue"""
+    im = Image.open(os.path.join(SRC, name + ".webp")).convert("RGBA"); bx = im.getchannel("A").point(lambda v: 255 * (v > 100)).getbbox()
+    k_ = w * R / (bx[2] - bx[0]); top = Y(base + G1) - round((bx[3] - bx[1]) * k_)
+    return (X(x) + (rect[0] - bx[0]) * k_, top + (rect[1] - bx[1]) * k_, X(x) + (rect[2] - bx[0]) * k_, top + (rect[3] - bx[1]) * k_)
+q_ = 1100 / 1708 * 1800 / 1100 * 2720 / 1100
+for i, (a_, b_, c_, d_) in enumerate(((219, 104, 240, 210), (397, 98, 421, 187), (622, 98, 648, 203), (806, 104, 826, 210), (453, 204, 492, 266), (558, 204, 590, 266), (494, 268, 549, 345), (484, 352, 560, 460))):
+    flow("street", street, on_bat("04_cascade", 1935, 420, 126, [v * q_ for v in (a_, b_, c_, d_)]), "eau_rue_%d" % i, water, 0, TOPY)
+for i, x_ in enumerate((750, 1905)):
+    flow("street", street, on_bat("02_thermes", 3232, 430, -294, (x_, 1060, x_ + 66, 1180)), "eau_lion_%d" % i, water, 0, TOPY)
+fl_ = flame.crop(flame.getchannel("A").getbbox()); fk = 84 * R / bh_
+fl_ = dim(fl_.resize((round(fl_.width * fk), round(fl_.height * fk)), Image.LANCZOS), 1.0, 1.0)
+fp = Image.new("RGBA", (fl_.width + 24, fl_.height + 14)); fp.alpha_composite(fl_, (12, 14)); PATCH.append((fp, "flamme"))
+fx0 = (flame.getchannel("A").getbbox()[0] - bw_ / 2) * fk / R - 6; fy1 = flame.getchannel("A").getbbox()[3] * fk / R
+for x_, y_, _ in FIRES:
+    LIVING.append({"layer": "street", "img": "flamme", "x": x_ + fx0, "y": y_ - 84 * RIM + fy1 - fp.height / R, "mode": "fire"})
 
 # ---------------------------------------------------------------- écriture
 os.makedirs(OUT, exist_ok=True)
@@ -425,8 +479,19 @@ hor = src("14_horizon"); hor = hor.resize((round(hor.width * 0.62), round(hor.he
 hor = extend(dim(hor, 0.72, 0.8), 360, (16, 38, 48, 255))
 mid = src("15_mid"); mid = mid.resize((round(mid.width * 0.58), round(mid.height * 0.58)), Image.LANCZOS)
 mid = extend(dim(mid, 0.58, 0.8), 640, (30, 22, 38, 255))
-jobs += [(tile(sky, need_w(0.05)), "sky_0"), (tile(hor, need_w(0.15)), "city_0")]
-m = tile(mid, need_w(0.4))
+hor_t, m = tile(hor, need_w(0.15)), tile(mid, need_w(0.4))
+jobs += [(tile(sky, need_w(0.05)), "sky_0"), (hor_t, "city_0")]
+def tiled(im, full, rects, layer, pre, rule):
+    """les mêmes chutes dans chaque reprise (en miroir une fois sur deux) du calque"""
+    for k_ in range(full.width // im.width + 1):
+        for i, (a_, b_, c_, d_) in enumerate(rects):
+            xa, xb = (a_, c_) if k_ % 2 == 0 else (im.width - c_, im.width - a_)
+            if k_ * im.width + xb < full.width: flow(layer, full, (k_ * im.width + xa, b_, k_ * im.width + xb, d_), "%s_%d_%d" % (pre, k_, i), rule)
+tiled(mid, m, ((952, 156, 994, 244), (905, 230, 949, 322), (876, 354, 914, 440), (424, 382, 496, 440), (1250, 384, 1322, 440)), "mid", "eau_mid",
+      lambda r_, g_, b_: (b_ > r_ + 7) & (b_ > g_ - 8) & (r_ + g_ + b_ > 120))
+tiled(hor, hor_t, ((1022, 284, 1058, 364), (980, 358, 1014, 440)), "city", "eau_loin", lambda r_, g_, b_: (b_ > r_ + 6) & (b_ > g_ - 24) & (r_ + g_ + b_ > 285))
+flow("city", hor_t, (0, 42, hor_t.width, 236), "mer", lambda r_, g_, b_: (g_ > r_ * 1.75 + 14) & (b_ > g_ - 36) & (b_ > 44) & (b_ > r_ * 1.4 + 12) | ((r_ + g_ + b_ > 480) & (g_ > r_ - 6)), mode="sea")
+jobs += [(q, n_) for q, n_ in PATCH]
 jobs += [(m.crop((x, 0, min(x + 4096, m.width), m.height)), "mid_%d" % i) for i, x in enumerate(range(0, m.width, 4096))]
 with ThreadPoolExecutor(3) as ex:
     list(ex.map(lambda j: j[0].save(os.path.join(OUT, j[1] + ".png")), jobs))
@@ -453,9 +518,9 @@ world = {"music": "map1", "no_rats": True, "weather": "dust", "void_text": "DANS
          "props": [[640, 262, "jardins_amphora", ""], [672, 270, "jardins_amphora", "can"], [780, 334, "jardins_flowers", ""],
                    [1090, 262, "jardins_fruits", "chicken"], [1330, 334, "crate", ""], [1410, 260, "jardins_bust", ""],
                    [1960, 140, "jardins_flowers", ""], [2300, 150, "jardins_bust", "chicken"], [2440, 214, "jardins_amphora", ""],
-                   [2860, -276, "jardins_fruits", ""], [3000, -270, "barrel", "can"], [3370, -206, "jardins_amphora", ""],
+                   [2860, -276, "jardins_fruits", ""], [3000, -270, "jardins_amphora", "can"], [3370, -206, "jardins_amphora", ""],
                    [3404, -200, "jardins_amphora", "can"], [3900, -210, "jardins_fruits", "chicken"], [4080, -278, "jardins_flowers", ""],
-                   [5300, -270, "barrel", "reel"], [5380, -204, "jardins_amphora", "can"],
+                   [5300, -270, "jardins_amphora", "reel"], [5380, -204, "jardins_amphora", "can"],
                    [5830, -188, "jardins_amphora", ""], [6340, -180, "crate", "chicken"]],
          "wrecks": [[900, 298, "jardins_chariot", False, 0.0, -2.0], [1240, 290, "jardins_cart", False, 0.0, 0.0],
                     [2160, 178, "jardins_column", False, 0.0, 0.0], [3180, -240, "jardins_cage", False, 0.0, 0.0],
@@ -467,6 +532,6 @@ world = {"music": "map1", "no_rats": True, "weather": "dust", "void_text": "DANS
                         "76_parvis": "LE PARVIS DE L'ARÈNE", "77_int_fosse": "LA FOSSE"}}
 json.dump(level, open(os.path.join(OUT, "level.json"), "w"), indent=1)
 json.dump(world, open(os.path.join(OUT, "world.json"), "w"), indent=1, ensure_ascii=False)
-json.dump({"fires": FIRES}, open(os.path.join(OUT, "ambient.json"), "w"))
+json.dump({"fires": FIRES, "living": LIVING}, open(os.path.join(OUT, "ambient.json"), "w"))
 street.resize((W // 2, H // 2)).save(os.environ.get("APERCU", os.path.join(OUT, "..", "..", "..", "apercu_jardins.png"))) if os.environ.get("APERCU") else None
 print("ok", W, H)

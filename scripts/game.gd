@@ -1089,6 +1089,17 @@ func _build_level() -> void:
 	var st_ly := _layer("street", meta)
 	st_ly.position.y = float(meta.get("street_y", 0))     # mondes à étages : la carte monte au-dessus de l'écran de départ
 	bg.add_child(st_ly)
+	var alive: Array = G.load_json(LVL + "ambient.json").get("living", []) if FileAccess.file_exists(LVL + "ambient.json") else []
+	for v in alive:
+		# eau et feu animés par-dessus leur image peinte, dans le calque où ils sont peints
+		var host := st_ly
+		for i in meta.layers.size():
+			if meta.layers[i][0] == v.layer:
+				host = parallax[i][0]
+		var lv := Living.make(v, lvl_res)
+		if host == st_ly:
+			lv.position.y -= st_ly.position.y
+		host.add_child(lv)
 	var amb := Ambient.new()
 	amb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.add_child(amb)
