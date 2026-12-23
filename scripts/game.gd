@@ -2115,8 +2115,9 @@ func alive_players() -> Array:
 	return r if r.size() > 0 else [player]
 
 
-func fx_text(x: float, y: float, z: float, t: String, c: Color) -> void:
-	var f := _fx("text", x, y, z, 50)
+func fx_text(x: float, y: float, z: float, t: String, c: Color, big := false) -> void:
+	var f := _fx("text", x, y, z, 90 if big else 50)
+	f.big = big
 	f.txt = t
 	f.col = c
 

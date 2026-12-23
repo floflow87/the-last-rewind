@@ -275,6 +275,11 @@ func _draw() -> void:
 		"text":
 			var a := minf(1.0, life / 15.0)
 			var f := ThemeDB.fallback_font
+			if big:
+				# annonce grave (vie perdue) : grande, claire et cernée de noir
+				draw_string_outline(f, c + Vector2(-120, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 240, 19, 6, Color(0.05, 0.02, 0.04, a))
+				draw_string(f, c + Vector2(-120, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 240, 19, Color(col.lightened(0.25), a))
+				return
 			draw_string(f, c + Vector2(-59, 1), txt, HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(0, 0, 0, a))
 			draw_string(f, c + Vector2(-60, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 120, 10, Color(col, a))
 		"splash":

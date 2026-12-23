@@ -174,6 +174,12 @@ func side_of(x: float) -> int:
 
 func _twin_tick() -> void:
 	var pt := pit()
+	if pit_open():
+		# un objet lâché au-dessus du vide glisse jusqu'à la plateforme la plus proche : le ramasser ne doit pas être un piège
+		for it in get_tree().get_nodes_in_group("pickups"):
+			if it.gx > pt.x - 14.0 and it.gx < pt.y + 14.0:
+				it.gx += 2.5 * side_of(it.gx)
+				it.vx = 0.0
 	if _t == 24:
 		G.game.fx_text((pt.x + pt.y) * 0.5, float(reg.top) + 30.0, 70, "LE PLANCHER LÂCHE !", G.C_DANGER)
 		Audio.cue("metal_break", 0.0)
