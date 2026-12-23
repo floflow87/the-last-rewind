@@ -204,23 +204,26 @@ const FILMS := [
 		"Ce n'est pas un hasard.\nKairos l'a réglé ainsi.\nIl se bâtit une armée de légendes."]},
 	# La dernière : une minute, racontée par des sous-titres [début, fin, texte] ; gagnée en terminant l'histoire
 	{"id": "coeur", "n": "MARIUS", "subs": [
-		[0.8, 6.0, "Il s'appelle Marius. Il projette des films\ndans une ville que le temps a recousue."],
-		[6.4, 12.0, "Chaque fois que tu rembobines,\nc'est un de ses souvenirs qui s'efface."],
-		[12.4, 16.2, "Il lui reste une bobine\nqu'il n'a jamais osé projeter."],
-		[16.6, 19.8, "Elle montre un homme. Il ne le reconnaît pas."],
-		[20.4, 26.4, "Cet homme avait une fille.\nChaque dimanche, il l'emmenait au Paladium."],
-		[26.8, 29.7, "Puis il est venu seul."],
-		[30.1, 34.6, "Alors il a construit une machine\npour rembobiner le monde."],
-		[35.2, 39.6, "14 novembre 2049, 3 h 12.\nLe monde s'est déchiré."],
-		[40.6, 43.2, "Il s'appelait Marius Kairos."],
-		[43.6, 46.4, "La Déchirure, c'est lui."],
-		[47.0, 50.4, "Et le Pendule bat ici.\nDerrière l'écran."],
-		[50.9, 54.6, "Le détruire, et tout s'arrête.\nMais elle ne vit plus que dans ce film."],
-		[55.0, 57.2, "Alors il rembobine. Et il oublie."],
-		[57.6, 59.9, "« Encore un Égaré... Bienvenue au Paladium. »"]], "cards": [
-		"Marius Kairos a brisé le temps\npour revoir sa fille une dernière fois.",
-		"Il ne s'en souvient jamais.\nC'est toi, à chaque rembobinage,\nqui remontes sa machine.",
-		"Combien de fois\nas-tu déjà vu ce film ?"]},
+		[0.4, 5.7, "Voici Marius, le vieux projectionniste du Paladium.\nC'est lui qui t'accueille depuis le début."],
+		[6.1, 10.0, "Sa mémoire s'efface.\nIl ne sait plus qui il était."],
+		[10.3, 16.8, "Un soir, il retrouve une bobine\nqu'il avait lui-même cachée."],
+		[17.3, 19.8, "On y voit un homme, de dos."],
+		[20.1, 26.0, "Cet homme est un inventeur, et il a une fille.\nTous les dimanches, il l'emmène au cinéma."],
+		[26.4, 29.7, "Puis sa fille meurt.\nIl ne l'accepte pas."],
+		[30.0, 34.7, "Il construit le Pendule : une machine\npour remonter le temps et la revoir."],
+		[35.1, 39.8, "Mais le Pendule déchire le temps.\nC'est la Déchirure : Ashes City naît ce soir-là."],
+		[40.1, 41.2, "L'homme se retourne..."],
+		[41.3, 46.1, "C'est Marius, vingt ans plus jeune.\nLe créateur du Pendule, c'est lui."],
+		[46.4, 50.8, "Et sa machine tourne encore,\ncachée derrière l'écran du Paladium."],
+		[51.1, 54.6, "La détruire réparerait le temps,\nmais il perdrait sa fille pour toujours."],
+		[54.9, 57.2, "Alors il rembobine tout,\net il oublie encore."],
+		[57.5, 59.9, "Et l'histoire recommence."]],
+		"tags": [[0.4, 5.7, "AUJOURD'HUI · LE PALADIUM"], [20.1, 26.0, "VINGT ANS PLUS TÔT · L'INVENTEUR ET SA FILLE"],
+			[30.0, 34.7, "VINGT ANS PLUS TÔT · LE PENDULE"], [35.1, 39.8, "14 NOVEMBRE 2049 · LA DÉCHIRURE"],
+			[41.3, 46.1, "MARIUS KAIROS, CRÉATEUR DU PENDULE"], [46.4, 50.8, "AUJOURD'HUI · DERRIÈRE L'ÉCRAN"]], "cards": [
+		"Marius Kairos a créé le Pendule\npour revoir sa fille, morte trop tôt.\nLa Déchirure, c'est lui.",
+		"Le Pendule n'est pas un homme :\nc'est sa machine.\nTant qu'elle bat, le temps reste brisé.",
+		"À chaque rembobinage,\nMarius oublie tout et t'accueille à nouveau.\nCombien de fois as-tu déjà vu ce film ?"]},
 ]
 
 
@@ -2494,20 +2497,31 @@ func _film_stop() -> void:
 	Audio.music("theme", 0.8)
 
 
-## Sous-titres du film, calés sur la lecture de la vidéo
+## Sous-titres du film, calés sur la lecture de la vidéo ; "tags" : bandeaux de lieu, de date et de nom, en haut
 func _draw_film_subs(f: Dictionary) -> void:
 	if film_vid == null or not f.has("subs"):
 		return
 	var t := film_vid.stream_position
+	for tg in f.get("tags", []):
+		if t < tg[0] or t > tg[1]:
+			continue
+		var ta := clampf(minf(t - tg[0], tg[1] - t) / 0.3, 0.0, 1.0)
+		var tw := f_title.get_string_size(tg[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		draw_rect(Rect2(320 - tw * 0.5 - 10, 28, tw + 20, 16), Color(0.02, 0.01, 0.05, 0.85 * ta))
+		draw_rect(Rect2(320 - tw * 0.5 - 10, 43, tw + 20, 1), Color(C_AMBER, ta))
+		_str(f_title, Vector2(0, 39), tg[2], 8, Color(C_AMBER, ta), HORIZONTAL_ALIGNMENT_CENTER, 640)
 	for sb in f.subs:
 		if t < sb[0] or t > sb[1]:
 			continue
-		var a := clampf(minf(t - sb[0], sb[1] - t) / 0.35, 0.0, 1.0)
+		var a := clampf(minf(t - sb[0], sb[1] - t) / 0.2, 0.0, 1.0)
 		var lines: PackedStringArray = str(sb[2]).split("\n")
-		var y := 318.0 - (lines.size() - 1) * 15.0
-		draw_rect(Rect2(110, y - 13, 420, lines.size() * 15.0 + 4), Color(0.02, 0.01, 0.05, 0.62 * a))
+		var y := 320.0 - (lines.size() - 1) * 17.0
+		var w := 0.0
+		for l in lines:
+			w = maxf(w, f_txt.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+		draw_rect(Rect2(320 - w * 0.5 - 12, y - 15, w + 24, lines.size() * 17.0 + 5), Color(0.02, 0.01, 0.05, 0.85 * a))
 		for i in lines.size():
-			_str(f_txt, Vector2(0, y + i * 15.0), lines[i], 11, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, 640)
+			_str(f_txt, Vector2(0, y + i * 17.0), lines[i], 13, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 640)
 
 
 func _draw_film() -> void:
