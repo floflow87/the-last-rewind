@@ -66,5 +66,17 @@ def limo(_):
         p.save(os.path.join(OUT, "dore_%s.png" % o)); print(o, p.size)
 
 
+# objets repris des planches du décor : (planche, cadre, nom, hauteur en unités, px par unité)
+DEC = [("22_objets", (831, 574, 1405, 1282), "palm", 64, 3), ("22_objets", (1423, 868, 2039, 1282), "rope", 36, 3),
+       ("22_objets", (2648, 90, 3031, 1282), "banner", 104, 3), ("13_toits", (1484, 698, 2052, 1072), "clim", 48, 3),
+       ("13_toits", (2094, 533, 2443, 1072), "projo", 74, 3), ("13_toits", (509, 424, 915, 1070), "chem", 112, 2.5)]
+
+
+def deco(t):
+    f, box, nm, h, r = t
+    im = Image.open(os.path.join(ROOT, "docs", "higgsfield", "decor_dore", f + ".webp")).convert("RGBA").crop(box)
+    p = shrink(im, h * r / im.height, 0.74); p.save(os.path.join(OUT, "dore_%s.png" % nm)); print(nm, p.size)
+
+
 with ThreadPoolExecutor(4) as ex:
-    list(ex.map(lambda t: t[0](t[1]), [(limo, 0)] + [(one, n) for n in OBJ]))
+    list(ex.map(lambda t: t[0](t[1]), [(limo, 0)] + [(one, n) for n in OBJ] + [(deco, t) for t in DEC]))

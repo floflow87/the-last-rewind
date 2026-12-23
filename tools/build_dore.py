@@ -258,7 +258,6 @@ for x, t, k in ((1980, 246, "or"), (2280, 366, "or"), (xj, 366, "or"), (xk, 366,
     seuil(x, t, k)
 for x in (522, 1022, 1516): obj(lamp, x, 168, 246)
 obj(palm, 1500, 66, 246); obj(palm, 1050, 60, 246); obj(ange, 1950, 128, 246); obj(palm, xj + 44, 72, 366); obj(palm, xk - 44, 72, 366)
-obj(rope, 1190, 38, 246 + 4); obj(rope, 1330, 38, 246 + 4)
 for x in (7663, 7910, 8157): obj(ban, x, 140, 366)
 obj(ange, 7580, 128, 366); obj(ange, 8240, 128, 366, True); obj(palm, 7740, 72, 366); obj(palm, 7832, 72, 366); obj(palm, 7990, 72, 366); obj(palm, 8080, 72, 366)
 obj(ange, 8316, 132, 366); obj(ange, 8926, 132, 366, True)
@@ -425,7 +424,15 @@ world = {"music": "map1", "no_rats": True, "fall_text": "À TRAVERS LA VERRIÈRE
                    {"trigger": 7900, "list": ["gunner", "vault", "croupier", "vault"]},
                    {"trigger": 8560, "list": ["aurelio"]}],
          "bars": [[900, 300], [5620, TR + 60], [7600, 420]],
-         "props": [[600, 262, "dore_whisky", ""], [640, 270, "dore_whisky", "can"], [980, 330, "crate", ""], [1290, 262, "dore_bust", ""],
+         "props": [[400, 262, "dore_palm", ""], [500, 336, "dore_whisky", "can"], [1075, 262, "dore_rope", ""], [1175, 262, "dore_palm", "chicken"],
+                   [1130, 338, "dore_champagne", ""], [1350, 262, "dore_rope", ""], [1700, 262, "dore_rope", ""], [1810, 332, "dore_champagne", "can"],
+                   [2370, 456, "dore_palm", ""], [2500, 382, "dore_whisky", ""], [xj + 90, 456, "dore_rope", ""], [xj + 600, 456, "dore_champagne", "can"],
+                   [xj + 620, 382, "dore_slot", ""], [xj + 1110, 382, "dore_palm", ""], [xk + 330, 382, "dore_whisky", ""], [xk + 640, 456, "dore_trolley", ""],
+                   [5700, TR + 90, "dore_clim", ""], [5800, TR + 16, "dore_projo", ""], [6370, TR + 92, "dore_clim", "can"],
+                   [6570, TR + 16, "dore_projo", ""], [6850, TR + 88, "dore_whisky", "chicken"],
+                   [7850, 456, "dore_rope", ""], [7955, 384, "dore_palm", "can"], [8030, 456, "dore_champagne", ""], [8210, 456, "dore_banner", ""],
+                   [8450, 458, "dore_palm", "can"], [8800, 458, "dore_palm", ""],
+                   [600, 262, "dore_whisky", ""], [640, 270, "dore_whisky", "can"], [980, 330, "crate", ""], [1290, 262, "dore_bust", ""],
                    [1600, 334, "dore_whisky", "chicken"], [1880, 264, "dore_champagne", ""],
                    [2420, 384, "dore_champagne", ""], [2560, 456, "dore_whisky", ""], [2830, 384, "dore_champagne", "chicken"],
                    [xj + 190, 382, "dore_slot", ""], [xj + 232, 382, "dore_slot", "can"], [xj + 700, 382, "dore_slot", ""], [xj + 1000, 456, "dore_bust", ""],
@@ -433,7 +440,7 @@ world = {"music": "map1", "no_rats": True, "fall_text": "À TRAVERS LA VERRIÈRE
                    [5560, TR + 90, "crate", ""], [6120, TR + 18, "dore_whisky", "chicken"], [6700, TR + 86, "dore_bust", "reel"],
                    [7640, 384, "dore_champagne", "chicken"], [7700, 456, "dore_whisky", "can"], [8120, 384, "dore_bust", ""],
                    [8350, 384, "dore_bust", ""], [8890, 384, "dore_bust", "chicken"]],
-         "wrecks": [[820, 296, "dore_taxi", False, 0.0, -1.0], [2720, 424, "dore_piano", False, 0.0, 0.0],
+         "wrecks": [[820, 296, "dore_taxi", False, 0.0, -1.0], [6015, TR + 14, "dore_chem", False, 0.0, 0.0], [2720, 424, "dore_piano", False, 0.0, 0.0],
                     [xj + 440, 420, "dore_roulette", False, 0.0, 0.0], [xj + 880, 426, "dore_roulette", True, 0.0, 0.0]],
          "cells": [[1440, 262, 31, 3], [260, 262, 31, 2]],
          "glass": [[5900, TR + 62], [6240, TR + 40], [6480, TR + 72], [6780, TR + 44]],
