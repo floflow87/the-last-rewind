@@ -1,5 +1,5 @@
 """Effets des attaques de boss (planches Higgsfield sur fond vert, docs/higgsfield/effets_boss) -> assets/fx/boss_*.png
-Javelot, pièce géante (face, tranche), chevrons du couloir de charge, pics d'or (4 étapes). 3 px par unité de jeu."""
+Javelot, roulette-lame dentée, chevrons du couloir de charge, pics d'or (4 étapes). 3 px par unité de jeu."""
 import os
 import numpy as np
 from PIL import Image
@@ -37,7 +37,9 @@ def boxes(a, n, gap):
 
 
 a = cut("javelot_piece"); b = boxes(a, 3, 2)
-save(a, b[0], 92, "boss_javelin"); save(a, b[1], 40, "boss_coin"); save(a, b[2], 40, "boss_coin_edge")
+save(a, b[0], 92, "boss_javelin")
+a = cut("roulette_lame"); b = boxes(a, 2, 2)
+save(a, b[0], 50, "boss_blade")
 a = cut("fleches"); b = boxes(a, 2, 1)
 save(a, b[0], 24, "boss_arrow_red"); save(a, b[1], 24, "boss_arrow_gold")
 a = cut("pics"); a[..., 3] = np.minimum(a[..., 3], nd.grey_dilation(nd.grey_erosion(a[..., 3], (11, 1)), (11, 1)))   # sans le trait de sol

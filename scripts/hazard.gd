@@ -1,7 +1,7 @@
 class_name BossHazard
 extends Node2D
 ## ATTAQUES D'ARÈNE DES BOSS : tout est annoncé au sol avant de frapper.
-## "spear" : javelot lancé par la foule ; "coin" : pièce d'or géante ; "case" : case de roulette qui explose en or ;
+## "spear" : javelot lancé par la foule ; "coin" : roulette-lame qui tombe puis roule ; "case" : case de roulette qui explose en or ;
 ## "lane" : couloir de charge (préavis seulement) ; "shield" : bouclier de Varron, qui ricoche et qu'on peut lui renvoyer.
 
 const R := Vector2(30.0, 11.0)       # zone d'impact d'un javelot ou d'une pièce
@@ -111,6 +111,8 @@ func _physics_process(_d: float) -> void:
 					var d := Vector2((p.gx - gx) / R.x, (p.gy - gy) / R.y)
 					if d.length_squared() < 1.0:
 						_strike(p, 1 if p.gx >= gx else -1, "e_rain")
+			if kind == "coin":
+				_blade_roll()
 			if t > delay + 46:
 				queue_free()
 		"case":
@@ -128,6 +130,33 @@ func _physics_process(_d: float) -> void:
 		"shield":
 			_shield_tick()
 	queue_redraw()
+
+
+## La roulette-lame patine sur place un instant, puis roule vers le joueur le plus proche ; on la saute
+func _blade_roll() -> void:
+	if t < delay:
+		return
+	if vx == 0.0:
+		vx = 1.0 if randf() < 0.5 else -1.0
+		var best := 1e9
+		for p in G.game.players:
+			if is_instance_valid(p) and absf(p.gx - gx) < best:
+				best = absf(p.gx - gx)
+				vx = 1.0 if p.gx >= gx else -1.0
+	if t < delay + 10:
+		return
+	gx += vx * 3.0
+	position.x = roundf(gx)
+	if t > delay + 38:
+		return
+	for p in G.game.players:
+		if _open(p, 26.0) and not blade_hits.has(p) and absf(p.gx - gx) < 20.0 and absf(p.gy - gy) < 9.0:
+			blade_hits.append(p)
+			_strike(p, int(vx), "e_rain")
+			Audio.cue("sword", -4.0)
+
+
+var blade_hits: Array = []
 
 
 func _shield_tick() -> void:
@@ -265,14 +294,19 @@ func _draw_drop() -> void:
 		_img("boss_javelin", Vector2(0, 5), Vector2(41, 276) / 3.0, Color(1, 1, 1, a))
 		draw_set_transform(Vector2.ZERO)
 	else:
-		# pièce géante : elle tombe en tournant sur elle-même (face, puis tranche), rebondit et s'arrête
-		var ph := t * 0.4 if t < delay else delay * 0.4 + (t - delay) * 0.25
-		var face := absf(cos(ph))
-		var y := -h * 330.0 - (absf(sin((t - delay) * 0.2)) * 12.0 * clampf((delay + 30 - t) / 30.0, 0.0, 1.0) if t > delay else 0.0)
-		if face < 0.24:
-			_img("boss_coin_edge", Vector2(0, y), Vector2(9.5, 40), Color(1, 1, 1, a))
-		else:
-			_img("boss_coin", Vector2(0, y), Vector2(40.0 * face, 40), Color(1, 1, 1, a))
+		# roulette-lame : elle tombe en tournoyant, mord le sol dans une gerbe d'étincelles, puis roule en tranchant
+		var bite := clampf((t - delay) / 4.0, 0.0, 1.0) * 5.0
+		var spin := t * 0.35 if t < delay else (delay * 0.35 + (t - delay) * 0.42 * (vx if vx != 0.0 else 1.0))
+		draw_set_transform(Vector2(0, -h * 330.0 - 23.0 + bite), spin, Vector2.ONE)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		draw_texture_rect(tex("boss_blade"), Rect2(-25, -25, 50, 50), false, Color(1, 1, 1, a))
+		draw_set_transform(Vector2.ZERO)
+		if t >= delay:
+			for i in 7:
+				var q := fposmod(t * 0.13 + i * 0.37, 1.0)
+				var d := -(vx if vx != 0.0 else (1.0 if i % 2 == 0 else -1.0))
+				var o := Vector2(d * q * (16.0 + 3.0 * i), -sin(q * PI) * (6.0 + 2.5 * (i % 4)))
+				draw_line(o, o - Vector2(d * 4.0, -2.0 + 4.0 * q), Color(1.0, 0.9 - 0.4 * q, 0.45, (1.0 - q) * a), 1.5)
 
 
 ## Image Higgsfield (assets/fx) posée sur le point p par le milieu de son bord bas

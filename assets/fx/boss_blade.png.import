@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qmy62a7cb1wa"
-path="res://.godot/imported/boss_coin_edge.png-1bcaf302d72bd8d7a92634da6ff6bf29.ctex"
+uid="uid://bsq6o6hbp2427"
+path="res://.godot/imported/boss_blade.png-5ed60387e13a158572a9a9c9406c4044.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/boss_coin_edge.png"
-dest_files=["res://.godot/imported/boss_coin_edge.png-1bcaf302d72bd8d7a92634da6ff6bf29.ctex"]
+source_file="res://assets/fx/boss_blade.png"
+dest_files=["res://.godot/imported/boss_blade.png-5ed60387e13a158572a9a9c9406c4044.ctex"]
 
 [params]
 
