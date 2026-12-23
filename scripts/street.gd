@@ -320,13 +320,12 @@ func _fall_tick(fa: Array) -> void:
 		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, G.game.wdata.get("void_text", fall_text) if fa[4] else fall_text, G.C_DANGER)
 		f.queue_free()
 		return
-	# un joueur ressort à côté de la plaque, sonné, avec la moitié de sa vie en moins
+	# un joueur ressort à côté de la plaque, sonné, et une vie en moins : c'est la règle pour tous les vides du jeu
 	var p: Player = f
-	var lose := int(ceil(p.hp_max * 0.5))
-	p.gx = fa[2].x + (36.0 if fa[3].x >= fa[2].x else -36.0)
-	p.gx = clampf(p.gx, G.arena_l + 20, G.arena_r - 20)
-	var bd := G.band(p.gx, fa[3].y)
-	p.gy = clampf(fa[2].y + 10.0, bd.x + 6, bd.y - 6)
+	var out := _safe_side(fa[2], 1.0 if fa[3].x >= fa[2].x else -1.0)
+	p.gx = out.x
+	p.gy = out.y
+	var bd := G.band(fa[3].x, fa[3].y)
 	if fa[4]:
 		p.gx = fa[3].x
 		p.gy = bd.x + 8.0      # remonté du côté du parapet, loin du vide
@@ -339,24 +338,38 @@ func _fall_tick(fa: Array) -> void:
 		p.gy = lt + 52.0
 		p._fpx = p.gx
 		p._fpy = p.gy
-		lose = p.hp + 1
-		G.game.fx_text(p.gx, p.gy - 50, 70, "UNE VIE PERDUE !", G.C_DANGER, true)
-	else:
-		G.game.fx_text(p.gx, p.gy - 50, 70, "-50 %", G.C_DANGER)
+	G.game.fx_text(p.gx, p.gy - 50, 70, "UNE VIE PERDUE !", G.C_DANGER, true)
 	G.shake = maxf(G.shake, 4.0)
-	if p.hp > lose:
-		p.hp -= lose
-		p.state = G.ST.KNOCKDOWN
-		p.timer = 30
-		p.gz = 0.0
-		p.invuln = 120
-	else:
-		# la chute achève : on passe par la mort normale (vies, rembobinage proposé)
-		p.hp = 0
-		p.state = G.ST.DEAD
-		p.timer = 70
-		p.gz = 0.0
+	# la chute achève : on passe par la mort normale (vies, rembobinage proposé)
+	p.hp = 0
+	p.state = G.ST.DEAD
+	p.timer = 70
+	p.gz = 0.0
 	p.sync_node()
+
+
+## Où ressortir d'un trou : le bord le plus proche du côté d'où l'on venait, jamais dans un autre trou ni sur une verrière
+func _safe_side(c: Vector2, side: float) -> Vector2:
+	var best := Vector2(c.x, c.y)
+	var best_bad := INF
+	for i in 12:
+		var d := side if i % 2 == 0 else -side
+		var x := c.x + d * (hole_r.x + 22.0 + 18.0 * float(i / 2))
+		if x < G.arena_l + 20.0 or x > G.arena_r - 20.0:
+			continue
+		var bd := G.band(x, c.y)
+		var pt := Vector2(x, clampf(c.y + 10.0, bd.x + 6.0, bd.y - 6.0))
+		var bad := float(i) * 0.01
+		for h in holes:
+			if h[1] and absf(pt.x - h[0].x) < hole_r.x + 14.0 and absf(pt.y - h[0].y) < hole_r.y + 6.0:
+				bad += 10.0
+		for g in glass:
+			if absf(pt.x - g.c.x) < 58.0 and absf(pt.y - g.c.y) < 20.0:
+				bad += 1.0
+		if bad < best_bad:
+			best_bad = bad
+			best = pt
+	return best
 
 
 func _draw() -> void:
