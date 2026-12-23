@@ -457,6 +457,36 @@ static func _build() -> void:
 		"e_vdash": mv(26, 24, 34, 16, {
 			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 8, "shake": 5.0,
 			"hb": [-10, 138, 16, 90]}),
+		# Varron, patterns : enchaînement, riposte du Testudo, ruée d'un bord à l'autre, bond, bouclier qui ricoche
+		"e_vslash2": mv(12, 6, 30, 14, {
+			"launch_vz": 4.0, "launch_vx": 3.2, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [-6, 138, 16, 90]}),
+		"e_vriposte": mv(7, 7, 30, 18, {
+			"launch_vz": 4.6, "launch_vx": 4.8, "meter": 0, "hitstop": 10, "shake": 6.0,
+			"hb": [-12, 142, 0, 96]}),
+		"e_pass": mv(0, 1, 0, 14, {
+			"launch_vz": 4.8, "launch_vx": 3.8, "meter": 0, "hitstop": 5, "shake": 4.0, "both_sides": true,
+			"hb": [-30, 96, 0, 90]}),
+		"e_quake": mv(0, 1, 0, 17, {
+			"launch_vz": 5.0, "launch_vx": 3.2, "meter": 0, "hitstop": 7, "shake": 6.0, "both_sides": true}),
+		"e_shield_hit": mv(0, 1, 0, 11, {
+			"launch_vz": 3.6, "launch_vx": 3.0, "meter": 0, "hitstop": 6, "shake": 3.0}),
+		"p_shield_back": mv(0, 1, 0, 34, {"hitstun": 70, "kb": 3.0, "meter": 12, "hitstop": 12, "shake": 7.0}),
+		"e_rain": mv(0, 1, 0, 10, {
+			"launch_vz": 3.8, "launch_vx": 2.0, "meter": 0, "hitstop": 5, "shake": 3.0}),
+		# Don Aurelio, patterns : estocades en rafale, éventail de cartes, charge d'or, cases de roulette
+		"e_thrust2": mv(9, 5, 8, 9, {
+			"hitstun": 26, "kb": 3.4, "meter": 0, "hitstop": 5, "shake": 2.0,
+			"hb": [6, 146, 28, 60]}),
+		"e_thrust3": mv(14, 7, 28, 14, {
+			"launch_vz": 4.4, "launch_vx": 5.0, "meter": 0, "hitstop": 9, "shake": 5.0,
+			"hb": [6, 156, 20, 66]}),
+		"e_fan": mv(20, 4, 22, 0, {"hb": [0, 0, 0, 0]}),
+		"e_gslam2": mv(24, 7, 34, 15, {
+			"launch_vz": 5.0, "launch_vx": 3.4, "meter": 0, "hitstop": 9, "shake": 6.0,
+			"hb": [-10, 122, 0, 90]}),
+		"e_jackpot": mv(0, 1, 0, 15, {
+			"launch_vz": 6.0, "launch_vx": 1.8, "meter": 0, "hitstop": 7, "shake": 5.0}),
 		# Débardeur : la caisse écrasée à deux mains, puis il en ramasse une autre sur le quai
 		"e_crate": mv(26, 5, 34, 15, {
 			"launch_vz": 4.6, "launch_vx": 3.2, "meter": 0, "hitstop": 8, "shake": 4.0,

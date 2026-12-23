@@ -54,15 +54,59 @@ def tile(im, w):
     return o
 
 
-def vtile(im, h):
-    """répète vers le bas : coupé sur les joints entre deux assises, puis la partie sans niches prend le relais"""
-    lum = np.asarray(im.convert("L")).astype(np.float32).mean(1)
-    def joint(y): lo = max(0, y - 14); return lo + int(lum[lo:min(len(lum), y + 14)].argmin())
-    y0, y1, y2 = joint(16), joint(int(im.height * 0.64)), joint(im.height - 15)
-    first, rest = im.crop((0, y0, im.width, y2)), im.crop((0, y1, im.width, y2))
-    o = Image.new("RGBA", (im.width, h)); o.paste(first, (0, 0)); y = first.height; k = 1
-    while y < h:
-        o.paste(rest if k % 2 == 0 else rest.transpose(Image.FLIP_LEFT_RIGHT), (0, y)); y += rest.height; k += 1
+def quilt(im, n, ov=56, flips=(False, True), smin=0.0, smax=0.4):
+    """prolonge une matière vers le bas sur n lignes : chaque reprise est cousue le long des joints de mortier
+    (coupe de moindre différence), jamais au milieu d'une pierre. smin/smax : début possible de la reprise"""
+    if im.mode == "RGBA":                                       # contours transparents : la couleur voisine déborde, pas de noir
+        q = np.asarray(im).copy(); solid = q[..., 3] > 250
+        for y in range(q.shape[0]):
+            xs = np.where(solid[y])[0]
+            if len(xs) and len(xs) < q.shape[1]:
+                q[y, :xs[0], :3] = q[y, xs[0], :3]; q[y, xs[-1] + 1:, :3] = q[y, xs[-1], :3]
+        im = Image.fromarray(q, "RGBA")
+    a = np.asarray(im.convert("RGB")).astype(np.float32); h = a.shape[0]
+    out = [a]; total = h; g = lambda q: q[::2, ::4].mean(2)
+    vars_ = [a[:, ::-1] if f else a for f in flips]; last = None
+    while total < n:
+        cur = out[-1]; end = cur[-ov:]; best = None
+        for k, v in enumerate(vars_):
+            for s0 in range(int(h * smin), max(int(h * smin) + 1, min(int(h * smax), h - ov * 2)), 4):
+                if last is not None and last[0] == k and abs(last[1] - s0) < 24: continue
+                e = np.sort(np.abs(g(end) - g(v[s0:s0 + ov])), axis=0)[:6].mean()
+                if best is None or e < best[0]: best = (e, k, s0)
+        _, k, s0 = best; last = (k, s0); v = vars_[k][s0:]
+        # reprise sombre (mortier) préférée, écart faible exigé
+        err = np.abs(end - v[:ov]).mean(2) + 0.35 * (end.mean(2) + v[:ov].mean(2)) * 0.5
+        c = err.copy()
+        for x in range(1, c.shape[1]):
+            q = c[:, x - 1]; m = np.minimum(q, np.minimum(np.r_[1e9, q[:-1]], np.r_[q[1:], 1e9])); c[:, x] += m
+        y = int(c[:, -1].argmin()); cut = np.zeros(c.shape[1], int)
+        for x in range(c.shape[1] - 1, -1, -1):
+            cut[x] = y
+            if x: lo = max(0, y - 1); y = lo + int(c[lo:y + 2, x - 1].argmin())
+        w = np.clip((np.arange(ov)[:, None] - cut[None, :]) / 2.0 + 0.5, 0, 1)[..., None]
+        out[-1] = cur[:-ov]; out.append(np.concatenate([end * (1 - w) + v[:ov] * w, v[ov:]])); total += v.shape[0] - ov
+    return Image.fromarray(np.concatenate(out)[:n].astype(np.uint8)).convert("RGBA")
+
+
+_wide = {}
+def wide(im, w, ov=110):
+    """prolonge vers la droite, mêmes coutures (déterministe : deux largeurs différentes commencent pareil)"""
+    key = id(im)
+    if key not in _wide or _wide[key][1].width < w:
+        n = max(w, 4096)
+        _wide[key] = (im, quilt(im.convert("RGB").transpose(Image.TRANSPOSE), n, ov, (False,), 0.0, 0.45).transpose(Image.TRANSPOSE))
+    return _wide[key][1].crop((0, 0, w, im.height))
+
+
+def vtile(im, h, plain=False):
+    """prolonge un mur vers le bas ; plain : sans les niches à lanterne"""
+    base = im.crop((0, round(im.height * 0.64), im.width, im.height)) if plain else im
+    if h <= base.height: return base.crop((0, 0, base.width, h))
+    o = Image.new("RGBA", (im.width, h)); rest = im.crop((0, round(im.height * 0.6), im.width, im.height))
+    if plain: return quilt(base, h, 40, (False, True), 0.0, 0.3)
+    a = np.asarray(quilt(rest, h - im.height + rest.height, 40, (False, True), 0.0, 0.3))
+    o.paste(im.crop((0, 0, im.width, im.height - rest.height)), (0, 0)); o.paste(Image.fromarray(a), (0, im.height - rest.height))
     return o
 
 
@@ -94,6 +138,7 @@ paving = src("10_dalles", False).crop((0, 560, 3061, 1150)).resize((1240, (BAND 
 paving = dim(paving, 0.86, 0.68)
 sand = src("11_sable", False).resize((680 * R, (BAND + 14) * R), Image.LANCZOS)
 sand = dim(sand, 0.8, 0.85)
+pale = dim(src("20_marches", False).crop((0, 330, 3061, 1312)).resize((900, (BAND + 10) * R), Image.LANCZOS), 0.6, 1.25)
 SAN = (214, 160, 92, 255); SAN_D = (120, 78, 60, 255); INK = (38, 22, 34, 255)
 dr = ImageDraw.Draw(street)
 
@@ -107,28 +152,46 @@ def edge(x0, x1, y):
         dr.rectangle([X(x), Y(y), X(x) + 1, Y(y + EDGE) - 1], fill=INK)
 
 
-def massif(x0, x1, y0, y1):
-    put(vtile(tile(under, X(x1) - X(x0)), Y(y1) - Y(y0)), x0, y0)
+def massif(x0, x1, y0, y1, plain=False):
+    put(vtile(wide(under, X(x1) - X(x0)), Y(y1) - Y(y0), plain), x0, y0)
 
 
 def floor(x0, x1, top, phase=0):
-    t = tile(paving, X(x1) - X(x0) + phase).crop((phase, 0, phase + X(x1) - X(x0), paving.height))
+    t = wide(paving, X(x1) - X(x0) + phase).crop((phase, 0, phase + X(x1) - X(x0), paving.height))
     put(t, x0, top - 10)
     edge(x0, x1, top + BAND)
+
+
+def seuil(x, top, bot=None, w=18):
+    """seuil : une rangée de dalles taillées, encastrée à fleur de sol. Elle part du pied du pilier ; les dalles
+    grandissent vers l'avant comme le reste du sol, et la dernière tourne sur la bordure"""
+    y0, y1 = Y(top - 8), Y(top + BAND + EDGE if bot is None else bot); ye = y1 - X(EDGE); xa, xb = X(x - w / 2), X(x + w / 2)
+    sl = pale.crop((0, 0, xb - xa, ye - y0)); street.paste(sl, (xa, y0))
+    y, h = y0, 15.0; k = 0
+    while y < ye:
+        e = min(ye, round(y + h)); k += 1
+        a = np.zeros((e - y, xb - xa, 4), np.uint8); a[..., 3] = (0, 26, 12)[k % 3]; a[..., :3] = (40, 20, 34)
+        a[0, :] = (255, 226, 170, 90); a[:, 0] = (255, 226, 170, 70); a[-2:, :] = INK[:3] + (190,); a[:, -1] = INK[:3] + (150,)
+        street.alpha_composite(Image.fromarray(a, "RGBA"), (xa, y)); y = e; h *= 1.17
+    for xx in (xa - 2, xb): dr.rectangle([xx, y0, xx + 1, ye - 1], fill=INK)
+    dr.rectangle([xa - 2, ye, xb + 1, y1 - 1], fill=(160, 112, 72, 255)); dr.rectangle([xa - 2, ye, xb + 1, ye + 3], fill=SAN)
+    dr.rectangle([xa - 2, y1 - 5, xb + 1, y1 - 1], fill=SAN_D)
+    for xx in (xa - 2, xb): dr.rectangle([xx, ye, xx + 1, y1 - 1], fill=INK)
 
 
 # ---------------------------------------------------------------- massifs et sols
 massif(1500, 3200, 126 + BAND, 360)
 massif(2811, 3200, C["top"] + BAND + 10, 360)
-massif(5480, W, C["top"] + BAND + 10, 120)
+massif(3200, 4200, C["top"] + BAND + 10, -30)
+massif(4720, W, C["top"] + BAND + 10, 120, True)              # parvis, rampe et fosse : un seul mur, sans niche coupée par la pente
 tile_low = tile(low, X(W))
 for x0, x1, t in ((0, 1500, 246), (1900, 2470, 126), (2430, 4200, -294), (4720, 5500, -294)):
     put(tile_low.crop((X(x0), 0, X(x1), low.height)), x0, t + 4 - low.height / R)
 # grand mur derrière l'escalier (assises fixes) puis derrière la rampe
-stair_wall = dim(vtile(tile(blocks, X(400)), X(280)), 0.85)
+stair_wall = dim(vtile(wide(blocks, X(400)), X(280)), 0.85)
 stair_wall.alpha_composite(dim(tile(frieze, X(400)), 0.92))
 put(stair_wall, 1500, -10)
-ramp_wall = dim(vtile(tile(blocks, X(262)), X(350)), 0.66)
+ramp_wall = dim(vtile(wide(blocks, X(262)), X(350)), 0.66)
 ramp_wall.alpha_composite(dim(tile(frieze, X(262)), 0.75))
 put(ramp_wall, 5500, -540)
 floor(0, 1500, 246)
@@ -138,7 +201,7 @@ n = 16; sw = (S["x1"] - S["x0"]) / n
 marche = src("20_marches", False).crop((0, 330, 3061, 1312)).resize((900, (BAND + 10) * R), Image.LANCZOS)
 marche = dim(marche, 0.7, 1.0)
 pv = tile(marche, X(420))
-socle = vtile(tile(under, X(1700)), Y(360) - Y(126 + BAND))
+socle = vtile(wide(under, X(1700)), Y(360) - Y(126 + BAND))
 for i in range(n):
     x0 = S["x0"] + i * sw; t = S["top"] - S["rise"] * (i + 0.5) / n
     xa, xb = X(x0), X(x0 + sw)
@@ -154,11 +217,13 @@ for i in range(n):
     a_[:14, 2:, 3] = np.maximum(a_[:14, 2:, 3], np.linspace(150, 0, 14).astype(np.uint8)[:, None])      # contact avec le mur
     put(Image.fromarray(a_, "RGBA"), x0, t - 10)
 # rampe : le dallage suit la pente, colonne par colonne
-pv = tile(paving, X(260))
+pv = wide(paving, 700 + X(5760 - 2429)).crop((700 + X(5500 - 2429), 0, 700 + X(5760 - 2429), paving.height))     # suite exacte du parvis
 for i in range(X(260)):
     t = Q["top"] - Q["rise"] * i / X(260)
     street.paste(pv.crop((i, 0, i + 1, pv.height)), (X(Q["x0"]) + i, Y(t - 10)))
-    dr.rectangle([X(Q["x0"]) + i, Y(t + BAND), X(Q["x0"]) + i, Y(t + BAND + EDGE)], fill=(176, 122, 74, 255))
+    dr.rectangle([X(Q["x0"]) + i, Y(t + BAND), X(Q["x0"]) + i, Y(t + BAND + EDGE)], fill=INK if i % X(40) < 2 else (176, 122, 74, 255))
+    dr.rectangle([X(Q["x0"]) + i, Y(t + BAND), X(Q["x0"]) + i, Y(t + BAND) + 3], fill=SAN)
+    dr.rectangle([X(Q["x0"]) + i, Y(t + BAND + EDGE) - 4, X(Q["x0"]) + i, Y(t + BAND + EDGE)], fill=SAN_D)
 
 _pil = src("19_pilier"); PK = 72 * R / _pil.width                # 72 unités de large
 _pil = dim(_pil.resize((72 * R, round(_pil.height * PK)), Image.LANCZOS), 0.9, 0.9)
@@ -172,42 +237,68 @@ def pillar(x, base, top, urn=True, k=1.0):
     need = X(base - top) - (shaft0 - cap0) - foot_.height
     shaft = _pil.crop((0, shaft0, _pil.width, shaft1))
     o = Image.new("RGBA", (_pil.width, head.height + max(0, need) + foot_.height))
-    y = head.height + need
-    while y > head.height:                                      # du pied vers le haut : la coupe tombe sous le chapiteau
-        c = shaft if y - head.height >= shaft.height else shaft.crop((0, shaft.height - (y - head.height), shaft.width, shaft.height))
-        y -= c.height; o.paste(c, (0, y))
+    if need > 0:
+        body = quilt(shaft, need + 24, 40, (False, True), 0.0, 0.35) if need + 24 > shaft.height else shaft
+        body = body.crop((0, body.height - need, body.width, body.height))
+        prof = (np.median(np.asarray(shaft.getchannel("A")).astype(np.float32), axis=0)).astype(np.uint8)      # silhouette droite du fût
+        body.putalpha(Image.fromarray(np.repeat(prof[None], body.height, 0))); o.paste(body, (0, head.height))
     o.paste(head, (0, 0)); o.paste(foot_, (0, head.height + need))
     put(dim(o, k), x - 36, base - o.height / R)
 
 
 # ---------------------------------------------------------------- allée verticale
-al = src("12_allee", False); al = al.resize((765, 1360), Image.LANCZOS); al = dim(al, 0.88, 0.85)
-y0, y1 = C["top"] + BAND + EDGE, B["top"] - 4
-off = 1360 - (Y(y1) - Y(y0)) - 40
-put(al.crop((0, off, 765, off + Y(y1) - Y(y0))), 2620 - 765 / 4, y0)
-edge(2542, 2698, y1)                                            # marche au pied de l'allée
+# la rue haute est portée par un mur de soutènement ; un escalier droit monte vers elle, vu sous le même angle que les rues :
+# chaque marche montre son dessus (dalle claire) et sa face (dans l'ombre)
+y0, y1 = C["top"] + BAND + EDGE, B["top"] + 4
+face = dim(vtile(wide(blocks, X(2811 - 2429)), Y(y1) - Y(y0), True), 0.74)
+fz = dim(tile(frieze, X(2811 - 2429)), 0.8); face.alpha_composite(fz, (0, 0))
+put(face, 2429, y0)
+SX0, SX1, NS = 2540, 2700, 15
+ya, yb = Y(C["top"] + BAND), Y(B["top"] + 14); pas = (yb - ya) / NS; rng = np.random.default_rng(8)
+for sx in (SX0 - 16, SX1):                                      # échiffres : murets rampants de part et d'autre
+    dr.rectangle([X(sx), ya + 24, X(sx + 16) - 1, yb - 10], fill=(168, 118, 74, 255))
+    dr.rectangle([X(sx), ya + 24, X(sx) + 3, yb - 10], fill=SAN); dr.rectangle([X(sx + 16) - 4, ya + 24, X(sx + 16) - 1, yb - 10], fill=SAN_D)
+    for yy in range(ya + 24 + 46, yb - 20, 46): dr.rectangle([X(sx), yy, X(sx + 16) - 1, yy + 1], fill=INK)
+for i in range(NS):
+    a_, b_ = round(ya + i * pas), round(ya + (i + 1) * pas); rh = round(pas * 0.36)       # face (dans l'ombre) puis dessus
+    ox = int(rng.integers(0, 900 - X(160))); oy = int(rng.integers(0, pale.height - 40))
+    st = pale.crop((ox, oy, ox + X(160), oy + b_ - a_)); st = dim(st, 1.02 + 0.16 * i / NS); street.paste(st, (X(SX0), a_))
+    ov_ = np.zeros((b_ - a_, X(160), 4), np.uint8)
+    ov_[:rh] = (44, 22, 38, 150); ov_[rh:rh + 7, :, :3] = (30, 14, 28); ov_[rh:rh + 7, :, 3] = np.linspace(120, 0, 7).astype(np.uint8)[:, None]
+    ov_[-3:] = (255, 222, 160, 130); ov_[:2] = INK[:3] + (150,)
+    sh = np.linspace(110, 0, 34).astype(np.uint8); ov_[rh + 7:-3, :34, :3] = (36, 18, 32); ov_[rh + 7:-3, :34, 3] = sh; ov_[-3:, :34, 3] = np.linspace(40, 130, 34).astype(np.uint8)
+    for xx in range(int(rng.integers(20, 70)), X(160), 84): ov_[:, xx:xx + 2] = INK[:3] + (150,)
+    street.alpha_composite(Image.fromarray(ov_, "RGBA"), (X(SX0), a_))
+gr = np.zeros((16, X(196), 4), np.uint8); gr[..., :3] = (30, 14, 28); gr[..., 3] = np.linspace(130, 0, 16).astype(np.uint8)[:, None]
+FOOT = (Image.fromarray(gr, "RGBA"), (X(SX0 - 18), yb))
+STAIR = street.crop((X(SX0 - 16), ya, X(SX1 + 16), yb)).copy()
 floor(2429, 4200, -294, 700)
-floor(4720, 5500, -294, 260)
-dr.rectangle([X(2540), Y(-294 + BAND), X(2700), Y(-294 + BAND + EDGE)], fill=(196, 140, 82, 255))   # seuil ouvert en haut
-for i in range(3):
-    dr.rectangle([X(2540), Y(-294 + BAND + i * 4), X(2700), Y(-294 + BAND + i * 4) + 1], fill=SAN_D)
+floor(4720, 5500, -294, 700 + X(4720 - 2429))                  # même dallage d'un bout à l'autre
+street.paste(STAIR.crop((X(16), 0, X(176), STAIR.height)), (X(SX0), ya))     # la rue s'ouvre sur la première marche
+street.alpha_composite(*FOOT)
+dr.rectangle([X(2429), Y(-304), X(2429) + 11, Y(-294 + BAND + EDGE) - 1], fill=(176, 122, 74, 255)); dr.rectangle([X(2429), Y(-304), X(2429) + 2, Y(-294 + BAND + EDGE) - 1], fill=SAN)
 
 # ---------------------------------------------------------------- passerelle
 px0, px1 = P["x0"], P["x1"]
-arch = Image.new("RGBA", (X(520), X(70)))
-arch.alpha_composite(dim(vtile(tile(blocks, X(520)), X(70)), 0.7))
+AH = 104                                                        # hauteur des arches : jusque sous le bas de l'écran
+arch = Image.new("RGBA", (X(520), X(AH)))
+arch.alpha_composite(dim(vtile(wide(blocks, X(520)), X(AH)), 0.7))
 ad = ImageDraw.Draw(arch)
 for i in range(8):                                              # arches ajourées sous le tablier
     x = X(i * 65 + 9)
-    ad.rectangle([x, X(28), x + X(47), X(70)], fill=(0, 0, 0, 0)); ad.pieslice([x, X(6), x + X(47), X(52)], 180, 360, fill=(0, 0, 0, 0))
+    ad.rectangle([x, X(28), x + X(47), X(AH)], fill=(0, 0, 0, 0)); ad.pieslice([x, X(6), x + X(47), X(52)], 180, 360, fill=(0, 0, 0, 0))
 put(arch, px0, P["top"] + P["h"] + EDGE)
 bal = tile(low.crop((0, 0, low.width, X(20))), X(520))
 put(bal, px0, P["top"] - 24)
-put(tile(paving.resize((1240, X(P["h"] + 8)), Image.LANCZOS), X(520)), px0, P["top"] - 6)
+# le tablier est le dallage de la rue, prolongé : mêmes joints, même teinte, aucune coupe
+deck = wide(paving, 700 + X(4720 - 2429)).crop((700 + X(4200 - 2429), X(26), 700 + X(4720 - 2429), X(26 + P["h"] + 8)))
+put(deck, px0, P["top"] - 6)
 edge(px0, px1, P["top"] + P["h"])
-for x in (px0, px1):                                            # tranches de falaise de part et d'autre
-    dr.rectangle([X(x) - 3, Y(-304), X(x) + 3, Y(P["top"] - 6)], fill=SAN_D)
-    dr.rectangle([X(x) - 3, Y(P["top"] + P["h"] + EDGE), X(x) + 3, Y(-294 + BAND + EDGE)], fill=SAN_D)
+for x, sg in ((px0, -1), (px1, 1)):
+    # rive du quai de part et d'autre du tablier : bordure de pierre qui tourne le coin, puis pile d'angle jusqu'en bas
+    for a_, b_ in ((-304, P["top"] - 24), (P["top"] + P["h"] + EDGE, -294 + BAND + EDGE)):
+        xa = X(x) - (12 if sg < 0 else 0)
+        dr.rectangle([xa, Y(a_), xa + 11, Y(b_) - 1], fill=(176, 122, 74, 255)); dr.rectangle([xa, Y(a_), xa + 2, Y(b_) - 1], fill=SAN); dr.rectangle([xa + 8, Y(a_), xa + 11, Y(b_) - 1], fill=SAN_D)
 
 # ---------------------------------------------------------------- fosse
 pit = src("09_fosse", False); pit = fit(pit, 680)
@@ -215,6 +306,13 @@ hh = X(F["top"] + 6 - (F["top"] - 246) + 0)
 need = 252 * R
 put(dim(pit.crop((0, pit.height - need, pit.width, pit.height)), 0.9), F["x0"], F["top"] + 6 - 252)
 put(sand, F["x0"], F["top"] - 2)
+edge(F["x0"], W, F["top"] + BAND)
+rng = np.random.default_rng(3); dw = X(70); drift = np.asarray(sand.crop((0, 0, dw, X(BAND + 2)))).copy()[:, ::-1]
+n_ = rng.random((drift.shape[0] // 3 + 1, dw // 3 + 1)).repeat(3, 0).repeat(3, 1)[:drift.shape[0], :dw]
+wave_ = 0.16 * np.sin(np.arange(drift.shape[0]) / 17.0)[:, None] + 0.1 * np.sin(np.arange(drift.shape[0]) / 6.1)[:, None]
+drift[..., 3] = 255 * (np.linspace(-0.15, 1.1, dw)[None, :] + wave_ > 0.25 + 0.75 * n_)
+for i in range(dw):                                              # il suit la pente
+    t = Q["top"] - Q["rise"] * (X(260) - dw + i) / X(260); street.alpha_composite(Image.fromarray(drift[:, i:i + 1]), (X(F["x0"]) - dw + i, Y(t - 2)))
 
 # ---------------------------------------------------------------- façades et objets
 G1 = 8
@@ -225,6 +323,7 @@ for name, x, w, t in (("07_serre", 14, 470, 246), ("01_marche", 520, 480, 246), 
                       ("06_caserne", 2736, 460, -294), ("02_thermes", 3232, 430, -294), ("05_temple", 3700, 460, -294),
                       ("08_arene", 4860, 500, -294)):
     print(name, round(bat(name, x, w, t)))
+for x, t in ((1500, 246), (1900, 126), (4200 - 7, -294), (4720 + 7, -294), (5500, -294), (5760, -204)): seuil(x, t)
 col, bra, sta, cyp, bro, ban = objects("16_objets")
 FIRES = []
 def obj(o, x, h, t, flip=False):
@@ -234,10 +333,15 @@ def obj(o, x, h, t, flip=False):
 def brazier(x, t):
     obj(bra, x, 84, t); FIRES.append([x, t + 12 - 62])
 obj(col, 502, 128, 246); obj(cyp, 1018, 150, 246); pillar(1500, 256, -14)
-pillar(1902, 136, -14); pillar(2429, 136, -190, False, 0.92); pillar(2811, 136, -190, False, 0.92); obj(cyp, 2374, 150, 126); brazier(2408, 126)
-obj(cyp, 2446, 150, -294); brazier(2500, -294); obj(sta, 2620, 140, -294); obj(ban, 2716, 150, -294)
-obj(col, 3214, 130, -294); obj(cyp, 3682, 150, -294); obj(bro, 4180, 92, -294)
-obj(bro, 4742, 92, -294, True); obj(sta, 4812, 140, -294); obj(sta, 5404, 140, -294, True); brazier(5452, -294); pillar(5512, -284, -540, True, 0.92); pillar(5748, -194, -540, True, 0.8)
+pillar(1902, 136, -14); pillar(2429, 136, -204, False, 0.92)
+pillar(2443, -284, -404, True, 0.94); brazier(2516, -294); obj(sta, 2620, 140, -294); obj(ban, 2716, 150, -294)
+obj(col, 3214, 130, -294); obj(cyp, 3682, 150, -294); 
+for x in (4186, 4734): pillar(x, -284, -404, True, 0.94)          # piles d'entrée de la passerelle, posées sur le quai
+for x in (4186, 4734): pillar(x, 60, -294 + BAND, False, 0.86)   # et leur pied, dans le vide
+obj(sta, 4812, 140, -294); obj(sta, 5404, 140, -294, True); brazier(5452, -294); pillar(5512, -284, -540, True, 0.92); pillar(5748, -194, -540, True, 0.8)
+
+pillar(2811, 360, -204, False, 0.9)                              # la terrasse s'arrête derrière une seule grande pile
+for x in (2515, 2725): brazier(x, 126)                           # deux feux au pied de l'escalier
 
 # ---------------------------------------------------------------- écriture
 os.makedirs(OUT, exist_ok=True)

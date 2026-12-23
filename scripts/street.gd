@@ -331,7 +331,18 @@ func _fall_tick(fa: Array) -> void:
 		p.gx = fa[3].x
 		p.gy = bd.x + 8.0      # remonté du côté du parapet, loin du vide
 	p.alpha = 1.0
-	G.game.fx_text(p.gx, p.gy - 50, 70, "-50 %", G.C_DANGER)
+	if p.has_meta("pit_x"):
+		# ascenseurs jumeaux : la chute est mortelle ; il reviendra sur la plateforme d'où il a sauté
+		p.gx = p.get_meta("pit_x")
+		p.remove_meta("pit_x")
+		var lt: float = G.game.lift.reg.top if G.game.lift != null else bd.x
+		p.gy = lt + 52.0
+		p._fpx = p.gx
+		p._fpy = p.gy
+		lose = p.hp + 1
+		G.game.fx_text(p.gx, p.gy - 50, 70, "TOMBÉ DANS LE VIDE", G.C_DANGER)
+	else:
+		G.game.fx_text(p.gx, p.gy - 50, 70, "-50 %", G.C_DANGER)
 	G.shake = maxf(G.shake, 4.0)
 	if p.hp > lose:
 		p.hp -= lose

@@ -1,5 +1,5 @@
 {
- "level_w": 7840,
+ "level_w": 8960,
  "floor_y": 236,
  "res": 2,
  "street_y": -590,
@@ -7,7 +7,7 @@
   "sky": 1,
   "city": 1,
   "mid": 2,
-  "street": 7,
+  "street": 8,
   "ground": 0
  },
  "zones": [
@@ -44,11 +44,21 @@
   {
    "name": "86_toits",
    "x": 5500,
-   "w": 1660
+   "w": 1400
+  },
+  {
+   "name": "88_int_jumeaux",
+   "x": 6900,
+   "w": 640
+  },
+  {
+   "name": "89_int_antichambre",
+   "x": 7540,
+   "w": 740
   },
   {
    "name": "87_int_coffre",
-   "x": 7160,
+   "x": 8280,
    "w": 680
   }
  ],

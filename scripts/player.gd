@@ -233,6 +233,8 @@ func _demo_held() -> Dictionary:
 			5:
 				h.jump = o == 2
 				h.super = o == 20
+	if G.game.lift != null:
+		G.game.lift.bot_help(self, h, best)
 	return h
 
 
@@ -903,20 +905,9 @@ func _wu_finish_fx() -> void:
 	var mid := gz + body_h * 0.55
 	G.shake = maxf(G.shake, 11.0)
 	G.super_flash = 14
-	# spectre du dragon d'or (vidéo Higgsfield) : il sort du dernier poing de Bu, tête la première, et déroule
-	# tout son corps depuis lui ; une fois formé il file droit devant et traverse l'écran, la queue sortant en dernier
-	var dh := 190.0
-	var dr: Fx = g.fx_sheet("wu_dragon", gx + facing * FIST_DX, gy + 2, dh, facing < 0)
-	if dr != null:
-		# le corps sort de son poing : point de sortie de la planche calé à hauteur de poitrine
-		dr.dy = dh * (1.0 - float(dr.sheet.exits[26]) / 300.0) - mid if dr.sheet.has("exits") else dh * (1.0 - 161.0 / 300.0) - mid
-		dr.lock_y = 0.7
-		dr.vel = Vector2(facing * 7.5, 0)
-		dr.launch_at = 44                    # il commence à filer quand le corps est presque entier
-		dr.hold_a = 22
-		dr.hold_b = 26
-		dr.life = 150
-		dr.life_max = 150
+	# dragon d'or : il sort du dernier poing de Bu, tête la première, déroule tout son corps d'écailles
+	# puis traverse l'écran en ondulant ; la queue sort en dernier
+	g.fx_wyrm(gx + facing * FIST_DX, gy + 2, mid, 190.0, facing, 9.0)
 	var f: Fx = g._fx("flash", gx + facing * FIST_DX, gy, mid, 12)
 	f.size = 26.0
 	f.gold = true

@@ -369,7 +369,7 @@ func _draw_glow() -> void:
 		var fl := _flicker(x)
 		var a := 0.10 + 0.06 * fl
 		for r in [60.0, 40.0, 22.0]:
-			glow.draw_circle(Vector2(x, y - 8), r * (0.95 + 0.08 * fl), Color(0.9, 0.35, 0.08, a))
+			_halo(glow, Vector2(x, y - 8), r * (0.95 + 0.08 * fl) * 1.25, Color(0.9, 0.35, 0.08, a * 2.0))
 		# reflet au sol
 		glow.draw_set_transform(Vector2(x, y + 62.0 if dusty else 252.0), 0.0, Vector2(1.0, 0.25))
 		glow.draw_circle(Vector2.ZERO, 46.0 * (0.9 + 0.1 * fl), Color(0.8, 0.3, 0.06, a * 0.8))
@@ -678,3 +678,22 @@ func _draw_fog(cv: CanvasItem, cx: float, near: bool) -> void:
 		cv.draw_circle(Vector2.ZERO, r, Color(0.55, 0.76, 0.8, a))
 		cv.draw_circle(Vector2.ZERO, r * 0.6, Color(0.62, 0.82, 0.86, a))
 	cv.draw_set_transform(Vector2.ZERO)
+
+
+## Halo de feu en dégradé : pas de bord de disque visible, même sur un mur sombre
+static var _halo_tex: GradientTexture2D = null
+
+
+func _halo(cv: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	if _halo_tex == null:
+		var gr := Gradient.new()
+		gr.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		gr.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)])
+		_halo_tex = GradientTexture2D.new()
+		_halo_tex.gradient = gr
+		_halo_tex.width = 128
+		_halo_tex.height = 128
+		_halo_tex.fill = GradientTexture2D.FILL_RADIAL
+		_halo_tex.fill_from = Vector2(0.5, 0.5)
+		_halo_tex.fill_to = Vector2(1.0, 0.5)
+	cv.draw_texture_rect(_halo_tex, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)

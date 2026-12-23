@@ -13,14 +13,15 @@ OUT = os.path.join(ROOT, "assets", "levels", "dore")
 R = 2
 BAND, EDGE = 104, 12
 TR = -334                               # sol des toits
-W, TOPY, H = 7840, TR - 256, 1080       # la carte couvre y = -590 .. 490
+W, TOPY, H = 8960, TR - 256, 1080       # la carte couvre y = -590 .. 490
 A = dict(x0=0, x1=1980, top=246, h=BAND)
 S = dict(x0=1980, x1=2280, top=246, h=BAND, rise=-120)
 B = dict(x0=2280, x1=4860, top=366, h=BAND)
 L = dict(x0=4860, x1=5500, top=366, h=BAND, lift=TR)            # monte-charge : "top" monte jusqu'à "lift"
 D = dict(x0=5500, x1=6900, top=TR, h=BAND)
-Q = dict(x0=6900, x1=7160, top=TR, h=BAND, rise=-90)
-F = dict(x0=7160, x1=W, top=TR + 90, h=BAND)
+T = dict(x0=6900, x1=7540, top=TR, h=BAND, lift=366, pit=[7189, 7251])      # ascenseurs jumeaux : ils descendent, le vide entre les deux
+E = dict(x0=7540, x1=8280, top=366, h=BAND)                                    # antichambre des coffres
+F = dict(x0=8280, x1=W, top=366, h=BAND)
 
 
 def src(n, crop=True):
@@ -104,7 +105,9 @@ def redresse(n):
 
 
 carrel = redresse("17_carrelage")
-carrel = dim(carrel.resize((round(110 * R), (BAND + 10) * R), Image.LANCZOS), 0.66, 0.8)
+carrel = np.asarray(carrel.convert("RGB").resize((4 * 54, (BAND + 10) * R), Image.LANCZOS))
+carrel = np.median(carrel.reshape(carrel.shape[0], 4, 54, 3), axis=1).astype(np.uint8)      # une période, sans les fêlures
+carrel = dim(Image.fromarray(np.tile(carrel, (1, 80, 1))).convert("RGBA"), 0.66, 0.8)
 toit = ground("18_toit_sol", 460, 1.25, 0.9, 0.05, 1)
 TRIM = {"rue": ((92, 84, 92), (142, 130, 128), (44, 36, 50)), "or": ((140, 96, 44), (226, 178, 92), (70, 44, 34)),
         "toit": ((60, 66, 72), (112, 116, 112), (30, 30, 42))}
@@ -133,6 +136,19 @@ def floor(tex, x0, x1, top, k, rise=0.0, shade=26):
         street.paste(t.crop((i, 0, i + 1, t.height)), (X(x0) + i, Y(y - 10)))
         for q0, q1, q in ((0, EDGE, c), (0, 2, hi), (EDGE - 2.5, EDGE, lo)):
             dr.rectangle([X(x0) + i, Y(y + BAND + q0), X(x0) + i, Y(y + BAND + q1) - 1], fill=q + (255,))
+
+
+def seuil(x, top, k="or", w=11):
+    """barre de seuil en travers du sol : elle annonce le changement de matière (laiton, rivets, ombre de chaque côté)"""
+    c, hi, lo = TRIM[k]; y0, y1 = Y(top + 10), Y(top + BAND + EDGE); xa, xb = X(x - w / 2), X(x + w / 2)
+    sh = Image.new("RGBA", (xb - xa + 28, y1 - y0)); a = np.zeros((sh.height, sh.width, 4), np.uint8); a[..., :3] = (8, 5, 14)
+    r = np.linspace(0, 130, 14).astype(np.uint8); a[:, :14, 3] = r; a[:, -14:, 3] = r[::-1]
+    street.alpha_composite(Image.fromarray(a, "RGBA"), (xa - 14, y0))
+    dr.rectangle([xa, y0, xb - 1, y1 - 1], fill=c + (255,)); dr.rectangle([xa, y0, xa + 2, y1 - 1], fill=hi + (255,))
+    dr.rectangle([xb - 4, y0, xb - 1, y1 - 1], fill=lo + (255,)); dr.rectangle([xa, y1 - 5, xb - 1, y1 - 1], fill=lo + (255,))
+    m = (xa + xb) // 2
+    for y in range(y0 + 14, y1 - 12, 26):
+        dr.ellipse([m - 4, y - 4, m + 3, y + 3], fill=lo + (255,)); dr.ellipse([m - 3, y - 4, m + 1, y], fill=hi + (255,))
 
 
 lamp, pil, palm, rope, ange, ban = objects("22_objets", 8)
@@ -189,7 +205,6 @@ xk = xj + 2 * wj
 wk = room("09_cuisine", xk, 640, 366); room("09_cuisine", xk + wk, 4860 - xk - wk, 366, flip=True)
 print("speakeasy", 2280, "jeux", round(xj), "cuisine", round(xk), "fin", round(xk + 2 * wk))
 floor(marbre, 2280, xk, 366, "or")
-floor(carrel, xk, 4860, 366, "or")
 # escalier : marches de marbre, 12 de 25 unités
 n = 12; sw = (S["x1"] - S["x0"]) / n
 pv = tile(marbre, X(320))
@@ -210,7 +225,7 @@ for i in range(n):
 # ---------------------------------------------------------------- gaine du monte-charge
 g = src("10_gaine", False); g = dim(g.resize((X(640), round(g.height * X(640) / g.width)), Image.LANCZOS), 0.82, 0.95)
 put(g.crop((0, 0, g.width, H * R)), 4860, TOPY)
-floor(carrel, 4860, 5010, 366, "or")
+floor(carrel, xk, 5010, 366, "or")                               # un seul tenant jusqu'à la plateforme : plus de coupure au pilier
 put(tile(dim(wall, 0.4), X(60)).resize((X(60), X(390))), 5500, 100)           # la caméra dépasse un peu à droite en entrant
 
 # ---------------------------------------------------------------- toits
@@ -223,24 +238,30 @@ floor(toit, 5500, 6900, TR, "toit")
 dock = street.crop((X(5500), Y(TR - 10), X(5630), Y(TR + BAND + EDGE)))      # palier d'arrivée : montré une fois en haut
 obj(proj, 6330, 92, TR); obj(ban, 5782, 140, TR); obj(chem, 5540, 100, TR)
 
-# ---------------------------------------------------------------- rampe et salle des coffres
-put(dim(tile(wall, X(270)), 0.62), 6895, TR - 250 + 4)
-put(dim(tile(panel, X(270)), 0.55), 6895, TR)
-put(tile(under, X(420)).crop((0, 0, X(420), X(130))), 6480, TR + BAND + 6); floor(toit, 6480, 6900, TR, "toit")   # sous le toit, vu en descendant
-floor(marbre, 6900, 7160, TR, "or", -90)
-room("14_coffre", 7160, 680, F["top"], h=250, k=0.92, ytop=0.345)
+# ---------------------------------------------------------------- gaine des ascenseurs jumeaux, antichambre et salle des coffres
+put(tile(under, X(420)).crop((0, 0, X(420), X(130))), 6480, TR + BAND + 6); floor(toit, 6480, 6900, TR, "toit")
+g2 = dim(g.transpose(Image.FLIP_LEFT_RIGHT), 0.92)
+put(g2.crop((0, 0, g2.width, H * R)), 6900, TOPY)
+put(tile(dim(wall, 0.62), X(740)), 7540, 366 + 4 - 250)
+put(tile(dim(wall, 0.3), X(740)), 7540, 366 + 4 - 500)
+room("14_coffre", 8280, 680, F["top"], h=250, k=0.92, ytop=0.345)
 v0 = dim(fit(src("14_coffre", False).crop((0, 0, 2720, 530)), 680), 0.92, 0.95)
-foot(v0, 7160, F["top"] + 4 - 250)
-floor(marbre, 7160, W, F["top"], "or")
+foot(v0, 8280, F["top"] + 4 - 250)
+floor(marbre, 6900, W, 366, "or")                                 # il court aussi au fond de la gaine : on l'aperçoit en arrivant
 
 # ---------------------------------------------------------------- piliers et mobilier
 for x, base, top in ((1980, 256, -20), (2280, 376, 100), (xj, 376, 112), (xk, 376, 112), (4852, 376, 112)):
     pillar(x, base, top)
-pillar(5506, TR + 10, TOPY, 54); pillar(6900, TR + 10, TOPY, 56); pillar(7160, TR + 100, TOPY, 60)
+pillar(5506, TR + 10, TOPY, 54); pillar(6900, TR + 10, TOPY, 56)
+for x in (7540, 7786, 8034, 8280): pillar(x, 376, 112)
+for x, t, k in ((1980, 246, "or"), (2280, 366, "or"), (xj, 366, "or"), (xk, 366, "or"), (4860, 366, "or"), (6897, TR, "or"), (7540, 366, "or"), (8280, 366, "or")):
+    seuil(x, t, k)
 for x in (522, 1022, 1516): obj(lamp, x, 168, 246)
 obj(palm, 1500, 66, 246); obj(palm, 1050, 60, 246); obj(ange, 1950, 128, 246); obj(palm, xj + 44, 72, 366); obj(palm, xk - 44, 72, 366)
 obj(rope, 1190, 38, 246 + 4); obj(rope, 1330, 38, 246 + 4)
-obj(ban, 6930, 130, TR + 10); obj(ange, 7196, 132, TR + 90); obj(ange, 7806, 132, TR + 90, True)
+for x in (7663, 7910, 8157): obj(ban, x, 140, 366)
+obj(ange, 7580, 128, 366); obj(ange, 8240, 128, 366, True); obj(palm, 7740, 72, 366); obj(palm, 7832, 72, 366); obj(palm, 7990, 72, 366); obj(palm, 8080, 72, 366)
+obj(ange, 8316, 132, 366); obj(ange, 8926, 132, 366, True)
 
 # ---------------------------------------------------------------- plateforme du monte-charge (sprites à part)
 p = src("11_plateforme", False); K = 640 * R / (2627 - 93)       # montants avant = bords de la gaine
@@ -258,6 +279,24 @@ for f in os.listdir(OUT):
     if f.endswith((".png", ".import")): os.remove(os.path.join(OUT, f))
 Image.fromarray(al).save(os.path.join(OUT, "lift.png")); Image.fromarray(fr).save(os.path.join(OUT, "lift_front.png"))
 dock.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, "lift_dock.png"))
+# ascenseurs jumeaux : la même plateforme, dont le tronçon central se décroche au départ
+G0, G1 = T["pit"][0] - T["x0"], T["pit"][1] - T["x0"]; full = Image.fromarray(al); gap = Image.new("L", full.size); gd = ImageDraw.Draw(gap)
+yb_, yf_ = X(y_back), X(y_front); a0, a1 = X(G0), X(G1)
+gd.polygon([(a0 + 8, 0), (a1 - 8, 0), (a1 - 8, yb_ - 8), (a1, yf_), (a1, full.height), (a0, full.height), (a0, yf_), (a0 + 8, yb_ - 8)], fill=255)
+mid_ = full.copy(); mid_.putalpha(Image.fromarray(np.minimum(al[..., 3], np.asarray(gap))))
+two = al.copy(); two[..., 3] = np.minimum(two[..., 3], 255 - np.asarray(gap)); two = Image.fromarray(two); td = ImageDraw.Draw(two)
+c, hi, lo = TRIM["or"]
+for sgn, xf in ((-1, a0), (1, a1)):
+    xb_ = xf - sgn * -8 if sgn < 0 else xf - 8                    # rive : liseré de laiton, tôle déchirée et bandes de danger
+    rail = lambda q: [(xb_ + sgn * q, yb_ - 6), (xf + sgn * q, yf_)]
+    td.polygon([(xb_, yb_ - 6), (xf, yf_), (xf + sgn * 20, yf_), (xb_ + sgn * 20, yb_ - 6)], fill=(28, 24, 34, 255))
+    for i in range(0, yf_ - yb_, 22):
+        q = lambda y: xb_ + (xf - xb_) * (y - yb_) / (yf_ - yb_)
+        y0_ = yb_ + i; y1_ = min(yf_, y0_ + 11)
+        td.polygon([(q(y0_) + sgn * 3, y0_), (q(y0_) + sgn * 17, y0_ + 5), (q(y1_) + sgn * 17, min(yf_, y1_ + 5)), (q(y1_) + sgn * 3, y1_)], fill=(236, 176, 52, 255))
+    td.line(rail(0), fill=hi + (255,), width=4); td.line(rail(20), fill=lo + (255,), width=3)
+    td.rectangle([min(xf, xf + sgn * 14), yf_ + 2, max(xf, xf + sgn * 14), yf_ + X(56)], fill=(58, 54, 62, 255)); td.rectangle([min(xf, xf + sgn * 3), yf_ + 2, max(xf, xf + sgn * 3), yf_ + X(56)], fill=(120, 112, 108, 255))
+two.save(os.path.join(OUT, "twin.png")); mid_.save(os.path.join(OUT, "twin_dock.png")); Image.fromarray(fr).save(os.path.join(OUT, "twin_front.png"))
 
 
 # ---------------------------------------------------------------- verrières des toits
@@ -331,15 +370,17 @@ with ThreadPoolExecutor(4) as ex:
 
 xj, xk = round(xj), round(xk)
 names = [("80_avenue", 0, 1980), ("81_descente", 1980, 300), ("82_int_speakeasy", 2280, xj - 2280), ("83_int_jeux", xj, xk - xj),
-         ("84_int_cuisines", xk, 4860 - xk), ("85_int_montecharge", 4860, 640), ("86_toits", 5500, 1660), ("87_int_coffre", 7160, 680)]
+         ("84_int_cuisines", xk, 4860 - xk), ("85_int_montecharge", 4860, 640), ("86_toits", 5500, 1400),
+         ("88_int_jumeaux", 6900, 640), ("89_int_antichambre", 7540, 740), ("87_int_coffre", 8280, 680)]
 level = {"level_w": W, "floor_y": 236, "res": R, "street_y": TOPY,
          "chunks": {"sky": 1, "city": 1, "mid": sum(j[1].startswith("mid") for j in jobs), "street": W * R // CH, "ground": 0},
          "zones": [{"name": a, "x": b, "w": c} for a, b, c in names],
          "layers": [["sky", 0.05, -40], ["city", 0.15, 10], ["mid", 0.4, 30]]}
 world = {"music": "map1", "no_rats": True, "fall_text": "À TRAVERS LA VERRIÈRE !", "cell_tex": "dore_cell", "cell_h": 31,
          "cell_kinds": ["gunner", "knife", "bouncer", "croupier"],
-         "regions": [A, S, B, L, D, Q, F], "interiors": [[2280, 5500], [6900, W]],
-         "lift": {"region": 3, "wave": 6, "back": round(y_back, 1), "speed": 0.5},
+         "regions": [A, S, B, L, D, T, E, F], "void_text": "DANS LE VIDE !", "interiors": [[2280, 5500], [6900, W]],
+         "lifts": [{"region": 3, "wave": 6, "back": round(y_back, 1), "speed": 0.5, "img": "lift"},
+                   {"region": 5, "wave": 9, "back": round(y_back, 1), "speed": 0.42, "img": "twin", "twin": True}],
          "waves": [{"trigger": 380, "list": ["gunner", "knife", "thief"]},
                    {"trigger": 1120, "list": ["gunner", "croupier", "bouncer"]},
                    {"trigger": 1720, "list": ["croupier", "knife", "gunner", "croupier"]},
@@ -349,16 +390,18 @@ world = {"music": "map1", "no_rats": True, "fall_text": "À TRAVERS LA VERRIÈRE
                    {"trigger": 5170, "list": ["knife", "gunner", "croupier", "gunner", "bouncer", "croupier", "knife"]},
                    {"trigger": 5900, "list": ["gunner", "croupier", "gunner", "vault"]},
                    {"trigger": 6560, "list": ["gunner", "vault", "croupier", "knife"]},
-                   {"trigger": 7440, "list": ["gunner", "vault", "croupier", "gunner", "vault"]},
-                   {"trigger": 7450, "list": ["aurelio"]}],
-         "bars": [[900, 300], [5620, TR + 60]],
+                   {"trigger": 7150, "list": ["knife", "croupier", "gunner", "knife", "croupier", "bouncer", "knife", "gunner"]},
+                   {"trigger": 7900, "list": ["gunner", "vault", "croupier", "vault"]},
+                   {"trigger": 8560, "list": ["aurelio"]}],
+         "bars": [[900, 300], [5620, TR + 60], [7600, 420]],
          "props": [[600, 262, "dore_whisky", ""], [640, 270, "dore_whisky", "can"], [980, 330, "crate", ""], [1290, 262, "dore_bust", ""],
                    [1600, 334, "dore_whisky", "chicken"], [1880, 264, "dore_champagne", ""],
                    [2420, 384, "dore_champagne", ""], [2560, 456, "dore_whisky", ""], [2830, 384, "dore_champagne", "chicken"],
                    [xj + 190, 382, "dore_slot", ""], [xj + 232, 382, "dore_slot", "can"], [xj + 700, 382, "dore_slot", ""], [xj + 1000, 456, "dore_bust", ""],
                    [xk + 150, 384, "dore_trolley", "chicken"], [xk + 520, 456, "dore_trolley", ""], [xk + 760, 384, "dore_trolley", "can"],
                    [5560, TR + 90, "crate", ""], [6120, TR + 18, "dore_whisky", "chicken"], [6700, TR + 86, "dore_bust", "reel"],
-                   [7230, TR + 108, "dore_bust", ""], [7770, TR + 108, "dore_bust", "chicken"]],
+                   [7640, 384, "dore_champagne", "chicken"], [7700, 456, "dore_whisky", "can"], [8120, 384, "dore_bust", ""],
+                   [8350, 384, "dore_bust", ""], [8890, 384, "dore_bust", "chicken"]],
          "wrecks": [[820, 296, "dore_taxi", False, 0.0, -1.0], [2720, 424, "dore_piano", False, 0.0, 0.0],
                     [xj + 440, 420, "dore_roulette", False, 0.0, 0.0], [xj + 880, 426, "dore_roulette", True, 0.0, 0.0]],
          "cells": [[1440, 262, 31, 3], [260, 262, 31, 2]],
@@ -366,7 +409,7 @@ world = {"music": "map1", "no_rats": True, "fall_text": "À TRAVERS LA VERRIÈRE
          "rat_nests": [],
          "zone_names": {"80_avenue": "L'AVENUE DU CASINO", "81_descente": "LA PORTE DÉROBÉE", "82_int_speakeasy": "LE SPEAKEASY",
                         "83_int_jeux": "LA SALLE DE JEUX", "84_int_cuisines": "LES CUISINES", "85_int_montecharge": "LE MONTE-CHARGE",
-                        "86_toits": "LES TOITS", "87_int_coffre": "LA SALLE DES COFFRES"}}
+                        "86_toits": "LES TOITS", "88_int_jumeaux": "LES ASCENSEURS JUMEAUX", "89_int_antichambre": "L'ANTICHAMBRE", "87_int_coffre": "LA SALLE DES COFFRES"}}
 json.dump(level, open(os.path.join(OUT, "level.json"), "w"), indent=1)
 json.dump(world, open(os.path.join(OUT, "world.json"), "w"), indent=1, ensure_ascii=False)
 json.dump({"fires": FIRES}, open(os.path.join(OUT, "ambient.json"), "w"))

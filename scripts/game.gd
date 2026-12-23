@@ -63,6 +63,7 @@ var ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE DES
 	"30_int_garage": "L'ATELIER", "31_int_entrepot": "LE REPAIRE DU ROI"}
 var wave_i := 0
 var ground_fx: Node2D               # posé au sol, sous les personnages
+var lifts: Array = []                # tous ceux du niveau ; "lift" est celui dont le tour vient
 var lift: Lift = null                # monte-charge de la Strate (Quartier Doré)
 var training := false              # mode ENTRAÎNEMENT : le dojo, des mannequins, ni vagues ni défaite
 var tour := false                   # banc --tour : la caméra parcourt tout le niveau
@@ -141,10 +142,13 @@ func _ready() -> void:
 		ground_fx.add_child(street)
 		street.setup(wdata, bg)
 		_place_lurkers()
-	if not training and wdata.has("lift"):
-		lift = Lift.new()
-		lift.setup(wdata.lift, LVL, lvl_res, world)
-		ground_fx.add_child(lift)
+	for ld in ([] if training else wdata.get("lifts", [])):
+		var lf := Lift.new()
+		lf.setup(ld, LVL, lvl_res, world)
+		ground_fx.add_child(lf)
+		lifts.append(lf)
+	if not lifts.is_empty():
+		lift = lifts[0]
 	if not training and wdata.has("jamb"):
 		# entrée du repaire : le pilier et le linteau de la porte passent devant les personnages
 		var jb := Sprite2D.new()
@@ -1224,6 +1228,10 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 	if lift != null and lift.riding:
 		var lr := lift.reg
 		e.gx = clampf(players[0].gx + side * randf_range(110, 200), float(lr.x0) + 130, float(lr.x1) - 130)
+		if lift.twin:
+			# une fois sur deux ils se posent en face, et devront bondir
+			var sd := lift.side_of(players[0].gx) * (-1 if randf() < 0.65 else 1)
+			e.gx = lift.pit().x - randf_range(40, 110) if sd < 0 else lift.pit().y + randf_range(40, 110)
 		e.gy = float(lr.top) + randf_range(20, float(lr.h) - 16)
 		e.gz = 250.0
 		e.dropping = true
@@ -1347,6 +1355,21 @@ void fragment() {
 	f.height = height
 	f.flip = flip
 	f.material = _blue_mat if blue else (_violet_mat if violet else _add_mat)
+	return f
+
+
+## Dragon d'or entier (tête, corps d'écailles, queue) qui jaillit du poing en (x, z) et traverse l'écran
+func fx_wyrm(x: float, y: float, z: float, h: float, dir: float, speed := 10.0) -> Fx:
+	if _add_mat == null:
+		var warm := fx_sheet("wu_palms", x, y, 10.0)      # crée la matière partagée
+		if warm != null:
+			warm.queue_free()
+	var f := _fx("wyrm", x, y, z, int((G.GAME_W + 420.0 * h / 190.0 + 60.0) / speed))
+	f.height = h
+	f.dir = signf(dir)
+	f.wy_speed = speed
+	f.wy_phase = randf() * TAU
+	f.material = _add_mat
 	return f
 
 
@@ -1966,9 +1989,8 @@ func _ultra_wu(p: Node2D, b: int) -> void:
 				dir = 1 if e.gx >= p.gx else -1
 			p.facing = dir
 			p.queue_redraw()        # il se tourne vers sa cible avant que les effets partent de ses poings
-			var dr := fx_sheet("wu_dragon", p.gx + dir * p.FIST_DX, p.gy + 2 - (i % 3) * 6, 150.0 + (i % 3) * 20.0, dir < 0)
-			if dr != null:
-				dr.vel = Vector2(dir * 5.0, 0)
+			var dr := fx_wyrm(p.gx + dir * p.FIST_DX, p.gy + 2 - (i % 3) * 6, p.gz + p.body_h * 0.55, 135.0 + (i % 3) * 22.0, dir, 13.0)
+			dr.wy_amp = 16.0 + (i % 4) * 7.0
 			fx_sheet("wu_palms", p.gx + dir * p.FIST_DX, p.gy - 2, 70.0, dir < 0)
 		if tt == 6 and not ts.is_empty():
 			_ultra_mark(ts[i % ts.size()])
@@ -2295,8 +2317,14 @@ func _physics_process(_d: float) -> void:
 			lp = p
 	var lreg = G.floor_region(lp.gx, lp.gy) if lp != null else null
 	var in_alley: bool = lreg != null and lreg.get("cam", "") == "follow"
-	if lift != null and not lift.riding and not lift.arrived() and wave_i > lift.wave:
-		lift.skip()
+	for lf in lifts:
+		if not lf.riding and not lf.arrived() and wave_i > lf.wave:
+			lf.skip()
+	if lift != null and not lift.riding and wave_i > lift.wave:
+		for lf in lifts:
+			if lf.wave >= wave_i:
+				lift = lf
+				break
 	if not locked and wave_i < waves.size() and lead >= waves[wave_i].trigger \
 			and (not waves[wave_i].has("ty") or (lp != null and lp.gy <= float(waves[wave_i].ty))):
 		locked = true

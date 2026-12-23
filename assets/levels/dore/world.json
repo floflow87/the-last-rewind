@@ -45,18 +45,29 @@
   },
   {
    "x0": 6900,
-   "x1": 7160,
+   "x1": 7540,
    "top": -334,
    "h": 104,
-   "rise": -90
+   "lift": 366,
+   "pit": [
+    7189,
+    7251
+   ]
   },
   {
-   "x0": 7160,
-   "x1": 7840,
-   "top": -244,
+   "x0": 7540,
+   "x1": 8280,
+   "top": 366,
+   "h": 104
+  },
+  {
+   "x0": 8280,
+   "x1": 8960,
+   "top": 366,
    "h": 104
   }
  ],
+ "void_text": "DANS LE VIDE !",
  "interiors": [
   [
    2280,
@@ -64,15 +75,26 @@
   ],
   [
    6900,
-   7840
+   8960
   ]
  ],
- "lift": {
-  "region": 3,
-  "wave": 6,
-  "back": 276.8,
-  "speed": 0.5
- },
+ "lifts": [
+  {
+   "region": 3,
+   "wave": 6,
+   "back": 276.8,
+   "speed": 0.5,
+   "img": "lift"
+  },
+  {
+   "region": 5,
+   "wave": 9,
+   "back": 276.8,
+   "speed": 0.42,
+   "img": "twin",
+   "twin": true
+  }
+ ],
  "waves": [
   {
    "trigger": 380,
@@ -102,7 +124,9 @@
   {
    "trigger": 2640,
    "list": [
-    "gunner", "croupier", "knife"
+    "gunner",
+    "croupier",
+    "knife"
    ]
   },
   {
@@ -153,17 +177,29 @@
    ]
   },
   {
-   "trigger": 7440,
+   "trigger": 7150,
+   "list": [
+    "knife",
+    "croupier",
+    "gunner",
+    "knife",
+    "croupier",
+    "bouncer",
+    "knife",
+    "gunner"
+   ]
+  },
+  {
+   "trigger": 7900,
    "list": [
     "gunner",
     "vault",
     "croupier",
-    "gunner",
     "vault"
    ]
   },
   {
-   "trigger": 7450,
+   "trigger": 8560,
    "list": [
     "aurelio"
    ]
@@ -177,6 +213,10 @@
   [
    5620,
    -274
+  ],
+  [
+   7600,
+   420
   ]
  ],
  "props": [
@@ -295,14 +335,32 @@
    "reel"
   ],
   [
-   7230,
-   -226,
+   7640,
+   384,
+   "dore_champagne",
+   "chicken"
+  ],
+  [
+   7700,
+   456,
+   "dore_whisky",
+   "can"
+  ],
+  [
+   8120,
+   384,
    "dore_bust",
    ""
   ],
   [
-   7770,
-   -226,
+   8350,
+   384,
+   "dore_bust",
+   ""
+  ],
+  [
+   8890,
+   384,
    "dore_bust",
    "chicken"
   ]
@@ -382,6 +440,8 @@
   "84_int_cuisines": "LES CUISINES",
   "85_int_montecharge": "LE MONTE-CHARGE",
   "86_toits": "LES TOITS",
+  "88_int_jumeaux": "LES ASCENSEURS JUMEAUX",
+  "89_int_antichambre": "L'ANTICHAMBRE",
   "87_int_coffre": "LA SALLE DES COFFRES"
  }
 }

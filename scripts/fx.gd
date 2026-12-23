@@ -34,6 +34,58 @@ var hold_b := -1             # (dragon de Bu : le corps formé ondule pendant qu
 var lock_y := 0.0            # planche avec "exits" : part de l'ondulation verticale annulée au point de sortie (poing de Bu)
 
 
+# ---- "wyrm" : le dragon entier de Bu (tête + corps en ruban + queue), courbé le long du trajet de la tête
+static var _wy_head: Texture2D = null
+static var _wy_body: Texture2D = null
+var wy_len := 330.0          # longueur du corps (unités de jeu)
+var wy_amp := 16.0           # ampleur de l'ondulation
+var wy_speed := 10.0
+var wy_phase := 0.0
+var wy_d := 0.0              # distance parcourue par la tête depuis le poing
+
+
+## Hauteur du trajet (y écran, vers le bas) à la distance d du poing
+func _wy_y(d: float) -> float:
+	return -sin(d * 0.024 + wy_phase) * wy_amp * smoothstep(0.0, 150.0, d)      # départ sans à-coup : le ruban ne se plie jamais
+
+
+func _draw_wyrm() -> void:
+	if _wy_head == null:
+		_wy_head = load("res://assets/fx/wu_wyrm_head.png")
+		_wy_body = load("res://assets/fx/wu_wyrm_body.png")
+	var k := height / 190.0
+	draw_set_transform(Vector2(0, -gz), 0.0, Vector2(dir, 1.0))
+	# corps : du poing (ou du bout de la queue) jusqu'au cou ; il sort de la main en s'élargissant, jamais coupé net
+	var half := 64.0 * k * 1.02
+	var d0 := maxf(0.0, wy_d - wy_len * k)
+	var neck := wy_d + 16.0 * k * smoothstep(20.0, 80.0, wy_d)      # le cou passe sous la crinière
+	var span := neck - d0
+	if span > 4.0:
+		var n := maxi(2, int(ceil(span / 9.0)))
+		var prev: Array = []
+		for i in n + 1:
+			var d := d0 + span * i / n
+			var tan := Vector2(2.0, _wy_y(d + 1.0) - _wy_y(d - 1.0)).normalized()
+			var nor := Vector2(-tan.y, tan.x)
+			var open_ := smoothstep(-14.0, 46.0, d) if d0 <= 0.0 else 1.0
+			var u := (neck - d) / (wy_len * k + 16.0 * k)
+			var c := Vector2(d, _wy_y(d))
+			var row := [c - nor * half * 0.56 * 2.0 * open_, c + nor * half * 0.44 * 2.0 * open_, u, Color(1, 1, 1, clampf(open_ * 1.4, 0.0, 1.0) * smoothstep(0.0, 24.0 * k, neck - d))]      # la nuque se fond dans la crinière
+			if not prev.is_empty():
+				# deux triangles directs : aucun morceau ne saute, même dans un virage serré
+				draw_primitive(PackedVector2Array([prev[0], row[0], row[1]]), PackedColorArray([prev[3], row[3], row[3]]),
+					PackedVector2Array([Vector2(prev[2], 0), Vector2(row[2], 0), Vector2(row[2], 1)]), _wy_body)
+				draw_primitive(PackedVector2Array([prev[0], row[1], prev[1]]), PackedColorArray([prev[3], row[3], prev[3]]),
+					PackedVector2Array([Vector2(prev[2], 0), Vector2(row[2], 1), Vector2(prev[2], 1)]), _wy_body)
+			prev = row
+	# tête : posée sur le cou, inclinée dans le sens du trajet
+	var hk := 0.64 * k * lerpf(0.35, 1.0, smoothstep(0.0, 60.0, wy_d))
+	var a := atan2(_wy_y(wy_d + 8.0) - _wy_y(wy_d - 24.0), 32.0)
+	draw_set_transform(Vector2(wy_d * dir, _wy_y(wy_d) - gz), a * dir, Vector2(dir * hk, hk))
+	draw_texture(_wy_head, Vector2(-62, -129))
+	draw_set_transform(Vector2.ZERO)
+
+
 func _ready() -> void:
 	ang = randf() * TAU
 	life_max = life
@@ -48,6 +100,13 @@ func _physics_process(_d: float) -> void:
 	life -= 1
 	if kind == "text":
 		gz += 0.6
+	elif kind == "wyrm":
+		# il jaillit, se déroule tout entier depuis le poing, puis file : la queue sort de l'écran en dernier
+		wy_d += wy_speed * lerpf(0.75, 1.35, clampf(float(life_max - life) / 50.0, 0.0, 1.0))
+		if int(wy_d) % 3 == 0 and G.game != null:
+			var em: Fx = G.game._fx("ember", position.x + dir * (wy_d - randf_range(0.0, 160.0)), position.y, gz + randf_range(-24.0, 24.0), randi_range(16, 28))
+			em.vel = Vector2(dir * randf_range(-1.0, 2.0), randf_range(-0.6, 1.4))
+			em.gold = true
 	elif kind == "sheet":
 		if life_max - life >= launch_at:
 			position.x += vel.x
@@ -164,6 +223,8 @@ func _draw() -> void:
 	var t := 1.0 - float(life) / life_max
 	var c := Vector2(0, -gz)
 	match kind:
+		"wyrm":
+			_draw_wyrm()
 		"sheet":
 			# planche tirée d'une vidéo sur fond noir : en mode additif le noir disparaît, le feu éclaire
 			var n: int = sheet.frames
