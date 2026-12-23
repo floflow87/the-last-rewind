@@ -74,6 +74,7 @@ const VARIANTS := {
 	"spear":   {"base": "spear", "name": "LANCIER", "hp": 80, "spd": 1.45, "cd": 1.2, "hold": 1.25},
 	"net":     {"base": "net", "name": "RÉTIAIRE", "hp": 65, "spd": 1.9, "cd": 1.1, "hold": 1.35},
 	"shield":  {"base": "shield", "name": "MYRMILLON", "hp": 150, "spd": 0.85, "cd": 1.1},
+	"lion":    {"base": "lion", "name": "LION DE GUERRE", "hp": 85, "spd": 2.7, "cd": 1.0, "hold": 1.7},
 	# Le Quartier Doré : la Maison Valcroze
 	"gunner":  {"base": "gunner", "name": "PORTE-FLINGUE", "hp": 60, "spd": 1.55, "cd": 1.0, "hold": 1.6},
 	"croupier": {"base": "croupier", "name": "CROUPIÈRE", "hp": 70, "spd": 2.0, "cd": 1.7, "hold": 1.15},
@@ -213,6 +214,11 @@ func setup(vk: String) -> void:
 	elif k == "spear":
 		reach = 112.0
 		atk_move = "e_spear"
+	elif k == "lion":
+		reach = 118.0
+		atk_move = "e_pounce"
+		body_w = 50.0
+		body_h = 46.0
 	elif k == "gunner":
 		reach = 60.0
 		atk_move = "e_burst"
@@ -379,6 +385,11 @@ func _physics_process(_d: float) -> void:
 		sync_node()
 		modulate = Color(l, l, l, clampf(k / 0.2, 0.0, 1.0))      # après sync_node : pas de clignotement
 		return
+	if not ghosts.is_empty() and state != ST.DODGE and spec != "passages":
+		ghosts.pop_back()      # esquive ou charge finie (même interrompue) : les images rémanentes s'effacent
+	if kind == "lion" and p != null and attack_cd == 0 and not has_token and state in [ST.IDLE, ST.WALK] and absf(p.gx - gx) < 250.0 and not _lion_busy():
+		G.tokens -= 1          # un fauve n'attend pas son tour ; mais jamais deux bonds à la fois
+		has_token = true
 	_power_tick()
 	block_t = maxi(0, block_t - 1)
 	if guard < guard_max:
@@ -535,7 +546,7 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
@@ -618,6 +629,15 @@ func _physics_process(_d: float) -> void:
 					wv.wave_from(gx + d * 44, gy, d, self)
 					wv.gold = true
 					G.game.world.add_child(wv)
+			elif move.name == "e_pounce":
+				# le lion se tasse, puis bondit toutes griffes dehors
+				if mframe == move.startup:
+					Audio.cue("slide", -4.0)
+					G.game.fx_dust(gx - facing * 26, gy)
+				if mframe >= move.startup and mframe < move.startup + move.active:
+					gx = clampf(gx + facing * 6.0, G.arena_l + 14, G.arena_r - 14)
+				elif mframe == move.startup + move.active:
+					G.game.fx_dust(gx, gy)
 			elif move.name == "e_vdash" and mframe > move.startup and mframe <= move.startup + move.active:
 				gx += facing * 5.4
 				if mframe % 4 == 0:
@@ -903,6 +923,35 @@ func _summon() -> void:
 			G.game.spawn_enemy(pool[randi() % pool.size()])
 
 
+func _lion_busy() -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and is_instance_valid(e) and e.get("kind") == "lion" and (e.has_token or e.state == ST.ATTACK):
+			return true
+	return false
+
+
+## Varron, à mi-vie : deux lions de guerre jaillissent, un de chaque côté de l'arène
+func _loose_lions() -> void:
+	vstat.lions = 2
+	G.shake = maxf(G.shake, 5.0)
+	Audio.cue("metal", 0.0)
+	G.game.fx_text(gx, gy - 4, 90, "LÂCHEZ LES LIONS !", Color(1.0, 0.75, 0.3), true)
+	for d in [-1, 1]:
+		var e := Enemy.new()
+		e.setup("lion")
+		var n: int = G.game.alive_players().size()
+		if n > 1:
+			e.hp = roundi(e.hp * (1.0 + 0.35 * (n - 1)))
+			e.hp_max = e.hp
+		e.gx = G.arena_l - 50.0 if d < 0 else G.arena_r + 50.0
+		var b := G.band(clampf(e.gx, G.arena_l + 20, G.arena_r - 20), gy)
+		e.gy = lerpf(b.x, b.y, 0.3 if d < 0 else 0.75)
+		e.facing = -d
+		e.slot_y_off = 26.0 * d
+		e.attack_cd = 30 if d < 0 else 75      # l'un après l'autre : on a le temps de lire chaque bond
+		G.game.world.add_child(e)
+
+
 ## Capitaine Sel : ses coups spéciaux (true s'il en commence un, l'IA ordinaire est alors sautée)
 func _captain_tick(p: Fighter) -> bool:
 	slam_cd -= 1
@@ -963,7 +1012,7 @@ func _captain_tick(p: Fighter) -> bool:
 
 ## pas de clignotement pendant sa transformation
 func steady() -> bool:
-	return rage_t > 0
+	return rage_t > 0 or spec == "passages"
 
 
 ## Varron : à mi-vie il jette son bouclier et tire sa seconde épée ; ensuite il charge et fait ouvrir les grilles
@@ -989,7 +1038,9 @@ func _varron_tick(p: Fighter) -> bool:
 			spd *= 1.3
 			armor = 3
 			attack_cd = 20
-			spec_cd = 90
+			spec_cd = 150
+			summon_cd = maxi(summon_cd, 900)
+			_loose_lions()
 		return true
 	if kind == "varron" and hp < hp_max * 0.5:
 		rage_t = RAGE_LEN

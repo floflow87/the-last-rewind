@@ -410,6 +410,10 @@ static func _build() -> void:
 		"e_spear": mv(26, 5, 30, 10, {
 			"hitstun": 28, "kb": 4.2, "meter": 0, "hitstop": 7, "shake": 2.0,
 			"hb": [16, 146, 34, 54]}),
+		# Lion de Varron : il se tasse, bondit et mord ; on l'évite en profondeur ou d'un saut
+		"e_pounce": mv(28, 14, 34, 10, {
+			"launch_vz": 3.2, "launch_vx": 3.0, "meter": 0, "hitstop": 7, "shake": 2.5,
+			"hb": [10, 92, 4, 50]}),
 		# Rétiaire : le trident, et le filet qui immobilise
 		"e_trident": mv(20, 5, 26, 9, {
 			"hitstun": 26, "kb": 3.4, "meter": 0, "hitstop": 6, "shake": 1.5,

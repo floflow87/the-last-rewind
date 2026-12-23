@@ -369,7 +369,7 @@ func _grab_target() -> Fighter:
 	if running or in_x != facing or gz > 0.5:
 		return null
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(e) or e.is_boss or e.entering or e.puppet or e.riding:
+		if not is_instance_valid(e) or e.is_boss or e.kind == "lion" or e.entering or e.puppet or e.riding:
 			continue
 		if not e.state in [ST.IDLE, ST.WALK, ST.HITSTUN] or e.gz > 1.0:
 			continue
@@ -390,7 +390,7 @@ func _grab_target_near() -> Fighter:
 		return null
 	var best: Fighter = null
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(e) or e.is_boss or e.entering or e.puppet or e.riding:
+		if not is_instance_valid(e) or e.is_boss or e.kind == "lion" or e.entering or e.puppet or e.riding:
 			continue
 		if not e.state in [ST.IDLE, ST.WALK, ST.HITSTUN] or e.gz > 2.0:
 			continue

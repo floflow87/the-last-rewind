@@ -592,14 +592,19 @@ func _draw_victory() -> void:
 	draw_set_transform(Vector2.ZERO)
 	# décompte ligne par ligne, chiffres qui défilent
 	var x0 := 335.0
-	var x1 := 528.0
 	var coop := not tally_heads.is_empty()
-	var cols_x := [x1 - 64.0, x1] if coop else [x1]     # bord droit de chaque colonne de chiffres
+	var crowd := tally_heads.size() > 2                 # à trois ou quatre joueurs : colonnes serrées, chiffres plus petits
+	var x1 := 548.0 if crowd else 528.0
+	var cw := 64.0 if not crowd else (46.0 if tally_heads.size() == 3 else 38.0)
+	var cols_x := [x1]                                  # bord droit de chaque colonne de chiffres
+	while cols_x.size() < tally_heads.size():
+		cols_x.push_front(float(cols_x[0]) - cw)
+	var fl := 7 if crowd else 9
 	if coop:
 		# en-têtes des colonnes : J1 · SHEIRA, J2 · WALKER, à la couleur de chaque joueur
 		for c in tally_heads.size():
 			var pc: Color = G.PLAYER_COLORS[int(tally_heads[c][0]) % G.PLAYER_COLORS.size()]
-			_str(f_num, Vector2(cols_x[c] - 62, 86), "J%d · %s" % [int(tally_heads[c][0]) + 1, tally_heads[c][1]], 6, pc, 0, HORIZONTAL_ALIGNMENT_RIGHT, 62)
+			_str(f_num, Vector2(cols_x[c] - cw + 2, 86), ("J%d · %s" % [int(tally_heads[c][0]) + 1, tally_heads[c][1]]) if not crowd else "J%d" % (int(tally_heads[c][0]) + 1), 6, pc, 0, HORIZONTAL_ALIGNMENT_RIGHT, cw - 2)
 	for i in tally.size() - 1:
 		var t0 := 40 + i * TALLY_STEP
 		if t < t0:
@@ -607,16 +612,16 @@ func _draw_victory() -> void:
 		var k := clampf((t - t0) / 18.0, 0, 1)
 		var y := 98.0 + i * 19
 		var lab: String = tally[i][0]
-		draw_string(ThemeDB.fallback_font, Vector2(x0, y), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, C_TXT)
-		var lw := ThemeDB.fallback_font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		draw_string(ThemeDB.fallback_font, Vector2(x0, y), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fl, C_TXT)
+		var lw := ThemeDB.fallback_font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fl).x
 		var dx := x0 + lw + 5
-		while dx < cols_x[0] - 52:
+		while dx < cols_x[0] - cw + 12.0:
 			draw_rect(Rect2(dx, y - 2, 1, 1), Color(C_TXT, 0.35))
 			dx += 3
 		var vals: Array = tally[i][1] if coop else [tally[i][1]]
 		for c in vals.size():
 			var v := int(vals[c] * k)
-			_str(f_num, Vector2(cols_x[c] - 60, y), ("" if i == 0 else "+ ") + _fmt(v), 11 if not coop else 10, Color("ffd166"), 1, HORIZONTAL_ALIGNMENT_RIGHT, 60)
+			_str(f_num, Vector2(cols_x[c] - 60, y), ("" if i == 0 else "+ ") + _fmt(v), 11 if not coop else (7 if crowd else 10), Color("ffd166"), 1, HORIZONTAL_ALIGNMENT_RIGHT, 60)
 	var tt := 40 + (tally.size() - 1) * TALLY_STEP
 	if t < tt:
 		return
@@ -627,7 +632,7 @@ func _draw_victory() -> void:
 	var kt := clampf((t - tt) / 25.0, 0, 1)
 	if coop:
 		for c in tally[-1][1].size():
-			_str(f_num, Vector2(cols_x[c] - 64, yt + 22), _fmt(int(tally[-1][1][c] * kt)), 14, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 64)
+			_str(f_num, Vector2(cols_x[c] - 64, yt + 22), _fmt(int(tally[-1][1][c] * kt)), 9 if crowd else 14, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 64)
 	else:
 		_str(f_num, Vector2(x1 - 140, yt + 24), _fmt(int(total * kt)), 20, Color("ffd166"), 2, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 	if t < tt + 30:

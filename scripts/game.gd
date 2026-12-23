@@ -210,6 +210,7 @@ func _ready() -> void:
 			if "varron" in w.list:
 				Enemy.preload_kind("varron")
 				Enemy.preload_kind("varron2")
+				Enemy.preload_kind("lion")
 			for bk in ["croupier", "vault", "aurelio"]:
 				if bk in w.list:
 					Enemy.preload_kind(bk)

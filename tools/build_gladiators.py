@@ -29,6 +29,7 @@ CFG = {
     "knockdown": {"v": "croupiere_2", "k": 1.067, "follow": True, "f": [36, 37, 38, 39, 41, 42, 45, 50], "fps": 14},
     "getup": {"v": "croupiere_2", "k": 1.067, "follow": True, "f": [71, 72, 74, 80, 82, 83, 84, 85, 86, 88, 90, 94, 97, 98, 99, 102], "fps": 14}}},
 "aurelio2": {"scale": 0.235, "dir": "anims_dore", "anims": {
+    "charge": {"v": "aurelio_6", "k": 0.985, "f": R(17, 31), "fps": 24, "loop": True},
     "idle": {"v": "aurelio_4", "k": 0.985, "f": R(0, 24, 3), "fps": 7, "loop": True},
     "walk": {"v": "aurelio_4", "k": 0.985, "f": R(36, 84, 2), "fps": 15, "loop": True},
     "attack": {"v": "aurelio_4", "k": 0.985, "f": [95, 97, 98, 99, 101, 105, 111, 112, 113, 114, 116, 118, 126, 136, 146, 148, 150, 152, 154, 158, 162], "fps": 14, "phases": [8, 12]},
@@ -101,7 +102,18 @@ CFG = {
     "airborne": {"v": "varron_2", "follow": True, "lift": 160, "f": [50, 51, 52], "fps": 12},
     "knockdown": {"v": "varron_2", "follow": True, "f": [54, 56, 58, 60, 61, 62, 63, 66], "fps": 14},
     "getup": {"v": "varron_2", "follow": True, "f": [99, 102, 104, 107, 110, 113, 116, 119, 124, 130, 132, 133, 134, 135, 140], "fps": 14}}},
+# lion de guerre de Varron : une seule vidéo ; k compense le lion qui rapetisse vers la fin
+"lion": {"scale": 0.165, "anims": {
+    "idle": {"v": "lion_1", "ref": 92, "k": 1.2, "follow": True, "f": [86, 88, 90, 92, 94, 96, 94, 92, 90, 88], "fps": 7, "loop": True},
+    "walk": {"v": "lion_1", "ref": 8, "follow": True, "f": R(2, 12), "fps": 21, "loop": True},
+    "attack": {"v": "lion_1", "ref": 8, "follow": True, "f": [44, 45, 46, 47, 48, 50, 53, 56, 60, 61, 62, 63, 65, 67, 70, 73, 76, 78, 79, 80, 81, 82], "fps": 14, "phases": [10, 18]},
+    "hurt": {"v": "lion_1", "ref": 8, "follow": True, "f": [44, 45, 46], "fps": 14},
+    "airborne": {"v": "lion_1", "follow": True, "lift": 150, "f": [79, 80, 81], "fps": 10},
+    "knockdown": {"v": "lion_1", "ref": 56, "follow": True, "f": [47, 48, 50, 54, 58], "fps": 14},
+    "getup": {"v": "lion_1", "ref": 56, "follow": True, "f": [58, 54, 50, 48, 47, 46, 45, 44], "fps": 14}}},
 "varron2": {"scale": 0.23, "anims": {
+    # course de charge, sabres au clair : au-delà de l'image 10, la vidéo lui invente une troisième épée
+    "charge": {"v": "varron_6", "ref": 4, "x": "body", "f": R(0, 11), "fps": 24, "loop": True},
     "idle": {"v": "varron_3", "ref": 144, "f": R(108, 144, 3), "fps": 9, "loop": True},
     "walk": {"v": "varron_4", "ref": 144, "f": R(15, 55, 2), "fps": 17, "loop": True},
     "attack": {"v": "varron_4", "ref": 144, "f": [78, 83, 84, 87, 93, 105, 108, 110, 112, 116, 121, 126, 132, 136, 138, 141], "fps": 14, "phases": [6, 9]},
@@ -140,6 +152,13 @@ def key(a, fine=False):
         if (edge > 0.4).any():
             d = np.arange(w) if side == 0 else w - 1 - np.arange(w)
             al = al * np.clip((d[None, :] - zig[:, None]) / 2.0, 0, 1)
+    top = np.where(al[1] > 0.4)[0]                    # lame coupée par le haut de la vidéo : on lui refait une pointe
+    if 0 < top.size < 60:
+        c, half = top.mean(), top.size / 2.0 + 3
+        y = np.arange(int(half * 3))[:, None]
+        x = np.arange(w)[None, :]
+        near = np.abs(x - c) < half * 3
+        al[:y.size] *= np.where(near, np.clip((y / 2.6 - np.abs(x - c - y * 0.25) + 2), 0, 1), 1)
     return np.dstack([a, al * 255])
 
 
@@ -172,6 +191,8 @@ def build(k, cfg, tmp):
     for name, s in cfg["anims"].items():
         fr = frames(s["v"], s["f"], tmp, k == "net")
         fx, ground = feet(frames(s["v"], [s.get("ref", 0)], tmp)[0])
+        if s.get("x") == "body":                     # sur place, mais les pieds courent : milieu du corps sur toute la boucle
+            s["x"] = float(np.mean([body_x(q[..., 3]) for q in fr])) - off / s.get("k", 1)
         for ex0, ey0, ex1, ey1 in s.get("erase", []):
             for r in fr:
                 r[ey0:ey1, ex0:ex1, 3] = 0

@@ -1,5 +1,18 @@
 {
  "anims": {
+  "charge": {
+   "file": "aurelio2_charge.png",
+   "frames": 14,
+   "w": 138,
+   "h": 119,
+   "origin": [
+    45,
+    118
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 3
+  },
   "idle": {
    "file": "aurelio2_idle.png",
    "frames": 8,
