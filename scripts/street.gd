@@ -340,7 +340,7 @@ func _fall_tick(fa: Array) -> void:
 		p._fpx = p.gx
 		p._fpy = p.gy
 		lose = p.hp + 1
-		G.game.fx_text(p.gx, p.gy - 50, 70, "TOMBÉ DANS LE VIDE", G.C_DANGER)
+		G.game.fx_text(p.gx, p.gy - 50, 70, "UNE VIE PERDUE !", G.C_DANGER)
 	else:
 		G.game.fx_text(p.gx, p.gy - 50, 70, "-50 %", G.C_DANGER)
 	G.shake = maxf(G.shake, 4.0)

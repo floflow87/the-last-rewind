@@ -277,6 +277,37 @@ al[:yb, :cw, 3] = np.where(fr[:yb, :cw, 3] > 0, 255 * (al[:yb, :cw, 3] > 0), al[
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.endswith((".png", ".import")): os.remove(os.path.join(OUT, f))
+# treuil : les poulies peintes laissent la place à de vraies roues qui tournent (planche 23_roues) ; leur support reste devant
+sup = np.zeros_like(al)
+for flip in (False, True):
+    v = al[:, ::-1] if flip else al; w_ = sup[:, ::-1] if flip else sup
+    m_ = Image.new("L", (al.shape[1], al.shape[0])); md = ImageDraw.Draw(m_); md.ellipse([100, 226, 184, 326], fill=255)
+    md.polygon([(80, 336), (80, 420), (240, 420), (240, 283)], fill=0)
+    b_ = Image.new("L", m_.size); bd_ = ImageDraw.Draw(b_); bd_.polygon([(150, 262), (164, 262), (182, 330), (130, 330)], fill=255)
+    m_, b_ = np.asarray(m_) > 0, np.asarray(b_) > 0
+    w_[b_] = v[b_]; v[m_ & ~b_] = 0
+Image.fromarray(sup).crop((0, 200, al.shape[1], 360)).save(os.path.join(OUT, "treuil_support.png"))
+# traverse d'acier qui porte le treuil, d'un montant arrière à l'autre
+bw, bh = X(404), X(20); tr_ = Image.new("RGBA", (bw, bh)); td = ImageDraw.Draw(tr_)
+td.rectangle([0, 4, bw - 1, bh - 5], fill=(12, 20, 24, 255)); td.rectangle([0, 6, bw - 1, bh - 7], fill=(24, 52, 50, 255))
+td.rectangle([0, 6, bw - 1, 9], fill=(70, 118, 102, 255)); td.rectangle([0, 10, bw - 1, 12], fill=(38, 78, 70, 255))
+td.rectangle([0, bh - 12, bw - 1, bh - 7], fill=(14, 32, 34, 255))
+for x in [0, bw - 40] + [X(202 + q) - 20 for q in (-140, -84, 0, 84, 140)]:
+    td.rectangle([x, 0, x + 39, bh - 1], fill=(48, 28, 20, 255)); td.rectangle([x + 2, 2, x + 37, bh - 3], fill=(172, 118, 52, 255))
+    td.rectangle([x + 2, 2, x + 37, 5], fill=(236, 188, 104, 255)); td.rectangle([x + 2, bh - 7, x + 37, bh - 3], fill=(112, 70, 36, 255))
+    for q in (8, 30): td.ellipse([x + q - 3, bh // 2 - 3, x + q + 2, bh // 2 + 2], fill=(92, 56, 30, 255))
+tr_.save(os.path.join(OUT, "treuil_traverse.png"))
+RW = np.asarray(src("23_roues", False)).copy()
+for nm, x0_, x1_, y0_, y1_, teeth, ru in (("engrenage", 100, 756, 438, 1094, 48, 36.0), ("poulie", 842, 1501, 436, 1095, 0, 24.0), ("acier", 1591, 2116, 502, 1030, 32, 24.0), ("pignon", 2205, 2618, 561, 974, 16, 12.0)):
+    cx_, cy_ = (x0_ + x1_) / 2, (y0_ + y1_) / 2; r_ = (x1_ - x0_ + 1) / 2; h_ = int(r_) + 6
+    w_ = Image.fromarray(RW).crop((round(cx_ - h_), round(cy_ - h_), round(cx_ + h_), round(cy_ + h_)))
+    if teeth:                                                    # une dent pile à l'angle 0 : les roues engrènent sans se chevaucher
+        t_ = np.arange(7200) * 2 * np.pi / 7200; A_ = np.asarray(w_)[..., 3] > 128
+        sg = A_[(h_ + r_ * .955 * np.sin(t_)).round().astype(int), (h_ + r_ * .955 * np.cos(t_)).round().astype(int)]
+        ph = np.angle(np.sum(sg * np.exp(1j * teeth * t_))) / teeth
+        w_ = w_.rotate(np.degrees(ph), Image.BICUBIC)
+    k_ = (ru * (1 + 1.1 / (teeth / 6)) if teeth else ru) / r_; n_ = round(2 * h_ * k_ * 4)      # rayon primitif = ru ; 4 px par unité
+    dim(w_.resize((n_, n_), Image.LANCZOS), 0.92, 0.95).save(os.path.join(OUT, "roue_%s.png" % nm))
 Image.fromarray(al).save(os.path.join(OUT, "lift.png")); Image.fromarray(fr).save(os.path.join(OUT, "lift_front.png"))
 dock.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, "lift_dock.png"))
 # ascenseurs jumeaux : la même plateforme, dont le tronçon central se décroche au départ
