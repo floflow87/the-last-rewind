@@ -47,50 +47,50 @@
   "hurt": {
    "file": "lion_hurt.png",
    "frames": 3,
-   "w": 120,
-   "h": 56,
+   "w": 85,
+   "h": 106,
    "origin": [
-    70,
-    54
+    33,
+    100
    ],
-   "fps": 14,
+   "fps": 12,
    "loop": false,
    "res": 3
   },
   "airborne": {
    "file": "lion_airborne.png",
-   "frames": 3,
-   "w": 106,
-   "h": 67,
+   "frames": 10,
+   "w": 118,
+   "h": 101,
    "origin": [
-    60,
-    58
-   ],
-   "fps": 10,
-   "loop": false,
-   "res": 3
-  },
-  "knockdown": {
-   "file": "lion_knockdown.png",
-   "frames": 5,
-   "w": 111,
-   "h": 48,
-   "origin": [
-    61,
-    47
+    41,
+    74
    ],
    "fps": 14,
    "loop": false,
    "res": 3
   },
+  "knockdown": {
+   "file": "lion_knockdown.png",
+   "frames": 11,
+   "w": 134,
+   "h": 65,
+   "origin": [
+    49,
+    64
+   ],
+   "fps": 20,
+   "loop": false,
+   "res": 3
+  },
   "getup": {
    "file": "lion_getup.png",
-   "frames": 8,
-   "w": 120,
-   "h": 56,
+   "frames": 15,
+   "w": 157,
+   "h": 68,
    "origin": [
-    70,
-    55
+    72,
+    63
    ],
    "fps": 14,
    "loop": false,

@@ -102,15 +102,16 @@ CFG = {
     "airborne": {"v": "varron_2", "follow": True, "lift": 160, "f": [50, 51, 52], "fps": 12},
     "knockdown": {"v": "varron_2", "follow": True, "f": [54, 56, 58, 60, 61, 62, 63, 66], "fps": 14},
     "getup": {"v": "varron_2", "follow": True, "f": [99, 102, 104, 107, 110, 113, 116, 119, 124, 130, 132, 133, 134, 135, 140], "fps": 14}}},
-# lion de guerre de Varron : une seule vidéo ; k compense le lion qui rapetisse vers la fin
+# lion de guerre de Varron ; k compense le lion qui rapetisse vers la fin
 "lion": {"scale": 0.165, "anims": {
     "idle": {"v": "lion_1", "ref": 92, "k": 1.2, "follow": True, "f": [86, 88, 90, 92, 94, 96, 94, 92, 90, 88], "fps": 7, "loop": True},
     "walk": {"v": "lion_1", "ref": 8, "follow": True, "f": R(2, 12), "fps": 21, "loop": True},
     "attack": {"v": "lion_1", "ref": 8, "follow": True, "f": [44, 45, 46, 47, 48, 50, 53, 56, 60, 61, 62, 63, 65, 67, 70, 73, 76, 78, 79, 80, 81, 82], "fps": 14, "phases": [10, 18]},
-    "hurt": {"v": "lion_1", "ref": 8, "follow": True, "f": [44, 45, 46], "fps": 14},
-    "airborne": {"v": "lion_1", "follow": True, "lift": 150, "f": [79, 80, 81], "fps": 10},
-    "knockdown": {"v": "lion_1", "ref": 56, "follow": True, "f": [47, 48, 50, 54, 58], "fps": 14},
-    "getup": {"v": "lion_1", "ref": 56, "follow": True, "f": [58, 54, 50, 48, 47, 46, 45, 44], "fps": 14}}},
+    # lion_2 (480p, agrandie) : les images 0 à 19 sont un gros plan, inutilisables
+    "hurt": {"v": "lion_2", "ref": 21, "k": 1.2, "follow": True, "f": [20, 22, 24], "fps": 12},
+    "airborne": {"v": "lion_2", "k": 1.2, "follow": True, "lift": 120, "f": R(25, 35, 1), "fps": 14},
+    "knockdown": {"v": "lion_2", "ref": 50, "k": 1.2, "follow": True, "f": [35, 36, 37, 39, 40, 41, 42, 43, 44, 46, 50], "fps": 20},
+    "getup": {"v": "lion_2", "ref": 90, "k": 1.2, "follow": True, "f": [56, 60, 61, 62, 63, 64, 66, 70, 73, 75, 77, 78, 79, 80, 82], "fps": 14}}},
 "varron2": {"scale": 0.23, "anims": {
     # course de charge, sabres au clair : au-delà de l'image 10, la vidéo lui invente une troisième épée
     "charge": {"v": "varron_6", "ref": 4, "x": "body", "f": R(0, 11), "fps": 24, "loop": True},
@@ -176,7 +177,7 @@ def frames(video, idx, tmp, fine=False):
     d = os.path.join(tmp, video)
     if not os.path.isdir(d):
         os.makedirs(d)
-        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "docs", "higgsfield", DIR, video + ".mp4"), "-start_number", "0", os.path.join(d, "f%03d.png")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "docs", "higgsfield", DIR, video + ".mp4"), *(["-vf", "scale=1280:720:flags=lanczos"] if video == "lion_2" else []), "-start_number", "0", os.path.join(d, "f%03d.png")], check=True)
     return [key(np.asarray(Image.open(os.path.join(d, "f%03d.png" % i)).convert("RGB")), fine) for i in idx]
 
 
