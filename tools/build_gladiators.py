@@ -5,6 +5,7 @@ Chaque image est recentrée sur le corps ("follow") quand la vidéo déplace le 
 import json, os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy import ndimage
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "characters", "enemies")
@@ -17,6 +18,50 @@ def R(a, b, s=1):
 
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
+# Métro (vidéos 480p agrandies)
+"batter": {"scale": 0.19, "dir": "anims_metro", "anims": {
+    "idle": {"v": "batteur_1", "f": R(0, 57, 5), "fps": 8, "loop": True},
+    "walk": {"v": "batteur_1", "f": R(62, 94, 2), "fps": 15, "loop": True},
+    "attack": {"v": "batteur_2", "f": [4, 6, 8, 12, 16, 18, 20, 22, 24, 28, 34, 37, 38, 40], "fps": 14, "phases": [6, 9]},
+    "smash": {"v": "batteur_2", "f": [44, 46, 48, 52, 58, 64, 66, 68, 70, 72, 78, 84, 89, 92, 95], "fps": 14, "phases": [7, 9]},
+    "hurt": {"v": "batteur_3", "f": [4, 10, 16], "fps": 14},
+    "airborne": {"v": "batteur_3", "follow": True, "lift": 140, "f": [20, 24, 30, 36, 39, 41], "fps": 12},
+    "knockdown": {"v": "batteur_3", "follow": True, "f": [42, 43, 44, 45, 47, 50], "fps": 14},
+    "getup": {"v": "batteur_3", "follow": True, "f": [74, 76, 78, 80, 82, 84, 86, 87, 88, 92], "fps": 14}}},
+"chains": {"scale": 0.212, "dir": "anims_metro", "anims": {
+    "idle": {"v": "colosse_1", "f": R(0, 60, 5), "fps": 8, "loop": True},
+    "walk": {"v": "colosse_1", "plant": True, "f": R(64, 96, 2), "fps": 13, "loop": True},
+    "attack": {"v": "colosse_2", "f": [2, 6, 10, 11, 12, 13, 14, 16, 18, 22, 30, 36, 38, 40], "fps": 14, "phases": [6, 9]},
+    "smash": {"v": "colosse_2", "f": [46, 48, 50, 52, 56, 62, 68, 70, 72, 74, 80, 88, 91, 92, 94, 96], "fps": 14, "phases": [7, 9]},
+    "hurt": {"v": "colosse_3", "solo": True, "f": [8, 12, 18], "fps": 14},
+    "airborne": {"v": "colosse_3", "follow": True, "lift": 150, "f": [22, 26, 30, 34, 36, 38], "fps": 12},
+    "knockdown": {"v": "colosse_3", "follow": True, "f": [39, 40, 42, 44, 48], "fps": 14},
+    "getup": {"v": "colosse_3", "follow": True, "f": [72, 74, 78, 80, 82, 84, 86, 87, 88, 92], "fps": 14}}},
+# boss_2 est cadrée plus serré et coupe la semelle : "pad" rallonge les bottes de quelques pixels
+"rail": {"scale": 0.235, "dir": "anims_metro", "anims": {
+    "idle": {"v": "boss_1", "f": R(0, 57, 5), "fps": 8, "loop": True},
+    "walk": {"v": "boss_1", "follow": True, "f": R(70, 94, 2), "fps": 14, "loop": True},
+    "attack": {"v": "boss_2", "k": 0.676, "pad": 32, "ref": 48, "f": [2, 6, 8, 12, 16, 19, 20, 22, 24, 28, 34, 40, 44, 46, 48], "fps": 14, "phases": [7, 10]},
+    "thrust": {"v": "boss_2", "k": 0.676, "pad": 32, "ref": 48, "f": [48, 50, 52, 56, 60, 62, 63, 64, 66, 70, 74, 78, 80, 82, 84], "fps": 14, "phases": [7, 9]},
+    "slam": {"v": "boss_4", "f": [2, 4, 6, 8, 14, 18, 20, 22, 24, 28, 32, 34, 40, 46, 48, 94, 95, 96], "fps": 14, "phases": [7, 9]},
+    "order": {"v": "boss_4", "f": [50, 51, 52, 53, 54, 58, 62, 66, 67, 68, 70, 74, 78, 84, 90, 91, 92, 93, 94, 96], "fps": 14},
+    "charge": {"v": "boss_5", "ref": 2, "x": "body", "f": R(0, 6), "fps": 24, "loop": True},
+    "rage": {"v": "boss_6", "f": [0, 2, 4, 8, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 31, 32, 34, 40], "fps": 14},
+    "leap": {"v": "boss_6", "f": [42, 44, 46, 48, 50, 52, 54, 58, 62, 64, 65, 66, 68, 70, 74, 76, 78, 80, 82, 84], "fps": 14, "phases": [10, 13]},
+    "hurt": {"v": "boss_3", "f": [4, 6, 9], "fps": 14},
+    "airborne": {"v": "boss_3", "follow": True, "lift": 150, "f": [12, 18, 24, 28, 32, 35], "fps": 12},
+    "knockdown": {"v": "boss_3", "follow": True, "f": [36, 38, 40, 42, 44, 46, 48], "fps": 14},
+    "getup": {"v": "boss_3", "follow": True, "f": [72, 73, 74, 76, 78, 80, 84, 86, 88, 90], "fps": 14}}},
+# patineuse_1 : les images 0 à 56 sont un gros plan, et un trait noir court sous les roulettes ensuite
+"roller": {"scale": 0.175, "dir": "anims_metro", "anims": {
+    "idle": {"v": "patineuse_2", "f": [0, 2, 4, 6, 8, 6, 4, 2], "fps": 6, "loop": True},
+    "walk": {"v": "patineuse_1", "ref": 76, "x": "body", "k": 0.8, "ground": 638, "erase": [[0, 637, 1280, 720]], "f": R(76, 88), "fps": 16, "loop": True},
+    "attack": {"v": "patineuse_2", "f": [8, 10, 11, 12, 16, 18, 19, 20, 22, 26, 32, 35, 36, 38, 40], "fps": 14, "phases": [7, 10]},
+    "tackle": {"v": "patineuse_2", "f": [40, 41, 42, 46, 52, 58, 66, 68, 70, 74, 80, 86, 90, 91, 92, 95], "fps": 14, "phases": [7, 13]},
+    "hurt": {"v": "patineuse_3", "follow": True, "solo": True, "plant": True, "f": [7], "fps": 14},
+    "airborne": {"v": "patineuse_3", "follow": True, "solo": True, "lift": 140, "f": [9, 12, 16, 22, 26, 30, 33], "fps": 12},
+    "knockdown": {"v": "patineuse_3", "follow": True, "f": [36, 37, 38, 40, 43, 46, 48, 52], "fps": 14},
+    "getup": {"v": "patineuse_3", "follow": True, "f": [66, 68, 70, 72, 74, 78, 80, 82, 86, 88, 90, 92], "fps": 14}}},
 # "k" : la vidéo montre le personnage un peu plus petit que la première ; on compense
 "croupier": {"scale": 0.193, "dir": "anims_dore", "anims": {
     "idle": {"v": "croupiere_1", "f": R(0, 36, 3), "fps": 9, "loop": True},
@@ -177,7 +222,7 @@ def frames(video, idx, tmp, fine=False):
     d = os.path.join(tmp, video)
     if not os.path.isdir(d):
         os.makedirs(d)
-        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "docs", "higgsfield", DIR, video + ".mp4"), *(["-vf", "scale=1280:720:flags=lanczos"] if video == "lion_2" else []), "-start_number", "0", os.path.join(d, "f%03d.png")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "docs", "higgsfield", DIR, video + ".mp4"), "-vf", "scale=1280:720:flags=lanczos", "-start_number", "0", os.path.join(d, "f%03d.png")], check=True)
     return [key(np.asarray(Image.open(os.path.join(d, "f%03d.png" % i)).convert("RGB")), fine) for i in idx]
 
 
@@ -191,12 +236,24 @@ def build(k, cfg, tmp):
     off = body_x(i0[..., 3]) - feet(i0)[0]
     for name, s in cfg["anims"].items():
         fr = frames(s["v"], s["f"], tmp, k == "net")
-        fx, ground = feet(frames(s["v"], [s.get("ref", 0)], tmp)[0])
+        rf = frames(s["v"], [s.get("ref", 0)], tmp)[0]
+        if "pad" in s:                               # la bande du bas s'étire vers le bas : les bottes retrouvent leur semelle
+            def sole(r, n=s["pad"], b=36):
+                r[-3:] = r[-6:-3]
+                e = np.dstack([np.asarray(Image.fromarray(r[-b:, :, c]).resize((r.shape[1], b + n), Image.BILINEAR)) for c in range(4)])
+                e[-3:, :, 3] *= 0.4
+                return np.vstack([r[:-b], e])
+            fr, rf = [sole(r) for r in fr], sole(rf)
+        fx, ground = feet(rf)
         if s.get("x") == "body":                     # sur place, mais les pieds courent : milieu du corps sur toute la boucle
             s["x"] = float(np.mean([body_x(q[..., 3]) for q in fr])) - off / s.get("k", 1)
         for ex0, ey0, ex1, ey1 in s.get("erase", []):
             for r in fr:
                 r[ey0:ey1, ex0:ex1, 3] = 0
+        if s.get("solo"):                            # éclats d'impact peints par la vidéo : on ne garde que le personnage
+            for r in fr:
+                lb, n_ = ndimage.label(r[..., 3] > 40)
+                if n_ > 1: r[..., 3] *= ndimage.binary_dilation(lb == 1 + np.argmax(ndimage.sum(r[..., 3], lb, range(1, n_ + 1))), iterations=2)
         crops = []
         for j, n in enumerate(s["f"]):               # carte déjà partie : c'est le jeu qui la dessine
             if n in s.get("erase_from", {}):
@@ -205,6 +262,8 @@ def build(k, cfg, tmp):
             al = r[..., 3]
             ax = body_x(al) - off / s.get("k", 1) if s.get("follow") else s.get("x", fx)
             ay = s.get("ground", ground)
+            if s.get("plant"):                       # la vidéo le fait sautiller : chaque image repose sur le sol
+                ay = feet(r)[1]
             if "lift" in s:                         # en l'air : hauteur du corps constante, le jeu gère l'altitude
                 rows = np.where((al > 128).sum(1) > 40)[0]
                 ay = (rows.min() + rows.max()) / 2 + s["lift"]

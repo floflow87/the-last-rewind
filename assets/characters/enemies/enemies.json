@@ -259,5 +259,41 @@
    67,
    63
   ]
+ },
+ "batter": {
+  "file": "batter/batter_idle.png",
+  "w": 103,
+  "h": 82,
+  "origin": [
+   31,
+   80
+  ]
+ },
+ "chains": {
+  "file": "chains/chains_idle.png",
+  "w": 87,
+  "h": 94,
+  "origin": [
+   35,
+   93
+  ]
+ },
+ "roller": {
+  "file": "roller/roller_idle.png",
+  "w": 60,
+  "h": 75,
+  "origin": [
+   28,
+   74
+  ]
+ },
+ "rail": {
+  "file": "rail/rail_idle.png",
+  "w": 105,
+  "h": 106,
+  "origin": [
+   34,
+   104
+  ]
  }
 }

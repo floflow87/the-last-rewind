@@ -1,0 +1,192 @@
+{
+ "anims": {
+  "idle": {
+   "file": "rail_idle.png",
+   "frames": 12,
+   "w": 105,
+   "h": 106,
+   "origin": [
+    34,
+    104
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "rail_walk.png",
+   "frames": 12,
+   "w": 113,
+   "h": 108,
+   "origin": [
+    43,
+    108
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "rail_attack.png",
+   "frames": 15,
+   "w": 199,
+   "h": 121,
+   "origin": [
+    61,
+    120
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    7,
+    10
+   ]
+  },
+  "thrust": {
+   "file": "rail_thrust.png",
+   "frames": 15,
+   "w": 197,
+   "h": 102,
+   "origin": [
+    54,
+    100
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    7,
+    9
+   ]
+  },
+  "slam": {
+   "file": "rail_slam.png",
+   "frames": 18,
+   "w": 135,
+   "h": 153,
+   "origin": [
+    63,
+    150
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    9
+   ]
+  },
+  "order": {
+   "file": "rail_order.png",
+   "frames": 20,
+   "w": 136,
+   "h": 152,
+   "origin": [
+    64,
+    150
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "charge": {
+   "file": "rail_charge.png",
+   "frames": 6,
+   "w": 159,
+   "h": 118,
+   "origin": [
+    68,
+    116
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 3
+  },
+  "rage": {
+   "file": "rail_rage.png",
+   "frames": 19,
+   "w": 128,
+   "h": 111,
+   "origin": [
+    56,
+    110
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "leap": {
+   "file": "rail_leap.png",
+   "frames": 20,
+   "w": 201,
+   "h": 154,
+   "origin": [
+    72,
+    150
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    10,
+    13
+   ]
+  },
+  "hurt": {
+   "file": "rail_hurt.png",
+   "frames": 3,
+   "w": 113,
+   "h": 105,
+   "origin": [
+    59,
+    103
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "rail_airborne.png",
+   "frames": 6,
+   "w": 138,
+   "h": 68,
+   "origin": [
+    64,
+    69
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "rail_knockdown.png",
+   "frames": 7,
+   "w": 146,
+   "h": 77,
+   "origin": [
+    69,
+    73
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "rail_getup.png",
+   "frames": 10,
+   "w": 140,
+   "h": 107,
+   "origin": [
+    62,
+    103
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "roller_idle.png",
+   "frames": 8,
+   "w": 60,
+   "h": 75,
+   "origin": [
+    28,
+    74
+   ],
+   "fps": 6,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "roller_walk.png",
+   "frames": 12,
+   "w": 89,
+   "h": 75,
+   "origin": [
+    48,
+    74
+   ],
+   "fps": 16,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "roller_attack.png",
+   "frames": 15,
+   "w": 110,
+   "h": 99,
+   "origin": [
+    28,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    10
+   ]
+  },
+  "tackle": {
+   "file": "roller_tackle.png",
+   "frames": 16,
+   "w": 151,
+   "h": 83,
+   "origin": [
+    53,
+    82
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    13
+   ]
+  },
+  "hurt": {
+   "file": "roller_hurt.png",
+   "frames": 1,
+   "w": 99,
+   "h": 62,
+   "origin": [
+    50,
+    60
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "roller_airborne.png",
+   "frames": 7,
+   "w": 103,
+   "h": 63,
+   "origin": [
+    51,
+    55
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "roller_knockdown.png",
+   "frames": 8,
+   "w": 110,
+   "h": 61,
+   "origin": [
+    56,
+    59
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "roller_getup.png",
+   "frames": 12,
+   "w": 107,
+   "h": 76,
+   "origin": [
+    53,
+    74
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}
