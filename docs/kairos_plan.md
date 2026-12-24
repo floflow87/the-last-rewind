@@ -15,7 +15,7 @@ Longueur : le double des autres Strates (environ 19 000 unités, 24 vagues, un m
 | 5. Le labo des légendes | Des cuves libèrent des ennemis de la Cité (aucun ennemi ni boss d'un autre monde). Cuves cassables avant l'ouverture. |
 | 6. Mini-boss | Deux Exos en même temps, avec le pont roulant du labo qui lâche des caisses. Point de reprise. |
 | 7. La colonne | Montée en pesanteur faible : sauts très hauts, plateformes flottantes. |
-| 8. Les archives du temps | Vitrines des mondes déjà traversés ; des failles changent l'époque du décor et des ennemis en plein combat. |
+| 8. Les archives du temps | Vitrines ; des failles relèvent les ennemis battus en plein combat. |
 | 9. Le réacteur | Passerelles au-dessus du vide, décharges annoncées au sol, tapis roulants qui repoussent. |
 | 10. La passerelle | En plein ciel : des dalles de lumière s'éteignent après un préavis. Une chute coûte une vie. |
 | 11. L'antichambre | Vague finale : un ennemi de chaque sorte. |
