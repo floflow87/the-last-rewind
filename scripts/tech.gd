@@ -63,7 +63,7 @@ func _open(p) -> bool:
 func _blast(r: Vector2, m: String, h: float) -> void:
 	Audio.cue("shotgun", -4.0, 0.3)
 	G.shake = maxf(G.shake, 5.0)
-	G.game.fx_sheet("explosion", gx, gy + 3, h, randf() < 0.5)
+	G.game.fx_sheet("explosion", gx, gy + 3, h, randf() < 0.5, false, false, true)
 	for p in G.game.players:
 		if _open(p) and p.gz < 46.0 and Vector2((p.gx - gx) / r.x, (p.gy - gy) / r.y).length() < 1.0:
 			_hit(p, m)

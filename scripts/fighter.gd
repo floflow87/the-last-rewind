@@ -337,7 +337,7 @@ func token_release() -> void:
 func air_physics() -> bool:
 	gx += vx
 	gz += vz
-	vz -= G.GRAV * minf(1.6, 1.0 + juggles * 0.03)   # la gravité augmente doucement avec les jongles
+	vz -= G.grav * minf(1.6, 1.0 + juggles * 0.03)   # la gravité augmente doucement avec les jongles
 
 	# rebond sur les bords de l'arène (à la Streets of Rage 4)
 	if (gx < G.arena_l + 10 and vx < -2.5) or (gx > G.arena_r - 10 and vx > 2.5):

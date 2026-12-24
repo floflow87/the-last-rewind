@@ -19,6 +19,7 @@ var v := 0.0
 var dist := 0.0
 var res := 2.0
 var tex := {}
+var sky := false             # Cité Kairos : des plateformes qui volent, la ville est dessinée par kairos.gd
 var streaks: Array = []
 var gaps: Array = []         # vides à sauter : après le quai, puis entre deux voitures ([gauche, droite])
 var gate := -1.0             # barrière du bout du quai : on l'enjambe, puis on saute sur le toit
@@ -42,7 +43,8 @@ func setup(d: Dictionary, lvl: String, r: float) -> void:
 	gaps = d.get("gaps", [])
 	gate = d.get("gate", -1.0)
 	gate_w = d.get("gate_w", 0.0)
-	for n in ["horizon", "immeubles", "viaduc", "voie", "tunnel", "bouche"]:
+	sky = d.get("sky", false)
+	for n in ([] if sky else ["horizon", "immeubles", "viaduc", "voie", "tunnel", "bouche"]):
 		tex[n] = G.load_texture(lvl + "ride_%s.png" % n)
 	for i in 14:
 		streaks.append(Vector2(randf() * 700.0, randf_range(-160.0, 20.0)))
@@ -92,6 +94,9 @@ func _band(n: String, y: float, par: float, spd: float) -> void:
 func _draw() -> void:
 	if G.game == null:
 		return
+	if sky:
+		_draw_wind()
+		return
 	var cy: float = G.game.cam_y
 	_band("horizon", cy * 0.75 + 130.0, 0.12, 0.05)
 	_band("immeubles", cy * 0.5 + 196.0, 0.35, 0.34)
@@ -128,7 +133,11 @@ func _draw() -> void:
 			# ombre portée des bouts de voiture
 			draw_polygon(PackedVector2Array([Vector2(s[0], via + 8), Vector2(s[0] + s[1], via + 8), Vector2(s[0] + s[1], top + 168), Vector2(s[0], top + 168)]),
 				PackedColorArray([Color(0, 0, 0, 0.7), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.7)]))
-	# l'air file entre la ville et la rame
+	_draw_wind()
+
+
+## L'air file entre la ville et la rame
+func _draw_wind() -> void:
 	if v > 3.0:
 		for s in streaks:
 			var x: float = G.game.cam_x + 660.0 - fposmod(s.x + dist * 2.4, 720.0)

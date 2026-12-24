@@ -1,0 +1,768 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "void_text": "DANS LE VIDE !",
+ "cell_tex": "kairos_cuve",
+ "cell_h": 22,
+ "cell_kinds": [
+  "c_captain",
+  "c_varron",
+  "c_aurelio",
+  "c_rail"
+ ],
+ "regions": [
+  {
+   "x0": 0,
+   "x1": 7294,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 7294,
+   "x1": 9608,
+   "top": 258,
+   "h": 104,
+   "cam_dy": 36,
+   "void": true
+  },
+  {
+   "x0": 9608,
+   "x1": 12236,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 12236,
+   "x1": 12876,
+   "top": 246,
+   "h": 104,
+   "lift": -454
+  },
+  {
+   "x0": 12876,
+   "x1": 16728,
+   "top": -454,
+   "h": 104
+  },
+  {
+   "x0": 16728,
+   "x1": 19158,
+   "top": -454,
+   "h": 100,
+   "cam_dy": 24,
+   "void": true
+  },
+  {
+   "x0": 19158,
+   "x1": 20659,
+   "top": -454,
+   "h": 104
+  }
+ ],
+ "interiors": [
+  [
+   0,
+   20659
+  ]
+ ],
+ "posts": [
+  [
+   7222.291666666667,
+   258.6666666666667,
+   "barriere_0"
+  ],
+  [
+   7233.875,
+   277.3333333333333,
+   "barriere_1"
+  ],
+  [
+   7245.458333333333,
+   296.0,
+   "barriere_2"
+  ],
+  [
+   7257.041666666667,
+   314.6666666666667,
+   "barriere_3"
+  ],
+  [
+   7268.625,
+   333.3333333333333,
+   "barriere_4"
+  ],
+  [
+   7280.208333333333,
+   352.0,
+   "barriere_5"
+  ]
+ ],
+ "ride": {
+  "x0": 7360,
+  "x1": 9608,
+  "top": 258,
+  "via": 246,
+  "sky": true,
+  "from": 10,
+  "to": 12,
+  "gate": 7216.5,
+  "gate_w": 69.5,
+  "gaps": [
+   [
+    7294,
+    7360
+   ],
+   [
+    8060,
+    8134
+   ],
+   [
+    8834,
+    8908
+   ]
+  ]
+ },
+ "lifts": [
+  {
+   "region": 3,
+   "wave": 17,
+   "back": 0,
+   "speed": 0.55,
+   "img": "lift"
+  }
+ ],
+ "waves": [
+  {
+   "trigger": 300,
+   "list": [
+    "guard",
+    "tracker",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 900,
+   "list": [
+    "tracker",
+    "raptor",
+    "guard",
+    "tracker"
+   ]
+  },
+  {
+   "trigger": 1650,
+   "list": [
+    "guard",
+    "tracker",
+    "raptor",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 3060,
+   "list": [
+    "hound",
+    "hound",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 3700,
+   "list": [
+    "hound",
+    "chemist",
+    "hound",
+    "tracker"
+   ]
+  },
+  {
+   "trigger": 4300,
+   "list": [
+    "chemist",
+    "guard",
+    "hound",
+    "hound"
+   ]
+  },
+  {
+   "trigger": 4900,
+   "list": [
+    "sniper",
+    "guard",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 5510,
+   "list": [
+    "tracker",
+    "sniper",
+    "guard",
+    "tracker"
+   ]
+  },
+  {
+   "trigger": 6274,
+   "list": [
+    "flyer",
+    "guard",
+    "tracker"
+   ]
+  },
+  {
+   "trigger": 6874,
+   "list": [
+    "flyer",
+    "flyer",
+    "sniper",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 7622,
+   "list": [
+    "flyer",
+    "tracker",
+    "flyer",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 8034,
+   "list": [
+    "tracker",
+    "flyer",
+    "raptor",
+    "tracker",
+    "flyer"
+   ],
+   "lock": 7777
+  },
+  {
+   "trigger": 8808,
+   "list": [
+    "guard",
+    "flyer",
+    "raptor",
+    "flyer",
+    "tracker"
+   ],
+   "lock": 8551
+  },
+  {
+   "trigger": 9908,
+   "list": [
+    "c_captain",
+    "chemist",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 10508,
+   "list": [
+    "c_aurelio",
+    "chemist",
+    "hound",
+    "c_varron"
+   ]
+  },
+  {
+   "trigger": 11108,
+   "list": [
+    "c_rail",
+    "c_varron",
+    "chemist",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 11856,
+   "list": [
+    "exo",
+    "exo"
+   ],
+   "lock": 11596
+  },
+  {
+   "trigger": 12536,
+   "list": [
+    "flyer",
+    "raptor",
+    "tracker",
+    "flyer",
+    "guard",
+    "flyer"
+   ]
+  },
+  {
+   "trigger": 13176,
+   "list": [
+    "guard",
+    "tracker",
+    "sniper",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 14026,
+   "list": [
+    "hound",
+    "guard",
+    "tracker",
+    "sniper",
+    "guard"
+   ]
+  },
+  {
+   "trigger": 15037,
+   "list": [
+    "exo",
+    "chemist",
+    "tracker"
+   ]
+  },
+  {
+   "trigger": 15907,
+   "list": [
+    "guard",
+    "exo",
+    "flyer",
+    "hound",
+    "hound"
+   ]
+  },
+  {
+   "trigger": 17248,
+   "list": [
+    "flyer",
+    "raptor",
+    "tracker"
+   ],
+   "lock": 16978
+  },
+  {
+   "trigger": 17938,
+   "list": [
+    "flyer",
+    "raptor",
+    "flyer",
+    "sniper"
+   ],
+   "lock": 17683.0
+  },
+  {
+   "trigger": 19488,
+   "list": [
+    "guard",
+    "tracker",
+    "hound",
+    "chemist",
+    "sniper",
+    "flyer",
+    "raptor",
+    "exo"
+   ],
+   "lock": 19218
+  },
+  {
+   "trigger": 20219,
+   "list": [
+    "regent"
+   ],
+   "lock": 20019
+  }
+ ],
+ "cells": [
+  [
+   10038,
+   262,
+   0,
+   1
+  ],
+  [
+   10568,
+   262,
+   0,
+   1
+  ],
+  [
+   10848,
+   262,
+   0,
+   1
+  ],
+  [
+   11168,
+   262,
+   0,
+   1
+  ],
+  [
+   11448,
+   262,
+   0,
+   1
+  ]
+ ],
+ "kairos": {
+  "scan": [
+   {
+    "x0": 420,
+    "x1": 1060,
+    "gun": 700
+   },
+   {
+    "x0": 1420,
+    "x1": 2060,
+    "gun": 1820
+   }
+  ],
+  "spray": [
+   {
+    "x0": 2840,
+    "x1": 4620,
+    "top": 246
+   }
+  ],
+  "laser": [
+   [
+    4990,
+    0
+   ],
+   [
+    5220,
+    1
+   ],
+   [
+    5600,
+    0
+   ],
+   [
+    5830,
+    1
+   ]
+  ],
+  "laser_top": 246,
+  "crates": {
+   "wave": 16,
+   "x0": 11636,
+   "x1": 12196,
+   "top": 246
+  },
+  "low": [
+   12236,
+   12876
+  ],
+  "checkpoint": 17,
+  "cp_x": 12176,
+  "rift": {
+   "waves": [
+    18,
+    19
+   ],
+   "x0": 12876,
+   "x1": 14757
+  },
+  "volt": {
+   "x0": 14757,
+   "x1": 16728,
+   "top": -454,
+   "waves": [
+    20,
+    21
+   ]
+  },
+  "tiles": {
+   "x": [
+    17148,
+    17298,
+    17778,
+    17928,
+    18078,
+    18558,
+    18708
+   ],
+   "w": 150,
+   "top": -454
+  },
+  "solid": [
+   [
+    16728,
+    17148
+   ],
+   [
+    17448,
+    17778
+   ],
+   [
+    18228,
+    18558
+   ],
+   [
+    18858,
+    19158
+   ]
+  ]
+ },
+ "bars": [
+  [
+   1500,
+   300
+  ],
+  [
+   9808,
+   306
+  ],
+  [
+   14957,
+   -394
+  ]
+ ],
+ "props": [
+  [
+   180,
+   262,
+   "kairos_jardiniere",
+   ""
+  ],
+  [
+   520,
+   336,
+   "kairos_borne",
+   "can"
+  ],
+  [
+   760,
+   262,
+   "kairos_distributeur",
+   "chicken"
+  ],
+  [
+   1220,
+   340,
+   "kairos_jardiniere",
+   ""
+  ],
+  [
+   1560,
+   264,
+   "kairos_borne",
+   ""
+  ],
+  [
+   1900,
+   338,
+   "kairos_banc",
+   "can"
+  ],
+  [
+   2200,
+   262,
+   "kairos_jardiniere",
+   "chicken"
+  ],
+  [
+   2560,
+   340,
+   "kairos_caisse_labo",
+   ""
+  ],
+  [
+   2960,
+   264,
+   "kairos_jardiniere",
+   "can"
+  ],
+  [
+   3220,
+   338,
+   "kairos_bidon",
+   ""
+  ],
+  [
+   3500,
+   264,
+   "kairos_chariot",
+   "chicken"
+  ],
+  [
+   3880,
+   338,
+   "kairos_jardiniere",
+   ""
+  ],
+  [
+   4120,
+   264,
+   "kairos_bidon",
+   "can"
+  ],
+  [
+   4500,
+   338,
+   "kairos_chariot",
+   ""
+  ],
+  [
+   4800,
+   338,
+   "kairos_caisse_labo",
+   "chicken"
+  ],
+  [
+   5420,
+   264,
+   "kairos_borne",
+   ""
+  ],
+  [
+   5880,
+   338,
+   "kairos_caisse_labo",
+   "can"
+  ],
+  [
+   6154,
+   262,
+   "kairos_distributeur",
+   "chicken"
+  ],
+  [
+   6474,
+   338,
+   "kairos_banc",
+   ""
+  ],
+  [
+   6834,
+   262,
+   "kairos_borne",
+   "can"
+  ],
+  [
+   9768,
+   338,
+   "kairos_bidon",
+   ""
+  ],
+  [
+   10268,
+   264,
+   "kairos_chariot",
+   "chicken"
+  ],
+  [
+   10708,
+   340,
+   "kairos_chariot",
+   ""
+  ],
+  [
+   11028,
+   340,
+   "kairos_bidon",
+   "can"
+  ],
+  [
+   11588,
+   264,
+   "kairos_distributeur",
+   "chicken"
+  ],
+  [
+   11728,
+   338,
+   "kairos_caisse_labo",
+   "can"
+  ],
+  [
+   13096,
+   -436,
+   "kairos_vitrine",
+   "can"
+  ],
+  [
+   13436,
+   -362,
+   "kairos_vitrine",
+   ""
+  ],
+  [
+   13776,
+   -436,
+   "kairos_vitrine",
+   "chicken"
+  ],
+  [
+   14176,
+   -364,
+   "kairos_vitrine",
+   "reel"
+  ],
+  [
+   14526,
+   -436,
+   "kairos_borne",
+   ""
+  ],
+  [
+   14917,
+   -364,
+   "kairos_bidon",
+   "chicken"
+  ],
+  [
+   15397,
+   -436,
+   "kairos_bidon",
+   ""
+  ],
+  [
+   15777,
+   -364,
+   "kairos_caisse_labo",
+   "can"
+  ],
+  [
+   16257,
+   -436,
+   "kairos_bidon",
+   ""
+  ],
+  [
+   16608,
+   -364,
+   "kairos_caisse_labo",
+   "chicken"
+  ],
+  [
+   19278,
+   -436,
+   "kairos_vitrine",
+   "chicken"
+  ],
+  [
+   19858,
+   -362,
+   "kairos_vitrine",
+   "can"
+  ]
+ ],
+ "wrecks": [],
+ "rat_nests": [],
+ "zone_names": {
+  "90_esplanade": "L'ESPLANADE",
+  "91_int_entree": "L'ESPLANADE",
+  "92_int_serre": "LA GRANDE SERRE",
+  "93_int_sas": "LE SAS",
+  "94_int_quai": "LE QUAI",
+  "95_int_vol": "AU-DESSUS DE LA VILLE",
+  "96_int_labo": "LE LABO DES LÉGENDES",
+  "97_int_colonne": "LA COLONNE",
+  "98_int_archives": "LES ARCHIVES DU TEMPS",
+  "99_int_reacteur": "LE RÉACTEUR",
+  "a0_passerelle": "LA PASSERELLE",
+  "a1_int_antichambre": "L'ANTICHAMBRE",
+  "a2_int_pendule": "LA SALLE DU PENDULE"
+ }
+}

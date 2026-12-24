@@ -65,6 +65,7 @@ var wave_i := 0
 var ground_fx: Node2D               # posé au sol, sous les personnages
 var trains: Trains = null            # rames de métro (le Métro)
 var ride: Ride = null                # trajet sur le toit de la rame
+var kairos: Kairos = null            # pièges et ville de la Cité Kairos
 var lifts: Array = []                # tous ceux du niveau ; "lift" est celui dont le tour vient
 var lift: Lift = null                # monte-charge de la Strate (Quartier Doré)
 var training := false              # mode ENTRAÎNEMENT : le dojo, des mannequins, ni vagues ni défaite
@@ -151,6 +152,11 @@ func _ready() -> void:
 		lifts.append(lf)
 	if not lifts.is_empty():
 		lift = lifts[0]
+	if not training and wdata.has("kairos"):
+		kairos = Kairos.new()
+		ground_fx.add_child(kairos)
+		kairos.setup(wdata.kairos, LVL, lvl_res, bg, world)
+		bg.move_child(kairos.city, parallax.size())
 	if not training and wdata.has("tracks"):
 		trains = Trains.new()
 		ground_fx.add_child(trains)
@@ -227,7 +233,7 @@ func _ready() -> void:
 				Enemy.preload_kind("varron")
 				Enemy.preload_kind("varron2")
 				Enemy.preload_kind("lion")
-			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail"]:
+			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail", "guard", "tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor"]:
 				if bk in w.list:
 					Enemy.preload_kind(bk)
 			if "aurelio" in w.list:
@@ -274,10 +280,12 @@ func _ready() -> void:
 	if "--tour" in OS.get_cmdline_user_args():
 		show_help = false
 		tour = true
-	for sa in OS.get_cmdline_user_args():
-		if sa.begins_with("--startx="):
+	var starts: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return a.begins_with("--startx=")).map(func(a): return float(a.substr(9)))
+	if starts.is_empty() and G.checkpoint.get("world", "") == G.world_id and G.mode == "story":
+		starts.append(float(G.checkpoint.x))       # long monde : on repart du point de reprise
+	for sx: float in starts:
+		if true:
 			# banc : la partie commence à cette abscisse (vagues déjà passées sautées), ex. --demo --startx=2300 pour l'atelier
-			var sx := float(sa.substr(9))
 			while wave_i < waves.size() and waves[wave_i].trigger < sx - 100.0:
 				wave_i += 1
 			for i in players.size():
@@ -639,6 +647,7 @@ func _ready() -> void:
 
 ## Retour au cinéma-refuge (choix de l'Égaré et des Strates), sans repasser par le logo
 func to_paladium() -> void:
+	G.checkpoint = {}
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	G.skip_splash = true
@@ -1112,6 +1121,9 @@ func _build_level() -> void:
 	gr.position.y = meta.floor_y
 	bg.add_child(gr)
 	var st_ly := _layer("street", meta)
+	var cuts: Array = meta.get("street_ys", [])     # grandes cartes : chaque tranche est rognée en haut et en bas
+	for i in cuts.size():
+		st_ly.get_child(i).position.y = float(cuts[i])
 	st_ly.position.y = float(meta.get("street_y", 0))     # mondes à étages : la carte monte au-dessus de l'écran de départ
 	bg.add_child(st_ly)
 	if wdata.has("ride"):
@@ -1215,7 +1227,7 @@ func _coop_scale() -> void:
 		spawn_queue.append(pool[i % pool.size()])
 
 
-const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail"]
+const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail", "regent"]
 const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
 const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
 var diver_wait := 0
@@ -1346,10 +1358,11 @@ var _vfx := {}
 var _add_mat: ShaderMaterial
 var _violet_mat: ShaderMaterial
 var _blue_mat: ShaderMaterial
+var _green_mat: ShaderMaterial
 
 
 ## Effet en planche (assets/fx/<nom>.png + .json), joué une fois en mode additif, ancré au sol en (x, y)
-func fx_sheet(name: String, x: float, y: float, height: float, flip := false, violet := false, blue := false) -> Fx:
+func fx_sheet(name: String, x: float, y: float, height: float, flip := false, violet := false, blue := false, green := false) -> Fx:
 	if not _vfx.has(name):
 		if not FileAccess.file_exists("res://assets/fx/%s.json" % name):
 			return null
@@ -1403,13 +1416,29 @@ void fragment() {
 }"""
 		_blue_mat = ShaderMaterial.new()
 		_blue_mat.shader = sb
+	if green and _green_mat == null:
+		# Cité Kairos : flamme vert acide
+		var sg := Shader.new()
+		sg.code = """shader_type canvas_item;
+render_mode blend_mix;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float l = max(c.r, max(c.g, c.b));
+	float a = clamp((l - 0.07) / 0.45, 0.0, 1.0);
+	float h = clamp((c.g + c.b * 0.5) / max(l, 0.3), 0.0, 1.0);
+	vec3 col = mix(vec3(0.02, 0.30, 0.16), vec3(0.30, 0.92, 0.25), smoothstep(0.1, 0.6, h));
+	col = mix(col, vec3(0.93, 1.0, 0.82), smoothstep(0.7, 1.0, h));
+	COLOR = vec4(col, a * COLOR.a);
+}"""
+		_green_mat = ShaderMaterial.new()
+		_green_mat.shader = sg
 	var m: Dictionary = _vfx[name]
 	var f := _fx("sheet", x, y, 0, int(ceil(m.frames * 60.0 / m.fps)))
 	f.sheet = m
 	f.tex = m.tex
 	f.height = height
 	f.flip = flip
-	f.material = _blue_mat if blue else (_violet_mat if violet else _add_mat)
+	f.material = _green_mat if green else _blue_mat if blue else (_violet_mat if violet else _add_mat)
 	return f
 
 
@@ -2614,6 +2643,8 @@ func _physics_process(_d: float) -> void:
 		return
 	if confirm and ((victory() and victory_t > Hud.TALLY_END) or game_over):
 		Engine.time_scale = 1.0
+		if victory():
+			G.checkpoint = {}
 		get_tree().reload_current_scene()
 		return
 	# pendant un super : le décor s'assombrit, les personnages ressortent

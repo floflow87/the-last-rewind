@@ -57,4 +57,8 @@ Devis : images 36 crédits (18 à 1,5 et 12 à 0,75), animations 420 (21 clips �
 État : images et animations faites et validées (27 clips dans docs/higgsfield/anims_kairos).
 - En jeu : les 8 ennemis (Vigile compris) et les copies vertes c_captain, c_varron, c_aurelio, c_rail (scripts/enemy.gd, scripts/tech.gd).
   Banc d'essai : `--world=metro --duel=guard,c_varron` (le premier nom est l'adversaire, les autres arrivent en renfort).
-- Restent : décors et niveau (tools/build_kairos.py), combat de la Régente (planches prêtes : regent, regent2).
+- Le niveau : tools/build_kairos.py (décor, vagues, pièges), scripts/kairos.gd (drones de surveillance, arrosage acide, barrières laser,
+  caisses, pesanteur faible, failles du temps, décharges, dalles de lumière, point de reprise à la colonne, chargement des planches par étapes).
+- La Régente : scripts/regent.gd (écho de ses coups, arrêt du temps et bulles, balancier du Pendule, relais et rembobinage de sa mort).
+  Banc d'essai : `--world=kairos --startx=20120 --demo --duel=regent` (`--half` : deuxième acte, `--low` : troisième acte).
+- Idée non faite : tapis roulants du réacteur.

@@ -275,10 +275,10 @@ func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
 
 
 func _fall_tick(fa: Array) -> void:
-	var f: Fighter = fa[0]
-	if not is_instance_valid(f):
+	if not is_instance_valid(fa[0]):      # à vérifier avant de le ranger dans une variable typée
 		fa[1] = -1
 		return
+	var f: Fighter = fa[0]
 	fa[1] += 1
 	var k: float = float(fa[1]) / FALL_LEN
 	f.hitstop = 2       # figé dans sa chute (ni IA ni commandes)

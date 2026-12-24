@@ -39,7 +39,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_metro.png", "ready": true,
 		"pal": [Color("f2b33d"), Color("10141c"), Color("2f9a90")]},
 	{"id": "kairos", "n": "LA CITÉ KAIROS", "era": "2080", "faction": "Le Consortium Kairos",
-		"img": "res://assets/ui/world_kairos.png",
+		"img": "res://assets/ui/world_kairos.png", "ready": true,
 		"pal": [Color("f2e6c8"), Color("0b2a33"), Color("7ee04a")]},
 	{"id": "coeur", "n": "LE CŒUR", "era": "HORS DU TEMPS", "faction": "Le Pendule",
 		"img": "res://assets/ui/world_coeur.png",

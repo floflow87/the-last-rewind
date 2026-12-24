@@ -208,6 +208,9 @@ func _demo_held() -> Dictionary:
 				h.up = true
 		if G.game.ride != null:
 			G.game.ride.bot_help(self, h, null)
+		if G.game.kairos != null:
+			G.game.kairos.bot_help(self, h)
+			Regent.bot_help(self, h)
 		return h
 	var dx := best.gx - gx
 	var dy := best.gy - gy
@@ -238,6 +241,9 @@ func _demo_held() -> Dictionary:
 				h.super = o == 20
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
+	if G.game.kairos != null:
+		G.game.kairos.bot_help(self, h)
+		Regent.bot_help(self, h)
 	if G.game.ride != null:
 		G.game.ride.bot_help(self, h, best)
 	if G.game.trains != null and G.game.trains.danger(gx, gy):
@@ -1289,7 +1295,7 @@ func _physics_process(_d: float) -> void:
 		ST.JUMP:
 			gx += vx
 			gz += vz
-			vz -= G.GRAV
+			vz -= G.grav
 			if in_x != 0: vx = lerpf(vx, in_x * 2.1, 0.08)
 			if buf.super > 0 and meter >= G.METER_BAR:
 				buf.super = 0
@@ -1458,7 +1464,7 @@ func _update_attack() -> void:
 	gx += vx
 	if m.air:
 		gz += vz
-		vz -= G.GRAV * (1.0 if m.name == "rising" else 0.85)
+		vz -= G.grav * (1.0 if m.name == "rising" else 0.85)
 	else:
 		vx *= m.friction
 	if m.weapon == "bar":

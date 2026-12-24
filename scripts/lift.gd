@@ -51,9 +51,10 @@ func setup(d: Dictionary, dir: String, res: float, world: Node2D) -> void:
 			world.add_child(sp)
 	if twin:
 		_make_shade()
-	gear = LiftGear.new()
-	gear.setup(dir, back_y)
-	add_child(gear)
+	if FileAccess.file_exists(dir + "roue_engrenage.png") or ResourceLoader.exists(dir + "roue_engrenage.png"):
+		gear = LiftGear.new()
+		gear.setup(dir, back_y)
+		add_child(gear)
 	_place()
 
 
@@ -98,7 +99,8 @@ func tick(done: bool) -> void:
 		if twin:
 			n = -n             # ceux-là descendent
 		reg.top = y0 - n
-		gear.turn(-n)
+		if gear != null:
+			gear.turn(-n)
 		for c in G.game.world.get_children():
 			if c == front or not (c is Node2D) or c.position.x < float(reg.x0) - 40.0 or c.position.x > float(reg.x1) + 40.0:
 				continue

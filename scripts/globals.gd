@@ -116,6 +116,8 @@ func band(x: float, y: float) -> Vector2:
 
 enum ST { IDLE, WALK, JUMP, ATTACK, HITSTUN, AIRBORNE, KNOCKDOWN, GETUP, TAUNT, DODGE, LAND, DEAD, PICKUP, GRAB, GRABBED }
 
+var grav := GRAV            # pesanteur du moment (faible dans la colonne Kairos)
+var checkpoint := {}        # point de reprise des longs mondes : {world, x}
 var level_w := 2572
 var debug := false
 # réglages communs au menu principal et au menu pause (Options), gardés pour toute la session
@@ -300,6 +302,7 @@ var shot_step := 30
 
 func reset() -> void:
 	shake = 0.0
+	grav = GRAV
 	floors = []
 	arena_t = -INF
 	arena_b = INF

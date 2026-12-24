@@ -492,6 +492,26 @@ static func _build() -> void:
 			"hb": [-60, 96, 0, 90]}),
 		"e_volt": mv(0, 1, 0, 13, {
 			"launch_vz": 4.6, "launch_vx": 2.0, "meter": 0, "hitstop": 8, "shake": 4.0, "both_sides": true}),
+		# La Régente : revers, estoc, ruée, toupie, écho, temps arrêté ; puis la lame du Pendule
+		"e_rslash": mv(24, 6, 24, 14, {
+			"hitstun": 32, "kb": 4.0, "meter": 0, "hitstop": 8, "shake": 3.0,
+			"hb": [0, 124, 10, 86]}),
+		"e_rthrust": mv(20, 6, 26, 14, {
+			"anim": "thrust", "launch_vz": 3.8, "launch_vx": 5.6, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 150, 30, 76]}),
+		"e_rcharge": mv(0, 1, 0, 14, {
+			"launch_vz": 4.6, "launch_vx": 4.0, "meter": 0, "hitstop": 6, "shake": 4.0,
+			"hb": [-20, 96, 16, 84]}),
+		"e_rspin": mv(0, 1, 0, 11, {
+			"launch_vz": 4.4, "launch_vx": 3.8, "meter": 0, "hitstop": 6, "shake": 3.5, "both_sides": true,
+			"hb": [0, 92, 0, 96]}),
+		"e_echo": mv(0, 1, 0, 8, {
+			"hitstun": 26, "kb": 3.0, "meter": 0, "hitstop": 5, "shake": 2.0,
+			"hb": [0, 124, 10, 86]}),
+		"e_rstop": mv(0, 1, 0, 26, {
+			"launch_vz": 5.0, "launch_vx": 3.0, "meter": 0, "hitstop": 10, "shake": 6.0}),
+		"e_pendule": mv(0, 1, 0, 20, {
+			"launch_vz": 5.4, "launch_vx": 6.0, "meter": 0, "hitstop": 9, "shake": 7.0}),
 		# La Cité Kairos
 		"e_rise": mv(20, 6, 26, 11, {
 			"launch_vz": 5.2, "launch_vx": 2.2, "meter": 0, "hitstop": 7, "shake": 3.0,
