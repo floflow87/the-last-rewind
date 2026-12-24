@@ -317,8 +317,8 @@ with ThreadPoolExecutor(4) as ex:
 print("rame", car.width / R, "tête", tete.width / R, "garde-corps", gc.height / R, "escaliers", hor.height / R, imm.height / R)
 
 # ---------------------------------------------------------------- objets cassables et obstacles (assets/props)
-for n, h in (("distributeur", 88), ("poubelle", 42), ("radio", 66), ("tourniquet", 54)):
-    fit(src(n, True, OBJ), h=h, r=3).save(os.path.join(PROPS, "metro_%s.png" % n))
+for n, h in (("distributeur", 88), ("poubelle", 42), ("radio", 66), ("tourniquet", 54), ("banc_tag", 48), ("banc_sieges", 43), ("banc_journal", 45), ("banc_casse", 47)):
+    dim(fit(src(n, True, OBJ), h=h, r=3), 1.3 if "banc" in n else 1.0).save(os.path.join(PROPS, "metro_%s.png" % n))
 fit(src("20_draisine", True, OBJ), w=196, r=2.5).save(os.path.join(PROPS, "metro_draisine.png"))
 f = Image.open(os.path.join(OBJ, "19_epave.webp")).convert("RGBA"); o = Image.open(os.path.join(OBJ, "19_epave_ouverte.webp")).convert("RGBA").resize((2720, 1536))
 o = o.crop((0, 0, f.width, f.height)); al = np.asarray(f.getchannel("A")); bb = Image.fromarray((al > 100).astype(np.uint8) * 255).getbbox()
@@ -344,6 +344,7 @@ world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cel
                     {"x0": X2 + 6, "x1": X3 - 6, "y0": NEAR, "y1": ST + SH + 1, "base": ST + SH + 10, "dir": 1, "every": 620, "first": 480},
                     {"x0": X8 + 12, "x1": W + 40, "y0": UP, "y1": UP + 46, "base": UP + 48, "dir": -1, "every": 760, "first": 300},
                     {"x0": X8 + 12, "x1": W + 40, "y0": UP + 102, "y1": UP + SH + 1, "base": UP + SH + 8, "dir": 1, "every": 760, "first": 660}],
+         "debris": [[2990, 397, "metro_banc_casse"]],
          "posts": [[x, ST + 44, "poteau"] for x in (2010, 2480, 3180, 3650)] + [[x, ST + 42, "signal"] for x in (2240, 3420)],
          "ride": {"x0": X7, "x1": X8, "top": UP, "from": 7, "to": 8},
          "waves": [{"trigger": 380, "list": ["batter", "thief", "batter"]},
@@ -358,7 +359,9 @@ world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cel
                    {"trigger": 7800, "list": ["chains", "batter", "roller", "chains"]},
                    {"trigger": 8520, "list": ["rail"]}],
          "bars": [[900, 300], [3300, 430], [7640, UP + 80]],
-         "props": [[180, 262, "metro_distributeur", "chicken"], [420, 340, "metro_poubelle", ""], [560, 262, "metro_poubelle", "can"], [700, 264, "metro_tourniquet", ""],
+         "props": [[2110, 397, "metro_banc_journal", ""], [2360, 397, "metro_banc_sieges", ""], [2720, 397, "metro_banc_tag", "can"], [2870, 397, "metro_banc_journal", ""],
+                   [3300, 397, "metro_banc_sieges", "chicken"], [3530, 397, "metro_banc_tag", ""], [3840, 397, "metro_banc_journal", ""], [6128, UP + 18, "metro_banc_sieges", ""],
+                   [180, 262, "metro_distributeur", "chicken"], [420, 340, "metro_poubelle", ""], [560, 262, "metro_poubelle", "can"], [700, 264, "metro_tourniquet", ""],
                    [752, 264, "metro_tourniquet", ""], [804, 264, "metro_tourniquet", ""], [980, 336, "metro_radio", ""], [1230, 262, "metro_distributeur", "can"], [1420, 340, "metro_poubelle", "chicken"],
                    [1960, 400, "metro_distributeur", ""], [2360, 444, "metro_poubelle", "can"], [2600, 398, "metro_radio", ""], [2960, 442, "metro_poubelle", ""], [3080, 398, "metro_distributeur", "chicken"], [3560, 442, "metro_radio", "can"], [3760, 398, "metro_poubelle", ""],
                    [4020, 456, "metro_poubelle", ""], [4660, 384, "metro_distributeur", "chicken"], [4920, 456, "metro_radio", "can"], [5120, 384, "metro_radio", ""], [5300, 456, "metro_poubelle", "reel"], [5420, 456, "metro_radio", ""],

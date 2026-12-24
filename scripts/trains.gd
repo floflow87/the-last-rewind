@@ -59,6 +59,19 @@ func here() -> Array:
 	return o
 
 
+## La voie libre la plus proche (aucune rame lancée dessus) ; -1 s'il n'y en a pas
+func free_track(x: float, y: float) -> int:
+	var best := -1
+	var bd := 1e9
+	for i in tracks.size():
+		var tk: Dictionary = tracks[i]
+		var d := absf((float(tk.y0) + float(tk.y1)) * 0.5 - y)
+		if tk.st == "wait" and x > float(tk.x0) + 40.0 and x < float(tk.x1) - 40.0 and d < bd:
+			bd = d
+			best = i
+	return best
+
+
 func _warn(tk: Dictionary) -> void:
 	tk.st = "warn"
 	tk.t = WARN

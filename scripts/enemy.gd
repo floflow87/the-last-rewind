@@ -247,6 +247,7 @@ func setup(vk: String) -> void:
 		body_w = 32.0
 		body_h = 84.0
 		armor = 2
+		throw_cd = randi_range(90, 200)
 	elif k == "roller":
 		reach = 60.0
 		atk_move = "e_rollkick"
@@ -430,6 +431,9 @@ func _physics_process(_d: float) -> void:
 		_spec_stop()       # interrompu en plein coup spécial
 	if spec != "" and hp > 0 and move == null:
 		_spec_tick(p)
+		sync_node()
+		return
+	if kind == "chains" and hp > 0 and state in [ST.IDLE, ST.WALK] and move == null and _seize_try(p):
 		sync_node()
 		return
 	if (kind == "varron" or kind == "varron2") and hp > 0 and state in [ST.IDLE, ST.WALK] and move == null:
@@ -1212,6 +1216,102 @@ func _aurelio_tick(p: Fighter) -> bool:
 	return false
 
 
+# ------------------------------------------------------------------ Gros-Maillon : il attrape un héros et le jette sur la voie
+var victim: Player = null
+var seize_track := -1
+
+
+func _seize_try(p: Fighter) -> bool:
+	var tr: Trains = G.game.trains
+	if tr == null or throw_cd > 0 or entering or not (p is Player) or absf(p.gx - gx) > 84.0 or absf(p.gy - gy) > 13.0 or p.gz > 4.0 or p.invuln > 0:
+		return false
+	if not (p.state in [ST.IDLE, ST.WALK, ST.ATTACK, ST.HITSTUN]) or tr.danger(gx, gy) or tr.free_track(gx, gy) < 0:
+		return false
+	for o in G.game.players:
+		if is_instance_valid(o) and o.state == ST.GRABBED:
+			return false
+	spec = "voie"
+	spec_t = 0
+	throw_cd = 300         # s'il est interrompu, il ne recommence pas aussitôt
+	victim = p
+	token_release()
+	facing = 1 if p.gx >= gx else -1
+	G.game.fx_text(gx, gy - 4, 100, "VIENS LÀ !", G.C_DANGER)
+	return true
+
+
+func seize_broken() -> void:
+	_spec_stop()
+	victim = null
+	throw_cd = randi_range(320, 460)
+	state = ST.HITSTUN
+	stun = 50
+	vx = -facing * 1.5
+	armor = 2
+
+
+func _seize_tick() -> void:
+	const REACH := 28       # préavis, bras tendus : on l'évite d'un pas de côté, d'un saut ou d'une esquive
+	const LIFT := 46
+	const HOLD := 100
+	var ok := victim != null and is_instance_valid(victim)
+	if spec_t < REACH:
+		pose = ["attack", mini(5, spec_t / 5)]
+		if ok and absf(victim.gx - gx) > 40.0:
+			gx += facing * 1.3
+		return
+	if spec_t == REACH:
+		var v: Player = victim
+		if not ok or (v.gx - gx) * facing < -6.0 or absf(v.gx - gx) > 66.0 or absf(v.gy - gy) > 15.0 or v.gz > 10.0 or v.invuln > 0 or not (v.state in [ST.IDLE, ST.WALK, ST.ATTACK, ST.HITSTUN, ST.LAND, ST.TAUNT]):
+			victim = null          # raté : il brasse l'air, c'est le moment de le punir
+			throw_cd = randi_range(200, 320)
+		else:
+			armor = 0              # il porte quelqu'un : un seul coup d'un équipier le fait lâcher
+			v.seized_by(self)
+			Audio.cue("metal", -4.0)
+			G.shake = maxf(G.shake, 3.0)
+	if victim == null and spec_t > HOLD:
+		pose = ["smash", clampi(7 + (spec_t - HOLD) / 5, 7, 15)]
+		if spec_t > HOLD + 45:
+			throw_cd = randi_range(420, 620)
+			armor = 2
+			_spec_end(60, 90, 30)
+		return
+	if victim == null:
+		pose = ["attack", clampi(6 + (spec_t - REACH) / 5, 6, 13)]
+		if spec_t > REACH + 42:
+			_spec_end(60, 90, 30)
+		return
+	if spec_t < HOLD:
+		if not ok or victim.state != ST.GRABBED:
+			seize_broken()
+			return
+		var k := smoothstep(0.0, 1.0, clampf(float(spec_t - REACH) / (LIFT - REACH), 0.0, 1.0))
+		pose = ["smash", int(k * 2.0) if k < 1.0 else 2 + (spec_t / 7) % 4]
+		victim.gx = lerpf(victim.gx, gx + facing * 2.0, 0.2 + 0.8 * k)
+		victim.gy = gy + 1.0
+		victim.gz = 98.0 * k + (sin(spec_t * 0.9) * 1.5 if k >= 1.0 else 0.0)
+		victim.facing = facing
+		return
+	if spec_t == HOLD:
+		var tr: Trains = G.game.trains
+		seize_track = tr.free_track(gx, gy) if tr != null else -1
+		var v: Player = victim
+		if seize_track >= 0:
+			var tk: Dictionary = tr.tracks[seize_track]
+			v.tossed((float(tk.y0) + float(tk.y1)) * 0.5, facing)
+			tr.call_train(seize_track, self)      # la cloche sonne dès qu'il touche les rails : juste le temps de remonter
+			if G.demo:
+				print("[voie] un héros jeté sur la voie %d en x=%d" % [seize_track, int(gx)])
+		else:
+			v.tossed(gy, facing)                  # plus de voie libre : il le jette sur le quai
+		victim = null
+		G.game.fx_text(gx, gy - 4, 100, "BON VOYAGE !", Color(1.0, 0.82, 0.3))
+		Audio.cue("slide", 0.0)
+		G.shake = maxf(G.shake, 4.0)
+	pose = ["smash", 7]
+
+
 # ------------------------------------------------------------------ Rail, le Roi du Tunnel
 ## Il se bat avec un rail arraché à la voie : il l'électrise, siffle les rames, charge lance en avant. À mi-vie, il enrage.
 func _rail_tick(p: Fighter) -> bool:
@@ -1543,6 +1643,8 @@ func _spec_tick(p: Fighter) -> void:
 			_roulette_tick(p)
 		"volt":
 			_volt_tick(p)
+		"voie":
+			_seize_tick()
 		"sifflet":
 			_whistle_tick(p)
 

@@ -460,6 +460,67 @@ func _grab_break_free() -> void:
 	state = ST.IDLE
 
 
+# ------------------------------------------------------------------ saisi par un ennemi (Gros-Maillon, le Métro)
+var seizer: Enemy = null         # celui qui le tient à bout de bras
+var struggle := 0                # touches martelées pour se libérer
+const STRUGGLE_MAX := 7
+var toss_vy := 0.0               # jeté vers la voie : dérive en profondeur pendant le vol
+var toss_n := 0
+
+
+func seized_by(e: Enemy) -> void:
+	release_grab()
+	seizer = e
+	struggle = 0
+	move = null
+	vx = 0.0
+	vz = 0.0
+	state = ST.GRABBED
+	anim_t = 0
+	G.game.fx_text(gx, gy, 104, "MARTÈLE LES TOUCHES !", G.C_DANGER)
+
+
+func _seized_tick() -> void:
+	invuln = maxi(invuln, 2)       # personne d'autre ne le frappe pendant ce temps
+	for k in ["attack", "jump", "dodge", "super"]:
+		if buf.get(k, 0) > 0:
+			buf[k] = 0
+			struggle += 1
+	if seizer == null or not is_instance_valid(seizer) or seizer.victim != self or seizer.spec != "voie" or seizer.hp <= 0:
+		# lâché (un équipier l'a frappé) : il retombe
+		seizer = null
+		vz = 0.0
+		vx = 0.0
+		bounced = true
+		state = ST.AIRBORNE
+	elif struggle >= STRUGGLE_MAX:
+		var e := seizer
+		seizer = null
+		e.seize_broken()
+		G.game.fx_text(gx, gy, 96, "LIBÉRÉ !", Color(0.5, 1.0, 0.8))
+		state = ST.JUMP
+		vz = 2.4
+		vx = -e.facing * 2.2
+		invuln = 40
+
+
+## Jeté au milieu d'une voie : il vole en cloche et retombe pile entre les rails
+func tossed(ty: float, dir: int) -> void:
+	seizer = null
+	state = ST.AIRBORNE
+	anim_t = 0
+	juggles = 0
+	bounced = true
+	vz = 3.0
+	vx = dir * 1.6
+	facing = -dir
+	toss_n = maxi(1, int((vz + sqrt(vz * vz + 2.0 * G.GRAV * gz)) / G.GRAV))
+	toss_vy = (ty - gy) / toss_n
+	hp = maxi(1, hp - roundi(6 * G.foe_dmg))      # la chute seule ne tue pas : c'est la rame qui tue
+	hit_flash = 8
+	G.combo = 0
+
+
 func release_grab() -> void:
 	if held != null and is_instance_valid(held) and held.state == ST.GRABBED:
 		held.state = ST.HITSTUN
@@ -1102,6 +1163,11 @@ func _physics_process(_d: float) -> void:
 	var prev_move = move
 	var prev_running := running
 	common_tick()
+	if state == ST.GRABBED:
+		_seized_tick()
+		anim_t += 1
+		sync_node()
+		return
 	_tick_blast_chain()
 	dodge_cd = maxi(0, dodge_cd - 1)
 	taunt_cd = maxi(0, taunt_cd - 1)
@@ -1185,6 +1251,9 @@ func _physics_process(_d: float) -> void:
 				state = ST.IDLE
 
 		ST.AIRBORNE:
+			if toss_n > 0:
+				toss_n -= 1
+				gy += toss_vy
 			air_physics()
 
 		ST.KNOCKDOWN:
@@ -1522,6 +1591,8 @@ func current_frame() -> Array:
 			return [an, clampi(i, 0, n - 1)]
 		ST.HITSTUN:
 			return _once("hurt", anim_t)
+		ST.GRABBED:
+			return _once("airborne", 12 + anim_t / 3)
 		ST.AIRBORNE:
 			return _once("airborne", anim_t)
 		ST.KNOCKDOWN, ST.DEAD:
