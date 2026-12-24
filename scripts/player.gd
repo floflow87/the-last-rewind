@@ -1212,7 +1212,7 @@ var ultra_anim := ""            # Ultra : pose imposée par la chorégraphie (ga
 var ultra_fi := 0
 var ultra_rot := 0.0            # Ultra de Kade-Cop : buste incliné vers le sol pendant le vol (radians)
 var ultra_jet := 0.0            # poussée des rétrofusées de ses bottes (0 : éteintes)
-const JET_FEET := {"call": [Vector2(-35, -2), Vector2(22, -2)], "default": [Vector2(-5, -1), Vector2(6, -2)]}
+const JET_FEET := {"point": [Vector2(-7, -3), Vector2(8, -2)], "default": [Vector2(-5, -1), Vector2(6, -2)]}
 
 
 func _physics_process(_d: float) -> void:

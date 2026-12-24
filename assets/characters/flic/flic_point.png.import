@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7nagkcrsm2wj"
-path="res://.godot/imported/renfort_gravel.png-dc3ebb6509eb0ac19beb246360415e73.ctex"
+uid="uid://dypukutcm62hq"
+path="res://.godot/imported/flic_point.png-4e92152de722b10a071ed1f591283aee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/renfort_gravel.png"
-dest_files=["res://.godot/imported/renfort_gravel.png-dc3ebb6509eb0ac19beb246360415e73.ctex"]
+source_file="res://assets/characters/flic/flic_point.png"
+dest_files=["res://.godot/imported/flic_point.png-4e92152de722b10a071ed1f591283aee.ctex"]
 
 [params]
 

@@ -1599,6 +1599,8 @@ func start_ultra(p: Node2D) -> void:
 	ultra_rl = 0
 	if not rm.is_empty():
 		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + int(rm.get("hold", 0)) + ULTRA_PAN_T
+	if p.hero_id == "gravel":
+		ultra_rl = Truck.T_BACK + ULTRA_PAN_T      # le camion arrive pendant que la caméra recule, il repart quand elle revient
 	ultra_rfxs = []
 	ultra_cam0 = cam_x
 	ultra_rfx = null
@@ -1614,7 +1616,10 @@ func start_ultra(p: Node2D) -> void:
 
 
 func _ultra_dim(on: bool) -> void:
-	# assombrit le décor (calques de fond et sol) sans toucher aux personnages
+	# assombrit le décor (calques de fond et sol) sans toucher aux personnages ;
+	# le premier plan (lampadaires, débris) s'efface pour ne rien cacher de la scène
+	if is_instance_valid(fg):
+		create_tween().tween_property(fg, "modulate:a", 0.0 if on else 1.0, 0.25)
 	for c in get_children():
 		if c == world:
 			break
@@ -1723,27 +1728,36 @@ func _renfort_meta(hero: String) -> Dictionary:
 
 
 ## Le renfort. Sheira et Maître Bu : la caméra recule vers le bord gauche, le renfort débarque et frappe
-## les ennemis figés, puis la caméra revient. Walker : retour sec au début de la Strate, où le commando
-## tire ses missiles vers l'arène (les impacts tombent ensuite, voir _ultra_gravel).
+## les ennemis figés, puis la caméra revient. Walker : voir _ultra_truck (les impacts tombent ensuite, voir _ultra_gravel).
 var ultra_rfxs: Array = []
 
 
+## Walker : la caméra recule, le camion arrive de la gauche en roulant et tire ses salves vers l'arène
+func _ultra_truck(p: Node2D, r: int) -> void:
+	var pan := maxf(0.0, ultra_cam0 - ULTRA_PAN)
+	if r <= ULTRA_PAN_T:
+		cam_x = lerpf(ultra_cam0, pan, ease(r / float(ULTRA_PAN_T), -2.0))
+	elif r > ultra_rl - ULTRA_PAN_T:
+		cam_x = lerpf(pan, ultra_cam0, ease((r - ultra_rl + ULTRA_PAN_T) / float(ULTRA_PAN_T), -2.0))
+	else:
+		cam_x = pan
+	_ua(p, "call", 1.0)
+	if r == 1:
+		# sur la voie du fond : Walker et les ennemis restent devant lui
+		var y: float = p.gy
+		for e in _ultra_live():
+			y = minf(y, e.gy)
+		world.add_child(Truck.spawn(pan - 190.0, pan + 186.0, y - 6.0))
+
+
 func _ultra_renfort(p: Node2D, r: int) -> void:
+	if p.hero_id == "gravel":
+		_ultra_truck(p, r)
+		return
 	var rm: Dictionary = _renfort_meta(p.hero_id)
 	var d := ultra_rl - 2 * ULTRA_PAN_T
 	var pan := maxf(0.0, ultra_cam0 - ULTRA_PAN)
-	var cut: bool = p.hero_id == "gravel"
-	if cut:
-		pan = 0.0                         # le début de la Strate
-		if r == 1:
-			cam_x = pan
-			G.super_flash = 10
-			_ultra_hide(true)             # ni Walker ni les ennemis : c'est un autre lieu
-		elif r == ultra_rl - 1:
-			cam_x = ultra_cam0
-			G.super_flash = 10
-			_ultra_hide(false)
-	elif r <= ULTRA_PAN_T:
+	if r <= ULTRA_PAN_T:
 		cam_x = lerpf(ultra_cam0, pan, ease(r / float(ULTRA_PAN_T), -2.0))
 	elif r > ULTRA_PAN_T + d:
 		cam_x = lerpf(pan, ultra_cam0, ease((r - ULTRA_PAN_T - d) / float(ULTRA_PAN_T), -2.0))
@@ -1791,24 +1805,6 @@ func _ultra_renfort(p: Node2D, r: int) -> void:
 					sd.size = randf_range(40, 75)
 					sd.vel = Vector2(randf_range(0.5, 2.0), randf_range(0.0, 0.3))
 					sd.delay = randi_range(0, 14)
-		"gravel":
-			# au début de la Strate : un commando (torse nu, treillis, lunettes) lance trois missiles depuis son camion
-			if t == 0:
-				var f := _renfort_fx("renfort_gravel", rm, pan, pan + 40 + rm.w * 0.5, p.gy + 8)
-				if f != null:
-					f.material = null
-					f.life += int(rm.get("hold", 0))     # option : reste sur la dernière image
-					f.life_max = f.life
-					ultra_rfx = f
-			var fi0: int = int((t - 1) * rm.fps / 60.0)
-			if is_instance_valid(ultra_rfx) and fi != fi0 and fi in rm.get("launch", []):
-				G.shake = maxf(G.shake, 6.0)
-			if is_instance_valid(ultra_rfx) and not rm.get("full", false) and fi != fi0 and fi in rm.get("launch", []):
-				# un missile par départ (la planche en montre trois) : il file hors de l'écran vers l'arène
-				var ms := _missile(ultra_rfx.position.x + rm.w * 0.47, ultra_rfx.position.y, rm.h * 0.97, Vector2(7.0, 4.2), 60, 14.0)
-				ms.delay = 6
-				ms.size = 40.0
-				G.shake = maxf(G.shake, 6.0)
 		_:
 			# les disciples tombent du ciel et frappent le sol ensemble : l'onde dorée court jusqu'aux ennemis
 			if t == 0:
@@ -1913,13 +1909,6 @@ func _renfort_fx(name: String, rm: Dictionary, pan: float, x: float, y: float) -
 	return f
 
 
-func _ultra_hide(on: bool) -> void:
-	# coupe vers un autre lieu : héros et ennemis disparaissent le temps du plan
-	for n in get_tree().get_nodes_in_group("players") + get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(n):
-			n.visible = not on
-
-
 func _ultra_live() -> Array:
 	return ultra_targets.filter(func(e): return is_instance_valid(e))
 
@@ -2007,7 +1996,7 @@ func _ultra_gravel(p: Node2D, b: int) -> void:
 			fx_sheet("fire_burst", cam_x + randf_range(40, G.GAME_W - 40), y1 + 6, randf_range(110, 160), randf() < 0.5)
 
 
-## Kade-Cop : PROTOCOLE OMÉGA. Ses bottes l'arrachent du sol, il plane, désigne la rue de sa matraque
+## Kade-Cop : PROTOCOLE OMÉGA. Ses bottes l'arrachent du sol, il plane, droit, pointe la rue du doigt
 ## et les missiles s'abattent là où il pointe ; puis les fusées se coupent et il retombe comme un bloc.
 const COP_Z := 74.0             # hauteur du vol
 const COP_BODY := 156
@@ -2050,13 +2039,13 @@ func _ultra_cop(p: Node2D, b: int) -> void:
 	if b < fall:
 		p.gz = COP_Z + sin(b * 0.11) * 3.5
 		p.ultra_jet = 0.85 + 0.12 * sin(b * 0.7)
-		_ua(p, "call", clampf(b / 16.0, 0.0, 1.0) if b < 24 else 0.62 + 0.37 * fmod(b / 22.0, 1.0))
+		_ua(p, "point", 0.0)             # une seule pose : le doigt vers la rue, il ne bouge plus
 		var aim := smoothstep(0.0, 12.0, float(b))
 		var kick := 0.0
 		for s in COP_SHOTS:
 			if b >= s and b < s + 8:
-				kick = 1.0 - (b - s) / 8.0      # le bras marque chaque ordre de tir
-		p.ultra_rot = 0.62 * aim - 0.13 * kick
+				kick = 1.0 - (b - s) / 8.0      # à peine un sursaut à chaque ordre de tir
+		p.ultra_rot = 0.14 * aim - 0.025 * kick
 		if b % 4 == 0:
 			var em: Fx = _fx("ember", p.gx + randf_range(-30, 30), p.gy, p.gz * 0.6, randi_range(14, 24))
 			em.vel = Vector2(randf_range(-0.8, 0.8), -1.5)

@@ -5155,6 +5155,19 @@
     4,
     -2
    ]
+  },
+  "point": {
+   "file": "flic_point.png",
+   "frames": 1,
+   "w": 49,
+   "h": 88,
+   "origin": [
+    12,
+    87
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 4
   }
  },
  "standing_height": 80

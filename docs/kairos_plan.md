@@ -53,3 +53,6 @@ Déjà faites : 21 décors, 8 objets, 16 propositions (Vigile A, Traqueur A, Exo
 Animations : 3 clips par ennemi (7 ennemis, 21 clips), 6 pour la Régente. Le Rapace est animé par le jeu.
 
 Devis : images 36 crédits (18 à 1,5 et 12 à 0,75), animations 420 (21 clips à 12, 6 clips à 28). Total 456.
+
+État : les 75 images sont faites (docs/higgsfield/*_kairos). Sélection proposée : Vigile A, Traqueur A, Exo C, Tireur B,
+Molosse A, Laborantin A, Voltigeur B, LA RÉGENTE A. Les 420 crédits d'animations attendent la validation de cette sélection.
