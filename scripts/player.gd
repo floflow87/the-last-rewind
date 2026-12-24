@@ -236,6 +236,13 @@ func _demo_held() -> Dictionary:
 				h.super = o == 20
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
+	if G.game.trains != null and G.game.trains.danger(gx, gy):
+		# une rame arrive : on quitte la voie, toutes affaires cessantes
+		var sy: float = G.game.trains.safe_y(gx, gy)
+		h.down = sy > gy
+		h.up = sy < gy
+		h.attack = false
+		h.super = false
 	return h
 
 

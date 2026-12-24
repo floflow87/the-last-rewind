@@ -458,6 +458,36 @@ static func _build() -> void:
 		"e_twin": mv(22, 10, 36, 14, {
 			"launch_vz": 4.4, "launch_vx": 3.6, "meter": 0, "hitstop": 8, "shake": 4.0,
 			"hb": [-10, 138, 16, 90]}),
+		# Le Métro : batte, poings du Gros-Maillon, coup de patin et glissade de la Furie, rail du Roi du Tunnel
+		"e_bat": mv(24, 5, 28, 9, {
+			"hitstun": 26, "kb": 3.2, "meter": 0, "hitstop": 7, "shake": 3.0,
+			"hb": [0, 100, 14, 66]}),
+		"e_batsmash": mv(34, 5, 32, 14, {
+			"anim": "smash", "launch_vz": 4.6, "launch_vx": 2.6, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 88, 0, 84]}),
+		"e_haymaker": mv(30, 5, 32, 15, {
+			"launch_vz": 4.4, "launch_vx": 5.2, "meter": 0, "hitstop": 9, "shake": 4.5,
+			"hb": [0, 98, 18, 82]}),
+		"e_hammer": mv(38, 6, 40, 17, {
+			"anim": "smash", "launch_vz": 5.0, "launch_vx": 3.0, "meter": 0, "hitstop": 9, "shake": 6.0,
+			"hb": [0, 90, 0, 90]}),
+		"e_rollkick": mv(18, 6, 22, 7, {
+			"hitstun": 24, "kb": 2.8, "meter": 0, "hitstop": 6, "shake": 2.5,
+			"hb": [0, 70, 16, 80]}),
+		"e_tackle": mv(28, 26, 30, 12, {
+			"anim": "tackle", "launch_vz": 4.0, "launch_vx": 4.6, "meter": 0, "hitstop": 7, "shake": 4.0,
+			"hb": [-6, 60, 0, 58]}),
+		"e_railswing": mv(24, 6, 26, 15, {
+			"launch_vz": 4.2, "launch_vx": 4.4, "meter": 0, "hitstop": 9, "shake": 5.0,
+			"hb": [-8, 146, 12, 90]}),
+		"e_railthrust": mv(18, 6, 26, 15, {
+			"anim": "thrust", "launch_vz": 3.8, "launch_vx": 6.0, "meter": 0, "hitstop": 8, "shake": 4.5,
+			"hb": [0, 150, 14, 80]}),
+		"e_railslam": mv(32, 6, 36, 18, {
+			"anim": "slam", "launch_vz": 5.0, "launch_vx": 3.0, "meter": 0, "hitstop": 10, "shake": 7.0, "both_sides": true,
+			"hb": [-60, 96, 0, 90]}),
+		"e_volt": mv(0, 1, 0, 13, {
+			"launch_vz": 4.6, "launch_vx": 2.0, "meter": 0, "hitstop": 8, "shake": 4.0, "both_sides": true}),
 		"e_vdash": mv(26, 24, 34, 16, {
 			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 8, "shake": 5.0,
 			"hb": [-10, 138, 16, 90]}),

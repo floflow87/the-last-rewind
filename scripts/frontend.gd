@@ -35,6 +35,9 @@ const WORLDS := [
 	{"id": "dore", "n": "LE QUARTIER DORÉ", "era": "ANNÉES 30", "faction": "La Maison Valcroze",
 		"img": "res://assets/ui/world_dore.png", "ready": true,
 		"pal": [Color("e6b84a"), Color("0e1f18"), Color("2f9a6a")]},
+	{"id": "metro", "n": "LE MÉTRO", "era": "NEW YORK, 1983", "faction": "Les Rois du Tunnel",
+		"img": "res://assets/ui/world_metro.png", "ready": true,
+		"pal": [Color("f2b33d"), Color("10141c"), Color("2f9a90")]},
 	{"id": "kairos", "n": "LA CITÉ KAIROS", "era": "2080", "faction": "Le Consortium Kairos",
 		"img": "res://assets/ui/world_kairos.png",
 		"pal": [Color("f2e6c8"), Color("0b2a33"), Color("7ee04a")]},
@@ -73,6 +76,7 @@ const MARIUS_BRIEF := {
 	"basport": "Le Bas-Port, les années 50. La Marée Noire tient les quais, et le brouillard couvre tout le reste.",
 	"jardins": "Les Jardins Suspendus. Les Fils de l'Arène se battent pour la foule. Ne leur offre pas le spectacle.",
 	"dore": "Le Quartier Doré, les années 30. La Maison Valcroze achète tout ce qui brille, les Égarés compris.",
+	"metro": "Le Métro, New York, 1983. Les Rois du Tunnel règnent sur les quais. Quand la cloche sonne, quitte la voie : la rame ne s'arrête pour personne.",
 	"kairos": "La Cité Kairos, 2080. Le Consortium a voulu dompter le temps. On voit où ça nous a menés.",
 	"coeur": "Le Cœur, hors du temps. Le Pendule y bat la mesure. Personne n'en est revenu pour me raconter.",
 }
@@ -198,6 +202,10 @@ const FILMS := [
 		"Don Aurelio Valcroze tient la Bourse aux Éclats,\nla seule banque d'Ashes City.",
 		"Il propose toujours un marché d'abord.\nUn laissez-passer contre une tête.",
 		"Ce qu'il sait du Cœur,\nil ne le dira qu'à genoux."]},
+	{"id": "metro", "n": "LES ROIS DU TUNNEL", "cards": [
+		"New York, 1983. Dix gangs, un seul métro,\net une nuit qui ne finit jamais.",
+		"Rail a gagné sa couronne sur la voie.\nIl a arraché le troisième rail à mains nues.",
+		"Ses rames roulent encore sous la ville.\nPersonne n'a jamais vu qui les conduit."]},
 	{"id": "kairos", "n": "LE PENDULE", "cards": [
 		"Le Pendule n'est pas mort.\nIl bat encore, sous la ville.",
 		"Il attire les vies les plus intenses,\ncelles qui ont survécu à l'impossible.",
@@ -2086,7 +2094,7 @@ func _booth_act(a: String) -> void:
 
 
 const WORLD_NAMES := {"ferrailles": "les Ferrailles", "neon": "Néon-Boulevard", "basport": "le Bas-Port", "jardins": "les Jardins Suspendus",
-	"dore": "le Quartier Doré", "kairos": "la Cité Kairos", "coeur": "le Cœur"}
+	"dore": "le Quartier Doré", "metro": "le Métro", "kairos": "la Cité Kairos", "coeur": "le Cœur"}
 
 
 func _world_name(id: String) -> String:

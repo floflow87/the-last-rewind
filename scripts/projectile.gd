@@ -90,6 +90,7 @@ func wave_from(x: float, y: float, dir: int, by) -> void:
 
 ## Carte de la Croupière : file droit devant, s'arrête sur les obstacles ; on l'évite en profondeur ou d'un saut
 const CARD_HOP := 34.0
+var volt := false            # onde électrique du rail
 var gold := false            # onde du poing d'or de Don Aurelio
 
 
@@ -400,6 +401,14 @@ func _draw() -> void:
 					var sz := Vector2(256, 360) / 3.0 * sk
 					var n := "boss_spikes_1" if i == 0 else "boss_spikes_0"
 					draw_texture_rect(BossHazard.tex(n), Rect2(-dir * i * 24.0 - sz.x * 0.5, 3.0 - sz.y, sz.x, sz.y), false, Color(1, 1, 1, k * (1.0 - i * 0.2)))
+				return
+			if volt:
+				for l in 2:
+					var arc := PackedVector2Array()
+					for i in 7:
+						arc.append(Vector2(-dir * i * 9.0, -randf_range(1.0, 26.0 - i * 3.0)))
+					draw_polyline(arc, Color(0.3, 0.65, 1.0, 0.5 * k), 5.0)
+					draw_polyline(arc, Color(0.92, 0.98, 1.0, 0.95 * k), 1.6)
 				return
 			for i in 6:
 				var u := i / 5.0

@@ -26,8 +26,8 @@ func setup(kind: String, x: float, y: float, flipped := false, _slant := 0.0, ro
 	if not _tex.has(kind):
 		_tex[kind] = G.load_texture("res://assets/props/%s.png" % kind)
 	tex = _tex[kind]
-	px = SCALE * (0.5 if kind.begins_with("neon_") or kind.begins_with("port_") or kind.begins_with("jardins_") or kind.begins_with("dore_") else 1.0)
-	fine = kind.begins_with("jardins_") or kind.begins_with("dore_")
+	px = SCALE * (0.5 if kind.begins_with("neon_") or kind.begins_with("port_") or kind.begins_with("jardins_") or kind.begins_with("dore_") or kind.begins_with("metro_") else 1.0)
+	fine = kind.begins_with("jardins_") or kind.begins_with("dore_") or kind.begins_with("metro_")
 	gx = x
 	gy = y
 	flip = flipped

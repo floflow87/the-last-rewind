@@ -63,6 +63,8 @@ var ZONE_NAMES := {"04_grillage": "LA CLÔTURE", "05_epaves": "LE CIMETIÈRE DES
 	"30_int_garage": "L'ATELIER", "31_int_entrepot": "LE REPAIRE DU ROI"}
 var wave_i := 0
 var ground_fx: Node2D               # posé au sol, sous les personnages
+var trains: Trains = null            # rames de métro (le Métro)
+var ride: Ride = null                # trajet sur le toit de la rame
 var lifts: Array = []                # tous ceux du niveau ; "lift" est celui dont le tour vient
 var lift: Lift = null                # monte-charge de la Strate (Quartier Doré)
 var training := false              # mode ENTRAÎNEMENT : le dojo, des mannequins, ni vagues ni défaite
@@ -149,6 +151,20 @@ func _ready() -> void:
 		lifts.append(lf)
 	if not lifts.is_empty():
 		lift = lifts[0]
+	if not training and wdata.has("tracks"):
+		trains = Trains.new()
+		ground_fx.add_child(trains)
+		trains.setup(wdata.tracks, LVL, lvl_res, world)
+	for po in ([] if training else wdata.get("posts", [])):
+		# poteaux et signaux du quai, triés en profondeur : la rame du fond passe derrière eux
+		var ps := Sprite2D.new()
+		ps.texture = G.load_texture(LVL + str(po[2]) + ".png")
+		ps.centered = false
+		ps.scale = Vector2.ONE / lvl_res
+		ps.offset = Vector2(-ps.texture.get_width() * 0.5, -ps.texture.get_height())
+		ps.position = Vector2(po[0], po[1])
+		ps.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		world.add_child(ps)
 	if not training and wdata.has("jamb"):
 		# entrée du repaire : le pilier et le linteau de la porte passent devant les personnages
 		var jb := Sprite2D.new()
@@ -211,7 +227,7 @@ func _ready() -> void:
 				Enemy.preload_kind("varron")
 				Enemy.preload_kind("varron2")
 				Enemy.preload_kind("lion")
-			for bk in ["croupier", "vault", "aurelio"]:
+			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail"]:
 				if bk in w.list:
 					Enemy.preload_kind(bk)
 			if "aurelio" in w.list:
@@ -1090,6 +1106,12 @@ func _build_level() -> void:
 	var st_ly := _layer("street", meta)
 	st_ly.position.y = float(meta.get("street_y", 0))     # mondes à étages : la carte monte au-dessus de l'écran de départ
 	bg.add_child(st_ly)
+	if wdata.has("ride"):
+		# la ville qui défile, entre le ciel et le décor fixe
+		ride = Ride.new()
+		ride.setup(wdata.ride, LVL, lvl_res)
+		bg.add_child(ride)
+		bg.move_child(ride, parallax.size())
 	var alive: Array = G.load_json(LVL + "ambient.json").get("living", []) if FileAccess.file_exists(LVL + "ambient.json") else []
 	for v in alive:
 		# eau et feu animés par-dessus leur image peinte, dans le calque où ils sont peints
@@ -1185,7 +1207,7 @@ func _coop_scale() -> void:
 		spawn_queue.append(pool[i % pool.size()])
 
 
-const BOSSES := ["boss", "queen", "captain", "varron", "aurelio"]
+const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail"]
 const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
 const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
 var diver_wait := 0
@@ -1224,8 +1246,10 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 		e.hp = roundi(e.hp * hp_k)
 		e.hp_max = e.hp
 	e.gx = x
-	var sbd := G.band(clampf(x, lock_x, lock_x + G.GAME_W), lock_y + 300.0)
+	var sbd := G.band(clampf(x, lock_x, lock_x + G.GAME_W), players[0].gy if trains != null else lock_y + 300.0)
 	e.gy = randf_range(sbd.x + 10, sbd.y - 10)
+	if trains != null:
+		e.gy = trains.safe_y(clampf(x, lock_x, lock_x + G.GAME_W), e.gy)      # personne n'entre par la voie
 	if lock_alley:
 		# allée verticale : il arrive par le haut ou par le bas de l'écran, entre les murs
 		var ar: Dictionary = G.floor_region(players[0].gx, players[0].gy) if G.floor_region(players[0].gx, players[0].gy) != null else {}
@@ -1236,6 +1260,16 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			e.gy = clampf(lock_y - 12.0 if side < 0 else lock_y + G.GAME_H + 70.0, float(ar.top) + 4, float(ar.top) + float(ar.h) - 4)
 			e.gx = randf_range(float(ar.x0) + 24, float(ar.x1) - 24) + G.floor_dx(ar, e.gy)
 			e.entering = false
+	if ride != null and ride.rolling():
+		# sur la rame lancée : ils sautent des passerelles qui enjambent la voie
+		e.gx = clampf(players[0].gx + side * randf_range(110, 230), maxf(lock_x, ride.x0) + 40, minf(lock_x + G.GAME_W, ride.x1) - 40)
+		e.gy = randf_range(sbd.x + 8, sbd.y - 34)
+		e.gz = 250.0
+		e.dropping = true
+		e.entering = false
+		e.facing = 1 if players[0].gx >= e.gx else -1
+		world.add_child(e)
+		return
 	# monte-charge : ils sautent des paliers sur la plateforme
 	if lift != null and lift.riding:
 		var lr := lift.reg
@@ -2405,6 +2439,8 @@ func _physics_process(_d: float) -> void:
 	target = clampf(target, 0, G.level_w - G.GAME_W)
 	if fade_rect != null and garage_st < 3 and not tour:
 		target = minf(target, wdata.garage[3] - G.GAME_W)     # le repaire ne se voit qu'une fois la porte passée
+	if ride != null and ride.rolling():
+		target = clampf(target, ride.x0, ride.x1 - G.GAME_W)      # on ne voit jamais les bouts du train pendant qu'il roule
 	if locked:
 		target = lock_x
 	elif in_alley:
@@ -2419,7 +2455,7 @@ func _physics_process(_d: float) -> void:
 		if in_alley:
 			ty = clampf(lp.gy - 300.0, float(lreg.top) - G.FLOOR_TOP, float(lreg.top) + float(lreg.h) - G.FLOOR_BOTTOM)
 		else:
-			ty = G.floor_top_at(lreg, lp.gx) - G.FLOOR_TOP
+			ty = G.floor_top_at(lreg, lp.gx) - G.FLOOR_TOP + float(lreg.get("cam_dy", 0.0))
 	elif not G.floors.is_empty():
 		ty = cam_y
 	if locked:

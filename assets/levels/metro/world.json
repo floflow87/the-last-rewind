@@ -1,0 +1,485 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "void_text": "SOUS LE MÉTRO !",
+ "cell_tex": "metro_epave",
+ "cell_h": 20,
+ "cell_kinds": [
+  "batter",
+  "roller",
+  "chains"
+ ],
+ "regions": [
+  {
+   "x0": 0,
+   "x1": 1500,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 1500,
+   "x1": 1800,
+   "top": 246,
+   "h": 104,
+   "rise": -120
+  },
+  {
+   "x0": 1800,
+   "x1": 3900,
+   "top": 346,
+   "h": 154,
+   "cam_dy": 40
+  },
+  {
+   "x0": 3900,
+   "x1": 5500,
+   "top": 366,
+   "h": 104
+  },
+  {
+   "x0": 5500,
+   "x1": 5980,
+   "top": 366,
+   "h": 104,
+   "rise": 240
+  },
+  {
+   "x0": 5980,
+   "x1": 6240,
+   "top": 126,
+   "h": 104,
+   "cam_dy": 20
+  },
+  {
+   "x0": 6240,
+   "x1": 7520,
+   "top": 126,
+   "h": 106,
+   "cam_dy": 40,
+   "void": true
+  },
+  {
+   "x0": 7520,
+   "x1": 8960,
+   "top": 126,
+   "h": 154,
+   "cam_dy": 40
+  }
+ ],
+ "interiors": [
+  [
+   0,
+   8960
+  ]
+ ],
+ "tracks": [
+  {
+   "x0": 1806,
+   "x1": 3894,
+   "y0": 346,
+   "y1": 382,
+   "base": 384,
+   "dir": -1,
+   "every": 620,
+   "first": 200
+  },
+  {
+   "x0": 1806,
+   "x1": 3894,
+   "y0": 458,
+   "y1": 501,
+   "base": 510,
+   "dir": 1,
+   "every": 620,
+   "first": 480
+  },
+  {
+   "x0": 7532,
+   "x1": 9000,
+   "y0": 126,
+   "y1": 172,
+   "base": 174,
+   "dir": -1,
+   "every": 760,
+   "first": 300
+  },
+  {
+   "x0": 7532,
+   "x1": 9000,
+   "y0": 228,
+   "y1": 281,
+   "base": 288,
+   "dir": 1,
+   "every": 760,
+   "first": 660
+  }
+ ],
+ "posts": [
+  [
+   2010,
+   390,
+   "poteau"
+  ],
+  [
+   2480,
+   390,
+   "poteau"
+  ],
+  [
+   3180,
+   390,
+   "poteau"
+  ],
+  [
+   3650,
+   390,
+   "poteau"
+  ],
+  [
+   2240,
+   388,
+   "signal"
+  ],
+  [
+   3420,
+   388,
+   "signal"
+  ]
+ ],
+ "ride": {
+  "x0": 6240,
+  "x1": 7520,
+  "top": 126,
+  "from": 7,
+  "to": 8
+ },
+ "waves": [
+  {
+   "trigger": 380,
+   "list": [
+    "batter",
+    "thief",
+    "batter"
+   ]
+  },
+  {
+   "trigger": 1050,
+   "list": [
+    "batter",
+    "roller",
+    "batter",
+    "knife"
+   ]
+  },
+  {
+   "trigger": 2180,
+   "list": [
+    "batter",
+    "roller",
+    "batter"
+   ]
+  },
+  {
+   "trigger": 2800,
+   "list": [
+    "chains",
+    "batter",
+    "roller"
+   ]
+  },
+  {
+   "trigger": 3480,
+   "list": [
+    "roller",
+    "batter",
+    "chains",
+    "roller"
+   ]
+  },
+  {
+   "trigger": 4260,
+   "list": [
+    "batter",
+    "roller",
+    "batter",
+    "chains"
+   ]
+  },
+  {
+   "trigger": 5060,
+   "list": [
+    "chains",
+    "roller",
+    "batter",
+    "roller"
+   ]
+  },
+  {
+   "trigger": 6520,
+   "list": [
+    "batter",
+    "roller",
+    "batter",
+    "roller"
+   ]
+  },
+  {
+   "trigger": 6900,
+   "list": [
+    "roller",
+    "batter",
+    "chains",
+    "batter",
+    "roller"
+   ]
+  },
+  {
+   "trigger": 7800,
+   "list": [
+    "chains",
+    "batter",
+    "roller",
+    "chains"
+   ]
+  },
+  {
+   "trigger": 8520,
+   "list": [
+    "rail"
+   ]
+  }
+ ],
+ "bars": [
+  [
+   900,
+   300
+  ],
+  [
+   3300,
+   430
+  ],
+  [
+   7640,
+   206
+  ]
+ ],
+ "props": [
+  [
+   180,
+   262,
+   "metro_distributeur",
+   "chicken"
+  ],
+  [
+   420,
+   340,
+   "metro_poubelle",
+   ""
+  ],
+  [
+   560,
+   262,
+   "metro_poubelle",
+   "can"
+  ],
+  [
+   700,
+   264,
+   "metro_tourniquet",
+   ""
+  ],
+  [
+   752,
+   264,
+   "metro_tourniquet",
+   ""
+  ],
+  [
+   804,
+   264,
+   "metro_tourniquet",
+   ""
+  ],
+  [
+   980,
+   336,
+   "metro_radio",
+   ""
+  ],
+  [
+   1230,
+   262,
+   "metro_distributeur",
+   "can"
+  ],
+  [
+   1420,
+   340,
+   "metro_poubelle",
+   "chicken"
+  ],
+  [
+   1960,
+   400,
+   "metro_distributeur",
+   ""
+  ],
+  [
+   2360,
+   444,
+   "metro_poubelle",
+   "can"
+  ],
+  [
+   2600,
+   398,
+   "metro_radio",
+   ""
+  ],
+  [
+   2960,
+   442,
+   "metro_poubelle",
+   ""
+  ],
+  [
+   3080,
+   398,
+   "metro_distributeur",
+   "chicken"
+  ],
+  [
+   3560,
+   442,
+   "metro_radio",
+   "can"
+  ],
+  [
+   3760,
+   398,
+   "metro_poubelle",
+   ""
+  ],
+  [
+   4020,
+   456,
+   "metro_poubelle",
+   ""
+  ],
+  [
+   4660,
+   384,
+   "metro_distributeur",
+   "chicken"
+  ],
+  [
+   4920,
+   456,
+   "metro_radio",
+   "can"
+  ],
+  [
+   5120,
+   384,
+   "metro_radio",
+   ""
+  ],
+  [
+   5300,
+   456,
+   "metro_poubelle",
+   "reel"
+  ],
+  [
+   5420,
+   456,
+   "metro_radio",
+   ""
+  ],
+  [
+   6060,
+   144,
+   "metro_distributeur",
+   "can"
+  ],
+  [
+   6150,
+   216,
+   "metro_poubelle",
+   "chicken"
+  ],
+  [
+   7640,
+   192,
+   "metro_radio",
+   ""
+  ],
+  [
+   7960,
+   190,
+   "metro_poubelle",
+   "chicken"
+  ],
+  [
+   8260,
+   186,
+   "metro_radio",
+   "can"
+  ],
+  [
+   8420,
+   210,
+   "metro_poubelle",
+   ""
+  ],
+  [
+   8880,
+   188,
+   "metro_poubelle",
+   "chicken"
+  ]
+ ],
+ "wrecks": [
+  [
+   4180,
+   420,
+   "metro_draisine",
+   false,
+   0.0,
+   0.0
+  ]
+ ],
+ "cells": [
+  [
+   4480,
+   384,
+   0,
+   3
+  ]
+ ],
+ "rat_nests": [
+  [
+   1650,
+   330
+  ],
+  [
+   4100,
+   440
+  ],
+  [
+   4700,
+   450
+  ]
+ ],
+ "zone_names": {
+  "90_int_hall": "LE HALL DES GUICHETS",
+  "91_int_escalier": "LA DESCENTE",
+  "92_int_quais": "LES QUAIS",
+  "93_int_tunnel": "LE TUNNEL",
+  "94_int_repaire": "LE REPAIRE DES GANGS",
+  "95_int_montee": "LA SORTIE",
+  "96_aerien": "LE QUAI AÉRIEN",
+  "97_int_toit": "SUR LE TOIT DU MÉTRO",
+  "98_int_depot": "LE DÉPÔT"
+ }
+}

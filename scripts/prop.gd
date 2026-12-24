@@ -22,10 +22,10 @@ func setup(k: String, d: String) -> void:
 	if not _tex.has(k):
 		_tex[k] = G.load_texture("res://assets/props/%s.png" % k)
 	tex = _tex[k]
-	if k.begins_with("jardins_") or k.begins_with("dore_"):
+	if k.begins_with("jardins_") or k.begins_with("dore_") or k.begins_with("metro_"):
 		px = 1.0 / 3.0
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	hp = 3 if k in ["barrel", "jardins_bust", "dore_bust", "dore_slot", "dore_clim", "dore_projo"] else 2
+	hp = 3 if k in ["barrel", "jardins_bust", "dore_bust", "dore_slot", "dore_clim", "dore_projo", "metro_distributeur", "metro_tourniquet"] else 2
 	hp_max = hp
 	body_w = tex.get_width() * px + 6.0
 	body_h = tex.get_height() * px
@@ -44,7 +44,7 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 
 ## Le bruit suit la matière : tôle et laiton d'un côté, bois, terre et verre de l'autre.
 func _metal() -> bool:
-	return kind in ["barrel", "dore_slot", "dore_clim", "dore_projo", "dore_rope", "dore_trolley"]
+	return kind in ["barrel", "dore_slot", "dore_clim", "dore_projo", "dore_rope", "dore_trolley"] or kind.begins_with("metro_")
 
 
 func _break(dir: int) -> void:

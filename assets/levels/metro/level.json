@@ -1,0 +1,65 @@
+{
+ "level_w": 8960,
+ "floor_y": 236,
+ "res": 2,
+ "street_y": -140,
+ "chunks": {
+  "sky": 1,
+  "street": 8,
+  "ground": 0
+ },
+ "zones": [
+  {
+   "name": "90_int_hall",
+   "x": 0,
+   "w": 1500
+  },
+  {
+   "name": "91_int_escalier",
+   "x": 1500,
+   "w": 300
+  },
+  {
+   "name": "92_int_quais",
+   "x": 1800,
+   "w": 2100
+  },
+  {
+   "name": "93_int_tunnel",
+   "x": 3900,
+   "w": 860
+  },
+  {
+   "name": "94_int_repaire",
+   "x": 4760,
+   "w": 740
+  },
+  {
+   "name": "95_int_montee",
+   "x": 5500,
+   "w": 480
+  },
+  {
+   "name": "96_aerien",
+   "x": 5980,
+   "w": 260
+  },
+  {
+   "name": "97_int_toit",
+   "x": 6240,
+   "w": 1280
+  },
+  {
+   "name": "98_int_depot",
+   "x": 7520,
+   "w": 1440
+  }
+ ],
+ "layers": [
+  [
+   "sky",
+   0.02,
+   -10
+  ]
+ ]
+}

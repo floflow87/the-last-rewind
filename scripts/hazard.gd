@@ -59,6 +59,15 @@ func lane(y: float, dir: int, wait: int, by) -> void:
 	position = Vector2(G.arena_l, roundf(y) - 14.0)
 
 
+## Couloir électrisé par le troisième rail de Rail : il rougeoie, puis la foudre le balaie ; un saut l'évite aussi
+func volt(ya: float, yb: float, wait: int, by) -> void:
+	kind = "volt"
+	band = Vector2(ya, yb)
+	delay = wait
+	owner_e = by
+	position = Vector2(G.arena_l, roundf(ya))
+
+
 func shield(x: float, y: float, dir: int, aim_y: float, by, lost := false) -> void:
 	kind = "shield"
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -122,6 +131,18 @@ func _physics_process(_d: float) -> void:
 					if _open(p, 60.0) and p.gx > gx and p.gx < x1:
 						_strike(p, 1 if p.gx >= (gx + x1) * 0.5 else -1, "e_jackpot")
 			if t > delay + (34 if hot else 0):
+				queue_free()
+		"volt":
+			position.x = G.arena_l
+			if t == delay:
+				G.shake = maxf(G.shake, 5.0)
+				Audio.cue("metal_break", -4.0)
+			if t >= delay and t < delay + VOLT_LEN:
+				for p in G.game.players:
+					if _open(p, 14.0) and not blade_hits.has(p) and p.gy >= band.x and p.gy <= band.y and p.gx > G.arena_l and p.gx < G.arena_r:
+						blade_hits.append(p)
+						_strike(p, 1 if p.gx >= owner_e.gx else -1, "e_volt")
+			if t > delay + VOLT_LEN + 10:
 				queue_free()
 		"lane":
 			position.x = G.arena_l
@@ -248,6 +269,8 @@ func _draw() -> void:
 			_draw_drop()
 		"case":
 			_draw_case()
+		"volt":
+			_draw_volt()
 		"lane":
 			var w := G.arena_r - G.arena_l
 			var k := clampf(float(t) / delay, 0.0, 1.0)
@@ -273,6 +296,37 @@ func _draw() -> void:
 			draw_set_transform(Vector2(0, -gz), t * 0.42 * signf(vx), Vector2(1.0, 1.0))
 			draw_texture_rect(_shield_tex, Rect2(-15.5, -19.5, 31, 39), false)
 			draw_set_transform(Vector2.ZERO)
+
+
+const VOLT_LEN := 24
+
+
+func _draw_volt() -> void:
+	var w := G.arena_r - G.arena_l
+	var h := band.y - band.x
+	var k := clampf(float(t) / delay, 0.0, 1.0)
+	if t < delay:
+		var pulse := 0.5 + 0.5 * sin(t * (0.2 + 0.4 * k))
+		draw_rect(Rect2(0, 1, w, h - 2), Color(0.25, 0.65, 1.0, 0.08 + 0.2 * k * pulse))
+		for y in [1.5, h - 1.5]:
+			draw_line(Vector2(0, y), Vector2(w, y), Color(0.55, 0.88, 1.0, 0.35 + 0.5 * pulse), 1.5)
+		# étincelles qui courent, de plus en plus serrées
+		for i in int(4 + 12 * k):
+			var q := Vector2(fposmod(i * 97.0 + (t / 4) * 53.0, w), 3.0 + fposmod(i * 31.0 + (t / 4) * 17.0, maxf(4.0, h - 6.0)))
+			draw_line(q, q + Vector2(randf_range(-6, 6), randf_range(-9, -2)), Color(0.85, 0.96, 1.0, 0.7), 1.2)
+		return
+	var a := clampf(float(delay + VOLT_LEN + 10 - t) / 12.0, 0.0, 1.0)
+	draw_rect(Rect2(0, 1, w, h - 2), Color(0.45, 0.8, 1.0, 0.38 * a))
+	for l in 3:
+		var pts := PackedVector2Array()
+		var x := 0.0
+		var by := h * (l + 0.5) / 3.0
+		while x <= w:
+			pts.append(Vector2(x, by - randf_range(0.0, 20.0)))
+			x += randf_range(14.0, 30.0)
+		if pts.size() > 1:
+			draw_polyline(pts, Color(0.3, 0.65, 1.0, 0.45 * a), 6.0)
+			draw_polyline(pts, Color(0.92, 0.98, 1.0, 0.95 * a), 1.8)
 
 
 func _draw_drop() -> void:
