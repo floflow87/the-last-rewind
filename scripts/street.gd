@@ -245,6 +245,8 @@ func _bench(who: Array) -> void:
 			continue
 		if absf(f.gx - G.game.cam_x - 320.0) > 330.0:
 			continue
+		if "--projete" in OS.get_cmdline_user_args() or Engine.get_physics_frames() % 720 > 360:
+			f.state = G.ST.AIRBORNE         # une fois sur deux : projeté
 		var op := holes.filter(func(h): return h[1] and absf(h[0].x - f.gx) < 400.0)
 		if op.is_empty():
 			var i := -1
@@ -253,7 +255,6 @@ func _bench(who: Array) -> void:
 			if i > 0:
 				f.invuln = 0
 				f.gx = float(G.game.ride.gaps[i][0]) - 16.0
-				f.state = G.ST.AIRBORNE if not pl else f.state
 				G.game.ride._drop(f, i, -1)
 			else:
 				_start_fall(f, Vector2(f.gx, f.gy), true)
@@ -321,10 +322,11 @@ func _glass_tick(who: Array) -> void:
 	glass = glass.filter(func(g): return g.t < GLASS_BREAK)
 
 
-## LA CHUTE, en trois temps : il bat des bras au bord (sauf s'il arrive en l'air), il bascule et tombe en tournoyant,
-## de plus en plus petit et sombre, puis on l'entend toucher le fond.
+## LA CHUTE, en trois temps : il bat des bras au bord (sauf s'il arrive en l'air), il tombe, puis on l'entend toucher le fond.
+## Debout ou en saut, il tombe droit, la tête en haut ; projeté ou déjà à terre (« flat »), il tombe à l'horizontale.
 func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
 	var flying: bool = f.state in [G.ST.AIRBORNE, G.ST.JUMP, G.ST.KNOCKDOWN] or f.gz > 0.5 or f is Enemy and f.hop_t > 0
+	var flat: bool = f.state in [G.ST.AIRBORNE, G.ST.KNOCKDOWN]
 	f.set_meta("falling", true)
 	f.token_release()
 	f.move = null
@@ -341,7 +343,7 @@ func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
 		dx = float(f.facing)
 	# au bord d'un trou, il vacille un peu en retrait ; dans le vide, il est déjà au-dessus
 	falls.append({"f": f, "t": 0 if not flying else TEETER, "c": c, "from": Vector2(f.gx, f.gy), "void": void_, "dir": dx,
-		"rot": 0.0, "spin": randf_range(0.10, 0.14) * dx, "end": false, "flying": flying, "side": f.get_meta("gap") if f.has_meta("gap") else null})
+		"rot": 0.0, "end": false, "flying": flying, "flat": flat, "gone": false, "side": f.get_meta("gap") if f.has_meta("gap") else null})
 	f.remove_meta("gap")
 	if void_ and G.demo:
 		print("[vide] chute de %s en x=%d" % ["la joueuse" if f is Player else "l'ennemi", int(f.gx)])
@@ -356,10 +358,9 @@ const TEETER := 22           # images passées à battre des bras au bord
 const TUMBLE := 46           # images de la chute
 
 
-## Il bascule : poussière et gravillons au bord, sifflement
+## Il part : poussière et gravillons au bord, sifflement
 func _tip(fa: Dictionary) -> void:
 	var f: Fighter = fa.f
-	f.facing = -int(fa.dir)      # il part à la renverse, la tête vers le vide
 	if fa.void and fa.t <= TEETER + 1:
 		Audio.cue("fall", -5.0, 0.08)
 	G.game.fx_dust(f.gx - fa.dir * 8.0, f.gy)
@@ -397,51 +398,36 @@ func _fall_tick(fa: Dictionary) -> void:
 		var k := float(u) / TUMBLE
 		# petit saut de surprise, puis la pesanteur
 		down = -2.2 * u + 0.115 * u * u if not fa.flying else 0.9 * u + 0.10 * u * u
-		f.fall_p = 0.30 + 0.28 * absf(sin(u * 0.42))
-		fa.rot += fa.spin * (1.0 - 0.45 * k)
+		if fa.flat and not fa.void:
+			down = -1.7 * u + 0.11 * u * u       # petit rebond au-dessus du trou, puis avalé de tout son long
+		if fa.flat:
+			f.fall_p = 0.30 + 0.28 * absf(sin(u * 0.42))
+			fa.rot = fa.dir * 0.22 * k          # il reste à l'horizontale, à peine incliné
+		else:
+			f.fall_p = -0.35 - 0.6 * absf(sin(u * 0.35))         # debout : les bras battent l'air
+			fa.rot = lerpf(fa.rot, f.facing * 0.24 + sin(u * 0.45) * 0.07, 0.25)      # il se redresse, tête en haut
 		var m := minf(1.0, u / 11.0)
 		at = Vector2(lerpf(fa.from.x, c.x, m), lerpf(fa.from.y, c.y, m))
 		f.gx = at.x
 		f.gy = at.y
-		size = 1.0 - (0.42 if fa.void else 0.30) * smoothstep(0.1, 1.0, k)
+		if fa.void:
+			size = 1.0 - 0.42 * smoothstep(0.1, 1.0, k)
 	var rot: float = fa.rot
-	var half := f.body_h * 0.5
+	var half: float = f.body_h * (0.2 if fa.flat else 0.5)       # projeté, il est couché : son milieu est plus bas
 	var mid := at + Vector2(0, -half + down - f.gz)       # le corps tourne autour de son milieu
 	if u <= 0:
 		mid = at + Vector2(0, -half - f.gz).rotated(rot)      # au bord, il pivote sur ses pieds
-	if u > 0 and not fa.void:
-		# un trou est étroit : il y plonge la tête la première, reste coincé un instant, jambes en l'air, puis il est avalé
-		if u == 1:
-			fa.r0 = wrapf(rot, -PI, PI)
-			fa.m0 = mid
-		var stuck := 14 if not fa.flying else 0
-		var k1 := minf(1.0, u / 15.0)
-		rot = lerpf(fa.r0, fa.dir * 1.75, smoothstep(0.0, 1.0, k1))
-		var top := c + Vector2(0, -half * 0.45)
-		mid = (fa.m0 as Vector2).lerp(top, k1) + Vector2(0, -30.0 * sin(PI * minf(1.0, k1)))
-		size = lerpf(1.0, 0.9, k1)
-		if u == 15:
-			Audio.hit(1, f, f is Player, false, false, "none")
-			_tip(fa)
-			G.shake = maxf(G.shake, 2.5)
-		if u >= 15 and u < 15 + stuck:
-			rot += sin(u * 1.1) * 0.13
-			f.fall_p = 0.25 + 0.4 * absf(sin(u * 0.8))
-			mid.x += sin(u * 1.1) * 2.0
-		elif u >= 15:
-			var q := float(u - 15 - stuck)
-			mid.y += q * q * 1.1
-			size = maxf(0.6, 0.9 - q * 0.012)
-			if mid.y - half * size > c.y + hole_r.y:
-				f.modulate.a = 0.0
-			if q == 14:
-				_splash_down(c)
+	if u > 11 and not fa.void:
+		# un trou : il y disparaît d'un bloc, les pieds d'abord (ou de tout son long s'il était projeté)
+		if mid.y + half > c.y and u % 4 == 0 and not fa.gone:
+			G.game.fx_dust(c.x + randf_range(-0.8, 0.8) * hole_r.x, c.y + hole_r.y)
+		if mid.y - half - 8.0 > c.y + hole_r.y and not fa.gone:
+			fa.gone = true
+			_splash_down(c)
 	f.gz = maxf(0.0, f.gz - 4.0)
 	f.rotation = rot
 	f.scale = Vector2(size, size)
-	# projeté, il est à l'horizontale, plus bas dans l'image : le pivot descend avec lui
-	var piv := lerpf(half, f.body_h * 0.2, clampf(u / 8.0, 0.0, 1.0))
-	f.position = mid + Vector2(0, piv + f.gz).rotated(rot) * size
+	f.position = mid + Vector2(0, half + f.gz).rotated(rot) * size
 	var deep := clampf(float(u) / TUMBLE, 0.0, 1.0)
 	f.modulate = Color(1.0 - 0.5 * deep, 1.0 - 0.45 * deep, 1.0 - 0.35 * deep, 1.0)
 	var mat := f.material as ShaderMaterial
@@ -463,7 +449,7 @@ func _fall_tick(fa: Dictionary) -> void:
 	f.queue_redraw()
 	if u > 6 and u % 3 == 0 and fa.void:
 		streak.append([mid + Vector2(randf_range(-14, 14), -half * 0.6), 0])
-	if u < TUMBLE - (12 if fa.flying and not fa.void else 0):
+	if u < TUMBLE and not fa.gone:
 		return
 	fa.end = true
 	_land(fa)

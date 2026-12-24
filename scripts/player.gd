@@ -1625,6 +1625,8 @@ func current_frame() -> Array:
 		return [ultra_anim, ultra_fi]
 	if fall_on:
 		if fall_p < 0.0:
+			if hero_id == "flic":
+				return _loop("jump", anim)          # ses poses touchées sont pleines d'éclairs : il tombe droit comme en saut
 			return ["hurt", int(-fall_p * (int(anims["hurt"].frames) - 1))]
 		return ["airborne", int(fall_p * (int(anims["airborne"].frames) - 1))]
 	if cine == "enter":
