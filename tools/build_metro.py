@@ -14,6 +14,7 @@ OUT = os.path.join(ROOT, "assets", "levels", "metro")
 PROPS = os.path.join(ROOT, "assets", "props")
 R = 2
 BAND, EDGE = 104, 12
+DROP = 16                                   # le toit de la rame est plus bas que le quai
 CAR, GAP0, GAP, NCAR = 640, 66, 70, 3        # voitures du toit, vide après le quai, vide entre deux voitures
 W, TOPY, H = 8366 + 1440, -140, 660            # la carte couvre y = -140 .. 520
 ST, SH = 346, 154                       # station : voie du fond, quai, voie de devant
@@ -27,7 +28,7 @@ Q = dict(x0=X2, x1=X3, top=ST, h=SH, cam_dy=52)
 B = dict(x0=X3, x1=X5, top=366, h=BAND)
 U = dict(x0=X5, x1=X6, top=366, h=BAND, rise=366 - UP)
 P = dict(x0=X6, x1=X7, top=UP, h=BAND, cam_dy=20)
-T = dict(x0=X7, x1=X8, top=UP, h=106, cam_dy=40, void=True)
+T = dict(x0=X7, x1=X8, top=UP + DROP, h=106, cam_dy=44 - DROP, void=True)
 D = dict(x0=X8, x1=W, top=UP, h=SH, cam_dy=40)
 
 
@@ -271,7 +272,7 @@ floor(dalle, X6, X7, UP, "fer")
 toit = src("15_toit"); k_ = 640 / toit.width * R; toit = dim(toit.resize((X(640), round(toit.height * k_)), Image.LANCZOS), 0.95)
 print("toit", toit.height / R, "surface", round(472 * 640 / 2492))
 for i, x in enumerate(CARS):                                       # entre deux voitures : rien, on voit la voie défiler (ride.gd)
-    put(toit if i % 2 == 0 else toit.transpose(Image.FLIP_LEFT_RIGHT), x, UP - 8)
+    put(toit if i % 2 == 0 else toit.transpose(Image.FLIP_LEFT_RIGHT), x, UP + DROP - 8)
 
 # ---------------------------------------------------------------- dépôt
 jd = salle([("05_depot", True), ("05_depot", False)], X8, W, UP, h=262)
@@ -312,6 +313,15 @@ def boucle(im):
 
 hor = dim(fit(src("11_horizon"), w=760), 0.8, 0.9); imm = dim(fit(src("12_immeubles"), w=700), 0.78, 0.9)
 jobs += [(boucle(hor), "ride_horizon"), (boucle(imm), "ride_immeubles"), (gc, "ride_viaduc"), (boucle(dim(voie.crop((0, 60, voie.width, 1250)).resize((X(430), X(64)), Image.LANCZOS), 0.8, 0.9)), "ride_voie")]
+# le tunnel que la rame traverse : la salle voûtée du niveau, qui défile, et sa bouche en béton
+tun = src("04_tunnel", False); tun = dim(fit(tun.crop((0, 0, tun.width, round(tun.height * 0.965))), h=256), 0.92, 0.95)
+bouche = tile(dim(beton, 1.35), X(64)).resize((X(64), X(256)), Image.LANCZOS); bd_ = ImageDraw.Draw(bouche)
+for y_ in range(0, X(256), X(32)):                                  # assises de pierre
+    bd_.rectangle([0, y_, bouche.width, y_ + 2], fill=(12, 11, 16, 255)); bd_.rectangle([0, y_ + 3, bouche.width, y_ + 4], fill=(112, 104, 94, 255))
+for y_ in range(-X(20), X(256), X(20)):                             # arête rayée
+    bd_.polygon([(0, y_ + X(10)), (X(10), y_), (X(10), y_ + X(10)), (0, y_ + X(20))], fill=(186, 140, 38, 255))
+for x_ in (0, X(10), bouche.width - 3): bd_.rectangle([x_, 0, x_ + 2, bouche.height], fill=(10, 9, 14, 255))
+jobs += [(boucle(tun), "ride_tunnel"), (bouche, "ride_bouche")]
 # barrière du bout du quai, vue de biais : elle barre le passage sur toute la profondeur, en tranches triées avec les personnages
 # (BP tranches, BD : profondeur couverte, BH : hauteur, BS : décalage en x du fond vers l'avant)
 BP, BD, BH = 6, 112, 46; lw = round(X(BD) * 0.62)
@@ -339,7 +349,7 @@ with ThreadPoolExecutor(4) as ex:
 print("rame", car.width / R, "tête", tete.width / R, "garde-corps", gc.height / R, "escaliers", hor.height / R, imm.height / R)
 
 # ---------------------------------------------------------------- objets cassables et obstacles (assets/props)
-for n, h in (("distributeur", 88), ("poubelle", 42), ("radio", 66), ("tourniquet", 54), ("banc_tag", 48), ("banc_sieges", 43), ("banc_journal", 45), ("banc_casse", 47)):
+for n, h in (("distributeur", 88), ("poubelle", 42), ("radio", 66), ("tourniquet", 54), ("banc_tag", 48), ("banc_sieges", 43), ("banc_journal", 45)):
     dim(fit(src(n, True, OBJ), h=h, r=3), 1.3 if "banc" in n else 1.0).save(os.path.join(PROPS, "metro_%s.png" % n))
 fit(src("20_draisine", True, OBJ), w=196, r=2.5).save(os.path.join(PROPS, "metro_draisine.png"))
 f = Image.open(os.path.join(OBJ, "19_epave.webp")).convert("RGBA"); o = Image.open(os.path.join(OBJ, "19_epave_ouverte.webp")).convert("RGBA").resize((2720, 1536))
@@ -366,10 +376,9 @@ world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cel
                     {"x0": X2 + 6, "x1": X3 - 6, "y0": NEAR, "y1": ST + SH + 1, "base": ST + SH + 10, "dir": 1, "every": 620, "first": 480},
                     {"x0": X8 + 12, "x1": W + 40, "y0": UP, "y1": UP + 46, "base": UP + 48, "dir": -1, "every": 760, "first": 300},
                     {"x0": X8 + 12, "x1": W + 40, "y0": UP + 102, "y1": UP + SH + 1, "base": UP + SH + 8, "dir": 1, "every": 760, "first": 660}],
-         "debris": [[2990, 397, "metro_banc_casse"]],
          "posts": [[x, ST + 44, "poteau"] for x in (2010, 2480, 3180, 3650)] + [[x, ST + 42, "signal"] for x in (2240, 3420)]
          + [[X7 - 8 - BS + BS * (i + 0.5) / BP, UP - 6 + BD * (i + 1) / BP, "barriere_%d" % i] for i in range(BP)],
-         "ride": {"x0": CARS[0], "x1": X8, "top": UP, "from": 7, "to": 9, "gate": X7 - 8 - BS, "gate_w": BS, "gaps": [[X7, CARS[0]]] + [[x + CAR, x + CAR + GAP] for x in CARS[:-1]]},
+         "ride": {"x0": CARS[0], "x1": X8, "top": UP + DROP, "via": UP, "tunnel": 8, "from": 7, "to": 9, "gate": X7 - 8 - BS, "gate_w": BS, "gaps": [[X7, CARS[0]]] + [[x + CAR, x + CAR + GAP] for x in CARS[:-1]]},
          "waves": [{"trigger": 380, "list": ["batter", "thief", "batter"]},
                    {"trigger": 1050, "list": ["batter", "roller", "batter", "knife"]},
                    {"trigger": 2180, "list": ["batter", "roller", "batter"]},

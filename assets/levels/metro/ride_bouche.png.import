@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hlx3je3xkbt8"
-path="res://.godot/imported/metro_banc_casse.png-bbdac3d7a5a7a3fa80749a221693ff61.ctex"
+uid="uid://xpngrekgokhl"
+path="res://.godot/imported/ride_bouche.png-8cddab6a22663db8da0d5fd0aec8628f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/metro_banc_casse.png"
-dest_files=["res://.godot/imported/metro_banc_casse.png-bbdac3d7a5a7a3fa80749a221693ff61.ctex"]
+source_file="res://assets/levels/metro/ride_bouche.png"
+dest_files=["res://.godot/imported/ride_bouche.png-8cddab6a22663db8da0d5fd0aec8628f.ctex"]
 
 [params]
 

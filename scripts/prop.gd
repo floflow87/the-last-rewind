@@ -47,22 +47,7 @@ func _metal() -> bool:
 	return kind in ["barrel", "dore_slot", "dore_clim", "dore_projo", "dore_rope", "dore_trolley"] or (kind.begins_with("metro_") and not kind in ["metro_banc_tag", "metro_banc_journal"])
 
 
-## Débris qui restent au sol (banc défoncé), sans gêner le passage
-static func debris(k: String, x: float, y: float, flip := false) -> void:
-	var sp := Sprite2D.new()
-	sp.texture = G.load_texture("res://assets/props/%s.png" % k)
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	sp.scale = Vector2.ONE / 3.0
-	sp.flip_h = flip
-	sp.centered = false
-	sp.offset = Vector2(-sp.texture.get_width() * 0.5, -sp.texture.get_height())
-	sp.position = Vector2(roundf(x), roundf(y) - 1.0)
-	G.game.world.add_child(sp)
-
-
 func _break(dir: int) -> void:
-	if kind in ["metro_banc_tag", "metro_banc_journal"]:
-		debris("metro_banc_casse", gx, gy, dir < 0)
 	broken = true
 	remove_from_group("props")
 	Audio.cue("metal_break" if _metal() else "wood_break", 0.0, 0.04)

@@ -7,6 +7,12 @@ const VMAX := 9.0
 var x0 := 0.0
 var x1 := 0.0
 var top := 0.0
+var via := 0.0               # niveau du quai et du viaduc (le toit est un peu plus bas)
+var tun_wave := -1           # vague pendant laquelle la rame traverse un tunnel
+var tun := Vector2(INF, INF) # entrée et sortie du tunnel, en x du niveau : elles filent vers la gauche
+var tun_t := 0
+var shade: Node2D = null     # la pénombre, par-dessus les personnages
+var glow: Node2D = null      # et la lueur des lampes qui passent
 var w0 := 0                  # première et dernière vague du trajet
 var w1 := 0
 var v := 0.0
@@ -27,6 +33,8 @@ func setup(d: Dictionary, lvl: String, r: float) -> void:
 	x0 = d.x0
 	x1 = d.x1
 	top = d.top
+	via = d.get("via", top)
+	tun_wave = int(d.get("tunnel", -1))
 	w0 = int(d.from)
 	w1 = int(d.to)
 	res = r
@@ -34,7 +42,7 @@ func setup(d: Dictionary, lvl: String, r: float) -> void:
 	gaps = d.get("gaps", [])
 	gate = d.get("gate", -1.0)
 	gate_w = d.get("gate_w", 0.0)
-	for n in ["horizon", "immeubles", "viaduc", "voie"]:
+	for n in ["horizon", "immeubles", "viaduc", "voie", "tunnel", "bouche"]:
 		tex[n] = G.load_texture(lvl + "ride_%s.png" % n)
 	for i in 14:
 		streaks.append(Vector2(randf() * 700.0, randf_range(-160.0, 20.0)))
@@ -59,6 +67,7 @@ func _physics_process(_d: float) -> void:
 		G.shake = maxf(G.shake, 4.0)
 		Audio.cue("metal", -2.0)
 	dist += v
+	_tunnel_tick()
 	_gaps_tick()
 	if v > 6.0 and Engine.get_physics_frames() % 34 == 0:
 		G.shake = maxf(G.shake, 1.2)       # les joints des rails
@@ -87,7 +96,8 @@ func _draw() -> void:
 	_band("horizon", cy * 0.75 + 130.0, 0.12, 0.05)
 	_band("immeubles", cy * 0.5 + 196.0, 0.35, 0.34)
 	draw_rect(Rect2(G.game.cam_x - 20, cy * 0.5 + 194.0, 700, 300), Color(0.045, 0.05, 0.08))
-	_band("viaduc", top + 8.0, 1.0, 1.0)
+	_band("viaduc", via + 8.0, 1.0, 1.0)
+	_draw_tunnel()
 	# au fond des vides : la voie défile sous les attelages
 	for g in gaps:
 		var a := float(g[0])
@@ -97,7 +107,7 @@ func _draw() -> void:
 		var t: Texture2D = tex.voie
 		var tw := t.get_width() / res
 		var th := t.get_height() / res
-		draw_rect(Rect2(a, top + 8.0, b - a, 160.0), Color(0.02, 0.018, 0.035))
+		draw_rect(Rect2(a, via + 8.0, b - a, 180.0), Color(0.02, 0.018, 0.035))
 		var u := fposmod(dist * 1.6 + a, tw)
 		var x := a
 		while x < b:
@@ -116,13 +126,116 @@ func _draw() -> void:
 			draw_rect(Rect2((a + b) * 0.5 - 7, top + 88, 14, 7), Color(0.20, 0.19, 0.23))
 		for s in [[a, 12.0], [b, -12.0]]:
 			# ombre portée des bouts de voiture
-			draw_polygon(PackedVector2Array([Vector2(s[0], top + 8), Vector2(s[0] + s[1], top + 8), Vector2(s[0] + s[1], top + 168), Vector2(s[0], top + 168)]),
+			draw_polygon(PackedVector2Array([Vector2(s[0], via + 8), Vector2(s[0] + s[1], via + 8), Vector2(s[0] + s[1], top + 168), Vector2(s[0], top + 168)]),
 				PackedColorArray([Color(0, 0, 0, 0.7), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.7)]))
 	# l'air file entre la ville et la rame
 	if v > 3.0:
 		for s in streaks:
 			var x: float = G.game.cam_x + 660.0 - fposmod(s.x + dist * 2.4, 720.0)
 			draw_line(Vector2(x, top + s.y), Vector2(x + 26.0 + v * 3.0, top + s.y), Color(0.8, 0.9, 1.0, 0.10 * v / VMAX), 1.0)
+
+
+# ------------------------------------------------------------------ le tunnel
+const TUN_LEN := 9000.0      # environ 17 secondes à pleine vitesse
+const LAMPS := [0.0735, 0.647, 1.353, 1.9265]      # une lampe sur deux, en largeurs de salle (l'image est suivie de son miroir)
+
+
+func _tunnel_tick() -> void:
+	if tun_wave < 0:
+		return
+	if shade == null:
+		shade = Node2D.new()
+		shade.z_index = 4
+		shade.draw.connect(_draw_shade)
+		G.game.world.add_child(shade)
+		glow = Node2D.new()
+		glow.z_index = 4
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		glow.material = m
+		glow.draw.connect(_draw_glow)
+		G.game.world.add_child(glow)
+	if tun.x == INF:
+		if G.game.wave_i == tun_wave and G.game.locked and v > 6.0:
+			tun_t += 1
+		if tun_t == 60:
+			G.game.fx_text(G.game.cam_x + 320.0, top + 20.0, 70, "TUNNEL !", Color(1.0, 0.82, 0.3), true)
+			Audio.cue("metal", -4.0)
+		if tun_t > 150:
+			tun = Vector2(G.game.cam_x + 760.0, G.game.cam_x + 760.0 + TUN_LEN)
+		return
+	if tun.y < x0 - 800.0:
+		if shade.visible:
+			shade.visible = false
+			glow.visible = false
+		return
+	var was := tun
+	tun -= Vector2(v, v)
+	var mid: float = G.game.cam_x + 320.0
+	if (was.x > mid and tun.x <= mid) or (was.y > mid and tun.y <= mid):
+		G.shake = maxf(G.shake, 5.0)        # le souffle à l'entrée et à la sortie
+		Audio.cue("metal", 0.0)
+	shade.queue_redraw()
+	glow.queue_redraw()
+
+
+## La partie de l'écran qui est sous terre (le dépôt garde sa propre lumière)
+func _tun_span() -> Vector2:
+	return Vector2(maxf(tun.x, G.game.cam_x - 20.0), minf(minf(tun.y, G.game.cam_x + G.GAME_W + 20.0), x1))
+
+
+func _draw_tunnel() -> void:
+	if tun.x == INF:
+		return
+	var sp := _tun_span()
+	var t: Texture2D = tex.tunnel
+	var w := t.get_width() / res
+	var h := t.get_height() / res
+	if sp.y > sp.x:
+		draw_rect(Rect2(sp.x, via - 420.0, sp.y - sp.x, 430.0), Color(0.03, 0.028, 0.045))
+		var x := sp.x
+		while x < sp.y - 0.01:
+			var u := fposmod(x - tun.x, w)
+			var n := minf(w - u, sp.y - x)
+			draw_texture_rect_region(t, Rect2(x, via + 8.0 - h, n, h), Rect2(u * res, 0, n * res, t.get_height()))
+			x += maxf(n, 0.05)
+	var b: Texture2D = tex.bouche
+	var bw := b.get_width() / res
+	var bh := b.get_height() / res
+	if tun.x > G.game.cam_x - 100.0 and tun.x < x1:
+		draw_texture_rect(b, Rect2(tun.x - 20.0, via + 8.0 - bh, bw, bh), false)
+	if tun.y > G.game.cam_x - 100.0 and tun.y < x1:
+		draw_set_transform(Vector2(tun.y * 2.0, 0.0), 0.0, Vector2(-1, 1))
+		draw_texture_rect(b, Rect2(tun.y - 20.0, via + 8.0 - bh, bw, bh), false)
+		draw_set_transform(Vector2.ZERO)
+
+
+func _draw_shade() -> void:
+	if tun.x == INF:
+		return
+	var sp := _tun_span()
+	if sp.y > sp.x:
+		shade.draw_rect(Rect2(sp.x, via - 420.0, sp.y - sp.x, 700.0), Color(0.03, 0.03, 0.10, 0.22))
+
+
+## La lueur chaude des lampes balaie le toit et les personnages
+func _draw_glow() -> void:
+	if tun.x == INF:
+		return
+	var sp := _tun_span()
+	var w: float = tex.tunnel.get_width() / res
+	var base := tun.x + floorf((sp.x - tun.x) / w) * w
+	while base < sp.y + 60.0:
+		for k in LAMPS:
+			var x: float = base + k * w * 0.5
+			if x - 70.0 > sp.x and x + 70.0 < sp.y:
+				var c := Color(0.55, 0.36, 0.14, 0.34)
+				var o := Color(c, 0.0)
+				var y0 := via - 96.0
+				var y1 := top + 130.0
+				glow.draw_polygon(PackedVector2Array([Vector2(x, y0), Vector2(x + 14, y0), Vector2(x + 70, y1), Vector2(x, y1)]), PackedColorArray([c, o, o, Color(c, 0.12)]))
+				glow.draw_polygon(PackedVector2Array([Vector2(x, y0), Vector2(x - 14, y0), Vector2(x - 70, y1), Vector2(x, y1)]), PackedColorArray([c, o, o, Color(c, 0.12)]))
+		base += w
 
 
 # ------------------------------------------------------------------ les vides
@@ -164,10 +277,10 @@ func _gaps_tick() -> void:
 			continue
 		var up: bool = f.gz > 0.5 or f.state in [G.ST.AIRBORNE, G.ST.JUMP] or f.get("dropping") == true
 		# la barrière : impossible de la passer autrement qu'en l'enjambant
-		var gate_x := gate + gate_w * clampf((f.gy - top + 6.0) / 112.0, 0.0, 1.0)
-		if f.gx > gate_x - 14.0 and f.gx < float(gaps[0][0]) + EDGE_IN and f.gy < top + 130.0:
+		var gate_x := gate + gate_w * clampf((f.gy - via + 6.0) / 112.0, 0.0, 1.0)
+		if f.gx > gate_x - 14.0 and f.gx < float(gaps[0][0]) + EDGE_IN and f.gy < via + 130.0:
 			if f is Player and f.lives > 0 and (up or f.state in [G.ST.IDLE, G.ST.WALK, G.ST.LAND]) and (f.in_x > 0 or up):
-				f.vault(gate_x, float(gaps[0][1]) + 44.0)
+				f.vault(gate_x, float(gaps[0][1]) + 44.0, top - via)
 				continue
 			f.gx = gate_x - 14.0
 			continue

@@ -470,10 +470,12 @@ const VAULT_TOP := 24        # accroupi sur la barrière
 const VAULT_FLY := 40        # le grand saut
 const VAULT_H := 38.0
 var vault_t := 0
+var vault_y := Vector2.ZERO  # le toit est plus bas que le quai
 var vault_a := Vector3.ZERO  # départ, x de la barrière, x d'arrivée
 
 
-func vault(rail: float, land: float) -> void:
+func vault(rail: float, land: float, down := 0.0) -> void:
+	vault_y = Vector2(gy, gy + down)
 	release_grab()
 	move = null
 	running = false
@@ -505,6 +507,7 @@ func _vault_tick() -> void:
 		var n := float(vault_t - VAULT_TOP)
 		var k := n / VAULT_FLY
 		gx = lerpf(vault_a.y, vault_a.z, k)
+		gy = lerpf(vault_y.x, vault_y.y, k)
 		gz = VAULT_H * (1.0 - k) + 4.0 * 62.0 * k * (1.0 - k)
 	vault_t += 1
 	anim_t += 1

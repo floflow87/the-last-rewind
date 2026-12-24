@@ -155,8 +155,6 @@ func _ready() -> void:
 		trains = Trains.new()
 		ground_fx.add_child(trains)
 		trains.setup(wdata.tracks, LVL, lvl_res, world)
-	for de in ([] if training else wdata.get("debris", [])):
-		Prop.debris(str(de[2]), de[0], de[1])
 	for po in ([] if training else wdata.get("posts", [])):
 		# poteaux et signaux du quai, triés en profondeur : la rame du fond passe derrière eux
 		var ps := Sprite2D.new()
