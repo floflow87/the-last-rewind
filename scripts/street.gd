@@ -338,7 +338,7 @@ func _fall_tick(fa: Array) -> void:
 		p.gy = lt + 52.0
 		p._fpx = p.gx
 		p._fpy = p.gy
-	G.game.fx_text(p.gx, p.gy - 50, 70, "UNE VIE PERDUE !", G.C_DANGER, true)
+	G.game.fx_text(clampf(p.gx, G.game.cam_x + 90.0, G.game.cam_x + G.GAME_W - 90.0), p.gy - 50, 70, "UNE VIE PERDUE !", G.C_DANGER, true)
 	G.shake = maxf(G.shake, 4.0)
 	# la chute achève : on passe par la mort normale (vies, rembobinage proposé)
 	p.hp = 0
