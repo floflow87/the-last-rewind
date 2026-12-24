@@ -136,6 +136,10 @@ func _physics_process(_d: float) -> void:
 		if life % 2 == 0 and G.game != null:
 			var sm: Fx = G.game._fx("smoke", position.x - vel.x * 2.0, position.y - 2, gz - vel.y * 2.0, 34)
 			sm.size = 9.0 * size / 20.0
+	elif kind == "plume":
+		position.x += vel.x
+		gz += vel.y + 0.3
+		vel *= 0.93
 	elif kind == "smoke":
 		gz += 0.45
 		position.x += vel.x
@@ -353,6 +357,14 @@ func _draw() -> void:
 			draw_circle(c, 1.2, Color(1, 0.95, 0.7, 1 - t))
 		"smoke":
 			draw_circle(c, size * (0.4 + 0.8 * t), Color(0.16, 0.13, 0.16, 0.5 * (1 - t) * minf(1.0, t * 6.0)))
+		"plume":
+			# panache de tir : fumée claire et épaisse, trois boules qui gonflent
+			var a := 0.75 * minf(1.0, t * 10.0) * minf(1.0, (1.0 - t) * 2.2)
+			var r := size * (0.45 + 0.75 * sqrt(t))
+			draw_circle(c + Vector2(-r * 0.45, r * 0.15), r * 0.75, Color(0.50, 0.46, 0.50, a))
+			draw_circle(c + Vector2(r * 0.4, r * 0.2), r * 0.7, Color(0.56, 0.52, 0.55, a))
+			draw_circle(c + Vector2(0, -r * 0.2), r * 0.9, Color(0.68, 0.64, 0.65, a))
+			draw_circle(c + Vector2(-r * 0.1, -r * 0.45), r * 0.5, Color(0.82, 0.78, 0.76, a * 0.8))
 		"sand":
 			# bouffée de sable opaque à 80 % : trois boules qui gonflent, plus claires en haut
 			var a := 0.8 * minf(1.0, t * 8.0) * minf(1.0, (1.0 - t) * 3.0)

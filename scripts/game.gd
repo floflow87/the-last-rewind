@@ -1600,7 +1600,7 @@ func start_ultra(p: Node2D) -> void:
 	if not rm.is_empty():
 		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + int(rm.get("hold", 0)) + ULTRA_PAN_T
 	if p.hero_id == "gravel":
-		ultra_rl = Truck.T_BACK + ULTRA_PAN_T      # le camion arrive pendant que la caméra recule, il repart quand elle revient
+		ultra_rl = CUT_T + Truck.T_END + CUT_T
 	ultra_rfxs = []
 	ultra_cam0 = cam_x
 	ultra_rfx = null
@@ -1641,6 +1641,9 @@ func _ultra_tick() -> void:
 	var p := ultra_by
 	if not is_instance_valid(p):
 		ultra_t = 0
+	if ultra_t <= ULTRA_OUT:
+		ultra_cut = 0.0
+		_ultra_uncut()
 	var el := ultra_len - ultra_t
 	if ultra_t > ULTRA_OUT and is_instance_valid(p):
 		if el <= ultra_call:
@@ -1667,6 +1670,7 @@ func _ultra_tick() -> void:
 			_ultra_renfort(p, el - ultra_call)
 		else:
 			var b := el - ultra_call - ultra_rl
+			ultra_cut = maxf(0.0, 1.0 - b / float(CUT_T)) if p.hero_id == "gravel" else 0.0
 			match p.hero_id:
 				"nyssa":
 					_ultra_nyssa(p, b)
@@ -1732,22 +1736,43 @@ func _renfort_meta(hero: String) -> Dictionary:
 var ultra_rfxs: Array = []
 
 
-## Walker : la caméra recule, le camion arrive de la gauche en roulant et tire ses salves vers l'arène
+## Walker : autre plan, au début de la Strate, sans héros ni ennemis. Les bandes noires se ferment, puis se rouvrent
+## sur la rue vide ; le camion y entre en roulant par la gauche, tire, et ressort par la gauche.
+const CUT_T := 9                 # fermeture (et ouverture) des bandes
+
+var ultra_cut := 0.0             # 0 = bandes normales, 1 = écran noir (dessiné par le HUD)
+var _ultra_hidden: Array = []
+var _ultra_camy0 := 0.0
+
+
 func _ultra_truck(p: Node2D, r: int) -> void:
-	var pan := maxf(0.0, ultra_cam0 - ULTRA_PAN)
-	if r <= ULTRA_PAN_T:
-		cam_x = lerpf(ultra_cam0, pan, ease(r / float(ULTRA_PAN_T), -2.0))
-	elif r > ultra_rl - ULTRA_PAN_T:
-		cam_x = lerpf(pan, ultra_cam0, ease((r - ultra_rl + ULTRA_PAN_T) / float(ULTRA_PAN_T), -2.0))
-	else:
-		cam_x = pan
 	_ua(p, "call", 1.0)
-	if r == 1:
-		# sur la voie du fond : Walker et les ennemis restent devant lui
-		var y: float = p.gy
-		for e in _ultra_live():
-			y = minf(y, e.gy)
-		world.add_child(Truck.spawn(pan - 190.0, pan + 186.0, y - 6.0))
+	var l := ultra_rl - r
+	ultra_cut = clampf(maxf(1.0 - absf(r - CUT_T) / CUT_T, 1.0 - l / float(CUT_T)), 0.0, 1.0)
+	if r == CUT_T:
+		_ultra_camy0 = cam_y
+		cam_x = 0.0
+		cam_y = 0.0
+		for n in get_tree().get_nodes_in_group("players") + get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(n) and n.visible:
+				n.visible = false
+				_ultra_hidden.append(n)
+		var bd := G.band(320.0, G.FLOOR_TOP + 10.0)
+		world.add_child(Truck.spawn(-195.0, 312.0, lerpf(bd.x, bd.y, 0.5)))
+	elif l == 0:
+		_ultra_uncut()
+
+
+func _ultra_uncut() -> void:
+	# retour à l'arène
+	if _ultra_hidden.is_empty():
+		return
+	cam_x = ultra_cam0
+	cam_y = _ultra_camy0
+	for n in _ultra_hidden:
+		if is_instance_valid(n):
+			n.visible = true
+	_ultra_hidden = []
 
 
 func _ultra_renfort(p: Node2D, r: int) -> void:

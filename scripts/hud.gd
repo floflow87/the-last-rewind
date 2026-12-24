@@ -794,7 +794,7 @@ func _draw_ultra(g) -> void:
 	var W := float(G.GAME_W)
 	var Hh := float(G.GAME_H)
 	# bandes noires légères (24 px), qui glissent depuis les bords
-	var bh := 24.0 * k
+	var bh := lerpf(24.0 * k, Hh * 0.5 + 1.0, ease(g.ultra_cut, 0.7))      # se ferment au changement de plan
 	draw_rect(Rect2(0, 0, W, bh), Color(0, 0, 0, 0.94))
 	draw_rect(Rect2(0, Hh - bh, W, bh), Color(0, 0, 0, 0.94))
 	# titre en grand pendant que le héros se concentre, puis rappel discret dans la bande du bas

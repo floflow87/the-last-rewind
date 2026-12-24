@@ -3,12 +3,13 @@ extends Node2D
 ## Le camion lance-roquettes de l'Ultra de Walker (images : tools/build_ultras.py). Il arrive de la gauche en roulant,
 ## pile, le chauffeur sort le buste et donne l'ordre, la rampe se lève, trois salves partent, puis il repart en marche arrière.
 
-const T_STOP := 46               # fin du freinage
-const T_SIGNAL := 52             # le chauffeur lève le poing
-const T_RAMP := [58, 82]         # la rampe se lève
-const T_FIRE := [92, 106, 120]   # il tend le bras, une salve à chaque image
-const T_DOWN := 134              # la rampe redescend, le chauffeur se rassoit
+const T_STOP := 52               # fin du freinage
+const T_SIGNAL := 58             # le chauffeur lève le poing
+const T_RAMP := [62, 86]         # la rampe se lève
+const T_FIRE := [94, 108, 122]   # il tend le bras, une salve à chaque image
+const T_DOWN := 136              # la rampe redescend, le chauffeur se rassoit
 const T_BACK := 150              # marche arrière
+const T_END := 199               # il est sorti de l'écran
 const RAMP_UP := 0.42            # inclinaison de la rampe (radians)
 
 static var _m := {}
@@ -23,6 +24,7 @@ var ramp := 0.0
 var pose := 0
 var nose := 0.0                  # tangage : il pique du nez au freinage, recule sous le tir
 var kick := 0.0
+var blaze := 0                   # flamme arrière des roquettes
 
 
 static func spawn(from_x: float, stop_x: float, y: float) -> Truck:
@@ -46,8 +48,8 @@ func _physics_process(_d: float) -> void:
 		position.x = lerpf(x0, x1, 1.0 - (1.0 - k) * (1.0 - k))
 	elif t > T_BACK:
 		var s := t - T_BACK
-		position.x = x1 - 0.10 * s * s
-		if position.x < x0 - 60.0:
+		position.x = x1 - 0.22 * s * s
+		if position.x < x0 - 10.0:
 			queue_free()
 			return
 	var dx := position.x - px
@@ -58,6 +60,7 @@ func _physics_process(_d: float) -> void:
 	if t > T_STOP - 4:
 		nose = lerpf(nose, 0.0, 0.12)
 	kick = lerpf(kick, 0.0, 0.16)
+	blaze = maxi(0, blaze - 1)
 	ramp = RAMP_UP * smoothstep(float(T_RAMP[0]), float(T_RAMP[1]), float(t)) * (1.0 - smoothstep(float(T_DOWN), float(T_BACK), float(t)))
 	pose = 0 if t < T_SIGNAL or t >= T_DOWN else (1 if t < T_FIRE[0] - 4 else 2)
 	if t in T_FIRE:
@@ -101,15 +104,15 @@ func _fire() -> void:
 		var v := Vector2(cos(ramp), sin(ramp)) * 13.0
 		var ms: Fx = g._missile(m.x - 26.0 + k * 10.0, gy + 1.0, gy - m.y + (k - 0.5) * 15.0, v, 60, 15.0)
 		ms.delay = k * 5
-	var fl: Fx = g._fx("flash", b.x, gy + 1.0, gy - b.y, 12)
-	fl.size = 40.0
-	for k in 16:
-		# souffle arrière : flammèches puis fumée, dans l'axe de la rampe
-		var a := ramp + randf_range(-0.28, 0.28)
-		var sp := randf_range(1.5, 5.5)
-		var sm: Fx = g._fx("smoke" if k % 3 else "ember", b.x, gy + 1.0, gy - b.y, randi_range(26, 54))
-		sm.size = randf_range(9, 20)
-		sm.vel = Vector2(-cos(a) * sp, -sin(a) * sp * 0.5)
+	blaze = 11
+	for k in 20:
+		# souffle arrière : panache de fumée dans l'axe de la rampe, il roule au sol derrière le camion
+		var a := ramp + randf_range(-0.3, 0.3)
+		var sp := randf_range(1.0, 7.0)
+		var sm: Fx = g._fx("plume", b.x - 10.0, gy + 1.0, gy - b.y, randi_range(34, 70))
+		sm.size = randf_range(10, 22)
+		sm.vel = Vector2(-cos(a) * sp, -sin(a) * sp)
+		sm.delay = randi_range(0, 5)
 
 
 func _draw() -> void:
@@ -140,3 +143,12 @@ func _draw() -> void:
 	var pv := Vector2(_m.pivot[0], _m.pivot[1])
 	draw_set_transform_matrix(body * Transform2D(-ramp, pv - Vector2(cos(ramp), -sin(ramp)) * kick * 5.0))
 	draw_texture_rect(_tex.rampe, Rect2(Vector2(_m.rampe[0], _m.rampe[1]) - pv, _tex.rampe.get_size() * k), false)
+	if blaze > 0:
+		# flamme arrière, effilée, dans l'axe des tubes
+		var o := Vector2(_m.culasse[0], _m.culasse[1]) - pv + Vector2(4, 0)
+		var f := blaze / 11.0
+		for q in [[1.0, 15.0, Color(1.0, 0.36, 0.06)], [0.74, 10.5, Color(1.0, 0.72, 0.16)], [0.45, 6.0, Color(1.0, 0.97, 0.82)]]:
+			var ln: float = q[0] * (78.0 if t % 2 else 66.0) * f
+			var w: float = q[1] * (0.5 + 0.5 * f)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -w * 0.7), o + Vector2(-ln * 0.3, -w), o + Vector2(-ln * 0.62, -w * 0.5),
+				o + Vector2(-ln, 0), o + Vector2(-ln * 0.62, w * 0.5), o + Vector2(-ln * 0.3, w), o + Vector2(0, w * 0.7)]), q[2])
