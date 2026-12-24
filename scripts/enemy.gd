@@ -120,12 +120,7 @@ const VARIANTS := {
 	"flyer":   {"base": "flyer", "name": "VOLTIGEUSE", "hp": 70, "spd": 2.4, "cd": 1.0, "hold": 1.4},
 	"raptor":  {"base": "raptor", "name": "RAPACE", "hp": 75, "spd": 2.2, "cd": 1.0, "hold": 1.4},
 	"guard":   {"base": "guard", "name": "VIGILE", "hp": 130, "spd": 1.15, "cd": 0.95},
-	# copies vertes des anciens maîtres, sorties des cuves : plus fragiles, sans leurs coups spéciaux ni leurs renforts
-	"c_captain": {"base": "captain", "name": "COPIE - CAPITAINE SEL", "hp": 210, "spd": 1.3, "cd": 0.8, "copy": true},
-	"c_varron":  {"base": "varron", "name": "COPIE - VARRON", "hp": 210, "spd": 1.45, "cd": 0.9, "copy": true},
-	"c_aurelio": {"base": "aurelio", "name": "COPIE - DON AURELIO", "hp": 200, "spd": 1.4, "cd": 0.9, "copy": true},
-	"c_rail":    {"base": "rail", "name": "COPIE - RAIL", "hp": 220, "spd": 1.6, "cd": 0.9, "copy": true},
-	"regent":  {"base": "regent", "name": "LA RÉGENTE - MAÎTRESSE DU PENDULE", "hp": 760, "spd": 1.8, "cd": 0.4, "boss": true},
+	"regent":  {"base": "regent", "name": "LA RÉGENTE - MAÎTRESSE DU PENDULE", "hp": 500, "spd": 1.8, "cd": 0.4, "boss": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.55, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -133,7 +128,6 @@ const VARIANTS := {
 }
 var is_boss := false
 var regent: Regent = null      # la Régente : ses pouvoirs sur le temps (scripts/regent.gd)
-var copy := false        # copie de cuve d'un ancien boss (Cité Kairos)
 var variant := "grunt"
 var display_name := "PILLARD"
 var cd_mul := 1.0
@@ -198,9 +192,6 @@ func setup(vk: String) -> void:
 	variant = vk
 	display_name = vd.name
 	is_boss = vd.get("boss", false)
-	copy = vd.get("copy", false)
-	if copy:
-		(material as ShaderMaterial).set_shader_parameter("copy", 0.88)
 	cd_mul = vd.get("cd", 1.0)
 	var k: String = vd.base
 	kind = k
@@ -353,8 +344,7 @@ func setup(vk: String) -> void:
 		body_h = 88.0
 		armor = 3
 		summon_cd = 200
-		if not copy:
-			preload_kind("aurelio2")
+		preload_kind("aurelio2")
 	elif k == "net":
 		reach = 112.0
 		atk_move = "e_trident"
@@ -379,8 +369,7 @@ func setup(vk: String) -> void:
 		guard_max = 3
 		summon_cd = 300
 		dash_cd = 120
-		if not copy:
-			preload_kind("varron2")
+		preload_kind("varron2")
 	elif k == "diver":
 		reach = 50.0
 		atk_move = "e_stab"
@@ -403,9 +392,6 @@ func setup(vk: String) -> void:
 		queen = true
 		body_w = 44.0
 		body_h = 80.0
-	if copy:
-		summon_cd = 1 << 30
-		spec_cd = 1 << 30
 	guard = guard_max
 	hp = vd.hp
 	spd = vd.spd
@@ -859,7 +845,7 @@ func _physics_process(_d: float) -> void:
 				if kind == "varron2":
 					attack_cd = randi_range(75, 125)      # il souffle entre deux doubles tailles : la fenêtre du joueur
 				if kind == "regent":
-					attack_cd = randi_range(80, 125)      # son écho frappe encore : elle, elle attend
+					attack_cd = randi_range(80, 125) - 22 * (regent.act if is_instance_valid(regent) else 0)      # son écho frappe encore : elle, elle attend
 				if kind.begins_with("aurelio"):
 					attack_cd = randi_range(45, 85)       # il reprend son souffle : la fenêtre du joueur
 				if done == "e_chook":
@@ -1155,7 +1141,7 @@ func _captain_tick(p: Fighter) -> bool:
 	var dx := absf(p.gx - gx)
 	var dy := absf(p.gy - gy)
 	var foes := get_tree().get_nodes_in_group("enemies").size()
-	if not rage and not copy and hp < hp_max * 0.5:
+	if not rage and hp < hp_max * 0.5:
 		# à mi-vie, le vieux loup de mer voit rouge : plus rapide, coups plus rapprochés
 		rage = true
 		spd *= 1.2
@@ -1228,7 +1214,7 @@ func _varron_tick(p: Fighter) -> bool:
 			summon_cd = maxi(summon_cd, 900)
 			_loose_lions()
 		return true
-	if kind == "varron" and not copy and hp < hp_max * 0.5:
+	if kind == "varron" and hp < hp_max * 0.5:
 		rage_t = RAGE_LEN
 		if p != null:
 			facing = 1 if p.gx >= gx else -1
@@ -1299,7 +1285,7 @@ func _aurelio_tick(p: Fighter) -> bool:
 		if order_t == ORDER_LEN / 2:
 			_summon()
 		return true
-	if kind == "aurelio" and not copy and hp < hp_max * 0.5:
+	if kind == "aurelio" and hp < hp_max * 0.5:
 		rage_t = RAGE_LEN
 		if p != null:
 			facing = 1 if p.gx >= gx else -1
@@ -1791,7 +1777,7 @@ func _rail_tick(p: Fighter) -> bool:
 			spec_cd = 20
 			spec_last = "sifflet"      # il commence par électriser le sol
 		return true
-	if not rage and not copy and hp < hp_max * 0.5:
+	if not rage and hp < hp_max * 0.5:
 		rage = true
 		rage_t = RAGE_LEN
 		spd *= 1.25
@@ -2491,6 +2477,8 @@ func _ride_tick(p: Fighter) -> void:
 
 
 func take_hit(att: Fighter, m: Dictionary) -> void:
+	if fall_on:
+		return
 	var st := state
 	var mv0 = move
 	var mf := mframe
@@ -2529,7 +2517,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	else:
 		super(att, m)
 	if hp <= 0 and is_instance_valid(regent) and regent.modulate.a >= 1.0 and regent.holds():
-		hp = 1
+		regent.next_gauge()
+		return
 	if hp <= 0 and is_instance_valid(regent) and regent.modulate.a >= 1.0 and regent.saves():
 		regent.rewind()
 		return
@@ -2832,6 +2821,10 @@ func _over(n: String, p: float) -> Array:
 
 
 func _current_frame() -> Array:
+	if fall_on:
+		if fall_p < 0.0:
+			return ["hurt", int(-fall_p * (int(_anims[kind]["hurt"].frames) - 1))]
+		return ["airborne", int(fall_p * (int(_anims[kind]["airborne"].frames) - 1))]
 	if spec != "" and not pose.is_empty():
 		return pose
 	if lurk != "":

@@ -60,8 +60,8 @@ func _physics_process(_d: float) -> void:
 		return
 	var on: bool = G.game.wave_i <= w1 and (G.game.wave_i > w0 or (G.game.wave_i == w0 and G.game.locked))
 	if on and v == 0.0:
-		G.game.fx_text(G.game.cam_x + 320.0, top + 20.0, 60, "ACCROCHE-TOI !", Color(1.0, 0.82, 0.3), true)
-		Audio.cue("metal", 0.0)
+		G.game.fx_text(G.game.cam_x + 320.0, top + 20.0, 60, "LES TERRASSES DÉCOLLENT !" if sky else "ACCROCHE-TOI !", Color(1.0, 0.82, 0.3), true)
+		Audio.cue("slide" if sky else "metal", 0.0)
 		G.shake = maxf(G.shake, 5.0)
 	var v0 := v
 	v = move_toward(v, VMAX if on else 0.0, 0.07 if on else 0.11)
@@ -71,7 +71,7 @@ func _physics_process(_d: float) -> void:
 	dist += v
 	_tunnel_tick()
 	_gaps_tick()
-	if v > 6.0 and Engine.get_physics_frames() % 34 == 0:
+	if not sky and v > 6.0 and Engine.get_physics_frames() % 34 == 0:
 		G.shake = maxf(G.shake, 1.2)       # les joints des rails
 		Audio.cue("metal_hit", -22.0)
 	visible = G.game.cam_x + G.GAME_W > x0 - 700.0 and G.game.cam_x < x1 + 100.0
@@ -343,6 +343,7 @@ func _drop(f: Fighter, i: int, sd: int) -> void:
 			f.gx = a - 14.0 if sd < 0 else b + 14.0
 			return
 		f.set_meta("pit_x", a - 40.0 if sd < 0 else b + 40.0)
+	f.set_meta("gap", Vector2(a, b))
 	G.game.street._start_fall(f, Vector2((a + b) * 0.5, f.gy), true)
 
 

@@ -76,6 +76,8 @@ func _scan_cues(dir: String) -> void:
 			key = "jingle"             # écran de victoire
 		elif "caisse" in n or "bois" in n or "wood" in n:
 			key = "wood_break" if ("cass" in n or "break" in n) else "wood_hit"
+		elif "chute" in n:
+			key = "fall"               # on tombe dans un trou
 		elif "glissade" in n or "slide" in n:
 			key = "slide"
 		elif "check_yeah" in n:

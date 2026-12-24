@@ -408,7 +408,19 @@ func _draw_boss() -> void:
 	_str(f_title, Vector2(0, y - 3), boss.display_name, 8, C_ENEMY, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 	_para(x - 1, y - 1, 307, 9, C_INK)
 	_para(x, y, 305, 7, Color("7a1f2b"))
-	_para(x, y, 305.0 * maxf(0, boss.hp) / boss.hp_max, 7, G.C_BRAISE)
+	var bar: Color = G.C_BRAISE
+	var left := 1
+	if is_instance_valid(boss.regent):
+		# trois jauges, l'une derrière l'autre : la couleur du fond est celle de la suivante
+		var cols := [Color("d8344a"), Color("f2a53a"), Color("5fd66a")]
+		left = boss.regent.gauges()
+		bar = cols[left - 1]
+		if left > 1:
+			_para(x, y, 305, 7, (cols[left - 2] as Color).darkened(0.35))
+		for i in 3:
+			_para(x + 311 + i * 13, y - 1, 11, 9, C_INK)
+			_para(x + 312 + i * 13, y, 9, 7, cols[2 - i] if i >= 3 - left else Color("2a2430"))
+	_para(x, y, 305.0 * maxf(0, boss.hp) / boss.hp_max, 7, bar)
 	if boss.power_t > 0:
 		# Don Aurelio gavé d'Éclat : sa vie est plaquée d'or, le filet turquoise dit combien de temps encore
 		_para(x, y, 305.0 * maxf(0, boss.hp) / boss.hp_max, 7, Color("ffd35a"))

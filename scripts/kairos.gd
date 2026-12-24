@@ -2,7 +2,7 @@ class_name Kairos
 extends Node2D
 ## LA CITÉ KAIROS : la ville au loin et tous les pièges du monde (world.json, "kairos").
 ## Drones à cône (alarme et tourelle), arrosage acide par rangées, barrières laser, caisses du pont roulant, pesanteur faible
-## dans la colonne, failles du temps aux archives, décharges du réacteur, dalles de lumière. Tout est annoncé avant de frapper.
+## dans la colonne, failles aux archives (les ennemis battus se relèvent), décharges du réacteur, dalles de lumière. Tout est annoncé avant de frapper.
 ## Ce nœud dessine le sol ; "over" dessine ce qui passe devant les personnages, "city" la ville derrière le décor.
 
 const GREEN := Color(0.45, 1.0, 0.45)
@@ -15,17 +15,8 @@ const TILE_ON := 230             # dalle de lumière : allumée, puis elle clign
 const TILE_WARN := 60
 const TILE_OFF := 70
 const LOW_G := 0.45
-## Une faille change l'époque : les ennemis présents sont remplacés par ceux d'un monde déjà traversé
-const ERAS := [
-	{"n": "NEW YORK, 1983", "c": Color(1.0, 0.55, 0.2), "l": ["batter", "roller", "chains", "batter"]},
-	{"n": "L'ANTIQUITÉ", "c": Color(1.0, 0.8, 0.35), "l": ["spear", "net", "shield", "spear"]},
-	{"n": "LE BAS-PORT", "c": Color(0.35, 0.65, 0.95), "l": ["hooker", "docker", "hooker", "docker"]},
-	{"n": "2080", "c": Color(0.45, 1.0, 0.55), "l": ["guard", "tracker", "hound", "sniper"]}]
-
 ## Planches lues d'avance puis rendues : [vague de chargement, vague de libération, noms]. Tout garder prendrait 2 Go de mémoire vidéo.
 const STAGES := [
-	[9, 17, ["captain", "varron", "aurelio", "rail"]],
-	[15, 20, ["batter", "roller", "chains", "spear", "net", "shield", "hooker", "docker"]],
 	[20, 99, ["regent"]]]
 
 var stage := {}                  # étape -> chemins encore en lecture
@@ -39,7 +30,8 @@ var bombs: Array = []            # [x, y, t, caisse ?]
 var row_t := 0                   # arrosage et décharges
 var row_i := 0
 var crate_t := 90
-var era := -1
+var fallen: Array = []           # ennemis battus dans les archives : [nom, x, y, regard]
+var seen := {}
 var rift_t := 0
 var flash := 0.0
 var t := 0
@@ -314,17 +306,23 @@ func _crates_tick() -> void:
 
 
 # ------------------------------------------------------------------ failles du temps
+## Archives : le temps y revient en arrière. Toutes les sept secondes, deux ennemis battus se relèvent (une seule fois chacun)
 func _rift_tick() -> void:
 	flash = maxf(0.0, flash - 0.03)
 	var r: Dictionary = d.get("rift", {})
 	if r.is_empty():
 		return
-	var on: bool = G.game.locked and G.game.wave_i in r.waves.map(func(v): return int(v))
-	if not on:
-		if era >= 0 and not G.game.locked:
-			era = -1
-			flash = 0.6
-		rift_t = 240
+	if not (G.game.locked and G.game.wave_i in r.waves.map(func(v): return int(v))):
+		rift_t = 300
+		fallen.clear()
+		seen.clear()
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.hp <= 0 and not e.has_meta("again") and not seen.has(e.get_instance_id()):
+			seen[e.get_instance_id()] = true
+			fallen.append([e.variant, e.gx, e.gy, e.facing])
+	if rift_t <= 40 and fallen.is_empty():
+		rift_t = 41          # rien à rembobiner : la faille attend
 		return
 	rift_t -= 1
 	if rift_t == 40:
@@ -332,29 +330,23 @@ func _rift_tick() -> void:
 		Audio.cue("slide", 0.0)
 	if rift_t > 0:
 		return
-	rift_t = 430
+	rift_t = 420
 	flash = 1.0
 	G.shake = maxf(G.shake, 6.0)
 	Audio.cue("metal", 2.0)
-	era = (era + 1) % ERAS.size()
-	G.game.fx_text(G.game.cam_x + 320.0, G.game.player.gy, 60, ERAS[era].n, ERAS[era].c, true)
-	var i := 0
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.hp <= 0 or e.state in [G.ST.DEAD, G.ST.GRABBED] or e.has_meta("falling"):
-			continue
+	G.game.fx_text(G.game.cam_x + 320.0, G.game.player.gy, 60, "ILS SE RELÈVENT !", GREEN, true)
+	for i in mini(2, fallen.size()):
+		var q: Array = fallen.pop_back()
 		var n := Enemy.new()
-		n.setup(ERAS[era].l[i % 4])
-		i += 1
-		n.hp = maxi(1, roundi(n.hp_max * float(e.hp) / e.hp_max))
-		n.gx = e.gx
-		n.gy = e.gy
-		n.facing = e.facing
-		n.entering = e.entering
+		n.setup(q[0])
+		n.set_meta("again", true)
+		n.hp = maxi(1, n.hp_max / 2)
+		n.gx = q[1]
+		n.gy = q[2]
+		n.facing = q[3]
 		G.game.world.add_child(n)
 		n.sync_node()
 		Tech.spawn("blink", n, n.gx, n.gy)
-		e.token_release()
-		e.queue_free()
 
 
 # ------------------------------------------------------------------ dalles de lumière
@@ -594,13 +586,9 @@ func _draw_over() -> void:
 		else:
 			o.draw_line(Vector2(b[0], y - 46), Vector2(b[0], y - 8), Color(GREEN, 0.5), 7.0)
 			o.draw_line(Vector2(b[0], y - 26), Vector2(b[0], y), Color(0.95, 1.0, 0.92), 3.0)
-	# faille : lumière d'une autre époque, balayée de statique
-	if era >= 0 or flash > 0.0:
-		var c: Color = ERAS[maxi(era, 0)].c
+	# faille : un éclair vert balayé de statique
+	if flash > 0.0:
 		var r := Rect2(cx - 10.0, G.game.cam_y - 10.0, G.GAME_W + 20.0, G.GAME_H + 20.0)
-		if era >= 0 and era != 3:
-			o.draw_rect(r, Color(c, 0.13))
-		if flash > 0.0:
-			o.draw_rect(r, Color(0.8, 1.0, 0.85, flash * 0.55))
-			for i in 26:
-				o.draw_rect(Rect2(cx, G.game.cam_y + randf() * G.GAME_H, G.GAME_W, randf_range(1.0, 6.0)), Color(GREEN, flash * 0.4))
+		o.draw_rect(r, Color(0.8, 1.0, 0.85, flash * 0.55))
+		for i in 26:
+			o.draw_rect(Rect2(cx, G.game.cam_y + randf() * G.GAME_H, G.GAME_W, randf_range(1.0, 6.0)), Color(GREEN, flash * 0.4))

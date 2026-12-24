@@ -188,6 +188,23 @@ seuil(X2, LOW, "acier"); seuil(X3, LOW); seuil(X4 - 6, LOW)
 # ---------------------------------------------------------------- plateformes volantes
 pf = src("18_plateforme"); plat = dim(redresse(pf, 4, 232, (285, 2231), (8, 2508), CAR, 14, (1, DECK, 116)), 0.88)
 for i, x in enumerate(CARS): put(plat if i % 2 == 0 else plat.transpose(Image.FLIP_LEFT_RIGHT), x, LOW + DROP - 6)
+# des garde-corps de verre au fond et au bord : ce sont des terrasses, pas le toit d'un engin. Rien aux deux bouts, on y saute.
+gc = src("08_passerelle").crop((785, 0, 2276, 192))
+
+
+def garde(w, h, back):
+    """un garde-corps de w unités, verre translucide, un poteau lumineux à chaque bout"""
+    m = gc.resize((X(w / round(w / (330 * h / 66))), X(h)), Image.LANCZOS); o = Image.new("RGBA", (X(w), X(h))); x_ = 0
+    while x_ < o.width: o.paste(m, (x_, 0)); x_ += m.width
+    a = np.asarray(o).copy(); c = a[..., :3].astype(int); v = (c[..., 1] - c[..., 0] > 45) & (c[..., 1] > 120) & (c[..., 2] > 100)
+    a[..., 3] = np.where(v, a[..., 3] * (0.62 if back else 0.26), a[..., 3]).astype(np.uint8); o = Image.fromarray(a, "RGBA"); d_ = ImageDraw.Draw(o)
+    for x0_ in (0, o.width - X(8)):
+        d_.rectangle([x0_, 0, x0_ + X(8) - 1, o.height - 1], fill=(26, 34, 40, 255)); d_.rectangle([x0_ + 2, 2, x0_ + X(8) - 3, o.height - 1], fill=(168, 178, 178, 255)); d_.rectangle([x0_ + 5, 8, x0_ + X(8) - 6, o.height - 8], fill=GLOW + (255,))
+    return dim(o, 0.88)
+
+
+for x in CARS: put(garde(CAR - 16, 50, True), x + 8, LOW + DROP - 6 - 44)
+RAIL = garde(CAR - 6, 30, False)
 # ---------------------------------------------------------------- 5. labo, 6. pont roulant
 floor("12_sol_labo", X5, X6, LOW, "acier", 520, 1.2); jl = murs("05_labo", X5, X6, LOW)
 for x in [X5 + 17] + jl: pillar(x, LOW + 10, k=0.7)
@@ -259,6 +276,7 @@ for i in range(BP):
         d_ = round(u * X(BD) / BP / n); o[d_:d_ + X(BH), u] = pa[:, i * n + u]
     jobs.append((Image.fromarray(o, "RGBA"), "barriere_%d" % i))
 BS = lw / R
+jobs.append((RAIL, "garde_corps"))
 # engins animés par kairos.gd
 for n, h, d in (("drone", 40, OBJ), ("tourelle", 74, OBJ), ("caisse_labo", 56, OBJ), ("relais", 104, OBJ), ("20_pylone_laser", 96, SRC), ("10_balancier", 300, SRC)):
     jobs.append((fit(src(n, True, d), h=h), n.split("_", 1)[-1] if n[0].isdigit() else n))
@@ -294,7 +312,7 @@ waves = [
     (X3 + 300, ["flyer", "guard", "tracker"]), (X3 + 900, ["flyer", "flyer", "sniper", "guard"]),
     (CARS[0] + 262, ["flyer", "tracker", "flyer", "guard"]), (CARS[1] - 100, ["tracker", "flyer", "raptor", "tracker", "flyer"], CARS[1] - GAP // 2 - 320),
     (CARS[2] - 100, ["guard", "flyer", "raptor", "flyer", "tracker"], CARS[2] - GAP // 2 - 320),
-    (X5 + 300, ["c_captain", "chemist", "guard"]), (X5 + 900, ["c_aurelio", "chemist", "hound", "c_varron"]), (X5 + 1500, ["c_rail", "c_varron", "chemist", "guard"]),
+    (X5 + 300, ["exo", "chemist", "guard"]), (X5 + 900, ["guard", "chemist", "hound", "tracker"]), (X5 + 1500, ["exo", "guard", "chemist", "hound"]),
     (X6 - 380, ["exo", "exo"], X6 - 640),
     (X6 + 300, ["flyer", "raptor", "tracker", "flyer", "guard", "flyer"]),
     (X7 + 300, ["guard", "tracker", "sniper", "guard"]), (X7 + 1150, ["hound", "guard", "tracker", "sniper", "guard"]),
@@ -302,9 +320,9 @@ waves = [
     (DAL[0] + 100, ["flyer", "raptor", "tracker"], DAL[0] + TW - 320), (DAL[2] + 160, ["flyer", "raptor", "flyer", "sniper"], DAL[3] + TW / 2 - 320),
     (X10 + 330, ["guard", "tracker", "hound", "chemist", "sniper", "flyer", "raptor", "exo"], X10 + 60),
     (X11 + 200, ["regent"], X11)]
-world = {"music": "map1", "no_rats": True, "void_text": "DANS LE VIDE !", "cell_tex": "kairos_cuve", "cell_h": 22, "cell_kinds": ["c_captain", "c_varron", "c_aurelio", "c_rail"],
+world = {"music": "map1", "no_rats": True, "void_text": "DANS LE VIDE !", "cell_tex": "kairos_cuve", "cell_h": 22, "cell_kinds": ["exo", "guard", "tracker"],
          "regions": [A, F, B, C, D, P, Z], "interiors": [[0, W]],
-         "posts": [[X4 - 8 - BS + BS * (i + 0.5) / BP, LOW - 6 + BD * (i + 1) / BP, "barriere_%d" % i] for i in range(BP)],
+         "posts": [[X4 - 8 - BS + BS * (i + 0.5) / BP, LOW - 6 + BD * (i + 1) / BP, "barriere_%d" % i] for i in range(BP)] + [[x_ + CAR / 2, LOW + DROP - 6 + DECK + 2, "garde_corps"] for x_ in CARS],
          "ride": {"x0": CARS[0], "x1": X5, "top": LOW + DROP, "via": LOW, "sky": True, "from": 10, "to": 12, "gate": X4 - 8 - BS, "gate_w": BS, "gaps": [[X4, CARS[0]]] + [[x_ + CAR, x_ + CAR + GAP] for x_ in CARS[:-1]]},
          "lifts": [{"region": 3, "wave": 17, "back": 0, "speed": 0.55, "img": "lift"}],
          "waves": [dict(trigger=w[0], list=w[1], **({"lock": w[2]} if len(w) > 2 else {})) for w in waves],
@@ -322,12 +340,13 @@ world = {"music": "map1", "no_rats": True, "void_text": "DANS LE VIDE !", "cell_
          "props": [[180, 262, "kairos_jardiniere", ""], [520, 336, "kairos_borne", "can"], [760, 262, "kairos_distributeur", "chicken"], [1220, 340, "kairos_jardiniere", ""], [1560, 264, "kairos_borne", ""], [1900, 338, "kairos_banc", "can"], [2200, 262, "kairos_jardiniere", "chicken"], [2560, 340, "kairos_caisse_labo", ""],
                    [X1 + 160, 264, "kairos_jardiniere", "can"], [X1 + 420, 338, "kairos_bidon", ""], [X1 + 700, 264, "kairos_chariot", "chicken"], [X1 + 1080, 338, "kairos_jardiniere", ""], [X1 + 1320, 264, "kairos_bidon", "can"], [X1 + 1700, 338, "kairos_chariot", ""],
                    [X2 + 140, 338, "kairos_caisse_labo", "chicken"], [X2 + 760, 264, "kairos_borne", ""], [X2 + 1220, 338, "kairos_caisse_labo", "can"], [X3 + 180, 262, "kairos_distributeur", "chicken"], [X3 + 500, 338, "kairos_banc", ""], [X3 + 860, 262, "kairos_borne", "can"],
+                   [CARS[0] + 150, LOW + DROP + 12, "kairos_jardiniere", ""], [CARS[0] + 560, LOW + DROP + 12, "kairos_borne", "can"], [CARS[1] + 200, LOW + DROP + 12, "kairos_banc", ""], [CARS[1] + 520, LOW + DROP + 12, "kairos_jardiniere", "chicken"], [CARS[2] + 170, LOW + DROP + 12, "kairos_jardiniere", ""], [CARS[2] + 540, LOW + DROP + 12, "kairos_distributeur", "can"],
                    [X5 + 160, 338, "kairos_bidon", ""], [X5 + 660, 264, "kairos_chariot", "chicken"], [X5 + 1100, 340, "kairos_chariot", ""], [X5 + 1420, 340, "kairos_bidon", "can"], [X5 + 1980, 264, "kairos_distributeur", "chicken"], [X5 + 2120, 338, "kairos_caisse_labo", "can"],
                    [X7 + 220, UP + 18, "kairos_vitrine", "can"], [X7 + 560, UP + 92, "kairos_vitrine", ""], [X7 + 900, UP + 18, "kairos_vitrine", "chicken"], [X7 + 1300, UP + 90, "kairos_vitrine", "reel"], [X7 + 1650, UP + 18, "kairos_borne", ""],
                    [X8 + 160, UP + 90, "kairos_bidon", "chicken"], [X8 + 640, UP + 18, "kairos_bidon", ""], [X8 + 1020, UP + 90, "kairos_caisse_labo", "can"], [X8 + 1500, UP + 18, "kairos_bidon", ""], [X9 - 120, UP + 90, "kairos_caisse_labo", "chicken"],
                    [X10 + 120, UP + 18, "kairos_vitrine", "chicken"], [X10 + 700, UP + 92, "kairos_vitrine", "can"]],
          "wrecks": [], "rat_nests": [],
-         "zone_names": {"90_esplanade": "L'ESPLANADE", "91_int_entree": "L'ESPLANADE", "92_int_serre": "LA GRANDE SERRE", "93_int_sas": "LE SAS", "94_int_quai": "LE QUAI", "95_int_vol": "AU-DESSUS DE LA VILLE", "96_int_labo": "LE LABO DES LÉGENDES",
+         "zone_names": {"90_esplanade": "L'ESPLANADE", "91_int_entree": "L'ESPLANADE", "92_int_serre": "LA GRANDE SERRE", "93_int_sas": "LE SAS", "94_int_quai": "LE QUAI", "95_int_vol": "AU-DESSUS DE LA VILLE", "96_int_labo": "LE LABO",
                         "97_int_colonne": "LA COLONNE", "98_int_archives": "LES ARCHIVES DU TEMPS", "99_int_reacteur": "LE RÉACTEUR", "a0_passerelle": "LA PASSERELLE", "a1_int_antichambre": "L'ANTICHAMBRE", "a2_int_pendule": "LA SALLE DU PENDULE"}}
 json.dump(level, open(os.path.join(OUT, "level.json"), "w"), indent=1)
 json.dump(world, open(os.path.join(OUT, "world.json"), "w"), indent=1, ensure_ascii=False)

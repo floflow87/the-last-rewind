@@ -5,10 +5,9 @@
  "cell_tex": "kairos_cuve",
  "cell_h": 22,
  "cell_kinds": [
-  "c_captain",
-  "c_varron",
-  "c_aurelio",
-  "c_rail"
+  "exo",
+  "guard",
+  "tracker"
  ],
  "regions": [
   {
@@ -95,6 +94,21 @@
    7280.208333333333,
    352.0,
    "barriere_5"
+  ],
+  [
+   7710.0,
+   362,
+   "garde_corps"
+  ],
+  [
+   8484.0,
+   362,
+   "garde_corps"
+  ],
+  [
+   9258.0,
+   362,
+   "garde_corps"
   ]
  ],
  "ride": {
@@ -252,7 +266,7 @@
   {
    "trigger": 9908,
    "list": [
-    "c_captain",
+    "exo",
     "chemist",
     "guard"
    ]
@@ -260,19 +274,19 @@
   {
    "trigger": 10508,
    "list": [
-    "c_aurelio",
+    "guard",
     "chemist",
     "hound",
-    "c_varron"
+    "tracker"
    ]
   },
   {
    "trigger": 11108,
    "list": [
-    "c_rail",
-    "c_varron",
+    "exo",
+    "guard",
     "chemist",
-    "guard"
+    "hound"
    ]
   },
   {
@@ -640,6 +654,42 @@
    "can"
   ],
   [
+   7510,
+   270,
+   "kairos_jardiniere",
+   ""
+  ],
+  [
+   7920,
+   270,
+   "kairos_borne",
+   "can"
+  ],
+  [
+   8334,
+   270,
+   "kairos_banc",
+   ""
+  ],
+  [
+   8654,
+   270,
+   "kairos_jardiniere",
+   "chicken"
+  ],
+  [
+   9078,
+   270,
+   "kairos_jardiniere",
+   ""
+  ],
+  [
+   9448,
+   270,
+   "kairos_distributeur",
+   "can"
+  ],
+  [
    9768,
    338,
    "kairos_bidon",
@@ -757,7 +807,7 @@
   "93_int_sas": "LE SAS",
   "94_int_quai": "LE QUAI",
   "95_int_vol": "AU-DESSUS DE LA VILLE",
-  "96_int_labo": "LE LABO DES LÉGENDES",
+  "96_int_labo": "LE LABO",
   "97_int_colonne": "LA COLONNE",
   "98_int_archives": "LES ARCHIVES DU TEMPS",
   "99_int_reacteur": "LE RÉACTEUR",

@@ -1,10 +1,12 @@
 class_name Regent
 extends Node2D
-## LA RÉGENTE, boss de la Cité Kairos. Elle se bat avec le temps :
-## - son ÉCHO rejoue chacun de ses coups, au même endroit, un instant plus tard ;
-## - au deuxième acte, elle ARRÊTE LE TEMPS : seules les bulles vertes au sol protègent ;
-## - au troisième, le balancier du Pendule traverse la salle, et trois relais sortent du sol : tant qu'il en reste un,
-##   elle REMBOBINE sa mort. Tout est annoncé avant de frapper.
+## LA RÉGENTE, boss de la Cité Kairos : trois jauges de vie, et de nouvelles attaques à chaque jauge.
+## Son ÉCHO rejoue chacun de ses coups, au même endroit, un instant plus tard.
+## 1. LA LAME : ruées, toupie, vague d'échos dans deux couloirs sur trois.
+## 2. LE TEMPS : temps arrêté (seules les bulles protègent), cadran géant dont l'aiguille se saute, bond, trois reflets dont un seul est vrai.
+## 3. LE PENDULE : le balancier traverse la salle ; frappes éclair, pluie d'échos, cadran à deux aiguilles, triple bond ;
+##    trois relais sortent du sol : tant qu'il en reste un, elle REMBOBINE sa mort (une fois).
+## Tout est annoncé avant de frapper.
 ## Ce nœud (enfant du monde) dessine ce qui passe devant ; ses enfants dessinent l'écho, le sol et le balancier.
 
 const GREEN := Color(0.45, 1.0, 0.45)
@@ -42,6 +44,21 @@ var rew_hp := 0
 var gold_t := 0                  # reflet blanc au moment où le temps s'arrête ou repart
 var stop_gap := 260
 var said := false
+var waves: Array = []            # échos détachés : {n, kind ("run"/"drop"), x, y, z, f, t, wait, hits}
+var dial := -1                   # cadran : images écoulées
+var dial_c := Vector2.ZERO
+var dial_cd := {}
+var bag: Array = []              # attaques pas encore sorties : chacune passe avant qu'une autre revienne
+var slash_at := Vector2.ZERO
+
+## Ce qu'elle sait faire à chaque jauge
+const POOLS := [
+	["r_charge", "r_spin", "r_vague"],
+	["r_cadran", "r_leap", "r_reflets", "r_stop"],
+	["r_eclair", "r_pluie", "r_cadran", "r_leap", "r_eclair"]]
+const LINES := {"r_charge": "TROP LENT !", "r_spin": "EN ARRIÈRE !", "r_leap": "À GENOUX !", "r_stop": "TEMPS, ARRÊTE-TOI !", "r_vague": "MES ÉCHOS, CHARGEZ !",
+	"r_cadran": "TON HEURE A SONNÉ !", "r_reflets": "LAQUELLE EST LA VRAIE ?", "r_eclair": "PARTOUT À LA FOIS !", "r_pluie": "QU'IL PLEUVE DES LAMES !"}
+const NAMES := ["LA LAME", "LE TEMPS", "LE PENDULE"]
 
 
 static func attach(who: Enemy) -> Regent:
@@ -67,7 +84,7 @@ static func attach(who: Enemy) -> Regent:
 
 
 func _exit_tree() -> void:
-	for n in [echo_n, pend, ground]:
+	for n in [echo_n, pend, ground] + waves.map(func(w): return w.n):
 		if is_instance_valid(n):
 			n.queue_free()
 
@@ -110,6 +127,8 @@ func _physics_process(_d: float) -> void:
 	if not is_instance_valid(e) or e.hp <= 0:
 		# elle est tombée : le temps reprend, tout s'efface
 		stop_t = 0
+		dial = -1
+		_clear_waves()
 		modulate.a -= 0.03
 		for n in [echo_n, pend, ground]:
 			n.modulate.a = maxf(0.0, modulate.a)
@@ -125,6 +144,8 @@ func _physics_process(_d: float) -> void:
 	else:
 		_echo_tick()
 		_pend_tick()
+		_waves_tick()
+		_dial_tick()
 	_relay_tick()
 
 
@@ -134,7 +155,8 @@ func _band() -> Vector2:
 
 # ------------------------------------------------------------------ l'écho
 func _echo_tick() -> void:
-	if e.spec == "r_rewind":
+	if e.spec in ["r_rewind", "r_jauge", "r_reflets"]:
+		hist.clear()
 		return
 	var hot := false
 	var hb = null
@@ -158,16 +180,17 @@ func _echo_tick() -> void:
 
 
 func _echo() -> Variant:
-	if hist.size() <= ECHO or not hist[ECHO].on:
+	var i := ECHO if act < 3 else 32
+	if hist.size() <= i or not hist[i].on:
 		return null
-	return hist[ECHO]
+	return hist[i]
 
 
 ## Une image de la Régente, dessinée sur un autre nœud
-func _blit(n: Node2D, fr: Array, f: int, z: float, c: Color) -> void:
+func _blit(n: Node2D, fr: Array, f: int, z: float, c: Color, at := Vector2.ZERO) -> void:
 	var a: Dictionary = Enemy._anims["regent"][fr[0]]
 	var i: int = fr[1]
-	n.draw_set_transform(Vector2(0, -roundf(z)), 0.0, Vector2(f * e.vis_scale, e.vis_scale))
+	n.draw_set_transform(at + Vector2(0, -roundf(z)), 0.0, Vector2(f * e.vis_scale, e.vis_scale))
 	var o := Vector2(a.origin[0], a.origin[1])
 	if a.has("t"):
 		var r := float(a.get("res", 1))
@@ -198,38 +221,27 @@ func _draw_echo() -> void:
 func tick(p: Fighter) -> bool:
 	if e.entering or p == null or p.state == G.ST.DEAD:
 		return false
+	if e.has_meta("jauge"):
+		# banc d'essai --jauge=2 ou 3
+		var j := int(e.get_meta("jauge"))
+		e.remove_meta("jauge")
+		while act < j:
+			next_gauge()
+		return true
 	if not said:
 		said = true
 		_say("TOUT PEUT SE DÉFAIRE.", GREEN, true)
-	var k := float(e.hp) / e.hp_max
-	if act == 1 and k < 0.66:
-		act = 2
-		e.spd *= 1.12
-		e.vstat.phase = 2
-		stop_gap = 0
-		return _go("r_stop", "TEMPS, ARRÊTE-TOI !")
-	if act == 2 and k < 0.36:
-		act = 3
-		e.spd *= 1.1
-		e.vstat.phase = 3
-		_open_relays()
-		pend_t = 0
-		var b := _band()
-		pend_lane = clampf(p.gy, b.x + 12.0, b.y - 12.0)
-		pend_goal = pend_lane
-		return _go("r_call", "QUE LE PENDULE TOMBE !")
 	stop_gap = maxi(0, stop_gap - 1)
 	if Engine.get_physics_frames() % 80 == 0:
 		e.armor = mini(e.armor + 1, 2 + act)
 	if e.spec_cd <= 0:
-		var pool := ["r_charge", "r_spin"]
-		if act > 1:
-			pool.append("r_leap")
-			if stop_gap == 0:
-				pool.append("r_stop")
-		pool.erase(e.spec_last)
-		var n: String = pool.pick_random()
-		return _go(n, {"r_charge": "TROP LENT !", "r_spin": "EN ARRIÈRE !", "r_leap": "À GENOUX !", "r_stop": "TEMPS, ARRÊTE-TOI !"}[n])
+		if bag.is_empty():
+			bag = POOLS[act - 1].duplicate()
+			bag.shuffle()
+			if bag[0] == e.spec_last:
+				bag.reverse()
+		var n: String = bag.pop_front()
+		return _go(n, LINES[n])
 	# elle n'attend pas son tour pour frapper
 	if e.attack_cd == 0 and not e.has_token and absf(p.gx - e.gx) < 230.0:
 		G.tokens -= 1
@@ -256,7 +268,7 @@ func _go(n: String, line: String) -> bool:
 
 func _done(cd0: int, cd1: int, rest: int, dizzy := 0) -> void:
 	e._spec_end(cd0, cd1, rest)
-	e.spec_cd = int(e.spec_cd * (1.0 if act == 1 else 0.8 if act == 2 else 0.65))
+	e.spec_cd = int(e.spec_cd * [0.75, 0.6, 0.45][act - 1])
 	e.invuln = 0
 	e.ghosts.clear()
 	if dizzy > 0:
@@ -271,7 +283,12 @@ func spec_tick(p: Fighter) -> void:
 		"r_spin": _spin(p)
 		"r_leap": _leap(p)
 		"r_stop": _stop_spec()
-		"r_call": _call()
+		"r_vague": _wave_spec()
+		"r_cadran": _dial_spec()
+		"r_reflets": _mirror(p)
+		"r_eclair": _flash_spec(p)
+		"r_pluie": _rain_spec()
+		"r_jauge": _gauge_spec()
 		"r_rewind": _rewind_spec()
 
 
@@ -279,9 +296,9 @@ func _frame(n: String, i: int) -> Array:
 	return [n, clampi(i, 0, int(Enemy._anims["regent"][n].frames) - 1)]
 
 
-## Ruées planées d'un bord à l'autre (une, deux, puis trois) ; l'écho refait chacune d'elles
+## Trois ruées planées d'un bord à l'autre ; l'écho refait chacune d'elles
 func _charge(p: Fighter) -> void:
-	const WIND := 40
+	const WIND := 34
 	var st := e.spec_n % 2
 	if st == 0:
 		if e.spec_t == 1:
@@ -312,7 +329,7 @@ func _charge(p: Fighter) -> void:
 	if out or e.spec_t > 70:
 		G.game.fx_dust(e.gx, e.gy)
 		e.ghosts.clear()
-		if e.spec_n < act * 2 - 1:
+		if e.spec_n < 5:
 			e.spec_n += 1
 			e.spec_t = 0
 			e.invuln = 0
@@ -335,7 +352,7 @@ func _spin(p: Fighter) -> void:
 			Audio.cue("slide", -3.0)
 			e.spec_hit.clear()
 		if p != null:
-			var v := 2.3 + 0.35 * act
+			var v := 2.75
 			e.gx += clampf(p.gx - e.gx, -v, v)
 			e.gy += clampf(p.gy - e.gy, -v * 0.5, v * 0.5)
 		_strike(e.gx, e.gy, 0.0, e.facing, "e_rspin", null, e.spec_hit)
@@ -382,12 +399,12 @@ func _leap(p: Fighter) -> void:
 		var w := u - UP - hang - 11
 		e.invuln = 0
 		e.pose = _frame("leap", 11 + w / 4)
-		if w > 20 and e.spec_n < act - 1:
+		if w > 20 and e.spec_n < act:
 			e.spec_t = 17
 			if p != null:
 				e.facing = 1 if p.gx >= e.gx else -1
 		elif w > 44:
-			_done(250, 330, 60, 30)
+			_done(250, 330, 60, 45)
 
 
 # ------------------------------------------------------------------ arrêt du temps
@@ -463,6 +480,11 @@ func _stop_tick() -> void:
 static func bot_help(p: Player, h: Dictionary) -> void:
 	if not is_instance_valid(cur) or not is_instance_valid(cur.e) or cur.e.hp <= 0:
 		return
+	if cur.dial > 56 and p.gz <= 0.0:
+		var q := Vector2((p.gx - cur.dial_c.x) / DIAL.x, (p.gy - cur.dial_c.y) / DIAL.y)
+		for a in cur._hands():
+			if absf(angle_difference(q.angle(), a)) < 0.35:
+				h.jump = p.demo_frame % 6 < 3
 	if cur.e.spec == "r_stop" and cur.e.spec_t > 20 and cur.e.spec_t < WARN + STOP and not cur.bubbles.is_empty():
 		var b: Vector2 = cur.bubbles[0]
 		for q in cur.bubbles:
@@ -478,16 +500,284 @@ static func bot_help(p: Player, h: Dictionary) -> void:
 		h.run = absf(b.x - p.gx) > 60.0
 
 
-# ------------------------------------------------------------------ le balancier et les relais
-func _call() -> void:
+# ------------------------------------------------------------------ échos détachés (vague, reflets, pluie)
+func _spawn_wave(k: String, x: float, y: float, f: int, wait: int) -> void:
+	var n := Node2D.new()
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var w := {"n": n, "kind": k, "x": x, "y": y, "z": 0.0 if k == "run" else 420.0, "f": f, "t": -wait, "wait": wait, "hits": {}}
+	n.position = Vector2(roundf(x), roundf(y))
+	n.draw.connect(_draw_wave.bind(w))
+	G.game.world.add_child(n)
+	waves.append(w)
+
+
+func _clear_waves() -> void:
+	for w in waves:
+		if is_instance_valid(w.n):
+			w.n.queue_free()
+	waves.clear()
+
+
+func _waves_tick() -> void:
+	for w in waves:
+		w.t += 1
+		if w.t <= 0:
+			w.n.queue_redraw()
+			continue
+		if w.kind == "run":
+			if w.t == 1:
+				Audio.cue("slide", -8.0)
+			w.x += w.f * 9.5
+			_strike(w.x, w.y, 0.0, w.f, "e_echo", Moves.get_move("e_rcharge").hb, w.hits)
+			if w.x < G.arena_l - 80.0 or w.x > G.arena_r + 80.0:
+				w.t = 999
+		else:
+			w.z = maxf(0.0, 420.0 * (1.0 - pow(minf(1.0, w.t / 11.0), 1.4)))
+			if w.t == 11:
+				G.shake = maxf(G.shake, 3.0)
+				Audio.cue("metal_hit", -5.0)
+				G.game.fx_dust(w.x - 12, w.y)
+				G.game.fx_dust(w.x + 12, w.y)
+				_smite(func(p): return p.gz < 40.0 and Vector2((p.gx - w.x) / 46.0, (p.gy - w.y) / 17.0).length() < 1.0, "e_rfall", w.x)
+			if w.t > 34:
+				w.t = 999
+		w.n.position = Vector2(roundf(w.x), roundf(w.y))
+		w.n.queue_redraw()
+	for w in waves:
+		if w.t >= 999:
+			w.n.queue_free()
+	waves = waves.filter(func(w): return w.t < 999)
+
+
+func _draw_wave(w: Dictionary) -> void:
+	if not is_instance_valid(e):
+		return
+	if w.t <= 0:
+		if w.has("still"):
+			_blit(w.n, _frame("thrust", mini(6, (w.wait + w.t) / 7)), w.f, 0.0, Color(0.95, 1.02, 0.96))      # le seul indice : un reflet n'a pas d'ombre
+			w.n.draw_set_transform(Vector2.ZERO)
+		return
+	var a := 0.75 if w.t < 22 or w.kind == "run" else maxf(0.0, 0.75 - (w.t - 22) * 0.06)
+	var fr: Array = _frame("charge", (w.t / 4) % 6) if w.kind == "run" else _frame("leap", 10 if w.t < 11 else 11 + (w.t - 11) / 4)
+	if w.kind == "run":
+		for i in 3:
+			w.n.draw_set_transform(Vector2.ZERO)
+			_blit_at(w.n, Vector2(-w.f * 16.0 * (i + 1), 0), fr, w.f, w.z, Color(0.2, 1.0, 0.4, 0.20 - i * 0.05))
+	_blit_at(w.n, Vector2.ZERO, fr, w.f, w.z, Color(0.45, 1.6, 0.6, a))
+
+
+func _blit_at(n: Node2D, at: Vector2, fr: Array, f: int, z: float, c: Color) -> void:
+	_blit(n, fr, f, z, c, at)
+
+
+## Touche tous les héros qui remplissent la condition (chacun a son répit après un coup)
+func _smite(ok: Callable, mv: String, from_x: float) -> void:
+	for p in _heroes():
+		if p.invuln > 0 or p.fall_on or p.state in [G.ST.KNOCKDOWN, G.ST.GETUP, G.ST.AIRBORNE] or t - int(dial_cd.get(p, -99)) < 40 or not ok.call(p):
+			continue
+		dial_cd[p] = t
+		var f := e.facing
+		e.facing = 1 if p.gx >= from_x else -1
+		p.take_hit(e, Moves.get_move(mv))
+		e.facing = f
+		G.game.fx_spark(p.gx, p.gy + 1, p.gz + 36.0, true, p)
+
+
+## Les couloirs de la salle, du fond vers le bord
+func _lane(i: int) -> float:
+	var b := _band()
+	return lerpf(b.x + 14.0, b.y - 10.0, i / 2.0)
+
+
+## Jauge 1 : trois volées d'échos ; à chacune, un seul couloir sur trois est sûr
+func _wave_spec() -> void:
+	const GAP := 74
+	var n := (e.spec_t - 20) / GAP
+	e.pose = _frame("stop", e.spec_t / 5) if e.spec_t < 20 + GAP * 3 else _frame("release", (e.spec_t - 20 - GAP * 3) / 5)
+	if e.spec_t >= 20 and (e.spec_t - 20) % GAP == 0 and n < 3:
+		var safe := randi() % 3
+		if safe == int(get_meta("safe", -1)):
+			safe = (safe + 1) % 3
+		set_meta("safe", safe)
+		var f := 1 if randf() < 0.5 else -1
+		for i in 3:
+			if i != safe:
+				_spawn_wave("run", G.arena_l - 60.0 if f > 0 else G.arena_r + 60.0, _lane(i), f, 44)
+				f = -f
+		Audio.cue("metal_hit", -4.0)
+	if e.spec_t > 20 + GAP * 3 + 36:
+		_done(230, 300, 50, 60)
+
+
+## Jauge 2 : elle se dédouble autour du héros ; les trois chargent l'une après l'autre, une seule est de chair
+func _mirror(p: Fighter) -> void:
+	const WIND := 52
+	e.invuln = maxi(e.invuln, 2) if e.spec_t < WIND else e.invuln
+	if e.spec_t == 1:
+		Tech.spawn("blink", e, e.gx, e.gy)
+		var cx := clampf(p.gx if p != null else e.gx, G.arena_l + 190.0, G.arena_r - 190.0)
+		var real := randi() % 3
+		var order := [0, 1, 2]
+		order.shuffle()
+		for i in 3:
+			var x: float = cx + [-215.0, 215.0, -215.0 if randf() < 0.5 else 215.0][i]
+			var f := 1 if x < cx else -1
+			var wait: int = WIND + order[i] * 24
+			x = clampf(x, G.arena_l + 30.0, G.arena_r - 30.0)
+			if i == real:
+				e.gx = x
+				e.gy = _lane(i)
+				e.facing = f
+				e.set_meta("go", wait)
+				Tech.spawn("blink", e, e.gx, e.gy)
+			else:
+				_spawn_wave("run", x, _lane(i), f, wait)
+				waves[-1]["still"] = true
+			e._hazard().lane(_lane(i), f, wait, e)
+		return
+	var go := int(e.get_meta("go", WIND))
+	if e.spec_t < go:
+		e.pose = _frame("thrust", mini(6, e.spec_t / 7))
+		return
+	if e.spec_t == go:
+		e.spec_hit.clear()
+		Audio.cue("sword", 2.0)
+	var out: bool = e.gx < G.arena_l + 40.0 and e.facing < 0 or e.gx > G.arena_r - 40.0 and e.facing > 0
+	if e.spec_n == 0 and not out and e.spec_t < go + 70:
+		e.pose = _frame("charge", (e.spec_t / 4) % 6)
+		e.gx += e.facing * 10.0
+		_strike(e.gx, e.gy, 0.0, e.facing, "e_rcharge", null, e.spec_hit)
+		return
+	e.spec_n = 1
+	e.pose = _frame("release", 3)
+	if waves.is_empty():
+		_done(200, 270, 60, 90)
+
+
+## Jauge 3 : une pluie d'échos, là où se tient chaque héros et tout autour
+func _rain_spec() -> void:
+	const N := 11
+	e.pose = _frame("stop", e.spec_t / 5) if e.spec_t < 20 + N * 15 else _frame("release", (e.spec_t - 20 - N * 15) / 5)
+	if e.spec_t >= 20 and e.spec_t < 20 + N * 15 and (e.spec_t - 20) % 15 == 0:
+		var h := _heroes()
+		var b := _band()
+		var i := (e.spec_t - 20) / 15
+		if not h.is_empty():
+			var q: Fighter = h[i % h.size()]
+			var o := Vector2.ZERO if i % 2 == 0 else Vector2(randf_range(60.0, 110.0) * (1 if randf() < 0.5 else -1), randf_range(-30.0, 30.0))
+			_spawn_wave("drop", clampf(q.gx + o.x, G.arena_l + 30.0, G.arena_r - 30.0), clampf(q.gy + o.y, b.x + 6.0, b.y - 6.0), 1 if i % 2 == 0 else -1, 40)
+	if e.spec_t > 20 + N * 15 + 60:
+		_done(190, 250, 50, 60)
+
+
+## Jauge 3 : elle surgit à côté du héros, frappe, disparaît, cinq fois de suite ; un cercle montre où elle va reparaître
+func _flash_spec(p: Fighter) -> void:
+	const WARNF := 26
+	const HIT := 18
+	var u := e.spec_t % (WARNF + HIT)
+	if e.spec_n >= 5:
+		e.pose = _frame("release", mini(7, (e.spec_t - (WARNF + HIT) * 5) / 6))
+		e.modulate.a = 1.0
+		if e.spec_t > (WARNF + HIT) * 5 + 30:
+			_done(190, 250, 60, 110)
+			G.game.fx_text(e.gx, e.gy - 4, 84, "ESSOUFFLÉE !", GOLD)
+		return
+	if u == 1:
+		Tech.spawn("blink", e, e.gx, e.gy)
+		var b := _band()
+		if p != null:
+			var sd := -1 if e.spec_n % 2 == 0 else 1
+			if p.gx + sd * 74.0 < G.arena_l + 24.0 or p.gx + sd * 74.0 > G.arena_r - 24.0:
+				sd = -sd
+			slash_at = Vector2(p.gx + sd * 74.0, clampf(p.gy, b.x + 6.0, b.y - 4.0))
+			e.facing = -sd
+		e.gx = slash_at.x
+		e.gy = slash_at.y
+		e.spec_hit.clear()
+	if u < WARNF:
+		e.invuln = maxi(e.invuln, 2)
+		e.pose = _frame("attack", u * 7 / WARNF)
+		return
+	if u == WARNF:
+		Audio.cue("sword", 2.0)
+	e.pose = _frame("attack", 7 + (u - WARNF) * 9 / HIT)
+	if u < WARNF + 7:
+		_strike(e.gx, e.gy, 0.0, e.facing, "e_rslash", null, e.spec_hit)
+	if u == WARNF + HIT - 1:
+		e.spec_n += 1
+
+
+# ------------------------------------------------------------------ le cadran
+const DIAL := Vector2(300.0, 62.0)
+const DIAL_LEN := 330
+
+func _dial_spec() -> void:
+	var m := (G.arena_l + G.arena_r) * 0.5
+	var b := _band()
+	if e.spec_t == 1:
+		Tech.spawn("blink", e, e.gx, e.gy)
+		e.gx = m
+		e.gy = b.x + 52.0
+		dial_c = Vector2(m, b.x + 52.0)
+		dial = 0
+		G.game.fx_text(m, e.gy, 140, "SAUTE L'AIGUILLE !" if act == 2 else "SAUTE LES AIGUILLES !", GREEN, true)
 	e.invuln = maxi(e.invuln, 2)
-	e.pose = _frame("stop", e.spec_t / 6)
-	if e.spec_t == 40:
-		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 130, "BRISE LES RELAIS !", GREEN, true)
-	if e.spec_t > 84:
-		_done(90, 130, 20)
+	e.pose = _frame("stop", 4 + (e.spec_t / 8) % 6)
+	if dial < 0 and e.spec_t > 10:
+		_done(210, 280, 60, 120)
+		G.game.fx_text(e.gx, e.gy - 4, 84, "ESSOUFFLÉE !", GOLD)
 
 
+## Angles des aiguilles : [grande, petite éventuelle] ; elles accélèrent peu à peu
+func _hands() -> Array:
+	var u := maxf(0.0, dial - 56.0)
+	var a := -PI * 0.5 + u * 0.026 + u * u * 0.00007
+	return [a] if act == 2 else [a, PI * 0.5 - u * 0.017]
+
+
+func _dial_tick() -> void:
+	if dial < 0:
+		return
+	if e.spec != "r_cadran":
+		dial = -1
+		return
+	dial += 1
+	if dial % 30 == 0:
+		Audio.cue("metal_hit", -10.0)
+	if dial > DIAL_LEN + 56:
+		dial = -1
+		return
+	if dial <= 56:
+		return
+	for h in _hands():
+		var v := Vector2(cos(h), sin(h))
+		_smite(func(p):
+			if p.gz > 12.0:
+				return false
+			var q := Vector2((p.gx - dial_c.x) / DIAL.x, (p.gy - dial_c.y) / DIAL.y)
+			var l := q.length()
+			return l > 0.06 and l < 1.05 and q.dot(v) > 0.0 and absf(q.cross(v)) < 0.065, "e_rhand", dial_c.x)
+
+
+func _draw_dial() -> void:
+	var k := clampf(dial / 40.0, 0.0, 1.0) * clampf((DIAL_LEN + 56 - dial) / 20.0, 0.0, 1.0)
+	_ell(ground, dial_c, DIAL, Color(0.1, 0.5, 0.3, 0.20 * k))
+	_ell(ground, dial_c, DIAL, Color(GREEN, 0.9 * k), 2.0)
+	_ell(ground, dial_c, DIAL * 0.9, Color(GREEN, 0.4 * k), 1.0)
+	for i in 12:
+		var v := Vector2(cos(TAU * i / 12.0) * DIAL.x, sin(TAU * i / 12.0) * DIAL.y)
+		ground.draw_line(dial_c + v * 0.82, dial_c + v * 0.97, Color(GOLD, 0.9 * k), 4.0 if i % 3 == 0 else 2.0)
+	var hot := dial > 56
+	for h in _hands():
+		var v := Vector2(cos(h) * DIAL.x, sin(h) * DIAL.y)
+		var w := Vector2(cos(h + PI * 0.5) * DIAL.x, sin(h + PI * 0.5) * DIAL.y) * 0.055
+		var c := Color(1.0, 0.35, 0.2) if hot else Color(1.0, 0.85, 0.4)
+		var bl: float = 1.0 if hot else 0.4 + 0.4 * sin(dial * 0.6)
+		ground.draw_colored_polygon(PackedVector2Array([dial_c - w * 0.6, dial_c + v * 0.7 - w, dial_c + v, dial_c + v * 0.7 + w, dial_c + w * 0.6]), Color(c, 0.45 * bl * k))
+		ground.draw_line(dial_c, dial_c + v, Color(1.0, 0.95, 0.8, bl * k), 2.5)
+
+
+# ------------------------------------------------------------------ le balancier et les relais
 func _angle() -> float:
 	return SWING * minf(1.0, pend_t / 200.0) * sin(pend_t * TAU / 168.0)
 
@@ -560,9 +850,71 @@ func saves() -> bool:
 	return act == 3 and not rewound and not _alive().is_empty()
 
 
-## Un coup énorme ne lui fait pas sauter un acte : elle survit jusqu'au troisième
+## Une jauge vidée : elle ne meurt pas, elle passe à la suivante
 func holds() -> bool:
 	return act < 3
+
+
+## Combien de jauges restent, celle-ci comprise (barre de vie du HUD)
+func gauges() -> int:
+	return 4 - act
+
+
+func next_gauge() -> void:
+	act += 1
+	e.spd *= 1.1
+	e.vstat.phase = act
+	e.hp = 1
+	e.state = G.ST.IDLE
+	e.move = null
+	e.stun = 0
+	e.vz = 0.0
+	e.vx = 0.0
+	e.juggles = 0
+	bag.clear()
+	stop_t = 0
+	bubbles.clear()
+	dial = -1
+	_clear_waves()
+	_go("r_jauge", ["", "TU CROYAIS EN FINIR ?", "ASSEZ. QUE LE PENDULE TOMBE !"][act - 1])
+	gold_t = 14
+	G.shake = maxf(G.shake, 8.0)
+	Audio.cue("metal", 3.0)
+
+
+## Entre deux jauges : une onde repousse tout le monde, la barre se remplit, et le combat change de règles
+func _gauge_spec() -> void:
+	const LEN := 110
+	e.invuln = maxi(e.invuln, 2)
+	e.pose = _frame("stop", e.spec_t / 7) if e.spec_t < 78 else _frame("release", (e.spec_t - 78) / 4)
+	if e.spec_t == 6:
+		for i in 3:
+			var fx: Fx = G.game._fx("ring", e.gx, e.gy, 2.0, 40 + i * 14)
+			fx.size = 300.0
+			fx.col = GREEN
+		for p in _heroes():
+			if p.gz < 60.0 and p.invuln <= 0:
+				p.vx = signf(p.gx - e.gx) * 7.0
+	if e.spec_t == 24:
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 140, "%s · %s" % [["", "II", "III"][act - 1], NAMES[act - 1]], GREEN if act == 2 else GOLD, true)
+	e.hp = maxi(1, roundi(e.hp_max * clampf((e.spec_t - 20) / 70.0, 0.0, 1.0)))
+	if e.spec_t % 10 == 0 and e.spec_t < 90:
+		Audio.cue("metal_hit", -9.0)
+	if act == 3 and e.spec_t == 60:
+		_open_relays()
+		pend_t = 0
+		var b := _band()
+		pend_lane = b.x + 52.0
+		pend_goal = pend_lane
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 100, "BRISE LES RELAIS !", GREEN, true)
+	if act == 2 and e.spec_t == 60:
+		# de quoi tenir : un repas, un seul
+		var pk := Pickup.new()
+		pk.setup("chicken", G.arena_l + (110.0 if e.gx > (G.arena_l + G.arena_r) * 0.5 else G.GAME_W - 110.0), _band().y - 20.0)
+		G.game.world.add_child(pk)
+	if e.spec_t >= LEN:
+		e.hp = e.hp_max if not "--low" in OS.get_cmdline_user_args() else 12      # banc : jauges presque vides
+		_done(40, 70, 20)
 
 
 ## Appelé à la place de sa mort
@@ -631,6 +983,25 @@ func _ell(c: CanvasItem, o: Vector2, r: Vector2, col: Color, w := 0.0) -> void:
 func _draw_ground() -> void:
 	if not is_instance_valid(e):
 		return
+	if dial >= 0:
+		_draw_dial()
+	for w in waves:
+		if w.t > 11 or w.has("still"):
+			continue
+		var q := clampf((w.wait + w.t) / float(w.wait), 0.0, 1.0)
+		if w.kind == "drop":
+			_ell(ground, Vector2(w.x, w.y), Vector2(46.0, 17.0) * (0.35 + 0.65 * q), Color(0, 0, 0, 0.25 + 0.3 * q))
+			_ell(ground, Vector2(w.x, w.y), Vector2(46.0, 17.0), Color(1.0, 0.4, 0.25, 0.9), 1.5)
+		elif w.t <= 0:
+			var al := 0.12 + 0.16 * absf(sin(w.t * 0.3))
+			ground.draw_rect(Rect2(G.arena_l, w.y - 14.0, G.arena_r - G.arena_l, 28.0), Color(1.0, 0.35, 0.2, al))
+			for i in 7:
+				var ax: float = G.arena_l + 60.0 + i * 90.0 + w.f * 40.0 * q
+				ground.draw_polyline(PackedVector2Array([Vector2(ax - w.f * 8.0, w.y - 7.0), Vector2(ax, w.y), Vector2(ax - w.f * 8.0, w.y + 7.0)]), Color(1.0, 0.7, 0.4, 0.8), 2.0)
+	if e.spec == "r_eclair" and e.spec_n < 5 and e.spec_t % 44 < 26:
+		var q := (e.spec_t % 44) / 26.0
+		_ell(ground, slash_at + Vector2(e.facing * 40.0, 0), Vector2(70.0, 20.0), Color(1.0, 0.35, 0.2, 0.12 + 0.2 * q))
+		_ell(ground, slash_at + Vector2(e.facing * 40.0, 0), Vector2(70.0, 20.0) * (1.6 - 0.6 * q), Color(1.0, 0.5, 0.3, 0.9), 1.5)
 	for b in bubbles:
 		var k := 0.5 + 0.5 * sin(t * 0.2)
 		_ell(ground, b, BUB, Color(GREEN, 0.3))

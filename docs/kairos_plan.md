@@ -12,7 +12,7 @@ Longueur : le double des autres Strates (environ 19 000 unités, 24 vagues, un m
 | 2. La grande serre | Arrosage acide par rangées, plantes et vitres cassables, premiers Molosses. |
 | 3. Le sas | Barrières laser qui s'allument à tour de rôle ; les ennemis s'y brûlent aussi. |
 | 4. Le quai du monorail | Combat à bord d'une navette ouverte lancée au-dessus de la ville ; les Voltigeurs abordent. |
-| 5. Le labo des légendes | Des cuves libèrent des copies vertes, plus faibles, des boss déjà battus. Cuves cassables avant l'ouverture. |
+| 5. Le labo des légendes | Des cuves libèrent des ennemis de la Cité (aucun ennemi ni boss d'un autre monde). Cuves cassables avant l'ouverture. |
 | 6. Mini-boss | Deux Exos en même temps, avec le pont roulant du labo qui lâche des caisses. Point de reprise. |
 | 7. La colonne | Montée en pesanteur faible : sauts très hauts, plateformes flottantes. |
 | 8. Les archives du temps | Vitrines des mondes déjà traversés ; des failles changent l'époque du décor et des ennemis en plein combat. |
@@ -21,7 +21,7 @@ Longueur : le double des autres Strates (environ 19 000 unités, 24 vagues, un m
 | 11. L'antichambre | Vague finale : un ennemi de chaque sorte. |
 | 12. La salle du Pendule | Boss. L'énorme balancier traverse l'arène et sert de danger. |
 
-## Ennemis (8 au lieu de 4, plus les copies)
+## Ennemis (8 au lieu de 4)
 
 - **Vigile** : bouclier d'énergie de face ; on le contourne ou on le brise.
 - **Traqueur** : lame, se téléporte dans le dos après un éclair d'annonce.
@@ -55,10 +55,13 @@ Animations : 3 clips par ennemi (7 ennemis, 21 clips), 6 pour la Régente. Le Ra
 Devis : images 36 crédits (18 à 1,5 et 12 à 0,75), animations 420 (21 clips à 12, 6 clips à 28). Total 456.
 
 État : images et animations faites et validées (27 clips dans docs/higgsfield/anims_kairos).
-- En jeu : les 8 ennemis (Vigile compris) et les copies vertes c_captain, c_varron, c_aurelio, c_rail (scripts/enemy.gd, scripts/tech.gd).
-  Banc d'essai : `--world=metro --duel=guard,c_varron` (le premier nom est l'adversaire, les autres arrivent en renfort).
+- En jeu : les 8 ennemis (Vigile compris) (scripts/enemy.gd, scripts/tech.gd).
+  Banc d'essai : `--world=metro --duel=guard,exo` (le premier nom est l'adversaire, les autres arrivent en renfort).
 - Le niveau : tools/build_kairos.py (décor, vagues, pièges), scripts/kairos.gd (drones de surveillance, arrosage acide, barrières laser,
   caisses, pesanteur faible, failles du temps, décharges, dalles de lumière, point de reprise à la colonne, chargement des planches par étapes).
-- La Régente : scripts/regent.gd (écho de ses coups, arrêt du temps et bulles, balancier du Pendule, relais et rembobinage de sa mort).
+- La Régente : scripts/regent.gd. Trois jauges : LA LAME (ruées, toupie, vague d'échos), LE TEMPS (arrêt du temps, cadran, bond, reflets), LE PENDULE (balancier, relais et rembobinage, frappes éclair, pluie d'échos). Banc : `--duel=regent --jauge=2` ou `3`.
+- Archives : les failles relèvent deux ennemis battus. Plateformes : garde-corps de verre, ce sont des terrasses.
+- Chutes (tous les mondes) : scripts/street.gd, banc `--chutes`.
+- Prévu : l'homme au costume blanc de la cinématique d'intro en boss final, la Régente en mini-boss au milieu de la carte.
   Banc d'essai : `--world=kairos --startx=20120 --demo --duel=regent` (`--half` : deuxième acte, `--low` : troisième acte).
 - Idée non faite : tapis roulants du réacteur.

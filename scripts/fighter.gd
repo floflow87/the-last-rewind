@@ -37,7 +37,9 @@ var anim := 0                   # compteur d'images, pour l'animation
 var alpha := 1.0
 var running := false
 var vis_scale := 1.0             # agrandissement d'affichage (G.CHAR_SCALE pour les personnages)
-var sink := 0.0                 # enfoncement dans une plaque d'égout (dessiné plus bas, coupé au niveau de la rue)
+var fall_on := false             # il tombe dans un trou ou dans le vide : street.gd pose et fait tourner tout le corps
+var fall_p := 0.0                # pose de la chute (0 à 1 dans l'animation « projeté »)
+var fell := false                # tombé : invisible jusqu'à son retour
 var spiked := false              # écrasé par un piqué : rebondira haut en touchant le sol
 
 static var _flash_shader: Shader
@@ -54,10 +56,11 @@ uniform float hue = 0.0;
 uniform float sat = 1.0;
 uniform float val = 1.0;
 uniform bool protect_skin = false;
-uniform float copy = 0.0;
-uniform float cut_y = 100000.0;
+uniform vec4 hole = vec4(0.0, 100000.0, 1.0, 0.0);   // centre et demi-axes du trou où il tombe (repère du canevas)
+uniform vec2 side = vec2(-100000.0, 100000.0);      // les bords d'un vide : ce qui dépasse passe derrière
 varying float ly;
-void vertex() { ly = VERTEX.y; }
+varying vec2 wp;
+void vertex() { ly = VERTEX.y; wp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
 	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -71,7 +74,8 @@ vec3 hsv2rgb(vec3 c) {
 }
 void fragment() {
 	// chute dans une plaque d'égout : ce qui est sous le niveau de la rue disparaît
-	if (ly > cut_y) { discard; }
+	float hx = (wp.x - hole.x) / hole.z;
+	if (wp.y > hole.y + hole.w * sqrt(max(0.0, 1.0 - hx * hx)) || wp.x < side.x || wp.x > side.y) { discard; }
 	vec4 c = texture(TEXTURE, UV) * COLOR;
 	// variante de couleur (ennemis recolorés) : on ne touche pas aux tons chair (teinte 0.0-0.11)
 	if (hue != 0.0 || sat != 1.0 || val != 1.0) {
@@ -80,13 +84,6 @@ void fragment() {
 		h.y = clamp(h.y * sat, 0.0, 1.0);
 		h.z = clamp(h.z * val, 0.0, 1.0);
 		c.rgb = hsv2rgb(h);
-	}
-	if (copy > 0.0) {
-		// copie sortie des cuves Kairos : tout vire au vert de statique, balayé de lignes
-		float l = dot(c.rgb, vec3(0.35, 0.5, 0.15));
-		vec3 g = mix(vec3(0.02, 0.12, 0.10), vec3(0.62, 1.0, 0.55), smoothstep(0.02, 0.85, l * 1.25));
-		g *= 0.9 + 0.1 * step(0.5, fract(ly * 0.25 - TIME * 3.0));
-		c.rgb = mix(c.rgb, g, copy);
 	}
 	// l'ombre (alpha faible) ne clignote pas
 	if (c.a > 0.6) { c.rgb = mix(c.rgb, vec3(1.0), flash); }
@@ -241,6 +238,8 @@ func attack_check(m: Dictionary = move) -> int:
 
 ## Appliqué sur la VICTIME
 func take_hit(att: Fighter, m: Dictionary) -> void:
+	if fall_on:
+		return               # déjà dans le vide
 	if att != null and att.team == 0 and att != self:
 		last_hitter = att       # pour créditer le KO au bon joueur
 	var dir := att.facing
@@ -444,9 +443,12 @@ func steady() -> bool:
 
 
 func sync_node() -> void:
+	if fall_on:
+		queue_redraw()
+		return
 	if G.game != null and not is_in_group("props"):
 		G.game.block(self)
-	position = Vector2(roundf(gx), roundf(gy) + sink)
+	position = Vector2(roundf(gx), roundf(gy))
 	# plus de flash blanc à l'impact (ni joueuse ni ennemis) : on tremble à la place, voir hit_shake_x()
 	(material as ShaderMaterial).set_shader_parameter("flash", 0.0)
 	var a := alpha
@@ -458,6 +460,8 @@ func sync_node() -> void:
 
 # ------------------------------------------------------------------ dessin commun
 func draw_shadow(scale_w: float = 1.0) -> void:
+	if fall_on:
+		return
 	# l'ombre reste au sol (y) : c'est ce qui donne la lecture de la hauteur
 	var w := (13.0 + maxf(0.0, 9.0 - gz * 0.08)) * scale_w
 	var pts := PackedVector2Array()

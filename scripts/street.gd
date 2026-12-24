@@ -7,7 +7,6 @@ extends Node2D
 const MH_SCALE := 0.5                  # plaques : 90 px d'image -> 45 unités
 const HOLE_OFS := Vector2(23.5, 11.5)  # centre du trou dans l'image de la plaque ouverte (unités)
 const HOLE_R := Vector2(15.0, 6.0)     # demi-axes de la zone où l'on bascule
-const FALL_LEN := 40                   # images de la chute
 const DOOR_OPEN := 70                  # images où la porte reste ouverte après une sortie
 const BOOTH_SCALE := 0.7
 const CELL_SCALE := 0.4       # charrette-cachot : 2,5 pixels par unité
@@ -24,7 +23,11 @@ var cell_tex := "jardins_cell"
 var glass: Array = []       # verrières : {c (centre), t (fatigue), crack}
 const GLASS_CRACK := 40.0    # fatigue à laquelle la vitre se fend, puis cède
 const GLASS_BREAK := 100.0
-var falls: Array = []       # [combattant, âge, centre du trou, x et y de départ]
+var falls: Array = []       # chutes en cours (voir _start_fall)
+var bits: Array = []        # gravillons [position, vitesse, âge, taille, sol]
+var streak: Array = []      # l'air qui file au-dessus de celui qui tombe
+var bench := "--chutes" in OS.get_cmdline_user_args()      # banc d'essai : on tombe toutes les trois secondes
+var air: Node2D             # ce qui se dessine devant les personnages
 var back: Node2D            # portes et cabines, dans le décor du fond
 
 
@@ -203,6 +206,8 @@ func _physics_process(_d: float) -> void:
 	# qui marche sur un trou ouvert bascule
 	var who: Array = G.game.get_tree().get_nodes_in_group("enemies") + G.game.players
 	_glass_tick(who)
+	if bench:
+		_bench(who)
 	for f in who:
 		if not is_instance_valid(f) or f.gz > 0.5 or f.state in [G.ST.DEAD, G.ST.GRABBED] or f.has_meta("falling"):
 			continue
@@ -225,8 +230,67 @@ func _physics_process(_d: float) -> void:
 				_start_fall(f, Vector2(f.gx + 6.0 * signf(f.vx), float(r.top) + float(r.h) + 16.0), true)
 	for fa in falls:
 		_fall_tick(fa)
-	falls = falls.filter(func(fa): return fa[1] >= 0)
+	falls = falls.filter(func(fa): return not fa.end)
+	_bits_tick()
 	queue_redraw()
+
+
+## Banc d'essai --chutes : une fois un ennemi, une fois le héros, dans le trou ouvert le plus proche (ou dans le vide)
+func _bench(who: Array) -> void:
+	if Engine.get_physics_frames() % 180 != 60 or not falls.is_empty():
+		return
+	var pl: bool = Engine.get_physics_frames() % 360 > 180
+	for f in who:
+		if not is_instance_valid(f) or (f is Player) != pl or f.hp <= 0 or f.state == G.ST.DEAD:
+			continue
+		if absf(f.gx - G.game.cam_x - 320.0) > 330.0:
+			continue
+		var op := holes.filter(func(h): return h[1] and absf(h[0].x - f.gx) < 400.0)
+		if op.is_empty():
+			var i := -1
+			if G.game.ride != null:
+				i = G.game.ride._near(f.gx)
+			if i > 0:
+				f.invuln = 0
+				f.gx = float(G.game.ride.gaps[i][0]) - 16.0
+				f.state = G.ST.AIRBORNE if not pl else f.state
+				G.game.ride._drop(f, i, -1)
+			else:
+				_start_fall(f, Vector2(f.gx, f.gy), true)
+		else:
+			f.gx = op[0][0].x - 34.0
+			f.gy = op[0][0].y
+			_start_fall(f, op[0][0])
+		return
+
+
+func _bits_tick() -> void:
+	if air == null:
+		air = Node2D.new()
+		air.z_index = 3
+		air.draw.connect(_draw_air)
+		G.game.world.add_child(air)
+	if bits.is_empty() and streak.is_empty():
+		return
+	for b in bits:
+		b[2] += 1
+		b[1].y += 0.24
+		b[0] += b[1]
+		if b[0].y > b[4] and b[1].y > 0.0:
+			b[2] = 99
+	bits = bits.filter(func(b): return b[2] < 60)
+	for s in streak:
+		s[1] += 1
+	streak = streak.filter(func(s): return s[1] < 12)
+	air.queue_redraw()
+
+
+func _draw_air() -> void:
+	for b in bits:
+		air.draw_rect(Rect2(b[0] - Vector2(b[3], b[3]) * 0.5, Vector2(b[3], b[3])), Color(0.05, 0.04, 0.07))
+		air.draw_rect(Rect2(b[0] - Vector2(b[3], b[3]) * 0.3, Vector2(b[3], b[3]) * 0.6), Color(0.55, 0.53, 0.56))
+	for s in streak:
+		air.draw_line(s[0], s[0] + Vector2(0, -26.0), Color(0.9, 0.97, 1.0, 0.45 * (1.0 - s[1] / 12.0)), 1.0)
 
 
 ## Verrières : la vitre fatigue sous les pieds, se fend, puis cède. Un corps jeté dessus la brise bien plus vite.
@@ -257,7 +321,10 @@ func _glass_tick(who: Array) -> void:
 	glass = glass.filter(func(g): return g.t < GLASS_BREAK)
 
 
+## LA CHUTE, en trois temps : il bat des bras au bord (sauf s'il arrive en l'air), il bascule et tombe en tournoyant,
+## de plus en plus petit et sombre, puis on l'entend toucher le fond.
 func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
+	var flying: bool = f.state in [G.ST.AIRBORNE, G.ST.JUMP, G.ST.KNOCKDOWN] or f.gz > 0.5 or f is Enemy and f.hop_t > 0
 	f.set_meta("falling", true)
 	f.token_release()
 	f.move = null
@@ -268,68 +335,197 @@ func _start_fall(f: Fighter, c: Vector2, void_ := false) -> void:
 	if f is Player and f.held != null and is_instance_valid(f.held):
 		f.held.state = G.ST.IDLE     # il lâche l'ennemi qu'il tenait
 		f.held = null
-	falls.append([f, 0, c, Vector2(f.gx, f.gy), void_])
+	f.fall_on = true
+	var dx := signf(c.x - f.gx)
+	if dx == 0.0 or void_ and absf(c.x - f.gx) < 8.0:
+		dx = float(f.facing)
+	# au bord d'un trou, il vacille un peu en retrait ; dans le vide, il est déjà au-dessus
+	falls.append({"f": f, "t": 0 if not flying else TEETER, "c": c, "from": Vector2(f.gx, f.gy), "void": void_, "dir": dx,
+		"rot": 0.0, "spin": randf_range(0.10, 0.14) * dx, "end": false, "flying": flying, "side": f.get_meta("gap") if f.has_meta("gap") else null})
+	f.remove_meta("gap")
 	if void_ and G.demo:
 		print("[vide] chute de %s en x=%d" % ["la joueuse" if f is Player else "l'ennemi", int(f.gx)])
-	Audio.cue("slide", -4.0)
+	if flying:
+		_tip(falls[-1])
+	else:
+		Audio.cue("slide", -8.0)
+		G.game.fx_text(f.gx, f.gy, f.body_h + 14.0, "!", G.C_DANGER)
 
 
-func _fall_tick(fa: Array) -> void:
-	if not is_instance_valid(fa[0]):      # à vérifier avant de le ranger dans une variable typée
-		fa[1] = -1
+const TEETER := 22           # images passées à battre des bras au bord
+const TUMBLE := 46           # images de la chute
+
+
+## Il bascule : poussière et gravillons au bord, sifflement
+func _tip(fa: Dictionary) -> void:
+	var f: Fighter = fa.f
+	f.facing = -int(fa.dir)      # il part à la renverse, la tête vers le vide
+	if fa.void and fa.t <= TEETER + 1:
+		Audio.cue("fall", -5.0, 0.08)
+	G.game.fx_dust(f.gx - fa.dir * 8.0, f.gy)
+	for i in 5:
+		bits.append([Vector2(f.gx + randf_range(-9, 9), f.gy + randf_range(-3, 3)), Vector2(fa.dir * randf_range(0.2, 1.4), randf_range(-1.8, -0.4)), 0, randf_range(1.2, 2.6), f.gy + 5.0 if not fa.void else INF])
+
+
+func _fall_tick(fa: Dictionary) -> void:
+	if not is_instance_valid(fa.f):      # à vérifier avant de le ranger dans une variable typée
+		fa.end = true
 		return
-	var f: Fighter = fa[0]
-	fa[1] += 1
-	var k: float = float(fa[1]) / FALL_LEN
+	var f: Fighter = fa.f
+	fa.t += 1
 	f.hitstop = 2       # figé dans sa chute (ni IA ni commandes)
-	f.gx = lerpf(fa[3].x, fa[2].x, minf(1.0, k * 3.0))
-	f.gy = lerpf(fa[3].y, fa[2].y, minf(1.0, k * 3.0))
-	# il s'enfonce dans le trou : le bas du corps disparaît sous le niveau de la rue (pas de changement d'échelle)
-	var depth := k * k * 130.0
-	f.sink = depth
-	f.position = Vector2(roundf(f.gx), roundf(f.gy) + depth)
-	if not fa[4]:
-		(f.material as ShaderMaterial).set_shader_parameter("cut_y", -depth + 2.0)
-	f.alpha = 1.0 if k < 0.8 else (1.0 - k) * 5.0
-	f.queue_redraw()
-	if fa[1] == 10:
-		if water:
-			# plongeon dans l'eau du port : grosse gerbe, puis une seconde plus petite quand il disparaît
-			var sp: Fx = G.game._fx("splash", fa[2].x, fa[2].y + 3, 0, 70)
-			sp.size = hole_r.x * 2.0
-			Audio.splash()
-			G.shake = maxf(G.shake, 2.5)
-		else:
+	var c: Vector2 = fa.c
+	var u: int = fa.t - TEETER
+	var size := 1.0
+	var at: Vector2 = fa.from       # les pieds
+	var down := 0.0
+	if u <= 0:
+		# les bras battent l'air, le corps penche d'avant en arrière, chaque fois un peu plus loin
+		var k := float(fa.t) / TEETER
+		f.fall_p = -0.35 - 0.6 * absf(sin(fa.t * 0.3))      # négatif : encore debout, il titube
+		fa.rot = fa.dir * (sin(fa.t * 0.5) * 0.16 + 0.30 * k * k)
+		if not fa.void:
+			at = fa.from.lerp(Vector2(c.x - fa.dir * hole_r.x * 0.8, c.y), minf(1.0, k * 2.0))
+		if fa.t % 7 == 0:
+			G.game.fx_dust(at.x, at.y)
+		if u == 0:
+			_tip(fa)
+			fa.from = at
+		f.gx = at.x
+		f.gy = at.y
+	else:
+		var k := float(u) / TUMBLE
+		# petit saut de surprise, puis la pesanteur
+		down = -2.2 * u + 0.115 * u * u if not fa.flying else 0.9 * u + 0.10 * u * u
+		f.fall_p = 0.30 + 0.28 * absf(sin(u * 0.42))
+		fa.rot += fa.spin * (1.0 - 0.45 * k)
+		var m := minf(1.0, u / 11.0)
+		at = Vector2(lerpf(fa.from.x, c.x, m), lerpf(fa.from.y, c.y, m))
+		f.gx = at.x
+		f.gy = at.y
+		size = 1.0 - (0.42 if fa.void else 0.30) * smoothstep(0.1, 1.0, k)
+	var rot: float = fa.rot
+	var half := f.body_h * 0.5
+	var mid := at + Vector2(0, -half + down - f.gz)       # le corps tourne autour de son milieu
+	if u <= 0:
+		mid = at + Vector2(0, -half - f.gz).rotated(rot)      # au bord, il pivote sur ses pieds
+	if u > 0 and not fa.void:
+		# un trou est étroit : il y plonge la tête la première, reste coincé un instant, jambes en l'air, puis il est avalé
+		if u == 1:
+			fa.r0 = wrapf(rot, -PI, PI)
+			fa.m0 = mid
+		var stuck := 14 if not fa.flying else 0
+		var k1 := minf(1.0, u / 15.0)
+		rot = lerpf(fa.r0, fa.dir * 1.75, smoothstep(0.0, 1.0, k1))
+		var top := c + Vector2(0, -half * 0.45)
+		mid = (fa.m0 as Vector2).lerp(top, k1) + Vector2(0, -30.0 * sin(PI * minf(1.0, k1)))
+		size = lerpf(1.0, 0.9, k1)
+		if u == 15:
 			Audio.hit(1, f, f is Player, false, false, "none")
-	if water and fa[1] == 30:
-		var sp2: Fx = G.game._fx("splash", fa[2].x + randf_range(-3, 3), fa[2].y + 3, 0, 46)
-		sp2.size = hole_r.x * 1.1
-	if fa[1] < FALL_LEN:
+			_tip(fa)
+			G.shake = maxf(G.shake, 2.5)
+		if u >= 15 and u < 15 + stuck:
+			rot += sin(u * 1.1) * 0.13
+			f.fall_p = 0.25 + 0.4 * absf(sin(u * 0.8))
+			mid.x += sin(u * 1.1) * 2.0
+		elif u >= 15:
+			var q := float(u - 15 - stuck)
+			mid.y += q * q * 1.1
+			size = maxf(0.6, 0.9 - q * 0.012)
+			if mid.y - half * size > c.y + hole_r.y:
+				f.modulate.a = 0.0
+			if q == 14:
+				_splash_down(c)
+	f.gz = maxf(0.0, f.gz - 4.0)
+	f.rotation = rot
+	f.scale = Vector2(size, size)
+	# projeté, il est à l'horizontale, plus bas dans l'image : le pivot descend avec lui
+	var piv := lerpf(half, f.body_h * 0.2, clampf(u / 8.0, 0.0, 1.0))
+	f.position = mid + Vector2(0, piv + f.gz).rotated(rot) * size
+	var deep := clampf(float(u) / TUMBLE, 0.0, 1.0)
+	f.modulate = Color(1.0 - 0.5 * deep, 1.0 - 0.45 * deep, 1.0 - 0.35 * deep, 1.0)
+	var mat := f.material as ShaderMaterial
+	if not fa.void and u > 11:
+		# le bord avant du trou cache ce qui est passé dessous
+		var o: Vector2 = get_global_transform() * c
+		mat.set_shader_parameter("hole", Vector4(o.x, o.y, hole_r.x + 2.0, hole_r.y + 1.0))
+	var rail: bool = fa.side != null and G.game.ride != null and not G.game.ride.sky
+	if rail and u > 26:
+		# entre deux wagons : il touche la voie et le train l'emporte
+		if u == 27:
+			_sparks(Vector2(at.x, at.y + down))
+		if u > 27:
+			fa.from.x -= 5.0
+			fa.c.x -= 5.0
+		var g: Vector2 = fa.side
+		var gt := get_global_transform()
+		mat.set_shader_parameter("side", Vector2((gt * Vector2(g.x, 0)).x, (gt * Vector2(g.y, 0)).x))
+	f.queue_redraw()
+	if u > 6 and u % 3 == 0 and fa.void:
+		streak.append([mid + Vector2(randf_range(-14, 14), -half * 0.6), 0])
+	if u < TUMBLE - (12 if fa.flying and not fa.void else 0):
 		return
-	fa[1] = -1
-	(f.material as ShaderMaterial).set_shader_parameter("cut_y", 100000.0)
-	f.sink = 0.0
+	fa.end = true
+	_land(fa)
+
+
+## Le bruit du fond : gerbe d'eau, ou choc sourd et bouffée qui remonte
+func _splash_down(c: Vector2) -> void:
+	if water:
+		var sp: Fx = G.game._fx("splash", c.x, c.y + 3, 0, 70)
+		sp.size = hole_r.x * 2.0
+		Audio.splash()
+		G.shake = maxf(G.shake, 2.5)
+		return
+	Audio.cue("wood_hit", -4.0, 0.1)
+	G.shake = maxf(G.shake, 3.0)
+	for i in 5:
+		var sm: Fx = G.game._fx("smoke", c.x + randf_range(-0.6, 0.6) * hole_r.x, c.y + 1, randf_range(0, 6), randi_range(30, 50))
+		sm.size = randf_range(6.0, 11.0)
+	for i in 7:
+		bits.append([c + Vector2(randf_range(-0.6, 0.6) * hole_r.x, 0), Vector2(randf_range(-1.3, 1.3), randf_range(-4.2, -2.0)), 0, randf_range(1.2, 2.4), c.y + 8.0])
+
+
+func _sparks(p: Vector2) -> void:
+	Audio.cue("metal_hit", 0.0)
+	Audio.cue("metal", -4.0)
+	G.shake = maxf(G.shake, 5.0)
+	for i in 5:
+		G.game.fx_spark(p.x + randf_range(-16, 16), p.y, randf_range(0, 24), i == 0)
+
+
+## Fin de la chute : l'ennemi ne remonte pas, le héros perd une vie
+func _land(fa: Dictionary) -> void:
+	var f: Fighter = fa.f
+	var mat := f.material as ShaderMaterial
+	mat.set_shader_parameter("hole", Vector4(0.0, 100000.0, 1.0, 0.0))
+	mat.set_shader_parameter("side", Vector2(-100000.0, 100000.0))
+	f.fall_on = false
+	f.rotation = 0.0
+	f.scale = Vector2.ONE
+	f.modulate = Color.WHITE
+	f.gz = 0.0
 	f.remove_meta("falling")
 	f.hitstop = 0
+	var c: Vector2 = fa.c
 	if f is Enemy:
 		# un ennemi qui tombe ne remonte pas : KO compté, mais rien ne tombe de ses poches
 		G.game.kos += 1
 		if G.pidx_of(f.last_hitter) >= 0:
 			G.pkos[G.pidx_of(f.last_hitter)] += 1
 		G.add_score(f.hp_max * 3, f.last_hitter)
-		G.game.fx_text(fa[2].x, fa[2].y - 20, 60, G.game.wdata.get("void_text", fall_text) if fa[4] else fall_text, G.C_DANGER)
+		G.game.fx_text(c.x, c.y - 20, 60, G.game.wdata.get("void_text", fall_text) if fa.void else fall_text, G.C_DANGER)
 		f.queue_free()
 		return
-	# un joueur ressort à côté de la plaque, sonné, et une vie en moins : c'est la règle pour tous les vides du jeu
+	# un joueur revient à côté du trou, une vie en moins : c'est la règle pour tous les vides du jeu
 	var p: Player = f
-	var out := _safe_side(fa[2], 1.0 if fa[3].x >= fa[2].x else -1.0)
+	var out := _safe_side(c, 1.0 if fa.from.x >= c.x else -1.0)
 	p.gx = out.x
 	p.gy = out.y
-	var bd := G.band(fa[3].x, fa[3].y)
-	if fa[4]:
-		p.gx = fa[3].x
+	var bd := G.band(fa.from.x, fa.from.y)
+	if fa.void:
+		p.gx = fa.from.x
 		p.gy = bd.x + 8.0      # remonté du côté du parapet, loin du vide
-	p.alpha = 1.0
 	if p.has_meta("pit_x"):
 		# ascenseurs jumeaux : la chute est mortelle ; il reviendra sur la plateforme d'où il a sauté
 		p.gx = p.get_meta("pit_x")
@@ -340,11 +536,12 @@ func _fall_tick(fa: Array) -> void:
 		p._fpy = p.gy
 	G.game.fx_text(clampf(p.gx, G.game.cam_x + 90.0, G.game.cam_x + G.GAME_W - 90.0), p.gy - 50, 70, "UNE VIE PERDUE !", G.C_DANGER, true)
 	G.shake = maxf(G.shake, 4.0)
-	# la chute achève : on passe par la mort normale (vies, rembobinage proposé)
+	# la chute achève : on passe par la mort normale (vies, rembobinage proposé), mais plus de corps à terre
+	p.fell = true
+	p.alpha = 0.0
 	p.hp = 0
 	p.state = G.ST.DEAD
 	p.timer = 70
-	p.gz = 0.0
 	p.sync_node()
 
 

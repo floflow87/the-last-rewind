@@ -492,7 +492,6 @@ func vault(rail: float, land: float, down := 0.0) -> void:
 	anim_t = 0
 	vault_t = 1
 	vault_a = Vector3(gx, rail, land)
-	sink = 0.0
 	Audio.cue("slide", -8.0)
 
 
@@ -1407,7 +1406,7 @@ func _physics_process(_d: float) -> void:
 				if rewind_offer > 0:
 					return
 			timer -= 1
-			alpha = maxf(0.3, timer / 70.0)
+			alpha = 0.0 if fell else maxf(0.3, timer / 70.0)
 			if timer <= 0 and lives <= 1:
 				# plus d'essai : ce joueur quitte le terrain ; fin de partie quand plus personne ne tient debout
 				lives = 0
@@ -1427,6 +1426,13 @@ func _physics_process(_d: float) -> void:
 				state = ST.GETUP
 				timer = 20
 				invuln = 120
+				if fell:
+					# sorti d'un trou ou du vide : il retombe du ciel, sur ses pieds
+					fell = false
+					state = ST.JUMP
+					gz = 170.0
+					vz = -1.0
+					Audio.cue("slide", -8.0)
 				meter = maxi(meter, G.METER_BAR)
 				G.game.fx_text(gx, gy, 86, "DEBOUT !", Color.WHITE)
 
@@ -1617,6 +1623,10 @@ func _over(n: String, p: float) -> Array:
 func current_frame() -> Array:
 	if ultra_anim != "" and anims.has(ultra_anim):
 		return [ultra_anim, ultra_fi]
+	if fall_on:
+		if fall_p < 0.0:
+			return ["hurt", int(-fall_p * (int(anims["hurt"].frames) - 1))]
+		return ["airborne", int(fall_p * (int(anims["airborne"].frames) - 1))]
 	if cine == "enter":
 		if anims.has("enter"):
 			var a: Dictionary = anims["enter"]

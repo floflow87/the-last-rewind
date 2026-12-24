@@ -510,6 +510,10 @@ static func _build() -> void:
 			"hb": [0, 124, 10, 86]}),
 		"e_rstop": mv(0, 1, 0, 26, {
 			"launch_vz": 5.0, "launch_vx": 3.0, "meter": 0, "hitstop": 10, "shake": 6.0}),
+		"e_rhand": mv(0, 1, 0, 16, {
+			"launch_vz": 5.0, "launch_vx": 3.4, "meter": 0, "hitstop": 7, "shake": 4.0}),
+		"e_rfall": mv(0, 1, 0, 16, {
+			"launch_vz": 5.2, "launch_vx": 2.6, "meter": 0, "hitstop": 7, "shake": 4.0}),
 		"e_pendule": mv(0, 1, 0, 20, {
 			"launch_vz": 5.4, "launch_vx": 6.0, "meter": 0, "hitstop": 9, "shake": 7.0}),
 		# La Cité Kairos

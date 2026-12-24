@@ -29,15 +29,15 @@ const WORLDS := [
 	{"id": "basport", "n": "LE BAS-PORT", "era": "ANNÉES 50", "faction": "La Marée Noire",
 		"img": "res://assets/ui/world_basport.png", "ready": true,
 		"pal": [Color("f39a3a"), Color("0f2a2e"), Color("5fa8a0")]},
+	{"id": "metro", "n": "LE MÉTRO", "era": "NEW YORK, 1983", "faction": "Les Rois du Tunnel",
+		"img": "res://assets/ui/world_metro.png", "ready": true,
+		"pal": [Color("f2b33d"), Color("10141c"), Color("2f9a90")]},
 	{"id": "jardins", "n": "LES JARDINS SUSPENDUS", "era": "ANTIQUITÉ PARALLÈLE", "faction": "Les Fils de l'Arène",
 		"img": "res://assets/ui/world_jardins.png", "ready": true,
 		"pal": [Color("e8c15a"), Color("3a1a3a"), Color("6fbf6a")]},
 	{"id": "dore", "n": "LE QUARTIER DORÉ", "era": "ANNÉES 30", "faction": "La Maison Valcroze",
 		"img": "res://assets/ui/world_dore.png", "ready": true,
 		"pal": [Color("e6b84a"), Color("0e1f18"), Color("2f9a6a")]},
-	{"id": "metro", "n": "LE MÉTRO", "era": "NEW YORK, 1983", "faction": "Les Rois du Tunnel",
-		"img": "res://assets/ui/world_metro.png", "ready": true,
-		"pal": [Color("f2b33d"), Color("10141c"), Color("2f9a90")]},
 	{"id": "kairos", "n": "LA CITÉ KAIROS", "era": "2080", "faction": "Le Consortium Kairos",
 		"img": "res://assets/ui/world_kairos.png", "ready": true,
 		"pal": [Color("f2e6c8"), Color("0b2a33"), Color("7ee04a")]},
@@ -55,16 +55,16 @@ const HEROES := [
 	{"id": "wu", "n": "MAÎTRE BU", "origin": "Un tournoi clandestin, Hong Kong 1974",
 		"style": "Mains nues · très vif · enchaînements sans fin", "stats": [["VITESSE", 5], ["PUISSANCE", 3], ["PORTÉE", 2]],
 		"art": "", "portrait": "res://assets/ui/wu_portrait.png", "art_h": 220.0},
-	# Égarés à débloquer : "lock" = la Strate à terminer pour les libérer (Strates 3, 4 et 5)
+	# Égarés à débloquer : "lock" = la Strate à terminer pour les libérer (Strates 3, 5 et 6)
 	{"id": "flic", "n": "KADE-COP", "origin": "Une mégapole de 2090 où la loi est automatisée",
 		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 240.0, "lock": 2},
 	{"id": "meca", "n": "LA MÉCANO", "origin": "Agent secret des années 90",
 		"style": "Clé à molette · gadgets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
-		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 3},
+		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 4},
 	{"id": "barbare", "n": "LA BARBARE", "origin": "Une ère de magie et d'acier",
 		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 3], ["PUISSANCE", 5], ["PORTÉE", 4]],
-		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 4},
+		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 5},
 ]
 
 # MARIUS, le projectionniste : ses répliques (accueil au Paladium, briefing de chaque Strate)
@@ -194,6 +194,10 @@ const FILMS := [
 		"La Marée Noire garde la seule usine\nqui rend l'eau de mer potable.",
 		"Une journée d'eau coûte un Éclat.\nUne dette se rembourse sur les docks.",
 		"Le Capitaine Sel a une ancre en guise de poing\net une très longue mémoire."]},
+	{"id": "metro", "n": "LES ROIS DU TUNNEL", "cards": [
+		"New York, 1983. Dix gangs, un seul métro,\net une nuit qui ne finit jamais.",
+		"Rail a gagné sa couronne sur la voie.\nIl a arraché le troisième rail à mains nues.",
+		"Ses rames roulent encore sous la ville.\nPersonne n'a jamais vu qui les conduit."]},
 	{"id": "jardins", "n": "LES FILS DE L'ARÈNE", "cards": [
 		"Pour les gladiateurs des Jardins,\nla Déchirure est un jugement des dieux.",
 		"Seuls les plus forts méritent de vivre.\nLes autres finissent sur le sable.",
@@ -202,10 +206,6 @@ const FILMS := [
 		"Don Aurelio Valcroze tient la Bourse aux Éclats,\nla seule banque d'Ashes City.",
 		"Il propose toujours un marché d'abord.\nUn laissez-passer contre une tête.",
 		"Ce qu'il sait du Cœur,\nil ne le dira qu'à genoux."]},
-	{"id": "metro", "n": "LES ROIS DU TUNNEL", "cards": [
-		"New York, 1983. Dix gangs, un seul métro,\net une nuit qui ne finit jamais.",
-		"Rail a gagné sa couronne sur la voie.\nIl a arraché le troisième rail à mains nues.",
-		"Ses rames roulent encore sous la ville.\nPersonne n'a jamais vu qui les conduit."]},
 	{"id": "kairos", "n": "LE PENDULE", "cards": [
 		"Le Pendule n'est pas mort.\nIl bat encore, sous la ville.",
 		"Il attire les vies les plus intenses,\ncelles qui ont survécu à l'impossible.",
@@ -387,7 +387,7 @@ func _first_unfinished() -> int:
 
 
 func _unlocked(i: int) -> bool:
-	return i == 0 or G.world_done(WORLDS[i - 1].id)
+	return i == 0 or G.world_done(WORLDS[i - 1].id) or G.world_done(WORLDS[i].id)      # déjà terminée : toujours ouverte
 
 
 func _enter(s: String) -> void:
