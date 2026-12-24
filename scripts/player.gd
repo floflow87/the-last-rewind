@@ -1210,6 +1210,9 @@ const REWIND_OFFER := 300
 const OFFER_ARM := 30          # la question s'affiche d'abord ; on ne peut y répondre qu'après ce délai
 var ultra_anim := ""            # Ultra : pose imposée par la chorégraphie (game._ultra_tick)
 var ultra_fi := 0
+var ultra_rot := 0.0            # Ultra de Kade-Cop : buste incliné vers le sol pendant le vol (radians)
+var ultra_jet := 0.0            # poussée des rétrofusées de ses bottes (0 : éteintes)
+const JET_FEET := {"call": [Vector2(-35, -2), Vector2(22, -2)], "default": [Vector2(-5, -1), Vector2(6, -2)]}
 
 
 func _physics_process(_d: float) -> void:
@@ -1781,13 +1784,35 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, body_w * (0.7 + i * 0.16), Color(1.0, 0.1, 0.08, 0.085 * pulse))
 		draw_set_transform(Vector2.ZERO)
 		tint = Color(1.0, 0.82, 0.8).lerp(Color.WHITE, 0.5 - 0.5 * pulse)
-	draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * k, k))
+	if ultra_anim != "" and (ultra_rot != 0.0 or ultra_jet > 0.0):
+		# vol de l'Ultra : le corps pivote autour des hanches, les flammes partent de la plante des pieds
+		var hip := Vector2(0, -44.0 * k)
+		var body := Transform2D(0.0, Vector2(shake_x, -roundf(gz)) + hip) * Transform2D(ultra_rot * facing, Vector2.ZERO) * Transform2D(0.0, Vector2(facing * k, k), 0.0, -hip)
+		if ultra_jet > 0.0:
+			for ft in JET_FEET.get(ultra_anim, JET_FEET["default"]):
+				_draw_jet(body * ft, ultra_jet)
+		draw_set_transform_matrix(body)
+	else:
+		draw_set_transform(Vector2(shake_x, -roundf(gz)), 0.0, Vector2(facing * k, k))
 	draw_frame(a, fr[1], w, h, tint)
 	draw_set_transform(Vector2.ZERO)
 	_draw_weapon()
 	if G.game != null and G.game.players.size() > 1:
 		_draw_tag()
 	draw_debug_boxes()
+
+
+## Flamme de propulsion sous une botte : trois couches qui vacillent, halo doux, pointe vers le sol
+func _draw_jet(at: Vector2, f: float) -> void:
+	for i in 4:
+		draw_circle(at + Vector2(0, 8), (20.0 - i * 4.0) * f, Color(1.0, 0.45, 0.1, 0.07))
+	var len := (34.0 + randf_range(-5.0, 7.0)) * f
+	var lean := randf_range(-1.5, 1.5)
+	for l in [[7.0, 1.0, Color(1.0, 0.33, 0.06, 0.9)], [4.8, 0.74, Color(1.0, 0.74, 0.16, 0.95)], [2.6, 0.48, Color(1.0, 0.98, 0.9)]]:
+		var w: float = l[0] * (0.7 + 0.3 * f)
+		var h: float = len * l[1]
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-w * 0.7, 0), at + Vector2(w * 0.7, 0), at + Vector2(w, h * 0.22),
+			at + Vector2(w * 0.45 + lean * 0.5, h * 0.62), at + Vector2(lean, h), at + Vector2(-w * 0.45 + lean * 0.5, h * 0.62), at + Vector2(-w, h * 0.22)]), l[2])
 
 
 ## Coop : repère de couleur au-dessus de la tête (J1…J4) et anneau au sol

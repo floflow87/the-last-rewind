@@ -246,14 +246,15 @@ func _draw() -> void:
 			var w: float = sheet.w
 			var h: float = sheet.h
 			var src := Rect2((i % int(sheet.cols)) * w, (i / int(sheet.cols)) * h, w, h)
-			var k := height / h
+			# cadre agrandi autour du dessin (rien ne touche le bord) : l'échelle vient de la hauteur d'origine
+			var k := height / float(sheet.get("ref_h", h)) * float(sheet.get("boost", 1.0))
 			var ax: float = sheet.ax
 			if flip:
 				ax = 1.0 - ax
 			var lift := 0.0
 			if lock_y > 0.0 and sheet.has("exits") and hold_b >= 0:
 				lift = (float(sheet.exits[hold_b]) - float(sheet.exits[i])) * k * lock_y
-			var dst := Rect2(-w * k * ax - head_dx * k * (-1.0 if flip else 1.0), -h * k + dy + lift, w * k, h * k)
+			var dst := Rect2(-w * k * ax - head_dx * k * (-1.0 if flip else 1.0), -h * k + float(sheet.get("pad", 0.0)) * k + dy + lift, w * k, h * k)
 			if fly:
 				# missile : centré sur sa position en vol, pointe dans le sens de la vitesse
 				draw_set_transform(Vector2(0, -gz), atan2(-vel.y, vel.x))

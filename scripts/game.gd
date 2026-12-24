@@ -1588,8 +1588,10 @@ func start_ultra(p: Node2D) -> void:
 	match p.hero_id:
 		"nyssa":
 			ultra_body = 14 * n + 40
-		"gravel", "flic":
+		"gravel":
 			ultra_body = 130
+		"flic":
+			ultra_body = COP_BODY
 		_:
 			ultra_body = 140
 	ultra_call = 54 if p.anims.has("call") else ULTRA_IN
@@ -1637,7 +1639,9 @@ func _ultra_tick() -> void:
 	var el := ultra_len - ultra_t
 	if ultra_t > ULTRA_OUT and is_instance_valid(p):
 		if el <= ultra_call:
-			if p.anims.has("call"):
+			if p.hero_id == "flic":
+				_ultra_cop_rise(p, el)
+			elif p.anims.has("call"):
 				_ua(p, "call", el / float(ultra_call))      # le héros appelle son renfort
 				if p.hero_id == "wu" and el == 14:
 					# claquement des paumes : l'onde dorée (retirée de la planche, elle cachait Bu)
@@ -1661,8 +1665,10 @@ func _ultra_tick() -> void:
 			match p.hero_id:
 				"nyssa":
 					_ultra_nyssa(p, b)
-				"gravel", "flic":
-					_ultra_gravel(p, b)       # le Flic appelle une frappe de drones : même pluie de missiles
+				"gravel":
+					_ultra_gravel(p, b)
+				"flic":
+					_ultra_cop(p, b)
 				_:
 					_ultra_wu(p, b)
 	_tick_shells()
@@ -1674,6 +1680,11 @@ func _ultra_tick() -> void:
 		ultra_rfxs = []
 		if is_instance_valid(p):
 			p.ultra_anim = ""
+			p.ultra_rot = 0.0
+			p.ultra_jet = 0.0
+			if p.hero_id == "flic":
+				p.gz = 0.0
+				p.z_index = 0
 			match p.hero_id:
 				"nyssa":
 					p._sands_impact()
@@ -1840,7 +1851,7 @@ func _tick_shells() -> void:
 		elif s.size() > 2:
 			# frappe de missile : explosion énorme, gerbes autour, tout ennemi proche est touché
 			var gy0: float = ultra_by.gy if is_instance_valid(ultra_by) else 280.0
-			fx_sheet("explosion", tgt, gy0 + 6, 260.0, randf() < 0.5)
+			fx_sheet("explosion", tgt, gy0 + 6, 215.0, randf() < 0.5)
 			for q in 4:
 				var ex := fx_sheet("explosion", tgt + randf_range(-90, 90), gy0 + randf_range(-16, 20), randf_range(140, 190), randf() < 0.5)
 				if ex != null:
@@ -1853,7 +1864,11 @@ func _tick_shells() -> void:
 			G.super_flash = 8
 			G.shake = 14.0
 		else:
-			fx_sheet("explosion", tgt, (ultra_by.gy if is_instance_valid(ultra_by) else 280.0) + randf_range(-12, 12), 150.0, randf() < 0.5)
+			# missile simple : explosion vive et courte, pour qu'on voie arriver le suivant
+			fx_sheet("fire_burst", tgt, (ultra_by.gy if is_instance_valid(ultra_by) else 280.0) + randf_range(-10, 14), 150.0, randf() < 0.5)
+			for e in _ultra_live():
+				if absf(e.gx - tgt) < 60.0:
+					_ultra_mark(e)
 		G.shake = maxf(G.shake, 8.0)
 
 
@@ -1987,15 +2002,99 @@ func _ultra_gravel(p: Node2D, b: int) -> void:
 	if b == 52:
 		_ultra_fire(true)
 	if b >= 52 and b % 20 == 12:
-		# l'arène en feu : des rangées de flammes sur tout le sol
-		for row in 3:
-			var ry: float = lerpf(y0 - 18, y1 + 22, row / 2.0)
-			var x := cam_x + randf_range(0, 18)
-			while x < cam_x + G.GAME_W + 10:
-				_ground_fire(x, ry + randf_range(-4, 4), randf_range(40, 70), randi_range(40, 60), randi_range(0, 16))
-				x += randf_range(26, 40)
+		_ultra_flames(y0, y1)
 		if randf() < 0.8:
 			fx_sheet("fire_burst", cam_x + randf_range(40, G.GAME_W - 40), y1 + 6, randf_range(110, 160), randf() < 0.5)
+
+
+## Kade-Cop : PROTOCOLE OMÉGA. Ses bottes l'arrachent du sol, il plane, désigne la rue de sa matraque
+## et les missiles s'abattent là où il pointe ; puis les fusées se coupent et il retombe comme un bloc.
+const COP_Z := 74.0             # hauteur du vol
+const COP_BODY := 156
+const COP_SHOTS := [14, 26, 38, 50, 62, 74, 92]
+
+
+func _ultra_cop_rise(p: Node2D, el: int) -> void:
+	if el <= 14:
+		_ua(p, "super_charge", lerpf(0.05, 0.34, el / 14.0))      # il fléchit les genoux
+		p.ultra_jet = 0.0
+		return
+	if el == 15:
+		p.z_index = 1                # il plane devant les explosions
+		G.shake = 5.0
+		var cr: Fx = _fx("crack", p.gx, p.gy, 0, 60)
+		cr.size = 34.0
+		Audio.cue("shotgun", -5.0)
+	var k := clampf((el - 14) / float(ultra_call - 14), 0.0, 1.0)
+	_ua(p, "air_attack", 0.0)
+	p.gz = COP_Z * ease(k, 0.45)
+	p.ultra_jet = lerpf(1.35, 0.9, k)
+	if el % 3 == 0:
+		# le souffle chasse la poussière au ras du sol
+		for side in [-1, 1]:
+			var sm: Fx = _fx("smoke", p.gx + side * randf_range(4, 16), p.gy - 1, randf_range(0, 6), randi_range(26, 44))
+			sm.size = randf_range(8, 15)
+			sm.vel = Vector2(side * randf_range(1.2, 2.6), 0)
+
+
+func _ultra_cop(p: Node2D, b: int) -> void:
+	var ts := _ultra_live()
+	var y0: float = p.gy
+	var y1: float = p.gy
+	var xs: Array = []
+	for e in ts:
+		y0 = minf(y0, e.gy)
+		y1 = maxf(y1, e.gy)
+		xs.append(e.gx)
+	var fall := COP_BODY - 12
+	if b < fall:
+		p.gz = COP_Z + sin(b * 0.11) * 3.5
+		p.ultra_jet = 0.85 + 0.12 * sin(b * 0.7)
+		_ua(p, "call", clampf(b / 16.0, 0.0, 1.0) if b < 24 else 0.62 + 0.37 * fmod(b / 22.0, 1.0))
+		var aim := smoothstep(0.0, 12.0, float(b))
+		var kick := 0.0
+		for s in COP_SHOTS:
+			if b >= s and b < s + 8:
+				kick = 1.0 - (b - s) / 8.0      # le bras marque chaque ordre de tir
+		p.ultra_rot = 0.62 * aim - 0.13 * kick
+		if b % 4 == 0:
+			var em: Fx = _fx("ember", p.gx + randf_range(-30, 30), p.gy, p.gz * 0.6, randi_range(14, 24))
+			em.vel = Vector2(randf_range(-0.8, 0.8), -1.5)
+			em.gold = true
+	else:
+		# fusées coupées : il se ramasse et tombe
+		var q := (b - fall) / 12.0
+		p.ultra_rot = 0.0
+		p.ultra_jet = 0.0
+		p.gz = COP_Z * (1.0 - q * q)
+		_ua(p, "superair_dive", 0.6)
+	var i := COP_SHOTS.find(b)
+	if i >= 0:
+		# un missile par ordre, balayé sur la zone des ennemis ; le dernier est la charge lourde
+		var lo: float = xs.min() if not xs.is_empty() else p.gx + p.facing * 60.0
+		var hi: float = xs.max() if not xs.is_empty() else p.gx + p.facing * 260.0
+		if hi - lo < 90.0:
+			var m := (lo + hi) * 0.5
+			lo = m - 60.0
+			hi = m + 60.0
+		var x: float = clampf(lerpf(lo, hi, [0.1, 0.55, 0.9, 0.3, 0.75, 0.0, 0.5][i]), cam_x + 20.0, cam_x + G.GAME_W - 20.0)
+		var y: float = lerpf(y0, y1, [0.5, 0.1, 0.8, 0.9, 0.3, 0.6, 0.5][i])
+		_missile(x - 22 * 3.0 * p.facing, y, 22 * 13.0, Vector2(3.0 * p.facing, -13.0), 20, 34.0)
+		ultra_shells.append([frame + 22, x, "frappe"] if i == COP_SHOTS.size() - 1 else [frame + 22, x])
+	if b == 60:
+		_ultra_fire(true)
+	if b >= 60 and b % 20 == 12:
+		_ultra_flames(y0, y1)
+
+
+func _ultra_flames(y0: float, y1: float) -> void:
+	# l'arène en feu : des rangées de flammes sur tout le sol
+	for row in 3:
+		var ry: float = lerpf(y0 - 18, y1 + 22, row / 2.0)
+		var x := cam_x + randf_range(0, 18)
+		while x < cam_x + G.GAME_W + 10:
+			_ground_fire(x, ry + randf_range(-4, 4), randf_range(40, 70), randi_range(40, 60), randi_range(0, 16))
+			x += randf_range(26, 40)
 
 
 var _fire_on := false
