@@ -1265,6 +1265,7 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 	if ride != null and ride.rolling():
 		# sur la rame lancée : ils sautent des passerelles qui enjambent la voie
 		e.gx = clampf(players[0].gx + side * randf_range(110, 230), maxf(lock_x, ride.x0) + 40, minf(lock_x + G.GAME_W, ride.x1) - 40)
+		e.gx = ride.solid_x(e.gx)
 		e.gy = randf_range(sbd.x + 8, sbd.y - 34)
 		e.gz = 250.0
 		e.dropping = true

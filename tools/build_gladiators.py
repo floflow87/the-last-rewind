@@ -41,11 +41,11 @@ CFG = {
 "rail": {"scale": 0.235, "dir": "anims_metro", "anims": {
     "idle": {"v": "boss_1", "f": R(0, 57, 5), "fps": 8, "loop": True},
     "walk": {"v": "boss_1", "follow": True, "f": R(70, 94, 2), "fps": 14, "loop": True},
-    "attack": {"v": "boss_2", "k": 0.676, "pad": 32, "ref": 48, "f": [2, 6, 8, 12, 16, 19, 20, 22, 24, 28, 34, 40, 44, 46, 48], "fps": 14, "phases": [7, 10]},
+    "attack": {"v": "boss_2", "k": 0.676, "pad": 32, "solo": True, "ref": 48, "f": [2, 6, 8, 12, 16, 19, 20, 22, 24, 28, 34, 40, 44, 46, 48], "fps": 14, "phases": [7, 10]},
     "thrust": {"v": "boss_2", "k": 0.676, "pad": 32, "ref": 48, "f": [48, 50, 52, 56, 60, 62, 63, 64, 66, 70, 74, 78, 80, 82, 84], "fps": 14, "phases": [7, 9]},
     "slam": {"v": "boss_4", "f": [2, 4, 6, 8, 14, 18, 20, 22, 24, 28, 32, 34, 40, 46, 48, 94, 95, 96], "fps": 14, "phases": [7, 9]},
     "order": {"v": "boss_4", "f": [50, 51, 52, 53, 54, 58, 62, 66, 67, 68, 70, 74, 78, 84, 90, 91, 92, 93, 94, 96], "fps": 14},
-    "charge": {"v": "boss_5", "ref": 2, "x": "body", "f": R(0, 6), "fps": 24, "loop": True},
+    "charge": {"v": "boss_5", "k": 0.85, "ref": 2, "x": "body", "f": R(0, 6), "fps": 24, "loop": True},
     "rage": {"v": "boss_6", "f": [0, 2, 4, 8, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 31, 32, 34, 40], "fps": 14},
     "leap": {"v": "boss_6", "f": [42, 44, 46, 48, 50, 52, 54, 58, 62, 64, 65, 66, 68, 70, 74, 76, 78, 80, 82, 84], "fps": 14, "phases": [10, 13]},
     "hurt": {"v": "boss_3", "f": [4, 6, 9], "fps": 14},
@@ -317,8 +317,9 @@ def build_net(tmp):
     im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(ROOT, "assets", "props", "net.png"))
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    for k in (sys.argv[1:] or CFG):
-        build(k, CFG[k], tmp)
-        if k == "net":
-            build_net(tmp)
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        for k in (sys.argv[1:] or CFG):
+            build(k, CFG[k], tmp)
+            if k == "net":
+                build_net(tmp)

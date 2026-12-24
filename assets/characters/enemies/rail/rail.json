@@ -95,11 +95,11 @@
   "charge": {
    "file": "rail_charge.png",
    "frames": 6,
-   "w": 159,
-   "h": 118,
+   "w": 135,
+   "h": 101,
    "origin": [
-    68,
-    116
+    58,
+    99
    ],
    "fps": 24,
    "loop": true,

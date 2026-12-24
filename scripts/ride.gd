@@ -14,6 +14,12 @@ var dist := 0.0
 var res := 2.0
 var tex := {}
 var streaks: Array = []
+var gaps: Array = []         # vides à sauter : après le quai, puis entre deux voitures ([gauche, droite])
+var gate := -1.0             # barrière du bout du quai : on l'enjambe, puis on saute sur le toit
+var gate_w := 0.0            # elle est posée de biais : décalage entre le fond et le bord du quai
+var _side := {}              # combattant -> [vide, rive (-1 gauche, 1 droite)] où il a eu les pieds en dernier
+var _air := {}
+var _hop_cd := {}
 
 
 func setup(d: Dictionary, lvl: String, r: float) -> void:
@@ -24,7 +30,10 @@ func setup(d: Dictionary, lvl: String, r: float) -> void:
 	w1 = int(d.to)
 	res = r
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for n in ["horizon", "immeubles", "viaduc"]:
+	gaps = d.get("gaps", [])
+	gate = d.get("gate", -1.0)
+	gate_w = d.get("gate_w", 0.0)
+	for n in ["horizon", "immeubles", "viaduc", "voie"]:
 		tex[n] = G.load_texture(lvl + "ride_%s.png" % n)
 	for i in 14:
 		streaks.append(Vector2(randf() * 700.0, randf_range(-160.0, 20.0)))
@@ -49,6 +58,7 @@ func _physics_process(_d: float) -> void:
 		G.shake = maxf(G.shake, 4.0)
 		Audio.cue("metal", -2.0)
 	dist += v
+	_gaps_tick()
 	if v > 6.0 and Engine.get_physics_frames() % 34 == 0:
 		G.shake = maxf(G.shake, 1.2)       # les joints des rails
 		Audio.cue("metal_hit", -22.0)
@@ -77,8 +87,193 @@ func _draw() -> void:
 	_band("immeubles", cy * 0.5 + 196.0, 0.35, 0.34)
 	draw_rect(Rect2(G.game.cam_x - 20, cy * 0.5 + 194.0, 700, 300), Color(0.045, 0.05, 0.08))
 	_band("viaduc", top + 8.0, 1.0, 1.0)
+	# au fond des vides : la voie défile sous les attelages
+	for g in gaps:
+		var a := float(g[0])
+		var b := float(g[1])
+		if b < G.game.cam_x or a > G.game.cam_x + G.GAME_W:
+			continue
+		var t: Texture2D = tex.voie
+		var tw := t.get_width() / res
+		var th := t.get_height() / res
+		draw_rect(Rect2(a, top + 8.0, b - a, 160.0), Color(0.02, 0.018, 0.035))
+		var u := fposmod(dist * 1.6 + a, tw)
+		var x := a
+		while x < b:
+			var w := minf(b - x, tw - u)
+			draw_texture_rect_region(t, Rect2(x, top + 44.0, w, th * 1.35), Rect2(u * res, 0, w * res, t.get_height()), Color(0.95, 0.95, 1.05))
+			x += w
+			u = 0.0
+		draw_polygon(PackedVector2Array([Vector2(a, top + 42), Vector2(b, top + 42), Vector2(b, top + 74), Vector2(a, top + 74)]),
+			PackedColorArray([Color(0.02, 0.018, 0.035), Color(0.02, 0.018, 0.035), Color(0.02, 0.018, 0.035, 0.0), Color(0.02, 0.018, 0.035, 0.0)]))
+		if a >= x0:
+			# attelage entre deux voitures
+			draw_rect(Rect2(a - 2, top + 84, b - a + 4, 9), Color(0.03, 0.03, 0.045))
+			draw_rect(Rect2(a - 2, top + 85, b - a + 4, 3), Color(0.30, 0.30, 0.34))
+			draw_rect(Rect2((a + b) * 0.5 - 9, top + 80, 18, 17), Color(0.03, 0.03, 0.045))
+			draw_rect(Rect2((a + b) * 0.5 - 7, top + 82, 14, 5), Color(0.38, 0.36, 0.38))
+			draw_rect(Rect2((a + b) * 0.5 - 7, top + 88, 14, 7), Color(0.20, 0.19, 0.23))
+		for s in [[a, 12.0], [b, -12.0]]:
+			# ombre portée des bouts de voiture
+			draw_polygon(PackedVector2Array([Vector2(s[0], top + 8), Vector2(s[0] + s[1], top + 8), Vector2(s[0] + s[1], top + 168), Vector2(s[0], top + 168)]),
+				PackedColorArray([Color(0, 0, 0, 0.7), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.7)]))
 	# l'air file entre la ville et la rame
 	if v > 3.0:
 		for s in streaks:
 			var x: float = G.game.cam_x + 660.0 - fposmod(s.x + dist * 2.4, 720.0)
 			draw_line(Vector2(x, top + s.y), Vector2(x + 26.0 + v * 3.0, top + s.y), Color(0.8, 0.9, 1.0, 0.10 * v / VMAX), 1.0)
+
+
+# ------------------------------------------------------------------ les vides
+const EDGE_IN := 5.0
+const RIM := 4.0
+
+
+## Le vide à cet endroit (marge comprise), ou -1
+func gap_at(x: float, m := 0.0) -> int:
+	for i in gaps.size():
+		if x > float(gaps[i][0]) - m and x < float(gaps[i][1]) + m:
+			return i
+	return -1
+
+
+## Un point d'arrivée sur du solide
+func solid_x(x: float) -> float:
+	var i := gap_at(x, 30.0)
+	if i < 0:
+		return x
+	var l := float(gaps[i][0]) - 34.0
+	var r := float(gaps[i][1]) + 34.0
+	return l if i > 0 and x - l < r - x and l > G.arena_l + 20.0 else r
+
+
+func _gaps_tick() -> void:
+	if gaps.is_empty() or G.game.cam_x + G.GAME_W < gate:
+		return
+	for it in get_tree().get_nodes_in_group("pickups"):
+		var gi := gap_at(it.gx, 14.0)
+		if gi >= 0:          # un objet lâché au-dessus du vide glisse jusqu'au toit
+			it.gx += 2.5 if gi == 0 or it.gx > (float(gaps[gi][0]) + float(gaps[gi][1])) * 0.5 else -2.5
+			it.vx = 0.0
+	for f in G.game.players + get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(f) or f.has_meta("falling") or f.state == G.ST.DEAD or f.state == G.ST.GRABBED:
+			continue
+		if f is Player and f.vault_t > 0:
+			_air[f] = false
+			continue
+		var up: bool = f.gz > 0.5 or f.state in [G.ST.AIRBORNE, G.ST.JUMP] or f.get("dropping") == true
+		# la barrière : impossible de la passer autrement qu'en l'enjambant
+		var gate_x := gate + gate_w * clampf((f.gy - top + 6.0) / 112.0, 0.0, 1.0)
+		if f.gx > gate_x - 14.0 and f.gx < float(gaps[0][0]) + EDGE_IN and f.gy < top + 130.0:
+			if f is Player and f.lives > 0 and (up or f.state in [G.ST.IDLE, G.ST.WALK, G.ST.LAND]) and (f.in_x > 0 or up):
+				f.vault(gate_x, float(gaps[0][1]) + 44.0)
+				continue
+			f.gx = gate_x - 14.0
+			continue
+		if up:
+			_air[f] = true
+			continue
+		var i := gap_at(f.gx, RIM)
+		if i < 0:
+			_air[f] = false
+			var n := _near(f.gx)
+			_side[f] = [n, -1 if f.gx < float(gaps[n][0]) + 1.0 else 1]
+			if f is Enemy:
+				_hop_think(f)
+			continue
+		var a := float(gaps[i][0])
+		var b := float(gaps[i][1])
+		var sd := -1 if f.gx < (a + b) * 0.5 else 1
+		var last: Array = _side.get(f, [-1, 0])
+		if int(last[0]) == i:
+			sd = int(last[1])
+		if i == 0:
+			sd = 1
+		var inside: bool = f.gx > a + EDGE_IN and f.gx < b - EDGE_IN
+		if inside and _air.get(f, false):
+			_air[f] = false
+			_drop(f, i, sd)
+			continue
+		_air[f] = false
+		# au bord, on s'arrête : seul un saut raté ou une projection fait tomber
+		f.gx = a - RIM if (sd < 0 if inside else f.gx < (a + b) * 0.5) else b + RIM
+		if f is Enemy:
+			_hop_think(f)
+
+
+func _near(x: float) -> int:
+	var best := 0
+	for i in gaps.size():
+		if absf((float(gaps[i][0]) + float(gaps[i][1])) * 0.5 - x) < absf((float(gaps[best][0]) + float(gaps[best][1])) * 0.5 - x):
+			best = i
+	return best
+
+
+## Dans le vide : l'ennemi est éliminé, le héros perd une vie
+func _drop(f: Fighter, i: int, sd: int) -> void:
+	var a := float(gaps[i][0])
+	var b := float(gaps[i][1])
+	if f is Player:
+		if a - 40.0 < G.arena_l + 14.0:
+			sd = 1
+		if f.invuln > 0 and f.state != G.ST.LAND and f.state != G.ST.KNOCKDOWN:
+			f.gx = a - 14.0 if sd < 0 else b + 14.0
+			return
+		f.set_meta("pit_x", a - 40.0 if sd < 0 else b + 40.0)
+	G.game.street._start_fall(f, Vector2((a + b) * 0.5, f.gy), true)
+
+
+## Le vide qui sépare deux points, ou -1
+func between(xa: float, xb: float) -> int:
+	for i in gaps.size():
+		var m := (float(gaps[i][0]) + float(gaps[i][1])) * 0.5
+		if (xa < m) != (xb < m):
+			return i
+	return -1
+
+
+func _hop_think(e: Enemy) -> void:
+	var cd: int = _hop_cd.get(e, randi_range(15, 60))
+	_hop_cd[e] = maxi(0, cd - 1)
+	if cd > 0 or not (e.state in [G.ST.IDLE, G.ST.WALK]) or e.hop_t > 0 or e.entering:
+		return
+	var p: Fighter = e.pick_player()
+	if p == null or p.state == G.ST.DEAD or p.has_meta("falling"):
+		return
+	var i := between(e.gx, p.gx)
+	if i < 1:
+		return
+	var right: bool = p.gx > e.gx
+	var rim := float(gaps[i][0]) - RIM if right else float(gaps[i][1]) + RIM
+	if absf(e.gx - rim) > 90.0:
+		return
+	e.hop_to(float(gaps[i][1]) + randf_range(26.0, 70.0) if right else float(gaps[i][0]) - randf_range(26.0, 70.0))
+	_hop_cd[e] = randi_range(150, 260)
+
+
+## Le petit robot de démonstration saute de voiture en voiture
+func bot_help(p: Player, h: Dictionary, best: Fighter) -> void:
+	if p.gx < gate - 40.0 or p.gx > x1:
+		return
+	var d := 0
+	if best != null:
+		d = signi(int(best.gx - p.gx)) if between(p.gx, best.gx) >= 1 else 0
+	elif h.right:
+		d = 1
+	if d == 0:
+		return
+	var i := _near(p.gx)
+	if i < 1:
+		return
+	var rim := float(gaps[i][0]) if d > 0 else float(gaps[i][1])
+	if best != null:
+		h.attack = false
+		h.super = false
+		h.dodge = false
+		h.jump = false
+		h.right = d > 0
+		h.left = d < 0
+	if (rim - p.gx) * d > -6.0 and (rim - p.gx) * d < 60.0:
+		h.run = true
+	if absf(p.gx - rim) < 16.0 and p.gz <= 0.0:
+		h.jump = p.demo_frame % 6 < 3

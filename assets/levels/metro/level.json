@@ -1,11 +1,11 @@
 {
- "level_w": 8960,
+ "level_w": 9806,
  "floor_y": 236,
  "res": 2,
  "street_y": -140,
  "chunks": {
   "sky": 1,
-  "street": 8,
+  "street": 9,
   "ground": 0
  },
  "zones": [
@@ -47,11 +47,11 @@
   {
    "name": "97_int_toit",
    "x": 6240,
-   "w": 1280
+   "w": 2126
   },
   {
    "name": "98_int_depot",
-   "x": 7520,
+   "x": 8366,
    "w": 1440
   }
  ],

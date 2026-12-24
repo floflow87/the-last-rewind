@@ -236,6 +236,8 @@ func _demo_held() -> Dictionary:
 				h.super = o == 20
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
+	if G.game.ride != null:
+		G.game.ride.bot_help(self, h, best)
 	if G.game.trains != null and G.game.trains.danger(gx, gy):
 		# une rame arrive : on quitte la voie, toutes affaires cessantes
 		var sy: float = G.game.trains.safe_y(gx, gy)
@@ -458,6 +460,65 @@ func _grab_break_free() -> void:
 	G.game.fx_dust(gx, gy)
 	G.shake = maxf(G.shake, 2.0)
 	state = ST.IDLE
+
+
+# ------------------------------------------------------------------ enjamber la barrière du quai et sauter sur le toit de la rame
+const VAULT_UP := 14         # il prend appui et monte
+const VAULT_TOP := 24        # accroupi sur la barrière
+const VAULT_FLY := 40        # le grand saut
+const VAULT_H := 38.0
+var vault_t := 0
+var vault_a := Vector3.ZERO  # départ, x de la barrière, x d'arrivée
+
+
+func vault(rail: float, land: float) -> void:
+	release_grab()
+	move = null
+	running = false
+	vx = 0.0
+	vz = 0.0
+	facing = 1
+	state = ST.JUMP
+	anim_t = 0
+	vault_t = 1
+	vault_a = Vector3(gx, rail, land)
+	sink = 0.0
+	Audio.cue("slide", -8.0)
+
+
+func _vault_tick() -> void:
+	invuln = maxi(invuln, 2)
+	for k in buf:
+		buf[k] = 0
+	if vault_t <= VAULT_UP:
+		var k := float(vault_t) / VAULT_UP
+		gx = lerpf(vault_a.x, vault_a.y, smoothstep(0.0, 1.0, k))
+		gz = VAULT_H * sin(k * PI * 0.5)
+		if vault_t == VAULT_UP:
+			Audio.cue("metal_hit", -8.0)
+	elif vault_t <= VAULT_TOP:
+		gx = vault_a.y
+		gz = VAULT_H
+	else:
+		var n := float(vault_t - VAULT_TOP)
+		var k := n / VAULT_FLY
+		gx = lerpf(vault_a.y, vault_a.z, k)
+		gz = VAULT_H * (1.0 - k) + 4.0 * 62.0 * k * (1.0 - k)
+	vault_t += 1
+	anim_t += 1
+	if vault_t == VAULT_TOP + 1:
+		anim_t = 0
+		Audio.cue("slide", -4.0)
+	if vault_t > VAULT_TOP + VAULT_FLY:
+		vault_t = 0
+		gz = 0.0
+		state = ST.LAND
+		timer = 8
+		anim_t = 0
+		invuln = 20
+		G.shake = maxf(G.shake, 4.0)
+		Audio.cue("metal", -2.0)
+		G.game.fx_dust(gx, gy)
 
 
 # ------------------------------------------------------------------ saisi par un ennemi (Gros-Maillon, le Métro)
@@ -1168,6 +1229,10 @@ func _physics_process(_d: float) -> void:
 		anim_t += 1
 		sync_node()
 		return
+	if vault_t > 0:
+		_vault_tick()
+		sync_node()
+		return
 	_tick_blast_chain()
 	dodge_cd = maxi(0, dodge_cd - 1)
 	taunt_cd = maxi(0, taunt_cd - 1)
@@ -1557,6 +1622,8 @@ func current_frame() -> Array:
 				return _loop("bar_walk", int(anim_t * (1.6 if running else 1.0)))
 			return _loop("run" if running else "walk", anim_t)    # le cycle part du début à chaque départ
 		ST.JUMP:
+			if vault_t > VAULT_UP and vault_t <= VAULT_TOP:
+				return _once("land", 0)
 			return _loop("jump", anim)
 		ST.LAND:
 			if dive_landed:

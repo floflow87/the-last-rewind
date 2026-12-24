@@ -14,10 +14,13 @@ OUT = os.path.join(ROOT, "assets", "levels", "metro")
 PROPS = os.path.join(ROOT, "assets", "props")
 R = 2
 BAND, EDGE = 104, 12
-W, TOPY, H = 8960, -140, 660            # la carte couvre y = -140 .. 520
+CAR, GAP0, GAP, NCAR = 640, 66, 70, 3        # voitures du toit, vide après le quai, vide entre deux voitures
+W, TOPY, H = 8366 + 1440, -140, 660            # la carte couvre y = -140 .. 520
 ST, SH = 346, 154                       # station : voie du fond, quai, voie de devant
 UP = 126                                # niveau aérien (quai, toit, dépôt)
-X1, X2, X3, X4, X5, X6, X7, X8 = 1500, 1800, 3900, 4760, 5500, 5980, 6240, 7520
+X1, X2, X3, X4, X5, X6, X7 = 1500, 1800, 3900, 4760, 5500, 5980, 6240
+CARS = [X7 + GAP0 + i * (CAR + GAP) for i in range(NCAR)]
+X8 = CARS[-1] + CAR
 A = dict(x0=0, x1=X1, top=246, h=BAND)
 S = dict(x0=X1, x1=X2, top=246, h=BAND, rise=-120)
 Q = dict(x0=X2, x1=X3, top=ST, h=SH, cam_dy=52)
@@ -267,9 +270,8 @@ floor(dalle, X6, X7, UP, "fer")
 # ---------------------------------------------------------------- toits des deux voitures
 toit = src("15_toit"); k_ = 640 / toit.width * R; toit = dim(toit.resize((X(640), round(toit.height * k_)), Image.LANCZOS), 0.95)
 print("toit", toit.height / R, "surface", round(472 * 640 / 2492))
-for i in range(2):
-    dr.rectangle([X(X7 + i * 640) - 12, Y(UP + 26), X(X7 + i * 640) + 12, Y(UP + 118)], fill=(20, 20, 26, 255))
-    put(toit if i == 0 else toit.transpose(Image.FLIP_LEFT_RIGHT), X7 + i * 640, UP - 8)
+for i, x in enumerate(CARS):                                       # entre deux voitures : rien, on voit la voie défiler (ride.gd)
+    put(toit if i % 2 == 0 else toit.transpose(Image.FLIP_LEFT_RIGHT), x, UP - 8)
 
 # ---------------------------------------------------------------- dépôt
 jd = salle([("05_depot", True), ("05_depot", False)], X8, W, UP, h=262)
@@ -286,18 +288,18 @@ for x in jt + [X4] + jr: pillar(x, 378, 100, 40, 0.75)
 pillar(X5, 378, 60, 40, 0.8); pillar(X6 + 4, UP + 12, TOPY, 44, 0.8)
 pillar(X8 + 10, UP + 10, TOPY, 54, 0.8)
 for x in jd: pillar(x, UP + 8, TOPY, 38, 0.6)
-seuil(X1, 246, "or"); seuil(X2, 366, "or", h=BAND - 12); seuil(X3, 366, "or"); seuil(X4, 366); seuil(X5, 366); seuil(X6, UP); seuil(X7 - 2, UP); seuil(X8, UP, "or", h=SH)
+seuil(X1, 246, "or"); seuil(X2, 366, "or", h=BAND - 12); seuil(X3, 366, "or"); seuil(X4, 366); seuil(X5, 366); seuil(X6, UP); seuil(X7 - 5, UP); seuil(X8, UP, "or", h=SH)
 for x, f in ((250, False), (860, True), (1380, False)): obj(banc, x, 44, 246, f)
 obj(barriere, 1130, 46, 246); obj(chevalet, 4080, 40, 366); obj(signal, 4330, 118, 366); obj(sieges, 4860, 60, 366); obj(halt, 5200, 34, 366)
 obj(sieges, 5330, 60, 366, True); obj(barriere, 5440, 46, 366); obj(signal, 6190, 112, UP)
-obj(portique, 7700, 118, UP); obj(projo, 8020, 110, UP); obj(halt, 8180, 34, UP)
+obj(portique, X8 + 180, 118, UP); obj(projo, X8 + 500, 110, UP); obj(halt, X8 + 660, 34, UP)
 
 # ---------------------------------------------------------------- calques et rames
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.endswith((".png", ".import")): os.remove(os.path.join(OUT, f))
 CH = 1120 * R
-jobs = [(street.crop((i * CH, 0, (i + 1) * CH, H * R)), "street_%d" % i) for i in range(W * R // CH)]
+jobs = [(street.crop((i * CH, 0, (i + 1) * CH, H * R)), "street_%d" % i) for i in range(-(-W * R // CH))]
 sky = src("10_ciel", False); sky = dim(sky.resize((round(sky.width * 860 / sky.height), 860), Image.LANCZOS), 0.95)
 jobs.append((tile(sky, round(((W - 640) * 0.02 + 640) * R) + 8), "sky_0"))
 bouts = []
@@ -309,7 +311,27 @@ def boucle(im):
 
 
 hor = dim(fit(src("11_horizon"), w=760), 0.8, 0.9); imm = dim(fit(src("12_immeubles"), w=700), 0.78, 0.9)
-jobs += [(boucle(hor), "ride_horizon"), (boucle(imm), "ride_immeubles"), (gc, "ride_viaduc")]
+jobs += [(boucle(hor), "ride_horizon"), (boucle(imm), "ride_immeubles"), (gc, "ride_viaduc"), (boucle(dim(voie.crop((0, 60, voie.width, 1250)).resize((X(430), X(64)), Image.LANCZOS), 0.8, 0.9)), "ride_voie")]
+# barrière du bout du quai, vue de biais : elle barre le passage sur toute la profondeur, en tranches triées avec les personnages
+# (BP tranches, BD : profondeur couverte, BH : hauteur, BS : décalage en x du fond vers l'avant)
+BP, BD, BH = 6, 112, 46; lw = round(X(BD) * 0.62)
+pan = Image.new("RGBA", (lw, X(BH))); pd = ImageDraw.Draw(pan)
+for y0_, h_ in ((X(2), X(11)), (X(20), X(9))):                       # deux lisses rayées jaune et noir
+    pd.rectangle([0, y0_, lw, y0_ + h_], fill=(196, 146, 34, 255))
+    for x_ in range(-X(12), lw, X(17)):
+        pd.polygon([(x_, y0_ + h_), (x_ + X(8), y0_ + h_), (x_ + X(8) + h_, y0_), (x_ + h_, y0_)], fill=(24, 22, 26, 255))
+    pd.rectangle([0, y0_, lw, y0_ + 2], fill=(236, 200, 96, 255)); pd.rectangle([0, y0_ + h_ - 2, lw, y0_ + h_], fill=(70, 48, 20, 255))
+    pd.rectangle([0, y0_ - 2, lw, y0_ - 1], fill=(10, 9, 14, 255)); pd.rectangle([0, y0_ + h_ + 1, lw, y0_ + h_ + 2], fill=(10, 9, 14, 255))
+for q in range(BP // 2 + 1):                                        # poteaux d'acier
+    x_ = min(lw - X(5), q * lw * 2 // BP)
+    pd.rectangle([x_, 0, x_ + X(5), X(BH)], fill=(10, 9, 14, 255)); pd.rectangle([x_ + 2, 2, x_ + X(5) - 2, X(BH)], fill=(58, 78, 82, 255)); pd.rectangle([x_ + 2, 2, x_ + 4, X(BH)], fill=(112, 140, 142, 255))
+pa = np.asarray(pan)
+for i in range(BP):
+    n = lw // BP; o = np.zeros((X(BH) + X(BD) // BP + 2, n, 4), np.uint8)
+    for u in range(n):
+        d_ = round(u * X(BD) / BP / n); o[d_:d_ + X(BH), u] = pa[:, i * n + u]
+    jobs.append((Image.fromarray(o, "RGBA"), "barriere_%d" % i))
+BS = lw / R
 car, tete = fit(src("13_rame"), h=140), fit(src("14_rame_tete"), h=136)
 jobs += [(car, "rame"), (tete, "rame_tete"), (dim(fit(acier, h=190), 0.95), "poteau"), (fit(signal, h=112), "signal")]
 with ThreadPoolExecutor(4) as ex:
@@ -335,7 +357,7 @@ for q, nm in ((f, "closed"), (Image.fromarray(a), "open")):
 
 names = [("90_int_hall", 0, X1), ("91_int_escalier", X1, X2 - X1), ("92_int_quais", X2, X3 - X2), ("93_int_tunnel", X3, X4 - X3), ("94_int_repaire", X4, X5 - X4),
          ("95_int_montee", X5, X6 - X5), ("96_aerien", X6, X7 - X6), ("97_int_toit", X7, X8 - X7), ("98_int_depot", X8, W - X8)]
-level = {"level_w": W, "floor_y": 236, "res": R, "street_y": TOPY, "chunks": {"sky": 1, "street": W * R // CH, "ground": 0},
+level = {"level_w": W, "floor_y": 236, "res": R, "street_y": TOPY, "chunks": {"sky": 1, "street": -(-W * R // CH), "ground": 0},
          "zones": [{"name": a_, "x": b_, "w": c_} for a_, b_, c_ in names], "layers": [["sky", 0.02, -10]]}
 FAR, NEAR = ST + 36, yq + 8
 world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cell_tex": "metro_epave", "cell_h": 20, "cell_kinds": ["batter", "roller", "chains"],
@@ -345,8 +367,9 @@ world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cel
                     {"x0": X8 + 12, "x1": W + 40, "y0": UP, "y1": UP + 46, "base": UP + 48, "dir": -1, "every": 760, "first": 300},
                     {"x0": X8 + 12, "x1": W + 40, "y0": UP + 102, "y1": UP + SH + 1, "base": UP + SH + 8, "dir": 1, "every": 760, "first": 660}],
          "debris": [[2990, 397, "metro_banc_casse"]],
-         "posts": [[x, ST + 44, "poteau"] for x in (2010, 2480, 3180, 3650)] + [[x, ST + 42, "signal"] for x in (2240, 3420)],
-         "ride": {"x0": X7, "x1": X8, "top": UP, "from": 7, "to": 8},
+         "posts": [[x, ST + 44, "poteau"] for x in (2010, 2480, 3180, 3650)] + [[x, ST + 42, "signal"] for x in (2240, 3420)]
+         + [[X7 - 8 - BS + BS * (i + 0.5) / BP, UP - 6 + BD * (i + 1) / BP, "barriere_%d" % i] for i in range(BP)],
+         "ride": {"x0": CARS[0], "x1": X8, "top": UP, "from": 7, "to": 9, "gate": X7 - 8 - BS, "gate_w": BS, "gaps": [[X7, CARS[0]]] + [[x + CAR, x + CAR + GAP] for x in CARS[:-1]]},
          "waves": [{"trigger": 380, "list": ["batter", "thief", "batter"]},
                    {"trigger": 1050, "list": ["batter", "roller", "batter", "knife"]},
                    {"trigger": 2180, "list": ["batter", "roller", "batter"]},
@@ -354,11 +377,12 @@ world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cel
                    {"trigger": 3480, "list": ["roller", "batter", "chains", "roller"]},
                    {"trigger": 4260, "list": ["batter", "roller", "batter", "chains"]},
                    {"trigger": 5060, "list": ["chains", "roller", "batter", "roller"]},
-                   {"trigger": 6520, "list": ["batter", "roller", "batter", "roller"]},
-                   {"trigger": 6900, "list": ["roller", "batter", "chains", "batter", "roller"]},
-                   {"trigger": 7800, "list": ["chains", "batter", "roller", "chains"]},
-                   {"trigger": 8520, "list": ["rail"]}],
-         "bars": [[900, 300], [3300, 430], [7640, UP + 80]],
+                   {"trigger": CARS[0] + 262, "list": ["batter", "roller", "batter", "roller"]},
+                   {"trigger": CARS[1] - 100, "list": ["roller", "batter", "chains", "batter", "roller"]},
+                   {"trigger": CARS[2] - 100, "list": ["batter", "roller", "roller", "chains", "batter"]},
+                   {"trigger": X8 + 280, "list": ["chains", "batter", "roller", "chains"]},
+                   {"trigger": X8 + 1000, "list": ["rail"]}],
+         "bars": [[900, 300], [3300, 430], [X8 + 120, UP + 80]],
          "props": [[2110, 397, "metro_banc_journal", ""], [2360, 397, "metro_banc_sieges", ""], [2720, 397, "metro_banc_tag", "can"], [2870, 397, "metro_banc_journal", ""],
                    [3300, 397, "metro_banc_sieges", "chicken"], [3530, 397, "metro_banc_tag", ""], [3840, 397, "metro_banc_journal", ""], [6128, UP + 18, "metro_banc_sieges", ""],
                    [180, 262, "metro_distributeur", "chicken"], [420, 340, "metro_poubelle", ""], [560, 262, "metro_poubelle", "can"], [700, 264, "metro_tourniquet", ""],
@@ -366,7 +390,7 @@ world = {"music": "map1", "no_rats": True, "void_text": "SOUS LE MÉTRO !", "cel
                    [1960, 400, "metro_distributeur", ""], [2360, 444, "metro_poubelle", "can"], [2600, 398, "metro_radio", ""], [2960, 442, "metro_poubelle", ""], [3080, 398, "metro_distributeur", "chicken"], [3560, 442, "metro_radio", "can"], [3760, 398, "metro_poubelle", ""],
                    [4020, 456, "metro_poubelle", ""], [4660, 384, "metro_distributeur", "chicken"], [4920, 456, "metro_radio", "can"], [5120, 384, "metro_radio", ""], [5300, 456, "metro_poubelle", "reel"], [5420, 456, "metro_radio", ""],
                    [6060, UP + 18, "metro_distributeur", "can"], [6150, UP + 90, "metro_poubelle", "chicken"],
-                   [7640, UP + 66, "metro_radio", ""], [7960, UP + 64, "metro_poubelle", "chicken"], [8260, UP + 60, "metro_radio", "can"], [8420, UP + 84, "metro_poubelle", ""], [8880, UP + 62, "metro_poubelle", "chicken"]],
+                   [X8 + 120, UP + 66, "metro_radio", ""], [X8 + 440, UP + 64, "metro_poubelle", "chicken"], [X8 + 740, UP + 60, "metro_radio", "can"], [X8 + 900, UP + 84, "metro_poubelle", ""], [X8 + 1360, UP + 62, "metro_poubelle", "chicken"]],
          "wrecks": [[4180, 420, "metro_draisine", False, 0.0, 0.0]],
          "cells": [[4480, 384, 0, 3]], "rat_nests": [[1650, 330], [4100, 440], [4700, 450]],
          "zone_names": {"90_int_hall": "LE HALL DES GUICHETS", "91_int_escalier": "LA DESCENTE", "92_int_quais": "LES QUAIS", "93_int_tunnel": "LE TUNNEL", "94_int_repaire": "LE REPAIRE DES GANGS",
