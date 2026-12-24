@@ -59,9 +59,9 @@ Devis : images 36 crédits (18 à 1,5 et 12 à 0,75), animations 420 (21 clips �
   Banc d'essai : `--world=metro --duel=guard,exo` (le premier nom est l'adversaire, les autres arrivent en renfort).
 - Le niveau : tools/build_kairos.py (décor, vagues, pièges), scripts/kairos.gd (drones de surveillance, arrosage acide, barrières laser,
   caisses, pesanteur faible, failles du temps, décharges, dalles de lumière, point de reprise à la colonne, chargement des planches par étapes).
-- La Régente : scripts/regent.gd. Trois jauges : LA LAME (ruées, toupie, vague d'échos), LE TEMPS (arrêt du temps, cadran, bond, reflets), LE PENDULE (balancier, relais et rembobinage, frappes éclair, pluie d'échos). Banc : `--duel=regent --jauge=2` ou `3`.
+- La Régente (mini-boss, vague 16, fin du labo) : scripts/regent.gd. Une jauge : ruées, toupie, vague d'échos ; sous la moitié : bond et trois reflets.
 - Archives : les failles relèvent deux ennemis battus. Plateformes : garde-corps de verre, ce sont des terrasses.
 - Chutes (tous les mondes) : scripts/street.gd, banc `--chutes`.
-- Prévu : l'homme au costume blanc de la cinématique d'intro en boss final, la Régente en mini-boss au milieu de la carte.
+- Le Patron, l'homme en blanc de la cinématique (boss final) : scripts/patron.gd. Trois jauges : LE GANTELET (ruées, salves, bonds), LES ÉCLATS (cristaux qui explosent, ondes à sauter, frappes éclair, arrêt du temps), LE COLOSSE (transformation, séismes, rayon, charges, cadran, balancier, relais et rembobinage). Banc : `--duel=patron --jauge=2|3 --coups=p_rayon,p_seisme`.
   Banc d'essai : `--world=kairos --startx=20120 --demo --duel=regent` (`--half` : deuxième acte, `--low` : troisième acte).
 - Idée non faite : tapis roulants du réacteur.

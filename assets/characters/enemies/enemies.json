@@ -385,5 +385,23 @@
    49,
    91
   ]
+ },
+ "patron": {
+  "file": "patron/patron_idle.png",
+  "w": 73,
+  "h": 95,
+  "origin": [
+   30,
+   94
+  ]
+ },
+ "patron2": {
+  "file": "patron2/patron2_idle.png",
+  "w": 108,
+  "h": 116,
+  "origin": [
+   44,
+   114
+  ]
  }
 }

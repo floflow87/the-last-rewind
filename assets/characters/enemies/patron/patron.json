@@ -1,0 +1,189 @@
+{
+ "anims": {
+  "idle": {
+   "file": "patron_idle.png",
+   "frames": 12,
+   "w": 73,
+   "h": 95,
+   "origin": [
+    30,
+    94
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "patron_walk.png",
+   "frames": 12,
+   "w": 72,
+   "h": 99,
+   "origin": [
+    28,
+    98
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "patron_attack.png",
+   "frames": 17,
+   "w": 143,
+   "h": 94,
+   "origin": [
+    40,
+    93
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "upper": {
+   "file": "patron_upper.png",
+   "frames": 17,
+   "w": 77,
+   "h": 136,
+   "origin": [
+    30,
+    132
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "leap": {
+   "file": "patron_leap.png",
+   "frames": 20,
+   "w": 99,
+   "h": 136,
+   "origin": [
+    33,
+    134
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    12,
+    14
+   ]
+  },
+  "spin": {
+   "file": "patron_spin.png",
+   "frames": 18,
+   "w": 138,
+   "h": 96,
+   "origin": [
+    48,
+    94
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    11
+   ]
+  },
+  "order": {
+   "file": "patron_order.png",
+   "frames": 18,
+   "w": 75,
+   "h": 132,
+   "origin": [
+    30,
+    131
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "transform": {
+   "file": "patron_transform.png",
+   "frames": 12,
+   "w": 97,
+   "h": 97,
+   "origin": [
+    45,
+    96
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "charge": {
+   "file": "patron_charge.png",
+   "frames": 10,
+   "w": 123,
+   "h": 85,
+   "origin": [
+    60,
+    84
+   ],
+   "fps": 20,
+   "loop": true,
+   "res": 3
+  },
+  "hurt": {
+   "file": "patron_hurt.png",
+   "frames": 3,
+   "w": 70,
+   "h": 92,
+   "origin": [
+    40,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "patron_airborne.png",
+   "frames": 7,
+   "w": 109,
+   "h": 65,
+   "origin": [
+    46,
+    64
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "patron_knockdown.png",
+   "frames": 8,
+   "w": 114,
+   "h": 69,
+   "origin": [
+    47,
+    64
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "patron_getup.png",
+   "frames": 15,
+   "w": 113,
+   "h": 99,
+   "origin": [
+    47,
+    93
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

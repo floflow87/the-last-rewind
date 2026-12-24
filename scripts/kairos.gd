@@ -17,7 +17,8 @@ const TILE_OFF := 70
 const LOW_G := 0.45
 ## Planches lues d'avance puis rendues : [vague de chargement, vague de libération, noms]. Tout garder prendrait 2 Go de mémoire vidéo.
 const STAGES := [
-	[20, 99, ["regent"]]]
+	[13, 17, ["regent"]],
+	[20, 99, ["patron"]]]
 
 var stage := {}                  # étape -> chemins encore en lecture
 var d := {}

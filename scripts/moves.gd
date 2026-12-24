@@ -516,6 +516,30 @@ static func _build() -> void:
 			"launch_vz": 5.2, "launch_vx": 2.6, "meter": 0, "hitstop": 7, "shake": 4.0}),
 		"e_pendule": mv(0, 1, 0, 20, {
 			"launch_vz": 5.4, "launch_vx": 6.0, "meter": 0, "hitstop": 9, "shake": 7.0}),
+		# Le Patron : direct du gantelet, revers tournant, uppercut ; colosse : double marteau ; puis ses pouvoirs
+		"e_ppunch": mv(24, 6, 22, 15, {
+			"launch_vz": 3.6, "launch_vx": 5.4, "meter": 0, "hitstop": 8, "shake": 4.0,
+			"hb": [0, 112, 34, 88]}),
+		"e_pback": mv(20, 8, 24, 13, {
+			"anim": "spin", "launch_vz": 3.8, "launch_vx": 5.0, "meter": 0, "hitstop": 7, "shake": 3.5, "both_sides": true,
+			"hb": [0, 98, 34, 88]}),
+		"e_pupper": mv(22, 6, 26, 16, {
+			"anim": "upper", "launch_vz": 6.6, "launch_vx": 1.6, "meter": 0, "hitstop": 9, "shake": 5.0,
+			"hb": [-8, 66, 0, 126]}),
+		"e_pslam": mv(28, 6, 28, 20, {
+			"launch_vz": 5.2, "launch_vx": 3.0, "meter": 0, "hitstop": 10, "shake": 8.0, "both_sides": true,
+			"hb": [-30, 78, 0, 96]}),
+		"e_pcharge": mv(0, 1, 0, 16, {
+			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 7, "shake": 5.0,
+			"hb": [-20, 84, 0, 90]}),
+		"e_pbolt": mv(0, 1, 0, 11, {
+			"hitstun": 30, "kb": 4.6, "meter": 0, "hitstop": 6, "shake": 2.5}),
+		"e_pring": mv(0, 1, 0, 13, {
+			"launch_vz": 4.8, "launch_vx": 3.4, "meter": 0, "hitstop": 6, "shake": 3.0}),
+		"e_pshard": mv(0, 1, 0, 14, {
+			"launch_vz": 5.0, "launch_vx": 2.8, "meter": 0, "hitstop": 7, "shake": 4.0}),
+		"e_pbeam": mv(0, 1, 0, 20, {
+			"launch_vz": 4.6, "launch_vx": 5.4, "meter": 0, "hitstop": 9, "shake": 5.0}),
 		# La Cité Kairos
 		"e_rise": mv(20, 6, 26, 11, {
 			"launch_vz": 5.2, "launch_vx": 2.2, "meter": 0, "hitstop": 7, "shake": 3.0,

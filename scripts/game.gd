@@ -872,7 +872,7 @@ func _duel_tick() -> void:
 				du.hp = du.hp_max / 2 - 1       # directement à la seconde phase du boss
 			for q in ["2", "3"]:
 				if "--jauge=" + q in OS.get_cmdline_user_args():
-					du.set_meta("jauge", int(q))      # la Régente, directement à cette jauge
+					du.set_meta("jauge", int(q))      # le Patron, directement à cette jauge
 			if "--low" in OS.get_cmdline_user_args():
 				du.hp = 12                      # fin de combat : victoire
 			if du.kind in ["net", "raptor", "flyer", "exo"]:
@@ -1230,7 +1230,7 @@ func _coop_scale() -> void:
 		spawn_queue.append(pool[i % pool.size()])
 
 
-const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail", "regent"]
+const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail", "regent", "patron"]
 const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
 const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
 var diver_wait := 0

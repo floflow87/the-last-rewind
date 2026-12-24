@@ -292,8 +292,7 @@
   {
    "trigger": 11856,
    "list": [
-    "exo",
-    "exo"
+    "regent"
    ],
    "lock": 11596
   },
@@ -381,7 +380,7 @@
   {
    "trigger": 20219,
    "list": [
-    "regent"
+    "patron"
    ],
    "lock": 20019
   }
@@ -458,9 +457,9 @@
   ],
   "laser_top": 246,
   "crates": {
-   "wave": 16,
-   "x0": 11636,
-   "x1": 12196,
+   "wave": 15,
+   "x0": 10808,
+   "x1": 11508,
    "top": 246
   },
   "low": [

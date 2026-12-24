@@ -104,6 +104,30 @@ CFG = {
     "leap": {"v": "regente_6", "k": 1.41, "ref": 0, "f": [0, 1, 2, 3, 4, 5, 6, 10, 14, 18, 22, 24, 25, 26, 27, 28, 30, 33, 36, 40, 46, 54], "fps": 14, "phases": [11, 15]},
     "spin": {"v": "regente_6", "k": 1.41, "ref": 80, "f": [54, 56, 57, 58, 59, 60, 61, 62, 64, 66, 68, 69, 70, 71, 72, 74, 76, 80], "fps": 14, "phases": [4, 13]},
     "charge": {"v": "regente_5", "k": 0.84, "ref": 62, "x": "body", "f": [50, 58, 62, 66, 70, 78], "fps": 16, "loop": True}}},
+# Le Patron, boss final (480p agrandies). patron_4 est cadrée plus serré et coupe la semelle ; les images à éclairs peints sont sautées
+"patron": {"scale": 0.215, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "patron_1", "f": R(0, 48, 4), "fps": 8, "loop": True},
+    "walk": {"v": "patron_1", "f": R(68, 92, 2), "fps": 14, "loop": True},
+    "attack": {"v": "patron_2", "f": [2, 3, 4, 5, 6, 10, 16, 22, 24, 25, 37, 38, 39, 40, 41, 42, 44], "fps": 14, "phases": [8, 11]},
+    "upper": {"v": "patron_2", "f": [50, 51, 52, 53, 54, 58, 62, 64, 68, 70, 74, 80, 86, 88, 89, 90, 92], "fps": 14, "phases": [8, 11]},
+    "leap": {"v": "patron_5", "f": [0, 2, 3, 4, 6, 8, 10, 12, 16, 22, 28, 30, 40, 42, 44, 46, 47, 48, 49, 50], "fps": 14, "phases": [12, 14]},
+    "spin": {"v": "patron_5", "f": [52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 64, 68, 76, 84, 91, 92, 93, 94], "fps": 14, "phases": [6, 11]},
+    "order": {"v": "patron_6", "f": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 38, 42, 46, 50, 56, 58, 60, 62], "fps": 14},
+    "transform": {"v": "patron_6", "f": [62, 64, 66, 68, 70, 72, 74, 76, 80, 84, 88, 92], "fps": 12},
+    "charge": {"v": "patron_4", "k": 0.585, "shoe": [590, 655, 775, 720], "pad": 8, "ref": 0, "ground": 727, "x": "body", "f": R(0, 10), "fps": 20, "loop": True},
+    "hurt": {"v": "patron_2", "f": [8, 14, 20], "fps": 14},
+    "airborne": {"v": "patron_3", "follow": True, "lift": 150, "f": [10, 14, 18, 22, 24, 26, 28], "fps": 12},
+    "knockdown": {"v": "patron_3", "follow": True, "f": [31, 32, 34, 36, 38, 40, 42, 46], "fps": 14},
+    "getup": {"v": "patron_3", "follow": True, "f": [66, 70, 71, 72, 73, 74, 76, 78, 80, 82, 83, 84, 85, 86, 90], "fps": 14}}},
+"patron2": {"scale": 0.245, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "colosse_1", "f": R(0, 48, 4), "fps": 9, "loop": True},
+    "walk": {"v": "colosse_1", "f": R(66, 78), "fps": 15, "loop": True},
+    "attack": {"v": "colosse_2", "f": [2, 3, 4, 5, 6, 10, 16, 24, 26, 28, 32, 36, 38, 39, 40, 41, 42, 44], "fps": 14, "phases": [7, 10]},
+    "beam": {"v": "colosse_2", "f": [46, 48, 50, 52, 53, 54, 56, 60, 64, 70, 78, 84, 88, 89, 90, 92], "fps": 14, "phases": [6, 9]},
+    "hurt": {"v": "colosse_3", "f": [6, 10, 16], "fps": 14},
+    "airborne": {"v": "colosse_3", "follow": True, "lift": 160, "f": [20, 22, 24, 26, 30, 32, 34], "fps": 12},
+    "knockdown": {"v": "colosse_3", "follow": True, "f": [36, 37, 38, 40, 42, 46], "fps": 14},
+    "getup": {"v": "colosse_3", "follow": True, "f": [66, 70, 71, 72, 74, 76, 78, 80, 82, 83, 84, 86, 90], "fps": 14}}},
 # Métro (vidéos 480p agrandies)
 "batter": {"scale": 0.19, "dir": "anims_metro", "anims": {
     "idle": {"v": "batteur_1", "f": R(0, 57, 5), "fps": 8, "loop": True},
@@ -329,6 +353,20 @@ def build(k, cfg, tmp):
     for name, s in cfg["anims"].items():
         fr = frames(s["v"], s["f"], tmp, k == "net")
         rf = frames(s["v"], [s.get("ref", 0)], tmp)[0]
+        if "shoe" in s:                              # le bas de l'image coupe le pied d'appui : on y repose la chaussure d'une image entière
+            bx0, by0, bx1, by1 = s["shoe"]
+            sh = rf[by0:by1, bx0:bx1].copy()
+            sh[..., 3] *= ndimage.gaussian_filter((ndimage.binary_opening(sh[..., :3].max(-1) < 95, iterations=2)).astype(np.float32), 1.0)
+            hx = bx0 + int(np.where(sh[:12, :, 3] > 60)[1].mean()) if (sh[:12, :, 3] > 60).any() else (bx0 + bx1) // 2
+            for r in fr:
+                low = r[-14:-4]
+                on = np.where((low[..., 3] > 128).mean(0) > 0.6)[0]
+                if len(on) == 0 or low[:, on, :3].max(-1).mean() < 95: continue      # la chaussure est déjà là
+                x = int(on.mean()) - hx + bx0
+                a = sh[..., 3:] / 255.0
+                z = r[by0:by1, x:x + bx1 - bx0]
+                z[..., :3] = z[..., :3] * (1 - a) + sh[..., :3] * a
+                z[..., 3:] = np.maximum(z[..., 3:], sh[..., 3:])
         if "pad" in s:                               # la bande du bas s'étire vers le bas : les bottes retrouvent leur semelle
             def sole(r, n=s["pad"], b=36):
                 r[-3:] = r[-6:-3]

@@ -410,7 +410,7 @@ func _draw_boss() -> void:
 	_para(x, y, 305, 7, Color("7a1f2b"))
 	var bar: Color = G.C_BRAISE
 	var left := 1
-	if is_instance_valid(boss.regent):
+	if is_instance_valid(boss.regent) and boss.regent.gauges_max() == 3:
 		# trois jauges, l'une derrière l'autre : la couleur du fond est celle de la suivante
 		var cols := [Color("d8344a"), Color("f2a53a"), Color("5fd66a")]
 		left = boss.regent.gauges()

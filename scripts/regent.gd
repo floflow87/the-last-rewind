@@ -1,12 +1,11 @@
 class_name Regent
 extends Node2D
-## LA RÉGENTE, boss de la Cité Kairos : trois jauges de vie, et de nouvelles attaques à chaque jauge.
+## LA RÉGENTE, mini-boss au milieu de la Cité Kairos : une seule jauge, en deux temps.
 ## Son ÉCHO rejoue chacun de ses coups, au même endroit, un instant plus tard.
-## 1. LA LAME : ruées, toupie, vague d'échos dans deux couloirs sur trois.
-## 2. LE TEMPS : temps arrêté (seules les bulles protègent), cadran géant dont l'aiguille se saute, bond, trois reflets dont un seul est vrai.
-## 3. LE PENDULE : le balancier traverse la salle ; frappes éclair, pluie d'échos, cadran à deux aiguilles, triple bond ;
-##    trois relais sortent du sol : tant qu'il en reste un, elle REMBOBINE sa mort (une fois).
-## Tout est annoncé avant de frapper.
+## 1. ruées, toupie, vague d'échos dans deux couloirs sur trois.
+## 2. sous la moitié de sa vie : bond, et trois reflets dont un seul est vrai.
+## Ce script est aussi la base du boss final (scripts/patron.gd), qui y prend l'arrêt du temps, le cadran,
+## le balancier et les relais. Tout est annoncé avant de frapper.
 ## Ce nœud (enfant du monde) dessine ce qui passe devant ; ses enfants dessinent l'écho, le sol et le balancier.
 
 const GREEN := Color(0.45, 1.0, 0.45)
@@ -51,18 +50,25 @@ var dial_cd := {}
 var bag: Array = []              # attaques pas encore sorties : chacune passe avant qu'une autre revienne
 var slash_at := Vector2.ZERO
 
-## Ce qu'elle sait faire à chaque jauge
-const POOLS := [
-	["r_charge", "r_spin", "r_vague"],
-	["r_cadran", "r_leap", "r_reflets", "r_stop"],
-	["r_eclair", "r_pluie", "r_cadran", "r_leap", "r_eclair"]]
-const LINES := {"r_charge": "TROP LENT !", "r_spin": "EN ARRIÈRE !", "r_leap": "À GENOUX !", "r_stop": "TEMPS, ARRÊTE-TOI !", "r_vague": "MES ÉCHOS, CHARGEZ !",
-	"r_cadran": "TON HEURE A SONNÉ !", "r_reflets": "LAQUELLE EST LA VRAIE ?", "r_eclair": "PARTOUT À LA FOIS !", "r_pluie": "QU'IL PLEUVE DES LAMES !"}
-const NAMES := ["LA LAME", "LE TEMPS", "LE PENDULE"]
+var tired := "ESSOUFFLÉE !"
+var bye := "LE PATRON… NE VOUS LAISSERA PAS…"
+var hello := "PERSONNE NE MONTE CHEZ LE PATRON."
+
+
+## Ce qu'elle sait faire, à chaque temps du combat
+func pool() -> Array:
+	return ["r_charge", "r_spin", "r_vague"] if act == 1 else ["r_reflets", "r_leap", "r_charge", "r_spin"]
+
+
+func line(n: String) -> String:
+	return {"r_charge": "TROP LENT !", "r_spin": "EN ARRIÈRE !", "r_leap": "À GENOUX !", "r_vague": "MES ÉCHOS, CHARGEZ !", "r_reflets": "LAQUELLE EST LA VRAIE ?"}.get(n, "")
 
 
 static func attach(who: Enemy) -> Regent:
-	var r := Regent.new()
+	return setup(Regent.new(), who)
+
+
+static func setup(r: Regent, who: Enemy) -> Regent:
 	r.e = who
 	cur = r
 	r.z_index = 3
@@ -125,7 +131,10 @@ func _physics_process(_d: float) -> void:
 	for n in [self, echo_n, pend, ground]:
 		n.queue_redraw()
 	if not is_instance_valid(e) or e.hp <= 0:
-		# elle est tombée : le temps reprend, tout s'efface
+		# tombé : le temps reprend, tout s'efface
+		if is_instance_valid(e) and bye != "":
+			_say(bye, GREEN)
+			bye = ""
 		stop_t = 0
 		dial = -1
 		_clear_waves()
@@ -188,6 +197,8 @@ func _echo() -> Variant:
 
 ## Une image de la Régente, dessinée sur un autre nœud
 func _blit(n: Node2D, fr: Array, f: int, z: float, c: Color, at := Vector2.ZERO) -> void:
+	if not Enemy._anims.has("regent"):
+		return
 	var a: Dictionary = Enemy._anims["regent"][fr[0]]
 	var i: int = fr[1]
 	n.draw_set_transform(at + Vector2(0, -roundf(z)), 0.0, Vector2(f * e.vis_scale, e.vis_scale))
@@ -221,32 +232,55 @@ func _draw_echo() -> void:
 func tick(p: Fighter) -> bool:
 	if e.entering or p == null or p.state == G.ST.DEAD:
 		return false
-	if e.has_meta("jauge"):
+	if e.has_meta("jauge") and holds():
 		# banc d'essai --jauge=2 ou 3
 		var j := int(e.get_meta("jauge"))
 		e.remove_meta("jauge")
+		said = true
 		while act < j:
 			next_gauge()
 		return true
 	if not said:
 		said = true
-		_say("TOUT PEUT SE DÉFAIRE.", GREEN, true)
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 120, hello, GREEN, true)
+	if _half():
+		return true
 	stop_gap = maxi(0, stop_gap - 1)
 	if Engine.get_physics_frames() % 80 == 0:
 		e.armor = mini(e.armor + 1, 2 + act)
 	if e.spec_cd <= 0:
 		if bag.is_empty():
-			bag = POOLS[act - 1].duplicate()
+			bag = Array(pool())
 			bag.shuffle()
 			if bag[0] == e.spec_last:
 				bag.reverse()
 		var n: String = bag.pop_front()
-		return _go(n, LINES[n])
+		return _go(n, line(n))
 	# elle n'attend pas son tour pour frapper
 	if e.attack_cd == 0 and not e.has_token and absf(p.gx - e.gx) < 230.0:
 		G.tokens -= 1
 		e.has_token = true
 	return false
+
+
+## La Régente change de jeu à la moitié de sa vie (le boss final, lui, change à chaque jauge)
+func _half() -> bool:
+	if act > 1 or e.hp > e.hp_max / 2:
+		return false
+	act = 2
+	bag.clear()
+	e.spd *= 1.1
+	e.spec_cd = 30
+	gold_t = 10
+	G.shake = maxf(G.shake, 6.0)
+	Audio.cue("metal", 2.0)
+	_say("ASSEZ JOUÉ !", GREEN, true)
+	return true
+
+
+## Coup choisi quand sa cible est à portée
+func pick(_p: Fighter) -> String:
+	return e.atk_move
 
 
 func _go(n: String, line: String) -> bool:
@@ -287,8 +321,6 @@ func spec_tick(p: Fighter) -> void:
 		"r_cadran": _dial_spec()
 		"r_reflets": _mirror(p)
 		"r_eclair": _flash_spec(p)
-		"r_pluie": _rain_spec()
-		"r_jauge": _gauge_spec()
 		"r_rewind": _rewind_spec()
 
 
@@ -420,6 +452,8 @@ func _stop_spec() -> void:
 		while xs.size() < 2:
 			xs.append(randf_range(G.arena_l + 60.0, G.arena_r - 60.0))
 		for x in xs:
+			if absf(x - e.gx) < 90.0:            # jamais sur le boss : on ne s'y verrait pas
+				x = e.gx + (120.0 if e.gx < (G.arena_l + G.arena_r) * 0.5 else -120.0)
 			if bubbles.any(func(q): return absf(q.x - x) < 90.0):
 				continue
 			bubbles.append(Vector2(x, randf_range(b.x + 22.0, b.y - 18.0)))
@@ -447,7 +481,7 @@ func _stop_spec() -> void:
 		stop_gap = 700
 		# le temps lui a tout pris : c'est l'ouverture
 		_done(220, 300, 70, 84)
-		G.game.fx_text(e.gx, e.gy - 4, 84, "ESSOUFFLÉE !", GOLD)
+		G.game.fx_text(e.gx, e.gy - 4, 84, tired, GOLD)
 
 
 func _safe(p) -> bool:
@@ -476,10 +510,15 @@ func _stop_tick() -> void:
 		gold_t = 10
 
 
+func bot(_p: Player, _h: Dictionary) -> void:
+	pass
+
+
 ## Banc d'essai : le robot court vers la bulle la plus proche, et quitte la ligne du balancier
 static func bot_help(p: Player, h: Dictionary) -> void:
 	if not is_instance_valid(cur) or not is_instance_valid(cur.e) or cur.e.hp <= 0:
 		return
+	cur.bot(p, h)
 	if cur.dial > 56 and p.gz <= 0.0:
 		var q := Vector2((p.gx - cur.dial_c.x) / DIAL.x, (p.gy - cur.dial_c.y) / DIAL.y)
 		for a in cur._hands():
@@ -654,22 +693,6 @@ func _mirror(p: Fighter) -> void:
 		_done(200, 270, 60, 90)
 
 
-## Jauge 3 : une pluie d'échos, là où se tient chaque héros et tout autour
-func _rain_spec() -> void:
-	const N := 11
-	e.pose = _frame("stop", e.spec_t / 5) if e.spec_t < 20 + N * 15 else _frame("release", (e.spec_t - 20 - N * 15) / 5)
-	if e.spec_t >= 20 and e.spec_t < 20 + N * 15 and (e.spec_t - 20) % 15 == 0:
-		var h := _heroes()
-		var b := _band()
-		var i := (e.spec_t - 20) / 15
-		if not h.is_empty():
-			var q: Fighter = h[i % h.size()]
-			var o := Vector2.ZERO if i % 2 == 0 else Vector2(randf_range(60.0, 110.0) * (1 if randf() < 0.5 else -1), randf_range(-30.0, 30.0))
-			_spawn_wave("drop", clampf(q.gx + o.x, G.arena_l + 30.0, G.arena_r - 30.0), clampf(q.gy + o.y, b.x + 6.0, b.y - 6.0), 1 if i % 2 == 0 else -1, 40)
-	if e.spec_t > 20 + N * 15 + 60:
-		_done(190, 250, 50, 60)
-
-
 ## Jauge 3 : elle surgit à côté du héros, frappe, disparaît, cinq fois de suite ; un cercle montre où elle va reparaître
 func _flash_spec(p: Fighter) -> void:
 	const WARNF := 26
@@ -680,7 +703,7 @@ func _flash_spec(p: Fighter) -> void:
 		e.modulate.a = 1.0
 		if e.spec_t > (WARNF + HIT) * 5 + 30:
 			_done(190, 250, 60, 110)
-			G.game.fx_text(e.gx, e.gy - 4, 84, "ESSOUFFLÉE !", GOLD)
+			G.game.fx_text(e.gx, e.gy - 4, 84, tired, GOLD)
 		return
 	if u == 1:
 		Tech.spawn("blink", e, e.gx, e.gy)
@@ -725,7 +748,7 @@ func _dial_spec() -> void:
 	e.pose = _frame("stop", 4 + (e.spec_t / 8) % 6)
 	if dial < 0 and e.spec_t > 10:
 		_done(210, 280, 60, 120)
-		G.game.fx_text(e.gx, e.gy - 4, 84, "ESSOUFFLÉE !", GOLD)
+		G.game.fx_text(e.gx, e.gy - 4, 84, tired, GOLD)
 
 
 ## Angles des aiguilles : [grande, petite éventuelle] ; elles accélèrent peu à peu
@@ -850,71 +873,22 @@ func saves() -> bool:
 	return act == 3 and not rewound and not _alive().is_empty()
 
 
-## Une jauge vidée : elle ne meurt pas, elle passe à la suivante
+## Vrai si une jauge vidée en découvre une autre
 func holds() -> bool:
-	return act < 3
+	return false
 
 
-## Combien de jauges restent, celle-ci comprise (barre de vie du HUD)
+## Combien de jauges restent, celle-ci comprise (barre de vie du HUD) ; et combien il y en avait
 func gauges() -> int:
-	return 4 - act
+	return 1
+
+
+func gauges_max() -> int:
+	return 1
 
 
 func next_gauge() -> void:
-	act += 1
-	e.spd *= 1.1
-	e.vstat.phase = act
-	e.hp = 1
-	e.state = G.ST.IDLE
-	e.move = null
-	e.stun = 0
-	e.vz = 0.0
-	e.vx = 0.0
-	e.juggles = 0
-	bag.clear()
-	stop_t = 0
-	bubbles.clear()
-	dial = -1
-	_clear_waves()
-	_go("r_jauge", ["", "TU CROYAIS EN FINIR ?", "ASSEZ. QUE LE PENDULE TOMBE !"][act - 1])
-	gold_t = 14
-	G.shake = maxf(G.shake, 8.0)
-	Audio.cue("metal", 3.0)
-
-
-## Entre deux jauges : une onde repousse tout le monde, la barre se remplit, et le combat change de règles
-func _gauge_spec() -> void:
-	const LEN := 110
-	e.invuln = maxi(e.invuln, 2)
-	e.pose = _frame("stop", e.spec_t / 7) if e.spec_t < 78 else _frame("release", (e.spec_t - 78) / 4)
-	if e.spec_t == 6:
-		for i in 3:
-			var fx: Fx = G.game._fx("ring", e.gx, e.gy, 2.0, 40 + i * 14)
-			fx.size = 300.0
-			fx.col = GREEN
-		for p in _heroes():
-			if p.gz < 60.0 and p.invuln <= 0:
-				p.vx = signf(p.gx - e.gx) * 7.0
-	if e.spec_t == 24:
-		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 140, "%s · %s" % [["", "II", "III"][act - 1], NAMES[act - 1]], GREEN if act == 2 else GOLD, true)
-	e.hp = maxi(1, roundi(e.hp_max * clampf((e.spec_t - 20) / 70.0, 0.0, 1.0)))
-	if e.spec_t % 10 == 0 and e.spec_t < 90:
-		Audio.cue("metal_hit", -9.0)
-	if act == 3 and e.spec_t == 60:
-		_open_relays()
-		pend_t = 0
-		var b := _band()
-		pend_lane = b.x + 52.0
-		pend_goal = pend_lane
-		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 100, "BRISE LES RELAIS !", GREEN, true)
-	if act == 2 and e.spec_t == 60:
-		# de quoi tenir : un repas, un seul
-		var pk := Pickup.new()
-		pk.setup("chicken", G.arena_l + (110.0 if e.gx > (G.arena_l + G.arena_r) * 0.5 else G.GAME_W - 110.0), _band().y - 20.0)
-		G.game.world.add_child(pk)
-	if e.spec_t >= LEN:
-		e.hp = e.hp_max if not "--low" in OS.get_cmdline_user_args() else 12      # banc : jauges presque vides
-		_done(40, 70, 20)
+	pass
 
 
 ## Appelé à la place de sa mort
