@@ -2385,6 +2385,8 @@ func _physics_process(_d: float) -> void:
 		for z in zones:
 			if "_int_" in str(z.name) and lead >= float(z.x) and lead < float(z.x) + float(z.w):
 				lock_x = clampf(lock_x, float(z.x), maxf(float(z.x), float(z.x) + float(z.w) - G.GAME_W))
+		if waves[wave_i].has("lock"):
+			lock_x = float(waves[wave_i].lock)       # cadrage imposé : le vide entre deux voitures au milieu de l'écran
 		spawn_queue = waves[wave_i].list.duplicate()
 		for e in world.get_children():
 			if e is Enemy and e.lurk == "phone" and e.wave_idx == wave_i:
@@ -2469,7 +2471,7 @@ func _physics_process(_d: float) -> void:
 	G.arena_l = cam_x
 	G.arena_r = minf(cam_x + G.GAME_W, G.level_w)
 	if locked:
-		G.arena_l = lock_x
+		G.arena_l = minf(lock_x, cam_x)       # la caméra glisse jusqu'au cadrage : personne n'est téléporté
 		G.arena_r = lock_x + G.GAME_W
 	_apply_cam()
 	# la cible reste affichée 2 s après le dernier coup
