@@ -1241,6 +1241,8 @@ func _seize_try(p: Fighter) -> bool:
 
 
 func seize_broken() -> void:
+	if G.demo:
+		print("[voie] prise rompue à l'image %d" % spec_t)
 	_spec_stop()
 	victim = null
 	throw_cd = randi_range(320, 460)

@@ -477,7 +477,7 @@ func seized_by(e: Enemy) -> void:
 	vz = 0.0
 	state = ST.GRABBED
 	anim_t = 0
-	G.game.fx_text(gx, gy, 104, "MARTÈLE LES TOUCHES !", G.C_DANGER)
+	G.game.fx_text(clampf(gx, G.game.cam_x + 120.0, G.game.cam_x + G.GAME_W - 120.0), gy, 150, "MARTÈLE LES TOUCHES !", G.C_DANGER, true)
 
 
 func _seized_tick() -> void:
