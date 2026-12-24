@@ -206,6 +206,8 @@ func _demo_held() -> Dictionary:
 			if r.get("cam", "") == "follow" and gx >= float(r.x0) + ox + 20.0 and gx <= float(r.x1) + ox + 3.0 and gy > float(r.top) + 60.0:
 				h.right = gx < (float(r.x0) + float(r.x1)) * 0.5 + ox
 				h.up = true
+		if G.game.ride != null:
+			G.game.ride.bot_help(self, h, null)
 		return h
 	var dx := best.gx - gx
 	var dy := best.gy - gy

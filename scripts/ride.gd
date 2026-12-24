@@ -20,6 +20,7 @@ var gate_w := 0.0            # elle est posée de biais : décalage entre le fon
 var _side := {}              # combattant -> [vide, rive (-1 gauche, 1 droite)] où il a eu les pieds en dernier
 var _air := {}
 var _hop_cd := {}
+var _wait := {}
 
 
 func setup(d: Dictionary, lvl: String, r: float) -> void:
@@ -223,13 +224,16 @@ func _drop(f: Fighter, i: int, sd: int) -> void:
 	G.game.street._start_fall(f, Vector2((a + b) * 0.5, f.gy), true)
 
 
-## Le vide qui sépare deux points, ou -1
+## Le premier vide à franchir pour aller de xa à xb, ou -1
 func between(xa: float, xb: float) -> int:
+	var best := -1
+	var bd := INF
 	for i in gaps.size():
 		var m := (float(gaps[i][0]) + float(gaps[i][1])) * 0.5
-		if (xa < m) != (xb < m):
-			return i
-	return -1
+		if (xa < m) != (xb < m) and absf(xa - m) < bd:
+			bd = absf(xa - m)
+			best = i
+	return best
 
 
 func _hop_think(e: Enemy) -> void:
@@ -246,7 +250,12 @@ func _hop_think(e: Enemy) -> void:
 	var right: bool = p.gx > e.gx
 	var rim := float(gaps[i][0]) - RIM if right else float(gaps[i][1]) + RIM
 	if absf(e.gx - rim) > 90.0:
+		# trop loin pour prendre son élan : au bout d'un moment, il vient jusqu'au bord (jamais d'ennemi oublié en face)
+		_wait[e] = int(_wait.get(e, 0)) + 1
+		if int(_wait[e]) > 90:
+			e.gx += (2.0 if right else -2.0)
 		return
+	_wait[e] = 0
 	e.hop_to(float(gaps[i][1]) + randf_range(26.0, 70.0) if right else float(gaps[i][0]) - randf_range(26.0, 70.0))
 	_hop_cd[e] = randi_range(150, 260)
 
