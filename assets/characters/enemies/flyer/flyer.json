@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "flyer_idle.png",
+   "frames": 10,
+   "w": 70,
+   "h": 81,
+   "origin": [
+    26,
+    79
+   ],
+   "fps": 9,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "flyer_walk.png",
+   "frames": 10,
+   "w": 90,
+   "h": 60,
+   "origin": [
+    40,
+    80
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "bomb": {
+   "file": "flyer_bomb.png",
+   "frames": 16,
+   "w": 71,
+   "h": 97,
+   "origin": [
+    27,
+    96
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "attack": {
+   "file": "flyer_attack.png",
+   "frames": 19,
+   "w": 98,
+   "h": 96,
+   "origin": [
+    29,
+    96
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    14
+   ]
+  },
+  "hurt": {
+   "file": "flyer_hurt.png",
+   "frames": 3,
+   "w": 61,
+   "h": 74,
+   "origin": [
+    23,
+    84
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "flyer_airborne.png",
+   "frames": 3,
+   "w": 117,
+   "h": 56,
+   "origin": [
+    50,
+    51
+   ],
+   "fps": 10,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "flyer_knockdown.png",
+   "frames": 5,
+   "w": 121,
+   "h": 60,
+   "origin": [
+    53,
+    59
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "flyer_getup.png",
+   "frames": 13,
+   "w": 121,
+   "h": 90,
+   "origin": [
+    53,
+    88
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

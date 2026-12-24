@@ -1,0 +1,99 @@
+{
+ "anims": {
+  "idle": {
+   "file": "sniper_idle.png",
+   "frames": 12,
+   "w": 140,
+   "h": 78,
+   "origin": [
+    39,
+    76
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "sniper_walk.png",
+   "frames": 12,
+   "w": 145,
+   "h": 78,
+   "origin": [
+    42,
+    77
+   ],
+   "fps": 15,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "sniper_attack.png",
+   "frames": 10,
+   "w": 166,
+   "h": 102,
+   "origin": [
+    57,
+    101
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    4,
+    7
+   ]
+  },
+  "hurt": {
+   "file": "sniper_hurt.png",
+   "frames": 3,
+   "w": 182,
+   "h": 103,
+   "origin": [
+    80,
+    103
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "sniper_airborne.png",
+   "frames": 7,
+   "w": 167,
+   "h": 93,
+   "origin": [
+    53,
+    71
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "sniper_knockdown.png",
+   "frames": 8,
+   "w": 142,
+   "h": 87,
+   "origin": [
+    49,
+    77
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "sniper_getup.png",
+   "frames": 13,
+   "w": 161,
+   "h": 93,
+   "origin": [
+    49,
+    83
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

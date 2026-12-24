@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "chemist_idle.png",
+   "frames": 12,
+   "w": 67,
+   "h": 80,
+   "origin": [
+    29,
+    79
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "chemist_walk.png",
+   "frames": 14,
+   "w": 62,
+   "h": 80,
+   "origin": [
+    33,
+    79
+   ],
+   "fps": 13,
+   "loop": true,
+   "res": 3
+  },
+  "throw": {
+   "file": "chemist_throw.png",
+   "frames": 18,
+   "w": 117,
+   "h": 93,
+   "origin": [
+    48,
+    92
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    10
+   ]
+  },
+  "attack": {
+   "file": "chemist_attack.png",
+   "frames": 16,
+   "w": 130,
+   "h": 92,
+   "origin": [
+    31,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "hurt": {
+   "file": "chemist_hurt.png",
+   "frames": 3,
+   "w": 96,
+   "h": 77,
+   "origin": [
+    41,
+    76
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "chemist_airborne.png",
+   "frames": 7,
+   "w": 107,
+   "h": 56,
+   "origin": [
+    51,
+    54
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "chemist_knockdown.png",
+   "frames": 7,
+   "w": 106,
+   "h": 57,
+   "origin": [
+    51,
+    54
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "chemist_getup.png",
+   "frames": 12,
+   "w": 107,
+   "h": 81,
+   "origin": [
+    49,
+    79
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

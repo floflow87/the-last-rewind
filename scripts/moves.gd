@@ -488,6 +488,38 @@ static func _build() -> void:
 			"hb": [-60, 96, 0, 90]}),
 		"e_volt": mv(0, 1, 0, 13, {
 			"launch_vz": 4.6, "launch_vx": 2.0, "meter": 0, "hitstop": 8, "shake": 4.0, "both_sides": true}),
+		# La Cité Kairos
+		"e_rise": mv(20, 6, 26, 11, {
+			"launch_vz": 5.2, "launch_vx": 2.2, "meter": 0, "hitstop": 7, "shake": 3.0,
+			"hb": [-14, 92, 0, 110]}),
+		"e_lunge": mv(28, 6, 28, 12, {
+			"anim": "thrust", "hitstun": 28, "kb": 4.4, "meter": 0, "hitstop": 7, "shake": 2.5,
+			"hb": [0, 108, 34, 74]}),
+		"e_exosmash": mv(40, 6, 48, 19, {
+			"launch_vz": 5.4, "launch_vx": 3.4, "meter": 0, "hitstop": 11, "shake": 7.0,
+			"hb": [0, 86, 0, 96]}),
+		"e_missiles": mv(34, 34, 40, 0, {"anim": "missiles", "hb": [0, 0, 0, 0]}),
+		"e_rocket": mv(0, 1, 0, 13, {"launch_vz": 5.0, "launch_vx": 2.6, "meter": 0, "hitstop": 7, "shake": 4.0}),
+		"e_snipe": mv(68, 6, 40, 0, {"hb": [0, 0, 0, 0]}),
+		"e_snipe_hit": mv(0, 1, 0, 14, {"launch_vz": 3.6, "launch_vx": 5.0, "meter": 0, "hitstop": 9, "shake": 4.0}),
+		"e_hpounce": mv(26, 14, 32, 9, {
+			"launch_vz": 3.0, "launch_vx": 3.0, "meter": 0, "hitstop": 6, "shake": 2.5,
+			"hb": [6, 66, 4, 64]}),
+		"e_lowbite": mv(16, 27, 26, 3, {
+			"anim": "bite", "hitstun": 14, "kb": 0.4, "meter": 0, "hitstop": 3, "shake": 1.0, "small_spark": true,
+			"hb": [10, 72, 0, 34]}),
+		"e_flask": mv(32, 4, 30, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
+		"e_heal": mv(26, 4, 30, 0, {"anim": "throw", "hb": [0, 0, 0, 0]}),
+		"e_acid": mv(0, 1, 0, 5, {"hitstun": 16, "kb": 0.8, "meter": 0, "hitstop": 3, "shake": 1.0, "small_spark": true}),
+		"e_syringe": mv(26, 5, 28, 10, {
+			"hitstun": 34, "kb": 1.4, "meter": 0, "hitstop": 7, "shake": 2.0,
+			"hb": [6, 96, 40, 70]}),
+		"e_bomb": mv(30, 6, 26, 0, {"anim": "bomb", "hb": [0, 0, 0, 0]}),
+		"e_dive": mv(28, 20, 44, 12, {
+			"launch_vz": 3.8, "launch_vx": 5.0, "meter": 0, "hitstop": 8, "shake": 3.5,
+			"hb": [0, 68, 10, 52]}),
+		"e_laser": mv(46, 4, 34, 0, {"hb": [0, 0, 0, 0]}),
+		"e_zap": mv(0, 1, 0, 8, {"hitstun": 26, "kb": 2.4, "meter": 0, "hitstop": 5, "shake": 2.0}),
 		"e_vdash": mv(26, 24, 34, 16, {
 			"launch_vz": 4.8, "launch_vx": 4.6, "meter": 0, "hitstop": 8, "shake": 5.0,
 			"hb": [-10, 138, 16, 90]}),

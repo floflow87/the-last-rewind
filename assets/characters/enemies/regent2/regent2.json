@@ -1,0 +1,105 @@
+{
+ "anims": {
+  "idle": {
+   "file": "regent2_idle.png",
+   "frames": 12,
+   "w": 120,
+   "h": 100,
+   "origin": [
+    40,
+    99
+   ],
+   "fps": 9,
+   "loop": true,
+   "res": 3
+  },
+  "stop": {
+   "file": "regent2_stop.png",
+   "frames": 12,
+   "w": 135,
+   "h": 147,
+   "origin": [
+    50,
+    146
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "rewind": {
+   "file": "regent2_rewind.png",
+   "frames": 13,
+   "w": 85,
+   "h": 132,
+   "origin": [
+    46,
+    130
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "release": {
+   "file": "regent2_release.png",
+   "frames": 8,
+   "w": 131,
+   "h": 144,
+   "origin": [
+    46,
+    143
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "leap": {
+   "file": "regent2_leap.png",
+   "frames": 22,
+   "w": 240,
+   "h": 161,
+   "origin": [
+    105,
+    156
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 11,
+   "phases": [
+    11,
+    15
+   ]
+  },
+  "spin": {
+   "file": "regent2_spin.png",
+   "frames": 18,
+   "w": 217,
+   "h": 131,
+   "origin": [
+    92,
+    129
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 12,
+   "phases": [
+    4,
+    13
+   ]
+  },
+  "charge": {
+   "file": "regent2_charge.png",
+   "frames": 6,
+   "w": 185,
+   "h": 98,
+   "origin": [
+    72,
+    97
+   ],
+   "fps": 16,
+   "loop": true,
+   "res": 3
+  }
+ }
+}

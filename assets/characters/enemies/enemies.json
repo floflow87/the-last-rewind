@@ -295,5 +295,86 @@
    34,
    104
   ]
+ },
+ "sniper": {
+  "file": "sniper/sniper_idle.png",
+  "w": 140,
+  "h": 78,
+  "origin": [
+   39,
+   76
+  ]
+ },
+ "tracker": {
+  "file": "tracker/tracker_idle.png",
+  "w": 89,
+  "h": 80,
+  "origin": [
+   63,
+   78
+  ]
+ },
+ "chemist": {
+  "file": "chemist/chemist_idle.png",
+  "w": 67,
+  "h": 80,
+  "origin": [
+   29,
+   79
+  ]
+ },
+ "hound": {
+  "file": "hound/hound_idle.png",
+  "w": 95,
+  "h": 53,
+  "origin": [
+   42,
+   52
+  ]
+ },
+ "exo": {
+  "file": "exo/exo_idle.png",
+  "w": 110,
+  "h": 109,
+  "origin": [
+   54,
+   107
+  ]
+ },
+ "flyer": {
+  "file": "flyer/flyer_idle.png",
+  "w": 70,
+  "h": 81,
+  "origin": [
+   26,
+   79
+  ]
+ },
+ "regent": {
+  "file": "regent/regent_idle.png",
+  "w": 120,
+  "h": 100,
+  "origin": [
+   40,
+   99
+  ]
+ },
+ "regent2": {
+  "file": "regent2/regent2_idle.png",
+  "w": 120,
+  "h": 100,
+  "origin": [
+   40,
+   99
+  ]
+ },
+ "raptor": {
+  "file": "raptor/raptor_idle.png",
+  "w": 104,
+  "h": 84,
+  "origin": [
+   52,
+   78
+  ]
  }
 }

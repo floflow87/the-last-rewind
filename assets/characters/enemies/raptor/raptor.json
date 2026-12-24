@@ -1,0 +1,112 @@
+{
+ "anims": {
+  "idle": {
+   "file": "raptor_idle.png",
+   "frames": 8,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "raptor_walk.png",
+   "frames": 4,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "raptor_attack.png",
+   "frames": 10,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    7
+   ]
+  },
+  "grab": {
+   "file": "raptor_grab.png",
+   "frames": 8,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "hurt": {
+   "file": "raptor_hurt.png",
+   "frames": 2,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "raptor_airborne.png",
+   "frames": 4,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 10,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "raptor_knockdown.png",
+   "frames": 3,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "raptor_getup.png",
+   "frames": 6,
+   "w": 104,
+   "h": 84,
+   "origin": [
+    52,
+    78
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

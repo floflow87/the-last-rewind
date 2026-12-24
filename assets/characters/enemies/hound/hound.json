@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "hound_idle.png",
+   "frames": 12,
+   "w": 95,
+   "h": 53,
+   "origin": [
+    42,
+    52
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "hound_walk.png",
+   "frames": 11,
+   "w": 112,
+   "h": 61,
+   "origin": [
+    55,
+    60
+   ],
+   "fps": 22,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "hound_attack.png",
+   "frames": 20,
+   "w": 114,
+   "h": 81,
+   "origin": [
+    53,
+    80
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    14
+   ]
+  },
+  "bite": {
+   "file": "hound_bite.png",
+   "frames": 18,
+   "w": 103,
+   "h": 52,
+   "origin": [
+    8,
+    51
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    5,
+    14
+   ]
+  },
+  "hurt": {
+   "file": "hound_hurt.png",
+   "frames": 3,
+   "w": 89,
+   "h": 66,
+   "origin": [
+    45,
+    65
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "hound_airborne.png",
+   "frames": 7,
+   "w": 88,
+   "h": 60,
+   "origin": [
+    40,
+    50
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "hound_knockdown.png",
+   "frames": 5,
+   "w": 117,
+   "h": 42,
+   "origin": [
+    52,
+    40
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "hound_getup.png",
+   "frames": 10,
+   "w": 114,
+   "h": 53,
+   "origin": [
+    50,
+    51
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

@@ -18,6 +18,82 @@ def R(a, b, s=1):
 
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
+# Cité Kairos (480p agrandies, fond magenta). Le Vigile et la marche de l'Exo attendent des clips non recadrés
+"tracker": {"scale": 0.2, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "traqueur_1", "f": R(0, 60, 5), "fps": 8, "loop": True},
+    "walk": {"v": "traqueur_1", "x": "body", "f": R(66, 77), "fps": 20, "loop": True},
+    "attack": {"v": "traqueur_2", "follow": True, "f": [2, 8, 10, 12, 13, 14, 15, 16, 18, 19, 32, 36, 40, 42], "fps": 14, "phases": [4, 8]},
+    "thrust": {"v": "traqueur_2", "f": [43, 60, 62, 64, 66, 68, 70, 71, 76, 78, 82, 86, 88, 90, 92], "solo": True, "fps": 14, "phases": [6, 9]},
+    "hurt": {"v": "traqueur_3", "solo": True, "follow": True, "f": [7], "fps": 14},
+    "airborne": {"v": "traqueur_3", "solo": True, "follow": True, "lift": 140, "f": [8, 12, 16, 20, 24, 28, 31], "fps": 12},
+    "knockdown": {"v": "traqueur_3", "follow": True, "f": [33, 34, 36, 38, 40, 42, 46], "fps": 14},
+    "getup": {"v": "traqueur_3", "follow": True, "f": [64, 66, 68, 70, 72, 73, 74, 76, 78, 80, 81, 84], "fps": 14}}},
+"exo": {"scale": 0.265, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "exo_2", "ref": 56, "f": [54, 56, 58, 60, 62, 60, 58, 56], "fps": 6, "loop": True},
+    # provisoire : exo_1 (la marche) est recadré par la vidéo, il glisse sur place en attendant
+    "walk": {"v": "exo_2", "ref": 56, "f": [54, 58, 62, 64, 62, 58], "fps": 9, "loop": True},
+    "attack": {"v": "exo_2", "f": [1, 2, 3, 4, 5, 6, 10, 16, 22, 24, 25, 26, 28, 32, 40, 48, 49, 50, 51, 52], "fps": 14, "phases": [10, 13]},
+    "missiles": {"v": "exo_2", "ref": 56, "f": [62, 64, 65, 66, 67, 68, 70, 74, 78, 82, 86, 88, 89, 90, 92], "fps": 14, "phases": [6, 11]},
+    "hurt": {"v": "exo_3", "f": [2, 6, 10], "fps": 14},
+    "airborne": {"v": "exo_3", "follow": True, "lift": 160, "f": [12, 14, 18, 22, 26, 30, 32], "fps": 12},
+    "knockdown": {"v": "exo_3", "follow": True, "f": [33, 34, 36, 38, 40, 42, 46], "fps": 14},
+    "getup": {"v": "exo_3", "follow": True, "f": [72, 74, 76, 78, 80, 82, 83, 84, 86, 88, 90, 92], "fps": 14}}},
+"sniper": {"scale": 0.195, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "tireur_1", "f": R(0, 60, 5), "fps": 8, "loop": True},
+    "walk": {"v": "tireur_1", "x": "body", "f": R(66, 90, 2), "fps": 15, "loop": True},
+    # tireur_2 est un gros plan : le recul vient des premières images du coup reçu
+    "attack": {"v": "tireur_3", "f": [0, 0, 0, 0, 1, 2, 3, 2, 1, 0], "fps": 14, "phases": [4, 7]},
+    "hurt": {"v": "tireur_3", "f": [4, 6, 10], "fps": 14},
+    "airborne": {"v": "tireur_3", "follow": True, "lift": 140, "f": [14, 18, 22, 26, 30, 34, 36], "fps": 12},
+    "knockdown": {"v": "tireur_3", "follow": True, "f": [38, 40, 41, 42, 43, 44, 46, 50], "fps": 14},
+    "getup": {"v": "tireur_3", "follow": True, "f": [72, 74, 76, 78, 80, 81, 82, 84, 85, 86, 88, 90, 94], "fps": 14}}},
+"hound": {"scale": 0.185, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "molosse_1", "f": R(0, 56, 5), "fps": 8, "loop": True},
+    "walk": {"v": "molosse_1", "follow": True, "f": R(72, 83), "fps": 22, "loop": True},
+    "attack": {"v": "molosse_2", "follow": True, "f": [2, 4, 8, 14, 18, 20, 21, 22, 24, 27, 30, 32, 33, 34, 36, 38, 58, 76, 84, 92], "fps": 14, "phases": [6, 14]},
+    "bite": {"v": "molosse_2", "f": [92, 58, 40, 46, 52, 58, 60, 61, 62, 64, 66, 68, 70, 72, 74, 76, 80, 88], "fps": 14, "phases": [5, 14]},
+    "hurt": {"v": "molosse_3", "solo": True, "f": [7, 9, 12], "fps": 14},
+    "airborne": {"v": "molosse_3", "follow": True, "lift": 110, "f": [16, 18, 22, 28, 34, 38, 40], "fps": 12},
+    "knockdown": {"v": "molosse_3", "follow": True, "f": [41, 42, 43, 44, 46], "fps": 14},
+    "getup": {"v": "molosse_3", "follow": True, "f": [68, 70, 72, 74, 76, 78, 80, 82, 84, 88], "fps": 14}}},
+"chemist": {"scale": 0.193, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "laborantin_1", "f": R(0, 60, 5), "fps": 8, "loop": True},
+    "walk": {"v": "laborantin_1", "x": "body", "f": R(66, 94, 2), "fps": 13, "loop": True},
+    "throw": {"v": "laborantin_2", "solo": True, "f": [0, 1, 2, 3, 4, 8, 14, 20, 25, 26, 27, 28, 32, 38, 42, 43, 44, 46], "fps": 14, "phases": [8, 10]},
+    "attack": {"v": "laborantin_2", "solo": True, "f": [44, 46, 52, 55, 56, 60, 66, 70, 71, 72, 76, 84, 88, 92, 93, 94], "fps": 14, "phases": [8, 11]},
+    "hurt": {"v": "laborantin_3", "f": [2, 6, 10], "solo": True, "fps": 14},
+    "airborne": {"v": "laborantin_3", "follow": True, "lift": 140, "f": [17, 18, 20, 24, 28, 32, 34], "fps": 12},
+    "knockdown": {"v": "laborantin_3", "follow": True, "f": [35, 36, 38, 40, 42, 44, 48], "fps": 14},
+    "getup": {"v": "laborantin_3", "follow": True, "f": [70, 72, 76, 78, 79, 80, 81, 82, 84, 86, 87, 88], "fps": 14}}},
+"flyer": {"scale": 0.2, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "voltigeur_1", "f": R(0, 40, 4), "fps": 9, "loop": True},
+    "walk": {"v": "voltigeur_1", "follow": True, "ground": 612, "f": R(74, 94, 2), "fps": 12, "loop": True},
+    "bomb": {"v": "voltigeur_2", "solo": True, "f": [2, 6, 7, 8, 10, 14, 20, 26, 28, 30, 32, 36, 40, 42, 44, 88], "fps": 14, "phases": [8, 11]},
+    "attack": {"v": "voltigeur_2", "ref": 0, "f": [44, 45, 46, 48, 52, 56, 57, 58, 59, 60, 64, 70, 76, 80, 81, 82, 83, 84, 88], "fps": 14, "phases": [7, 14]},
+    # voltigeur_3 : gros plan jusqu'à l'image 35
+    "hurt": {"v": "voltigeur_2", "ref": 0, "f": [45, 46, 48], "fps": 14},
+    "airborne": {"v": "voltigeur_3", "ref": 60, "follow": True, "lift": 130, "f": [36, 37, 38], "fps": 10},
+    "knockdown": {"v": "voltigeur_3", "ref": 60, "follow": True, "f": [39, 40, 42, 44, 48], "fps": 14},
+    "getup": {"v": "voltigeur_3", "ref": 60, "follow": True, "f": [74, 78, 79, 80, 81, 82, 84, 86, 88, 89, 90, 91, 92], "fps": 14}}},
+"regent": {"scale": 0.182, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "regente_1", "f": R(0, 48, 4), "fps": 9, "loop": True},
+    "walk": {"v": "regente_1", "f": R(52, 76, 2), "fps": 15, "loop": True},
+    # les autres clips la montrent plus petite que le premier
+    "attack": {"v": "regente_2", "k": 1.41, "f": [2, 5, 7, 8, 9, 10, 16, 22, 24, 26, 27, 28, 32, 38, 44, 48, 49, 50, 88, 92], "fps": 14, "phases": [9, 12]},
+    "thrust": {"v": "regente_2", "k": 1.41, "ref": 0, "f": [90, 88, 86, 54, 58, 62, 64, 66, 67, 68, 72, 76, 80, 84, 86, 88, 90], "fps": 14, "phases": [8, 11]},
+    "hurt": {"v": "regente_3", "k": 1.41, "f": [2, 6, 10], "fps": 14},
+    "airborne": {"v": "regente_3", "k": 1.41, "follow": True, "lift": 130, "f": [16, 20, 26, 32, 38, 42], "fps": 12},
+    "knockdown": {"v": "regente_3", "k": 1.41, "follow": True, "f": [43, 44, 45, 46, 48, 50, 52, 54], "fps": 14},
+    "getup": {"v": "regente_3", "k": 1.41, "follow": True, "f": [70, 72, 73, 74, 75, 76, 78, 80, 82, 83, 84, 86, 88], "fps": 14}}},
+# ses pouvoirs, à part : temps arrêté, rembobinage, bond, toupie, charge planée
+"regent2": {"scale": 0.182, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "regente_1", "f": R(0, 48, 4), "fps": 9, "loop": True},
+    "stop": {"v": "regente_4", "k": 1.41, "f": [0, 1, 2, 3, 4, 5, 6, 7, 8, 14, 20, 28], "fps": 14},
+    "rewind": {"v": "regente_4", "k": 1.41, "ref": 0, "f": [52, 54, 56, 58, 60, 62, 63, 64, 68, 72, 76, 80, 84], "fps": 14},
+    "release": {"v": "regente_4", "k": 1.41, "ref": 0, "f": [84, 85, 86, 87, 88, 89, 90, 92], "fps": 14},
+    "leap": {"v": "regente_6", "k": 1.41, "ref": 0, "f": [0, 1, 2, 3, 4, 5, 6, 10, 14, 18, 22, 24, 25, 26, 27, 28, 30, 33, 36, 40, 46, 54], "fps": 14, "phases": [11, 15]},
+    "spin": {"v": "regente_6", "k": 1.41, "ref": 80, "f": [54, 56, 57, 58, 59, 60, 61, 62, 64, 66, 68, 69, 70, 71, 72, 74, 76, 80], "fps": 14, "phases": [4, 13]},
+    "charge": {"v": "regente_5", "k": 0.84, "ref": 62, "x": "body", "f": [50, 58, 62, 66, 70, 78], "fps": 16, "loop": True}}},
 # Métro (vidéos 480p agrandies)
 "batter": {"scale": 0.19, "dir": "anims_metro", "anims": {
     "idle": {"v": "batteur_1", "f": R(0, 57, 5), "fps": 8, "loop": True},
@@ -180,15 +256,19 @@ def feet(r):
 
 
 def key(a, fine=False):
-    """fond vert -> transparence, sans liseré vert"""
+    """fond vert (ou magenta) -> transparence, sans liseré de la couleur du fond"""
     a = a.astype(np.float32)
-    g = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+    mag = KEY == "magenta"
+    g = np.minimum(a[..., 0], a[..., 2]) - a[..., 1] if mag else a[..., 1] - np.maximum(a[..., 0], a[..., 2])
     al = np.clip((70 - g) / 45, 0, 1)
     m = Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
     al = np.minimum(al, np.maximum(np.asarray(m) / 255.0, 0))
     if fine:
         al = np.clip((70 - g) / 45, 0, 1)          # filet : les mailles fines ne passent pas au filtre
-    a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) * 1.02)
+    if mag:
+        for c in (0, 2): a[..., c] -= np.maximum(g, 0)
+    else:
+        a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) * 1.02)
     a = 255.0 * np.clip(a / 255.0, 0, 1) ** GAMMA      # éclairci : le jeu renforce les contrastes, il se perdait dans l'ombre
     # ce qui touche le bord gauche ou droit de la vidéo finit en pointes au lieu d'être tranché net
     h, w = al.shape
@@ -216,6 +296,7 @@ def body_x(al):
 
 
 DIR = "anims_jardins"
+KEY = "green"
 
 
 def frames(video, idx, tmp, fine=False):
@@ -227,8 +308,9 @@ def frames(video, idx, tmp, fine=False):
 
 
 def build(k, cfg, tmp):
-    global DIR
+    global DIR, KEY
     DIR = cfg.get("dir", "anims_jardins")
+    KEY = cfg.get("key", "green")
     os.makedirs(os.path.join(OUT, k), exist_ok=True)
     man = {"anims": {}}
     # écart entre le centre du corps et celui des pieds, en garde : les images recentrées finissent pile sur l'attente

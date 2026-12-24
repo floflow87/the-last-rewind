@@ -1,0 +1,117 @@
+{
+ "anims": {
+  "idle": {
+   "file": "exo_idle.png",
+   "frames": 8,
+   "w": 110,
+   "h": 109,
+   "origin": [
+    54,
+    107
+   ],
+   "fps": 6,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "exo_walk.png",
+   "frames": 6,
+   "w": 110,
+   "h": 110,
+   "origin": [
+    54,
+    108
+   ],
+   "fps": 9,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "exo_attack.png",
+   "frames": 20,
+   "w": 149,
+   "h": 149,
+   "origin": [
+    74,
+    147
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 18,
+   "phases": [
+    10,
+    13
+   ]
+  },
+  "missiles": {
+   "file": "exo_missiles.png",
+   "frames": 15,
+   "w": 112,
+   "h": 116,
+   "origin": [
+    54,
+    114
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    11
+   ]
+  },
+  "hurt": {
+   "file": "exo_hurt.png",
+   "frames": 3,
+   "w": 111,
+   "h": 109,
+   "origin": [
+    54,
+    108
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "exo_airborne.png",
+   "frames": 7,
+   "w": 138,
+   "h": 109,
+   "origin": [
+    72,
+    96
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "exo_knockdown.png",
+   "frames": 7,
+   "w": 149,
+   "h": 123,
+   "origin": [
+    76,
+    118
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "exo_getup.png",
+   "frames": 12,
+   "w": 145,
+   "h": 109,
+   "origin": [
+    71,
+    104
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

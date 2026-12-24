@@ -849,13 +849,21 @@ func _duel_tick() -> void:
 		if frame == 2:
 			wave_i = waves.size()
 			spawn_queue.clear()
+			# plusieurs noms séparés par des virgules : les autres arrivent en renfort
+			var ks := sa.trim_prefix("--duel=").split(",")
+			for i in range(1, ks.size()):
+				var dx := Enemy.new()
+				dx.setup(ks[i])
+				dx.gx = player.gx + [-200.0, 330.0, 380.0, -260.0][(i - 1) % 4]
+				dx.gy = player.gy + 12.0 * i
+				world.add_child(dx)
 			var du := Enemy.new()
-			du.setup(sa.trim_prefix("--duel="))
+			du.setup(ks[0])
 			if "--half" in OS.get_cmdline_user_args():
 				du.hp = du.hp_max / 2 - 1       # directement à la seconde phase du boss
 			if "--low" in OS.get_cmdline_user_args():
 				du.hp = 12                      # fin de combat : victoire
-			if du.kind == "net":
+			if du.kind in ["net", "raptor", "flyer", "exo"]:
 				du.throw_cd = 1                 # le filet part tout de suite
 			du.gx = player.gx + 260.0
 			du.gy = player.gy

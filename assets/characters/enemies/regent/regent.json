@@ -1,0 +1,118 @@
+{
+ "anims": {
+  "idle": {
+   "file": "regent_idle.png",
+   "frames": 12,
+   "w": 120,
+   "h": 100,
+   "origin": [
+    40,
+    99
+   ],
+   "fps": 9,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "regent_walk.png",
+   "frames": 12,
+   "w": 120,
+   "h": 99,
+   "origin": [
+    40,
+    100
+   ],
+   "fps": 15,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "regent_attack.png",
+   "frames": 20,
+   "w": 261,
+   "h": 122,
+   "origin": [
+    101,
+    102
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 10,
+   "phases": [
+    9,
+    12
+   ]
+  },
+  "thrust": {
+   "file": "regent_thrust.png",
+   "frames": 17,
+   "w": 231,
+   "h": 100,
+   "origin": [
+    50,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 11,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "hurt": {
+   "file": "regent_hurt.png",
+   "frames": 3,
+   "w": 140,
+   "h": 92,
+   "origin": [
+    54,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "regent_airborne.png",
+   "frames": 6,
+   "w": 149,
+   "h": 56,
+   "origin": [
+    66,
+    59
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "regent_knockdown.png",
+   "frames": 8,
+   "w": 155,
+   "h": 95,
+   "origin": [
+    70,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "regent_getup.png",
+   "frames": 13,
+   "w": 161,
+   "h": 105,
+   "origin": [
+    69,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

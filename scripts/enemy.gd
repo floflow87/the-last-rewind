@@ -85,6 +85,14 @@ const VARIANTS := {
 	"chains":  {"base": "chains", "name": "GROS-MAILLON", "hp": 180, "spd": 0.95, "cd": 1.0},
 	"roller":  {"base": "roller", "name": "FURIE À ROULETTES", "hp": 70, "spd": 2.6, "cd": 1.0, "hold": 1.5},
 	"rail":    {"base": "rail", "name": "RAIL - LE ROI DU TUNNEL", "hp": 620, "spd": 1.75, "cd": 0.5, "boss": true},
+	# La Cité Kairos : le Consortium
+	"tracker": {"base": "tracker", "name": "TRAQUEUR", "hp": 85, "spd": 2.3, "cd": 0.8, "hold": 1.3},
+	"exo":     {"base": "exo", "name": "EXO", "hp": 260, "spd": 0.95, "cd": 1.0},
+	"sniper":  {"base": "sniper", "name": "TIREUSE", "hp": 65, "spd": 1.7, "cd": 1.0, "hold": 2.0},
+	"hound":   {"base": "hound", "name": "MOLOSSE", "hp": 60, "spd": 3.0, "cd": 0.8, "hold": 1.5},
+	"chemist": {"base": "chemist", "name": "LABORANTIN", "hp": 70, "spd": 1.8, "cd": 1.0, "hold": 1.8},
+	"flyer":   {"base": "flyer", "name": "VOLTIGEUSE", "hp": 70, "spd": 2.4, "cd": 1.0, "hold": 1.4},
+	"raptor":  {"base": "raptor", "name": "RAPACE", "hp": 75, "spd": 2.2, "cd": 1.0, "hold": 1.4},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.55, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -260,6 +268,40 @@ func setup(vk: String) -> void:
 		body_h = 92.0
 		armor = 3
 		summon_cd = 420
+	elif k == "tracker":
+		reach = 96.0
+		atk_move = "e_rise"
+		throw_cd = randi_range(60, 160)
+	elif k == "exo":
+		reach = 84.0
+		atk_move = "e_exosmash"
+		body_w = 44.0
+		body_h = 92.0
+		armor = 3
+		throw_cd = randi_range(90, 200)
+	elif k == "sniper":
+		reach = 60.0
+		atk_move = "e_snipe"
+		throw_cd = randi_range(30, 110)
+	elif k == "hound":
+		reach = 100.0
+		atk_move = "e_hpounce"
+		body_w = 48.0
+		body_h = 44.0
+	elif k == "chemist":
+		reach = 84.0
+		atk_move = "e_syringe"
+		throw_cd = randi_range(40, 120)
+	elif k == "flyer":
+		reach = 60.0
+		atk_move = "e_dive"
+		throw_cd = randi_range(60, 150)
+	elif k == "raptor":
+		reach = 60.0
+		atk_move = "e_laser"
+		body_w = 56.0
+		body_h = 50.0
+		throw_cd = randi_range(120, 240)
 	elif k == "aurelio":
 		reach = 112.0
 		atk_move = "e_thrust"
@@ -319,6 +361,7 @@ func setup(vk: String) -> void:
 	body_w *= vis_scale
 	body_h *= vis_scale
 	reach *= vis_scale
+	gz = HOVER.get(k, 0.0)
 
 
 func _physics_process(_d: float) -> void:
@@ -446,6 +489,13 @@ func _physics_process(_d: float) -> void:
 			return
 	if kind == "rail" and hp > 0 and state in [ST.IDLE, ST.WALK] and move == null:
 		if _rail_tick(p):
+			sync_node()
+			return
+	if kind in KAIROS:
+		if tele_t > 0 and not (state in [ST.IDLE, ST.WALK]):
+			tele_t = 0             # touché pendant qu'il réapparaît : la téléportation est rompue
+			alpha = 1.0
+		if hp > 0 and state in [ST.IDLE, ST.WALK] and move == null and _kairos_tick(p):
 			sync_node()
 			return
 	if block_t > 0 and state in [ST.IDLE, ST.WALK]:
@@ -586,12 +636,12 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "tracker", "exo", "hound", "chemist"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
 						# le Myrmillon alterne le glaive et le coup de bouclier
-						move_start("e_bash" if kind == "shield" and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else "e_batsmash" if kind == "batter" and randf() < 0.35 else "e_hammer" if kind == "chains" and randf() < 0.45 else "e_railthrust" if kind == "rail" and randf() < 0.45 else atk_move)
+						move_start(_kairos_pick(p) if kind in KAIROS else "e_bash" if kind == "shield" and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else "e_batsmash" if kind == "batter" and randf() < 0.35 else "e_hammer" if kind == "chains" and randf() < 0.45 else "e_railthrust" if kind == "rail" and randf() < 0.45 else atk_move)
 						combo_n = 0
 						if atk_move == "e_saw":
 							qstat.scie += 1
@@ -628,6 +678,8 @@ func _physics_process(_d: float) -> void:
 			mframe += 1
 			gx += vx
 			vx *= move.friction
+			if kind in KAIROS:
+				_kairos_attack()
 			if move.name == "e_throw":
 				if mframe >= move.startup and not thrown:
 					thrown = true
@@ -732,7 +784,7 @@ func _physics_process(_d: float) -> void:
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan"]):
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan", "e_snipe", "e_flask", "e_heal", "e_missiles", "e_bomb", "e_laser"]):
 				attack_check()
 			if mframe >= move_total():
 				var done: String = move.name
@@ -896,6 +948,7 @@ func _gunner_tick(p: Fighter, side: int) -> bool:
 func grabbed_by(p) -> void:
 	grabber = p
 	state = ST.GRABBED
+	gz = 0.0              # un volant attrapé au vol est ramené au sol
 	move = null
 	vx = 0.0
 	vz = 0.0
@@ -1082,7 +1135,7 @@ func _captain_tick(p: Fighter) -> bool:
 
 ## pas de clignotement pendant sa transformation
 func steady() -> bool:
-	return rage_t > 0 or spec == "passages"
+	return rage_t > 0 or spec == "passages" or tele_t > 0
 
 
 ## Varron : à mi-vie il jette son bouclier et tire sa seconde épée ; ensuite il charge et fait ouvrir les grilles
@@ -1312,6 +1365,349 @@ func _seize_tick() -> void:
 		Audio.cue("slide", 0.0)
 		G.shake = maxf(G.shake, 4.0)
 	pose = ["smash", 7]
+
+
+# ------------------------------------------------------------------ La Cité Kairos
+const KAIROS := ["tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor"]
+const HOVER := {"flyer": 52.0, "raptor": 78.0}      # altitude de croisière
+const TELE_LEN := 40
+var tele_t := 0              # Traqueur : disparition puis réapparition dans le dos (images restantes)
+var heal_cd := 200           # Laborantin : délai entre deux soins
+var talon_x := 0.0           # Rapace : là où il lâche sa proie
+var talon_at := 0            # Rapace : image à laquelle il a refermé ses serres
+var lock_at := Vector2.ZERO  # Rapace : point visé par le rayon
+
+
+func _kairos_others(names: Array) -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Enemy and e.move != null and e.move.name in names:
+			n += 1
+	return n
+
+
+## Coup au contact, selon l'ennemi
+func _kairos_pick(_p: Fighter) -> String:
+	match kind:
+		"tracker":
+			return "e_lunge" if randf() < 0.45 else "e_rise"
+		"hound":
+			# un bond de loin, puis une morsure au contact, et ainsi de suite
+			var n := atk_move
+			atk_move = "e_lowbite" if n == "e_hpounce" else "e_hpounce"
+			reach = (62.0 if atk_move == "e_lowbite" else 100.0) * vis_scale
+			return n
+	return atk_move
+
+
+## Se déplace vers (tx, ty) sans attaquer
+func _glide(tx: float, ty: float, k := 1.0) -> void:
+	tx = clampf(tx, G.arena_l + 30, G.arena_r - 30)
+	var mx := clampf(tx - gx, -spd * k, spd * k)
+	var my := clampf(ty - gy, -spd * 0.6 * k, spd * 0.6 * k)
+	if absf(tx - gx) < 3: mx = 0.0
+	if absf(ty - gy) < 3: my = 0.0
+	gx += mx
+	gy += my
+	if entering and gx > G.arena_l + 20 and gx < G.arena_r - 20:
+		entering = false
+	state = ST.WALK if absf(mx) > 0.4 or absf(my) > 0.4 else ST.IDLE
+
+
+## Vrai si l'ennemi a déjà géré cette image (sinon, l'approche ordinaire prend le relais)
+func _kairos_tick(p: Fighter) -> bool:
+	if HOVER.has(kind):
+		gz = move_toward(gz, HOVER[kind] + sin(anim * 0.06) * 4.0, 1.8)
+	if p == null or p.state == ST.DEAD:
+		return false
+	heal_cd = maxi(0, heal_cd - 1)
+	var dx := absf(p.gx - gx)
+	var side := -1 if gx < p.gx else 1
+	var inside := gx > G.arena_l + 16 and gx < G.arena_r - 16
+	match kind:
+		"tracker":
+			if tele_t > 0:
+				_tele_tick(p)
+				return true
+			if throw_cd == 0 and not has_token and inside and dx > 80.0 and dx < 330.0 and p.gz < 10.0:
+				tele_t = TELE_LEN
+				throw_cd = randi_range(230, 340)
+				Tech.spawn("blink", self, gx, gy + 1)
+				Audio.cue("slide", -4.0)
+				return true
+		"exo":
+			if throw_cd == 0 and not has_token and inside and dx > 110.0 and _kairos_others(["e_missiles"]) == 0:
+				throw_cd = randi_range(330, 460)
+				facing = -side
+				move_start("e_missiles")
+				return true
+		"sniper":
+			facing = -side
+			var cornered := gx < G.arena_l + 46 or gx > G.arena_r - 46
+			if throw_cd == 0 and inside and absf(p.gy - gy) < 7.0 and (dx > 110.0 or cornered) and _kairos_others(["e_snipe"]) < (1 if G.game.players.size() < 2 else 2):
+				throw_cd = randi_range(130, 210)
+				vx = 0.0
+				move_start("e_snipe")
+				Tech.spawn("aim", self, gx, gy)
+				Audio.cue("metal_hit", -14.0)
+				return true
+			var want := 230.0
+			# acculée, elle passe de l'autre côté du joueur
+			if dx < 90.0 and cornered:
+				_glide(p.gx - side * want, p.gy + (26.0 if gy >= p.gy else -26.0), 1.35)
+			else:
+				_glide(p.gx + side * want, p.gy if throw_cd < 40 else p.gy + slot_y_off, 0.8 if dx < 110.0 else 1.0)
+			return true
+		"hound":
+			# la meute n'attend pas son tour, mais jamais deux bonds à la fois
+			if attack_cd == 0 and not has_token and dx < 230.0 and _kairos_others(["e_hpounce", "e_lowbite"]) == 0:
+				G.tokens -= 1
+				has_token = true
+		"chemist":
+			if inside and heal_cd == 0 and not has_token:
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if e != self and e is Enemy and e.hp > 0 and e.hp < e.hp_max * 0.6 and not e.is_boss and e.state in [ST.IDLE, ST.WALK] and absf(e.gx - gx) < 280.0:
+						lock_at = Vector2(e.gx, e.gy)
+						hook_target = e
+						facing = 1 if e.gx >= gx else -1
+						heal_cd = randi_range(420, 560)
+						thrown = false
+						move_start("e_heal")
+						return true
+			if throw_cd == 0 and inside and not has_token and dx > 90.0 and dx < 330.0 and _kairos_others(["e_flask"]) == 0:
+				throw_cd = randi_range(200, 300)
+				thrown = false
+				facing = -side
+				move_start("e_flask")
+				return true
+		"flyer":
+			facing = -side
+			if inside and throw_cd == 0 and dx < 26.0 and absf(p.gy - gy) < 12.0 and gz > 40.0:
+				throw_cd = randi_range(210, 320)
+				thrown = false
+				move_start("e_bomb")
+				return true
+			if inside and attack_cd == 0 and dx > 70.0 and dx < 210.0 and absf(p.gy - gy) < 7.0 and gz > 40.0 and token_take():
+				move_start("e_dive")
+				return true
+			if throw_cd < 40:
+				_glide(p.gx, p.gy)           # elle vient à l'aplomb du joueur pour lâcher sa mine
+			else:
+				_glide(p.gx + side * 130.0, p.gy if attack_cd < 30 else p.gy + slot_y_off)
+			return true
+		"raptor":
+			facing = -side
+			if inside and throw_cd == 0 and dx < 60.0 and absf(p.gy - gy) < 16.0 and p is Player and p.gz < 20.0 and p.invuln <= 0 and _nobody_held():
+				spec = "serres"
+				spec_t = 0
+				talon_at = 0
+				victim = null
+				throw_cd = 420
+				token_release()
+				return true
+			if inside and attack_cd == 0 and throw_cd > 50 and dx > 60.0 and dx < 260.0 and _kairos_others(["e_laser"]) == 0:
+				move_start("e_laser")
+				return true
+			if throw_cd < 50:
+				_glide(p.gx, p.gy, 1.15)
+			else:
+				_glide(p.gx + side * 150.0, p.gy + slot_y_off)
+			return true
+	return false
+
+
+func _nobody_held() -> bool:
+	for o in G.game.players:
+		if is_instance_valid(o) and o.state == ST.GRABBED:
+			return false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Enemy and e.spec == "serres":
+			return false
+	return true
+
+
+## Traqueur : il s'efface dans un éclair, un second éclair annonce où il réapparaît, puis il frappe dans le dos
+func _tele_tick(p: Fighter) -> void:
+	tele_t -= 1
+	state = ST.IDLE
+	invuln = maxi(invuln, 2)
+	var el := TELE_LEN - tele_t
+	if el < 10:
+		alpha = 1.0 - el / 10.0
+	elif el < 28:
+		alpha = 0.0
+		if el == 12:
+			gx = clampf(p.gx - p.facing * 58.0, G.arena_l + 14, G.arena_r - 14)
+			gy = p.gy
+			Tech.spawn("blink", self, gx, gy + 1)      # c'est là qu'il faut frapper, ou d'où il faut s'écarter
+	else:
+		alpha = clampf((el - 28) / 10.0, 0.0, 1.0)
+		facing = 1 if p.gx >= gx else -1
+	if tele_t == 0:
+		alpha = 1.0
+		invuln = 0
+		move_start("e_rise")
+
+
+## Pendant un coup : élan, chute, tir
+func _kairos_attack() -> void:
+	var su: int = move.startup
+	var p := pick_player()
+	match move.name:
+		"e_lunge":
+			if mframe == su - 2:
+				vx = facing * 6.5
+				G.game.fx_dust(gx - facing * 12, gy)
+		"e_hpounce":
+			if mframe == su:
+				Audio.cue("slide", -4.0)
+				G.game.fx_dust(gx - facing * 24, gy)
+			if mframe >= su and mframe < su + move.active:
+				gx = clampf(gx + facing * 6.4, G.arena_l + 14, G.arena_r - 14)
+		"e_lowbite":
+			if mframe > su and mframe % 9 == 0 and mframe < su + move.active:
+				hit_list = []            # elle secoue sa prise : trois petites morsures
+		"e_exosmash":
+			if mframe == su + 1:
+				G.shake = maxf(G.shake, 7.0)
+				Audio.cue("metal", 0.0)
+				for d in [-1, 1]:
+					G.game.fx_dust(gx + d * 40, gy)
+				var wv := Projectile.new()
+				wv.wave_from(gx + facing * 60, gy, facing, self)
+				G.game.world.add_child(wv)
+		"e_missiles":
+			var k := mframe - su
+			if k >= 0 and k < 32 and k % 8 == 0:
+				# la première sur le joueur, les autres autour : il reste toujours un passage
+				var i := k / 8
+				Audio.cue("shotgun", -8.0, 0.3)
+				G.game.fx_dust(gx - facing * 20, gy)
+				if p != null:
+					var bd := G.band(p.gx, p.gy)
+					var r := Tech.spawn("rocket", self, clampf(p.gx + [0.0, 74.0, -74.0, 20.0][i], G.arena_l + 20, G.arena_r - 20), clampf(p.gy + [0.0, -16.0, 14.0, 24.0][i], bd.x + 6, bd.y - 4))
+					r.t = -10
+		"e_snipe":
+			if mframe < su - 18 and p != null:
+				gy += clampf(p.gy - gy, -0.45, 0.45)       # elle suit la cible, puis se fige avant de tirer
+			elif mframe == su + 1:
+				vx = -facing * 2.2
+		"e_flask":
+			if mframe >= su and not thrown and p != null:
+				thrown = true
+				var f := Tech.spawn("flask", self, gx + facing * 30.0, gy, 74.0)
+				f.lob(p.gx + randf_range(-10, 10), p.gy, 40.0)
+		"e_heal":
+			if mframe >= su and not thrown:
+				thrown = true
+				if is_instance_valid(hook_target):
+					var f := Tech.spawn("heal", self, gx + facing * 30.0, gy, 74.0)
+					f.ally = hook_target
+					f.lob(hook_target.gx, hook_target.gy, 34.0)
+				hook_target = null
+		"e_bomb":
+			if mframe >= su and not thrown:
+				thrown = true
+				Tech.spawn("mine", self, gx + facing * 14.0, gy + 1.0, gz + 40.0)
+		"e_dive":
+			# elle se ramasse en l'air, plonge pied en avant, puis reste un instant au ras du sol
+			if mframe <= su:
+				gz = move_toward(gz, 70.0, 0.9)
+			elif mframe <= su + move.active:
+				gx = clampf(gx + facing * 6.6, G.arena_l + 14, G.arena_r - 14)
+				gz = maxf(6.0, gz - 3.6)
+				if mframe == su + 1:
+					Audio.cue("slide", -3.0)
+			else:
+				gz = move_toward(gz, 4.0, 2.0)
+		"e_laser":
+			if mframe < su - 16 and p != null:
+				lock_at = Vector2(p.gx, p.gy)
+			elif mframe == su + 1:
+				var z := Tech.spawn("zap", self, lock_at.x, lock_at.y)
+				z.from = Vector2(gx + facing * 16.0 - lock_at.x, gy - gz - 18.0 - lock_at.y)
+
+
+## Rapace : il se place au-dessus du héros, plonge, l'emporte dans ses serres et le lâche au milieu des siens
+func _talon_tick(p: Fighter) -> void:
+	const WARN := 34
+	const DIVE := 48
+	pose = ["attack", mini(5, spec_t / 6)]
+	if talon_at == 0:
+		if spec_t <= WARN:
+			gz = move_toward(gz, 104.0, 1.4)
+			if p != null and spec_t < WARN - 8:
+				gx += clampf(p.gx - gx, -2.6, 2.6)
+				gy += clampf(p.gy - gy, -1.6, 1.6)
+			return
+		if spec_t <= DIVE:
+			gz = move_toward(gz, 62.0, 5.0)
+			var v := p as Player
+			if spec_t > WARN + 4 and v != null and absf(v.gx - gx) < 24.0 and absf(v.gy - gy) < 13.0 and v.gz < 46.0 and v.invuln <= 0 and v.state in [ST.IDLE, ST.WALK, ST.ATTACK, ST.HITSTUN, ST.JUMP, ST.LAND, ST.TAUNT]:
+				victim = v
+				talon_at = spec_t
+				v.seized_by(self)
+				Audio.cue("metal", -3.0)
+				G.shake = maxf(G.shake, 3.0)
+				talon_x = _talon_drop()
+				vstat.serres = vstat.get("serres", 0) + 1
+			return
+		# raté : il reste bas un moment, à portée de poing
+		pose = ["attack", 6 + (spec_t / 12) % 2]
+		gz = move_toward(gz, 26.0, 3.0)
+		if spec_t > DIVE + 55:
+			_talon_end(randi_range(260, 380))
+		return
+	pose = ["grab", (spec_t / 5) % 8]
+	if victim == null:
+		if spec_t > talon_at + 24:
+			_talon_end(randi_range(520, 700))
+		return
+	if not is_instance_valid(victim) or victim.state != ST.GRABBED:
+		_talon_end(randi_range(420, 560))
+		return
+	var el := spec_t - talon_at
+	gz = move_toward(gz, 172.0, 2.4)
+	if el > 26:
+		facing = 1 if talon_x >= gx else -1
+		gx = move_toward(gx, talon_x, 3.0)
+	gx += sin(spec_t * 0.8) * (0.5 + 0.12 * victim.struggle)      # plus on se débat, plus il tangue
+	victim.gx = gx
+	victim.gy = gy + 1.0
+	victim.gz = maxf(0.0, gz - 74.0)
+	if el > 60 and (absf(gx - talon_x) < 4.0 or el > 170):
+		var v := victim
+		victim = null
+		talon_at = spec_t
+		v.tossed(gy, facing)
+		G.game.fx_text(gx, gy, gz + 40.0, "LIVRAISON !", Color(0.6, 1.0, 0.6))
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != self and e is Enemy and absf(e.gx - gx) < 150.0:
+				e.attack_cd = mini(e.attack_cd, 30)
+
+
+func _talon_end(cd: int) -> void:
+	victim = null
+	spec = ""
+	pose = []
+	throw_cd = cd
+	attack_cd = maxi(attack_cd, 50)
+
+
+## Au milieu du plus gros groupe d'ennemis, sinon à l'autre bout de l'arène
+func _talon_drop() -> float:
+	var best := G.arena_l + 70.0 if gx > (G.arena_l + G.arena_r) * 0.5 else G.arena_r - 70.0
+	var top := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not (e is Enemy) or e.hp <= 0 or e.gz > 10.0 or absf(e.gx - gx) < 90.0:
+			continue
+		var n := 0
+		for o in get_tree().get_nodes_in_group("enemies"):
+			n += 1 if o != self and absf(o.gx - e.gx) < 90.0 else 0
+		if n > top:
+			top = n
+			best = e.gx
+	return clampf(best, G.arena_l + 40, G.arena_r - 40)
 
 
 # ------------------------------------------------------------------ Rail, le Roi du Tunnel
@@ -1647,6 +2043,8 @@ func _spec_tick(p: Fighter) -> void:
 			_volt_tick(p)
 		"voie":
 			_seize_tick()
+		"serres":
+			_talon_tick(p)
 		"sifflet":
 			_whistle_tick(p)
 
@@ -2132,7 +2530,7 @@ func try_dodge(p: Fighter) -> bool:
 	var cap := kind == "captain"
 	var twin := kind == "varron2"
 	var don := kind == "aurelio"
-	if not (kind == "skater" or kind == "roller" or kind == "croupier" or q or cap or twin or don) or spec != "" or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
+	if not (kind == "skater" or kind == "roller" or kind == "croupier" or kind == "tracker" or q or cap or twin or don) or spec != "" or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
 		return false
 	if p.mframe > p.move.startup or absf(p.gx - gx) > 95 or absf(p.gy - gy) > G.DEPTH_TOL + 8 or p.gz > 30:
 		return false
@@ -2143,6 +2541,8 @@ func try_dodge(p: Fighter) -> bool:
 		chance = 0.4
 	elif kind == "croupier":
 		chance = 0.5
+	elif kind == "tracker":
+		chance = 0.35
 	elif cap:
 		chance = 0.55 if rage else 0.35     # le vieux loup de mer lit les coups venir, plus encore quand il enrage
 	if randf() > chance:
@@ -2464,9 +2864,32 @@ func _draw_frames() -> void:
 		var gk := 0.5 + 0.5 * sin(spec_t * 0.3)
 		draw_arc(gc, (24.0 + 3.0 * gk) * vis_scale, 0, TAU, 28, Color(0.45, 0.85, 1.0, 0.5 + 0.4 * gk), 2.5)
 		draw_arc(gc, (30.0 + 5.0 * gk) * vis_scale, 0, TAU, 28, Color(0.45, 0.85, 1.0, 0.25 * gk), 1.5)
+	if kind == "raptor":
+		_draw_sight()
 	if state == ST.ATTACK and move != null and mframe <= move.startup and (mframe % 6) < 3:
 		draw_string(ThemeDB.fallback_font, Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
 	draw_debug_boxes()
+
+
+## Rapace : le point visé par son rayon, ou l'ombre des serres qui se resserre avant la plongée
+func _draw_sight() -> void:
+	var c := Vector2.ZERO
+	var k := 0.0
+	if state == ST.ATTACK and move != null and move.name == "e_laser" and mframe <= move.startup:
+		c = lock_at - Vector2(gx, gy)
+		k = float(mframe) / move.startup
+		draw_line(Vector2(facing * 16.0, -gz - 18.0), c, Color(1.0, 0.3, 0.2, 0.2 + 0.4 * k), 1.0)
+	elif spec == "serres" and talon_at == 0 and spec_t <= 48:
+		k = spec_t / 48.0
+	else:
+		return
+	var r := lerpf(34.0, 20.0, k)
+	for i in 4:
+		var a := i * TAU / 4.0 + spec_t * 0.05 + mframe * 0.05
+		var pts := PackedVector2Array()
+		for j in 7:
+			pts.append(c + Vector2(cos(a + j * 0.17) * r, sin(a + j * 0.17) * r * 0.4))
+		draw_polyline(pts, Color(1.0, 0.3, 0.2, 0.5 + 0.5 * k), 2.0)
 
 
 ## Reine : la chaîne qui pend du plafond jusqu'à son poing levé (elle la tire d'un coup sec)

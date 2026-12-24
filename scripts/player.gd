@@ -552,7 +552,7 @@ func _seized_tick() -> void:
 		if buf.get(k, 0) > 0:
 			buf[k] = 0
 			struggle += 1
-	if seizer == null or not is_instance_valid(seizer) or seizer.victim != self or seizer.spec != "voie" or seizer.hp <= 0:
+	if seizer == null or not is_instance_valid(seizer) or seizer.victim != self or not (seizer.spec in ["voie", "serres"]) or seizer.hp <= 0:
 		# lâché (un équipier l'a frappé) : il retombe
 		seizer = null
 		vz = 0.0
