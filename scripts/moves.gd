@@ -448,6 +448,10 @@ static func _build() -> void:
 		"e_gladius": mv(28, 5, 32, 14, {
 			"hitstun": 34, "kb": 3.0, "meter": 0, "hitstop": 8, "shake": 3.0,
 			"hb": [0, 94, 20, 84]}),
+		# Vigile : matraque électrique par-dessus le bouclier
+		"e_baton": mv(26, 5, 34, 13, {
+			"hitstun": 40, "kb": 2.6, "meter": 0, "hitstop": 9, "shake": 3.0,
+			"hb": [0, 92, 14, 90]}),
 		"e_bash": mv(24, 6, 36, 11, {"anim": "bash",
 			"launch_vz": 3.6, "launch_vx": 5.4, "meter": 0, "hitstop": 8, "shake": 4.0,
 			"hb": [0, 90, 6, 76]}),

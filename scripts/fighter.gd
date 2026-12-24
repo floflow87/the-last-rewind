@@ -54,6 +54,7 @@ uniform float hue = 0.0;
 uniform float sat = 1.0;
 uniform float val = 1.0;
 uniform bool protect_skin = false;
+uniform float copy = 0.0;
 uniform float cut_y = 100000.0;
 varying float ly;
 void vertex() { ly = VERTEX.y; }
@@ -79,6 +80,13 @@ void fragment() {
 		h.y = clamp(h.y * sat, 0.0, 1.0);
 		h.z = clamp(h.z * val, 0.0, 1.0);
 		c.rgb = hsv2rgb(h);
+	}
+	if (copy > 0.0) {
+		// copie sortie des cuves Kairos : tout vire au vert de statique, balayé de lignes
+		float l = dot(c.rgb, vec3(0.35, 0.5, 0.15));
+		vec3 g = mix(vec3(0.02, 0.12, 0.10), vec3(0.62, 1.0, 0.55), smoothstep(0.02, 0.85, l * 1.25));
+		g *= 0.9 + 0.1 * step(0.5, fract(ly * 0.25 - TIME * 3.0));
+		c.rgb = mix(c.rgb, g, copy);
 	}
 	// l'ombre (alpha faible) ne clignote pas
 	if (c.a > 0.6) { c.rgb = mix(c.rgb, vec3(1.0), flash); }

@@ -93,12 +93,19 @@ const VARIANTS := {
 	"chemist": {"base": "chemist", "name": "LABORANTIN", "hp": 70, "spd": 1.8, "cd": 1.0, "hold": 1.8},
 	"flyer":   {"base": "flyer", "name": "VOLTIGEUSE", "hp": 70, "spd": 2.4, "cd": 1.0, "hold": 1.4},
 	"raptor":  {"base": "raptor", "name": "RAPACE", "hp": 75, "spd": 2.2, "cd": 1.0, "hold": 1.4},
+	"guard":   {"base": "guard", "name": "VIGILE", "hp": 130, "spd": 1.15, "cd": 0.95},
+	# copies vertes des anciens maîtres, sorties des cuves : plus fragiles, sans leurs coups spéciaux ni leurs renforts
+	"c_captain": {"base": "captain", "name": "COPIE - CAPITAINE SEL", "hp": 210, "spd": 1.3, "cd": 0.8, "copy": true},
+	"c_varron":  {"base": "varron", "name": "COPIE - VARRON", "hp": 210, "spd": 1.45, "cd": 0.9, "copy": true},
+	"c_aurelio": {"base": "aurelio", "name": "COPIE - DON AURELIO", "hp": 200, "spd": 1.4, "cd": 0.9, "copy": true},
+	"c_rail":    {"base": "rail", "name": "COPIE - RAIL", "hp": 220, "spd": 1.6, "cd": 0.9, "copy": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.55, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
 	"boss":    {"base": "boss", "name": "MOIGNON - LE COLOSSE DE FERRAILLE", "hp": 480, "spd": 1.0, "cd": 0.65, "boss": true},
 }
 var is_boss := false
+var copy := false        # copie de cuve d'un ancien boss (Cité Kairos)
 var variant := "grunt"
 var display_name := "PILLARD"
 var cd_mul := 1.0
@@ -163,6 +170,9 @@ func setup(vk: String) -> void:
 	variant = vk
 	display_name = vd.name
 	is_boss = vd.get("boss", false)
+	copy = vd.get("copy", false)
+	if copy:
+		(material as ShaderMaterial).set_shader_parameter("copy", 0.88)
 	cd_mul = vd.get("cd", 1.0)
 	var k: String = vd.base
 	kind = k
@@ -314,6 +324,12 @@ func setup(vk: String) -> void:
 		reach = 112.0
 		atk_move = "e_trident"
 		throw_cd = randi_range(60, 150)
+	elif k == "guard":
+		reach = 74.0
+		atk_move = "e_baton"
+		body_w = 30.0
+		body_h = 80.0
+		guard_max = 3
 	elif k == "shield":
 		reach = 70.0
 		atk_move = "e_gladius"
@@ -351,6 +367,9 @@ func setup(vk: String) -> void:
 		queen = true
 		body_w = 44.0
 		body_h = 80.0
+	if copy:
+		summon_cd = 1 << 30
+		spec_cd = 1 << 30
 	guard = guard_max
 	hp = vd.hp
 	spd = vd.spd
@@ -636,12 +655,12 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "tracker", "exo", "hound", "chemist"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "guard", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "tracker", "exo", "hound", "chemist"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
 						# le Myrmillon alterne le glaive et le coup de bouclier
-						move_start(_kairos_pick(p) if kind in KAIROS else "e_bash" if kind == "shield" and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else "e_batsmash" if kind == "batter" and randf() < 0.35 else "e_hammer" if kind == "chains" and randf() < 0.45 else "e_railthrust" if kind == "rail" and randf() < 0.45 else atk_move)
+						move_start(_kairos_pick(p) if kind in KAIROS else "e_bash" if kind in ["shield", "guard"] and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else "e_batsmash" if kind == "batter" and randf() < 0.35 else "e_hammer" if kind == "chains" and randf() < 0.45 else "e_railthrust" if kind == "rail" and randf() < 0.45 else atk_move)
 						combo_n = 0
 						if atk_move == "e_saw":
 							qstat.scie += 1
@@ -1092,7 +1111,7 @@ func _captain_tick(p: Fighter) -> bool:
 	var dx := absf(p.gx - gx)
 	var dy := absf(p.gy - gy)
 	var foes := get_tree().get_nodes_in_group("enemies").size()
-	if not rage and hp < hp_max * 0.5:
+	if not rage and not copy and hp < hp_max * 0.5:
 		# à mi-vie, le vieux loup de mer voit rouge : plus rapide, coups plus rapprochés
 		rage = true
 		spd *= 1.2
@@ -1165,7 +1184,7 @@ func _varron_tick(p: Fighter) -> bool:
 			summon_cd = maxi(summon_cd, 900)
 			_loose_lions()
 		return true
-	if kind == "varron" and hp < hp_max * 0.5:
+	if kind == "varron" and not copy and hp < hp_max * 0.5:
 		rage_t = RAGE_LEN
 		if p != null:
 			facing = 1 if p.gx >= gx else -1
@@ -1236,7 +1255,7 @@ func _aurelio_tick(p: Fighter) -> bool:
 		if order_t == ORDER_LEN / 2:
 			_summon()
 		return true
-	if kind == "aurelio" and hp < hp_max * 0.5:
+	if kind == "aurelio" and not copy and hp < hp_max * 0.5:
 		rage_t = RAGE_LEN
 		if p != null:
 			facing = 1 if p.gx >= gx else -1
@@ -1728,7 +1747,7 @@ func _rail_tick(p: Fighter) -> bool:
 			spec_cd = 20
 			spec_last = "sifflet"      # il commence par électriser le sol
 		return true
-	if not rage and hp < hp_max * 0.5:
+	if not rage and not copy and hp < hp_max * 0.5:
 		rage = true
 		rage_t = RAGE_LEN
 		spd *= 1.25
@@ -2289,6 +2308,12 @@ func _shield_stops(att: Fighter, m: Dictionary, heavy: bool) -> bool:
 		state = ST.HITSTUN
 		stun = 55
 		vx = -facing * 2.0
+		if kind == "guard":
+			# le bouclier d'énergie éclate ; il lui faut un moment pour le rallumer
+			stun = 95
+			guard_cd = 110
+			for i in 6:
+				G.game.fx_spark(gx + facing * (24.0 + (i % 3) * 7.0), gy + 1, 20.0 + i * 12.0, i % 2 == 0, self)
 		G.shake = maxf(G.shake, 3.0)
 		G.game.fx_text(gx, gy - 4, 70, "GARDE BRISÉE !", Color(1.0, 0.85, 0.35))
 	return true
@@ -2807,7 +2832,7 @@ func _current_frame() -> Array:
 					i = p1 + int(float(mframe - su - ac) / move.recovery * (n - p1))
 				return [an, clampi(i, 0, n - 1)]
 		ST.HITSTUN:
-			return _fr("hurt", anim_t, false)
+			return _fr("broken" if kind == "guard" and guard <= 0 else "hurt", anim_t, false)
 		ST.GRABBED:
 			# tenu : plié par la prise ; il gigote de plus en plus avant de s'arracher
 			var gi: int = grabber.grab_idle if grabber != null and is_instance_valid(grabber) and "grab_idle" in grabber else 0

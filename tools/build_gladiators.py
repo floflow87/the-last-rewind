@@ -18,7 +18,18 @@ def R(a, b, s=1):
 
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
-# Cité Kairos (480p agrandies, fond magenta). Le Vigile et la marche de l'Exo attendent des clips non recadrés
+# Cité Kairos (480p agrandies, fond magenta)
+"guard": {"scale": 0.292, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "vigile_1", "f": R(0, 40, 4), "fps": 7, "loop": True},
+    "walk": {"v": "vigile_1", "f": R(42, 76, 2), "fps": 14, "loop": True},
+    "bash": {"v": "vigile_2", "f": [2, 4, 5, 6, 8, 12, 16, 18, 19, 20, 22, 26, 32, 40, 47, 48, 49, 50], "fps": 14, "phases": [8, 11]},
+    "attack": {"v": "vigile_2", "f": [50, 51, 52, 53, 54, 58, 62, 64, 65, 66, 68, 72, 78, 84, 85, 86, 88, 92], "fps": 14, "phases": [8, 11]},
+    "block": {"v": "vigile_2", "f": [0, 2, 4, 5, 6, 8, 10], "fps": 14},
+    "hurt": {"v": "vigile_3", "k": 0.74, "f": [2, 4, 6], "fps": 14},
+    "broken": {"v": "vigile_3", "k": 0.74, "f": [8, 10, 14, 18], "fps": 10},
+    "airborne": {"v": "vigile_3", "k": 0.74, "follow": True, "lift": 140, "f": [19, 20, 22, 26, 30, 33, 35], "fps": 12},
+    "knockdown": {"v": "vigile_3", "k": 0.74, "follow": True, "f": [36, 37, 38, 40, 44], "fps": 14},
+    "getup": {"v": "vigile_3", "k": 0.74, "follow": True, "f": [64, 66, 70, 72, 73, 74, 76, 78, 80, 84, 85, 86, 88, 92], "fps": 14}}},
 "tracker": {"scale": 0.2, "dir": "anims_kairos", "key": "magenta", "anims": {
     "idle": {"v": "traqueur_1", "f": R(0, 60, 5), "fps": 8, "loop": True},
     "walk": {"v": "traqueur_1", "x": "body", "f": R(66, 77), "fps": 20, "loop": True},
@@ -30,8 +41,7 @@ CFG = {
     "getup": {"v": "traqueur_3", "follow": True, "f": [64, 66, 68, 70, 72, 73, 74, 76, 78, 80, 81, 84], "fps": 14}}},
 "exo": {"scale": 0.265, "dir": "anims_kairos", "key": "magenta", "anims": {
     "idle": {"v": "exo_2", "ref": 56, "f": [54, 56, 58, 60, 62, 60, 58, 56], "fps": 6, "loop": True},
-    # provisoire : exo_1 (la marche) est recadré par la vidéo, il glisse sur place en attendant
-    "walk": {"v": "exo_2", "ref": 56, "f": [54, 58, 62, 64, 62, 58], "fps": 9, "loop": True},
+    "walk": {"v": "exo_1", "k": 1.351, "ref": 0, "f": R(46, 75, 2), "fps": 12, "loop": True},
     "attack": {"v": "exo_2", "f": [1, 2, 3, 4, 5, 6, 10, 16, 22, 24, 25, 26, 28, 32, 40, 48, 49, 50, 51, 52], "fps": 14, "phases": [10, 13]},
     "missiles": {"v": "exo_2", "ref": 56, "f": [62, 64, 65, 66, 67, 68, 70, 74, 78, 82, 86, 88, 89, 90, 92], "fps": 14, "phases": [6, 11]},
     "hurt": {"v": "exo_3", "f": [2, 6, 10], "fps": 14},

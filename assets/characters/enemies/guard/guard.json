@@ -1,0 +1,142 @@
+{
+ "anims": {
+  "idle": {
+   "file": "guard_idle.png",
+   "frames": 10,
+   "w": 92,
+   "h": 92,
+   "origin": [
+    49,
+    91
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "guard_walk.png",
+   "frames": 17,
+   "w": 92,
+   "h": 95,
+   "origin": [
+    49,
+    94
+   ],
+   "fps": 14,
+   "loop": true,
+   "res": 3
+  },
+  "bash": {
+   "file": "guard_bash.png",
+   "frames": 18,
+   "w": 135,
+   "h": 105,
+   "origin": [
+    51,
+    104
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "attack": {
+   "file": "guard_attack.png",
+   "frames": 18,
+   "w": 128,
+   "h": 102,
+   "origin": [
+    49,
+    100
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "block": {
+   "file": "guard_block.png",
+   "frames": 7,
+   "w": 94,
+   "h": 105,
+   "origin": [
+    51,
+    104
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "hurt": {
+   "file": "guard_hurt.png",
+   "frames": 3,
+   "w": 80,
+   "h": 98,
+   "origin": [
+    43,
+    97
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "broken": {
+   "file": "guard_broken.png",
+   "frames": 4,
+   "w": 73,
+   "h": 96,
+   "origin": [
+    43,
+    95
+   ],
+   "fps": 10,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "guard_airborne.png",
+   "frames": 7,
+   "w": 93,
+   "h": 83,
+   "origin": [
+    37,
+    72
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "guard_knockdown.png",
+   "frames": 5,
+   "w": 93,
+   "h": 68,
+   "origin": [
+    40,
+    60
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "guard_getup.png",
+   "frames": 14,
+   "w": 100,
+   "h": 88,
+   "origin": [
+    40,
+    81
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

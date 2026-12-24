@@ -376,5 +376,14 @@
    52,
    78
   ]
+ },
+ "guard": {
+  "file": "guard/guard_idle.png",
+  "w": 92,
+  "h": 92,
+  "origin": [
+   49,
+   91
+  ]
  }
 }

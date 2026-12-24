@@ -15,14 +15,14 @@
   },
   "walk": {
    "file": "exo_walk.png",
-   "frames": 6,
-   "w": 110,
-   "h": 110,
+   "frames": 15,
+   "w": 133,
+   "h": 113,
    "origin": [
-    54,
-    108
+    60,
+    111
    ],
-   "fps": 9,
+   "fps": 12,
    "loop": true,
    "res": 3
   },
