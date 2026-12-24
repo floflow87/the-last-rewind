@@ -604,7 +604,7 @@ func _physics_process(_d: float) -> void:
 					var tr: Trains = G.game.trains
 					if tr != null:
 						# une rame est annoncée : presque tous dégagent la voie ; les têtes brûlées s'attardent
-						if tr.danger(gx, gy) and get_instance_id() % 5 != 0:
+						if tr.danger(gx, gy) and get_instance_id() / 7 % 3 != 0:
 							tx = gx
 							ty = tr.safe_y(gx, gy)
 						elif not has_token or tr.danger(gx, ty):

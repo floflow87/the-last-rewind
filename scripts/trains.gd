@@ -148,7 +148,7 @@ func _smash_player(p: Player, tk: Dictionary) -> void:
 	G.shake = maxf(G.shake, 9.0)
 	Audio.hit(2, p, true, false, true, "")
 	G.game.fx_spark(p.gx, p.gy + 1, 40, true, p)
-	G.game.fx_text(p.gx, p.gy - 50, 80, "UNE VIE PERDUE !", G.C_DANGER, true)
+	G.game.fx_text(clampf(p.gx, G.game.cam_x + 90.0, G.game.cam_x + G.GAME_W - 90.0), p.gy - 50, 80, "UNE VIE PERDUE !", G.C_DANGER, true)
 	if G.demo:
 		print("[rame] un héros emporté en x=%d" % int(p.gx))
 

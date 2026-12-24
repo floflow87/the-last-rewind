@@ -20,7 +20,7 @@ UP = 126                                # niveau aérien (quai, toit, dépôt)
 X1, X2, X3, X4, X5, X6, X7, X8 = 1500, 1800, 3900, 4760, 5500, 5980, 6240, 7520
 A = dict(x0=0, x1=X1, top=246, h=BAND)
 S = dict(x0=X1, x1=X2, top=246, h=BAND, rise=-120)
-Q = dict(x0=X2, x1=X3, top=ST, h=SH, cam_dy=40)
+Q = dict(x0=X2, x1=X3, top=ST, h=SH, cam_dy=52)
 B = dict(x0=X3, x1=X5, top=366, h=BAND)
 U = dict(x0=X5, x1=X6, top=366, h=BAND, rise=366 - UP)
 P = dict(x0=X6, x1=X7, top=UP, h=BAND, cam_dy=20)

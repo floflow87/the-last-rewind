@@ -76,7 +76,7 @@ const MARIUS_BRIEF := {
 	"basport": "Le Bas-Port, les années 50. La Marée Noire tient les quais, et le brouillard couvre tout le reste.",
 	"jardins": "Les Jardins Suspendus. Les Fils de l'Arène se battent pour la foule. Ne leur offre pas le spectacle.",
 	"dore": "Le Quartier Doré, les années 30. La Maison Valcroze achète tout ce qui brille, les Égarés compris.",
-	"metro": "Le Métro, New York, 1983. Les Rois du Tunnel règnent sur les quais. Quand la cloche sonne, quitte la voie : la rame ne s'arrête pour personne.",
+	"metro": "Le Métro, New York, 1983. Les Rois du Tunnel. Quand ça gronde, quitte la voie !",
 	"kairos": "La Cité Kairos, 2080. Le Consortium a voulu dompter le temps. On voit où ça nous a menés.",
 	"coeur": "Le Cœur, hors du temps. Le Pendule y bat la mesure. Personne n'en est revenu pour me raconter.",
 }
@@ -2438,7 +2438,7 @@ func _draw_booth() -> void:
 	for i in FILMS.size():
 		var f: Dictionary = FILMS[i]
 		var got: bool = G.reels.has(f.id)
-		var row := Rect2(r.position.x + 12, r.position.y + 84 + i * 26, r.size.x - 24, 23)
+		var row := Rect2(r.position.x + 12, r.position.y + 83 + i * 23, r.size.x - 24, 21.5)
 		var sel := i == bsel
 		_round_rect(row, Color(0.12, 0.09, 0.22, 0.95) if sel else Color(0.08, 0.06, 0.15, 0.8), 3)
 		if sel:
