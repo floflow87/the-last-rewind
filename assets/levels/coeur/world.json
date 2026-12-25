@@ -1,0 +1,619 @@
+{
+ "music": "map1",
+ "no_rats": true,
+ "void_text": "HORS DE L'IMAGE !",
+ "regions": [
+  {
+   "x0": 0,
+   "x1": 4530,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 4530,
+   "x1": 6390,
+   "top": 246,
+   "h": 104,
+   "cam_dy": 24,
+   "void": true
+  },
+  {
+   "x0": 6390,
+   "x1": 15327,
+   "top": 246,
+   "h": 104
+  },
+  {
+   "x0": 15327,
+   "x1": 17727,
+   "top": 246,
+   "h": 104,
+   "rise": 300,
+   "cam_dy": 26
+  },
+  {
+   "x0": 17727,
+   "x1": 19041,
+   "top": -54,
+   "h": 104
+  }
+ ],
+ "interiors": [
+  [
+   0,
+   19041
+  ]
+ ],
+ "waves": [
+  {
+   "trigger": 330,
+   "list": [
+    "extra",
+    "usher",
+    "extra"
+   ]
+  },
+  {
+   "trigger": 980,
+   "list": [
+    "usher",
+    "extra",
+    "stunt",
+    "extra"
+   ]
+  },
+  {
+   "trigger": 1640,
+   "list": [
+    "extra",
+    "usher",
+    "stunt",
+    "extra",
+    "usher"
+   ]
+  },
+  {
+   "trigger": 2160,
+   "list": [
+    "extra",
+    "extra",
+    "stunt"
+   ]
+  },
+  {
+   "trigger": 2860,
+   "list": [
+    "extra",
+    "camera",
+    "extra",
+    "stunt"
+   ]
+  },
+  {
+   "trigger": 3610,
+   "list": [
+    "camera",
+    "extra",
+    "stunt",
+    "extra",
+    "extra"
+   ]
+  },
+  {
+   "trigger": 4860,
+   "list": [
+    "reeler",
+    "stunt",
+    "extra"
+   ]
+  },
+  {
+   "trigger": 5710,
+   "list": [
+    "reeler",
+    "usher",
+    "stunt",
+    "reeler"
+   ]
+  },
+  {
+   "trigger": 6690,
+   "list": [
+    "automat",
+    "extra",
+    "automat"
+   ]
+  },
+  {
+   "trigger": 7440,
+   "list": [
+    "clocker",
+    "automat",
+    "usher",
+    "automat"
+   ]
+  },
+  {
+   "trigger": 8240,
+   "list": [
+    "automat",
+    "clocker",
+    "reeler",
+    "camera"
+   ]
+  },
+  {
+   "trigger": 9362,
+   "list": [
+    "counter",
+    "clocker",
+    "reeler"
+   ]
+  },
+  {
+   "trigger": 10182,
+   "list": [
+    "automat",
+    "stunt",
+    "counter",
+    "clocker",
+    "reeler"
+   ]
+  },
+  {
+   "trigger": 11002,
+   "list": [
+    "reeler",
+    "camera",
+    "automat",
+    "stunt",
+    "reeler"
+   ]
+  },
+  {
+   "trigger": 12407,
+   "list": [
+    "editor"
+   ],
+   "lock": 12207
+  },
+  {
+   "trigger": 13147,
+   "list": [
+    "usher",
+    "stunt",
+    "camera",
+    "extra"
+   ]
+  },
+  {
+   "trigger": 13897,
+   "list": [
+    "stunt",
+    "automat",
+    "extra",
+    "clocker",
+    "stunt"
+   ]
+  },
+  {
+   "trigger": 14647,
+   "list": [
+    "counter",
+    "camera",
+    "reeler",
+    "usher",
+    "stunt"
+   ]
+  },
+  {
+   "trigger": 15747,
+   "list": [
+    "automat",
+    "extra",
+    "reeler"
+   ]
+  },
+  {
+   "trigger": 16527,
+   "list": [
+    "counter",
+    "clocker",
+    "stunt",
+    "camera"
+   ]
+  },
+  {
+   "trigger": 17277,
+   "list": [
+    "reeler",
+    "automat",
+    "usher",
+    "stunt",
+    "clocker"
+   ]
+  },
+  {
+   "trigger": 18027,
+   "list": [
+    "counter",
+    "camera",
+    "clocker",
+    "automat",
+    "stunt",
+    "reeler",
+    "usher",
+    "counter"
+   ]
+  },
+  {
+   "trigger": 18604,
+   "list": [
+    "marius"
+   ],
+   "lock": 18384
+  }
+ ],
+ "kairos": {},
+ "coeur": {
+  "nb": [
+   1860,
+   4530
+  ],
+  "cards": {
+   "3": "« Des figurants !\nIls jouent toujours la même scène. »",
+   "4": "« On tourne !\nNe regardez pas la caméra. »",
+   "5": "« Le film saute.\nQuelqu'un coupe dans la pellicule. »"
+  },
+  "vide": [
+   [
+    4530,
+    6390
+   ]
+  ],
+  "holes": [
+   [
+    4624.1,
+    4757.6,
+    4744.7,
+    4604.1
+   ],
+   [
+    4911.2,
+    5051.2,
+    5052.4,
+    4909.4
+   ],
+   [
+    5202.4,
+    5338.8,
+    5353.5,
+    5212.4
+   ],
+   [
+    6102.4,
+    6235.9,
+    6255.9,
+    6115.3
+   ],
+   [
+    5808.8,
+    5948.8,
+    5950.6,
+    5807.6
+   ],
+   [
+    5521.2,
+    5657.6,
+    5647.6,
+    5506.5
+   ]
+  ],
+  "hy": [
+   264.9,
+   334.3
+  ],
+  "gears": [
+   [
+    9362,
+    300,
+    1
+   ],
+   [
+    10182,
+    300,
+    -1
+   ],
+   [
+    11002,
+    300,
+    1
+   ]
+  ],
+  "dream": [
+   11564,
+   12207
+  ],
+  "lines": [
+   [
+    11624,
+    "« Papa ! La séance va commencer ! »"
+   ],
+   [
+    11814,
+    "Tous les dimanches, ils venaient ici."
+   ],
+   [
+    11994,
+    "Son ciré jaune est resté au portemanteau."
+   ]
+  ],
+  "flip": [
+   16,
+   17
+  ],
+  "pends": [
+   [
+    15747,
+    0
+   ],
+   [
+    16527,
+    1
+   ],
+   [
+    17277,
+    0
+   ]
+  ],
+  "stages": [
+   [
+    12,
+    15,
+    [
+     "editor"
+    ]
+   ],
+   [
+    20,
+    99,
+    [
+     "marius"
+    ]
+   ]
+  ],
+  "checkpoint": 15,
+  "cp_x": 12887,
+  "last": 22,
+  "end_x": 18384
+ },
+ "bars": [
+  [
+   1500,
+   300
+  ],
+  [
+   6590,
+   306
+  ],
+  [
+   17427,
+   44
+  ]
+ ],
+ "props": [
+  [
+   180,
+   336,
+   "coeur_popcorn",
+   ""
+  ],
+  [
+   560,
+   264,
+   "coeur_bobines",
+   "can"
+  ],
+  [
+   860,
+   338,
+   "coeur_fauteuils",
+   ""
+  ],
+  [
+   1210,
+   264,
+   "coeur_popcorn",
+   "chicken"
+  ],
+  [
+   1500,
+   338,
+   "coeur_bobines",
+   ""
+  ],
+  [
+   1840,
+   264,
+   "coeur_projecteur",
+   "can"
+  ],
+  [
+   2040,
+   338,
+   "coeur_bobines",
+   ""
+  ],
+  [
+   2560,
+   264,
+   "coeur_projecteur",
+   "chicken"
+  ],
+  [
+   3040,
+   338,
+   "coeur_horloge",
+   ""
+  ],
+  [
+   3460,
+   264,
+   "coeur_bobines",
+   "can"
+  ],
+  [
+   4160,
+   338,
+   "coeur_projecteur",
+   "chicken"
+  ],
+  [
+   6530,
+   338,
+   "coeur_bobines",
+   "can"
+  ],
+  [
+   6930,
+   264,
+   "coeur_etabli",
+   ""
+  ],
+  [
+   7290,
+   338,
+   "coeur_mannequin",
+   "chicken"
+  ],
+  [
+   7870,
+   338,
+   "coeur_etabli",
+   "can"
+  ],
+  [
+   8490,
+   264,
+   "coeur_mannequin",
+   ""
+  ],
+  [
+   8770,
+   338,
+   "coeur_horloge",
+   "chicken"
+  ],
+  [
+   9062,
+   264,
+   "coeur_mannequin",
+   "can"
+  ],
+  [
+   9782,
+   338,
+   "coeur_horloge",
+   "chicken"
+  ],
+  [
+   10582,
+   264,
+   "coeur_bobines",
+   ""
+  ],
+  [
+   11362,
+   338,
+   "coeur_horloge",
+   "can"
+  ],
+  [
+   12767,
+   260,
+   "coeur_bobines",
+   "chicken"
+  ],
+  [
+   13047,
+   338,
+   "coeur_fauteuils",
+   ""
+  ],
+  [
+   13607,
+   264,
+   "coeur_horloge",
+   "chicken"
+  ],
+  [
+   14347,
+   338,
+   "coeur_popcorn",
+   "can"
+  ],
+  [
+   15107,
+   264,
+   "coeur_horloge",
+   ""
+  ],
+  [
+   15287,
+   338,
+   "coeur_popcorn",
+   "chicken"
+  ],
+  [
+   15507,
+   314,
+   "coeur_bobines",
+   ""
+  ],
+  [
+   16147,
+   162,
+   "coeur_mannequin",
+   "can"
+  ],
+  [
+   16887,
+   141,
+   "coeur_etabli",
+   ""
+  ],
+  [
+   17607,
+   -21,
+   "coeur_mannequin",
+   "chicken"
+  ],
+  [
+   17817,
+   38,
+   "coeur_horloge",
+   "chicken"
+  ],
+  [
+   18287,
+   -36,
+   "coeur_bobines",
+   "chicken"
+  ]
+ ],
+ "wrecks": [],
+ "rat_nests": [],
+ "zone_names": {
+  "90_pala": "LE PALADIUM",
+  "91_muet": "LE FILM MUET",
+  "92_film": "LA PELLICULE",
+  "93_atelier": "L'ATELIER DE L'INVENTEUR",
+  "94_roues": "LE GRAND ENGRENAGE",
+  "95_souv": "UN DIMANCHE AU CINÉMA",
+  "96_int_mont": "LA SALLE DE MONTAGE",
+  "97_ville": "LA VILLE RENVERSÉE",
+  "98_puits": "LE PUITS DU BALANCIER",
+  "99_anti": "LE SEUIL",
+  "9a_int_coeur": "LE CŒUR"
+ }
+}

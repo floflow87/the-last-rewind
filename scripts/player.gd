@@ -279,6 +279,8 @@ func input_update(freeze: bool) -> void:
 	var h := _held()
 	in_x = (1 if h.right else 0) - (1 if h.left else 0)
 	in_y = (1 if h.down else 0) - (1 if h.up else 0)
+	if G.flip < 0.0 and not bot and not G.demo:
+		in_y = -in_y           # écran renversé : le stick suit ce que l'on voit
 	var dec := 0 if freeze else 1
 	for k in buf:
 		var pressed: bool = h.get(k, false) and not prev_held.get(k, false)

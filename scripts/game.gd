@@ -153,9 +153,9 @@ func _ready() -> void:
 	if not lifts.is_empty():
 		lift = lifts[0]
 	if not training and wdata.has("kairos"):
-		kairos = Kairos.new()
+		kairos = Coeur.new() if wdata.has("coeur") else Kairos.new()
 		ground_fx.add_child(kairos)
-		kairos.setup(wdata.kairos, LVL, lvl_res, bg, world)
+		kairos.setup(wdata.coeur if wdata.has("coeur") else wdata.kairos, LVL, lvl_res, bg, world)
 		bg.move_child(kairos.city, parallax.size())
 	if not training and wdata.has("tracks"):
 		trains = Trains.new()
@@ -1575,6 +1575,8 @@ func _apply_cam() -> void:
 		s = Vector2(randf_range(-G.shake, G.shake), randf_range(-G.shake, G.shake) * 0.6)
 		G.shake = maxf(0, G.shake - 0.5)
 	cam.position = Vector2(roundf(cam_x + s.x), roundf(cam_y + s.y))
+	if kairos != null:
+		kairos.frame_cam(cam)
 	# parallaxe : chaque couche avance à sa vitesse
 	for l in parallax:
 		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
@@ -2589,7 +2591,7 @@ func _physics_process(_d: float) -> void:
 					# plus que des Plongeurs : ils sortent en dernier, 5 s après le dernier renfort
 					spawn_enemy(spawn_queue.pop_front())
 				spawn_timer = maxi(20, 45 - 8 * (_coop_n() - 1))     # coop : les renforts arrivent plus vite
-		elif get_tree().get_nodes_in_group("enemies").is_empty() and (lift == null or not lift.riding):
+		elif get_tree().get_nodes_in_group("enemies").is_empty() and (lift == null or not lift.riding) and (kairos == null or kairos.may_end()):
 			locked = false
 			wave_i += 1
 			go_timer = 150

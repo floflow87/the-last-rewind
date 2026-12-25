@@ -20,6 +20,7 @@ const STAGES := [
 	[13, 17, ["regent"]],
 	[20, 99, ["patron"]]]
 
+var stages: Array = STAGES
 var stage := {}                  # étape -> chemins encore en lecture
 var d := {}
 var tex := {}
@@ -66,6 +67,16 @@ func setup(data: Dictionary, lvl: String, r: float, bg: Node2D, world: Node2D) -
 			_post("pylone_laser", float(l[0]), float(d.laser_top) + y, world)
 	_foe = Enemy.new()
 	_foe.setup("guard")
+
+
+## Le Cœur attend le choix du joueur avant de se terminer ; ici, rien n'attend
+func may_end() -> bool:
+	return true
+
+
+## Dernier mot sur la caméra (la ville renversée du Cœur)
+func frame_cam(_cam: Camera2D) -> void:
+	pass
 
 
 func _exit_tree() -> void:
@@ -127,8 +138,8 @@ func _seen(x0: float, x1: float) -> bool:
 # ------------------------------------------------------------------ mémoire
 func _load_tick() -> void:
 	var w: int = G.game.wave_i
-	for i in STAGES.size():
-		var st: Array = STAGES[i]
+	for i in stages.size():
+		var st: Array = stages[i]
 		if w >= st[0] and w < st[1]:
 			if not stage.has(i):
 				stage[i] = []

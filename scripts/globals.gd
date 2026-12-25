@@ -116,6 +116,7 @@ func band(x: float, y: float) -> Vector2:
 
 enum ST { IDLE, WALK, JUMP, ATTACK, HITSTUN, AIRBORNE, KNOCKDOWN, GETUP, TAUNT, DODGE, LAND, DEAD, PICKUP, GRAB, GRABBED }
 
+var flip := 1.0             # -1 : l'écran est renversé (Le Cœur) ; haut et bas de la manette suivent l'image
 var grav := GRAV            # pesanteur du moment (faible dans la colonne Kairos)
 var checkpoint := {}        # point de reprise des longs mondes : {world, x}
 var level_w := 2572
@@ -501,6 +502,16 @@ func mark_world_done(id: String) -> void:
 	if id == LAST_WORLD:                      # histoire terminée : la dernière bobine, celle de Marius, se débloque
 		reels[id] = true
 		cf.set_value("bobines", id, true)
+	cf.save(SAVE_PATH)
+
+
+## Fin choisie au bout du Cœur : "rembobiner" ou "arreter"
+func save_ending(k: String) -> void:
+	if game != null and game.player != null and demo:
+		return
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	cf.set_value("fins", k, true)
 	cf.save(SAVE_PATH)
 
 

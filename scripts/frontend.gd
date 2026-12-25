@@ -42,7 +42,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_kairos.png", "ready": true,
 		"pal": [Color("f2e6c8"), Color("0b2a33"), Color("7ee04a")]},
 	{"id": "coeur", "n": "LE CŒUR", "era": "HORS DU TEMPS", "faction": "Le Pendule",
-		"img": "res://assets/ui/world_coeur.png",
+		"img": "res://assets/ui/world_coeur.png", "ready": true,
 		"pal": [Color("F6B74A"), Color("07060c"), Color("3DE0D0")]},
 ]
 const HEROES := [

@@ -280,6 +280,8 @@ func _draw() -> void:
 		"text":
 			var a := minf(1.0, life / 15.0)
 			var f := ThemeDB.fallback_font
+			if G.flip < 0.0:
+				draw_set_transform(Vector2(0, c.y * 2.0), 0.0, Vector2(1, -1))      # écran renversé : le texte reste lisible
 			if big:
 				# annonce grave (vie perdue) : grande, claire et cernée de noir
 				draw_string_outline(f, c + Vector2(-230, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 460, 19, 6, Color(0.05, 0.02, 0.04, a))
