@@ -121,7 +121,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ entrées
 func _held() -> Dictionary:
 	if G.demo or bot:
-		return _demo_held()
+		return _vitrine(_demo_held())
 	if G.game != null and G.game.combo_script.size() > 0 and pidx == 0:
 		# banc de test : touches scriptées (a = attaque, j = saut, d = bas), tenues 3 images
 		var h0 := {"left": false, "right": false, "up": false, "down": false, "attack": false,
@@ -185,6 +185,25 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_LEFT) > 0.5      # L2 : courir
 		h.grab = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5    # R2 : saisir l'ennemi à portée
 		h.ultra = h.get("ultra", false) or (h.run and h.grab)              # L2 + R2 : ULTRA (3 jauges pleines)
+	return h
+
+
+## Banc --ultra=N : le joueur N lance son ULTRA après quatre secondes ; les autres partent avec leurs jauges pleines
+func _vitrine(h: Dictionary) -> Dictionary:
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--ultra="):
+			continue
+		var mine: bool = pidx == int(a.trim_prefix("--ultra="))
+		if demo_frame == 1 and not mine:
+			meter = G.METER_MAX
+		if mine and demo_frame > 240 and not has_meta("vitrine"):
+			if G.game.ultra_t > 0:
+				set_meta("vitrine", true)
+				continue
+			meter = G.METER_MAX
+			for k in h:
+				h[k] = false
+			h.ultra = demo_frame % 4 < 2
 	return h
 
 

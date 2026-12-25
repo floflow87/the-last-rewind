@@ -209,6 +209,14 @@ func init_slots() -> void:
 	while bots < coop_bots and slots.size() < MAX_PLAYERS:
 		# comme en vraie coop, chacun son Égaré : le premier jouable encore libre
 		var bh := hero
+		var duo := ""
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--duo="):
+				duo = a.trim_prefix("--duo=")      # banc : le héros du deuxième joueur
+		if HEROES.has(duo) and HEROES[duo].ready and not slots.any(func(sl): return sl.hero == duo):
+			slots.append({"dev": -10 - slots.size(), "hero": duo, "bot": true})
+			bots += 1
+			continue
 		for id in HEROES:
 			if HEROES[id].ready and not slots.any(func(sl): return sl.hero == id):
 				bh = id
