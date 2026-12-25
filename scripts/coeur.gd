@@ -31,6 +31,7 @@ const SEUIL_T := 215
 
 var old: Sprite2D = null         # le vieux Marius, au seuil
 var seuil_t := -1
+var seuil_next := false
 var card_who := ""
 var layer: CanvasLayer
 var grey: ColorRect
@@ -375,6 +376,11 @@ func _dream_tick() -> void:
 
 
 # ------------------------------------------------------------------ le seuil
+## Vrai tant que le vieux Marius parle : les héros sont immobiles, attaque = réplique suivante
+func talking() -> bool:
+	return seuil_t >= 0 and seuil_t < SEUIL.size() * SEUIL_T
+
+
 ## Le vieux projectionniste, celui du Paladium, explique qui se bat derrière la porte. On ne passe pas avant la fin ;
 ## le bouton d'attaque fait avancer.
 func _seuil_tick() -> void:
@@ -383,7 +389,7 @@ func _seuil_tick() -> void:
 	var x0 := float(d.seuil[0])
 	var x1 := float(d.seuil[1])
 	var hero = G.game.player
-	if old == null and seuil_t < 0 and hero.gx > x0 and hero.gx < x1 and not G.game.locked and G.game.wave_i == int(d.last):
+	if old == null and seuil_t < 0 and hero.gx > x1 - 360.0 and hero.gx < x1 and not G.game.locked and G.game.wave_i == int(d.last):
 		old = Sprite2D.new()
 		var im := (load("res://assets/ui/marius_full.png") as Texture2D).get_image()
 		if im.is_compressed():
@@ -395,7 +401,7 @@ func _seuil_tick() -> void:
 		old.offset = Vector2(-im.get_width() * 0.5, -316.0)
 		old.flip_h = true
 		old.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		var ox := x1 - 150.0
+		var ox := clampf(hero.gx + 100.0, x1 - 260.0, x1 - 50.0)      # toujours devant le joueur, où qu'il ait fini le combat
 		old.position = Vector2(ox, roundf(G.band(ox, hero.gy).x + 16.0))
 		G.game.world.add_child(old)
 	if old == null or not is_instance_valid(old):
@@ -408,14 +414,18 @@ func _seuil_tick() -> void:
 		if at == 0:
 			card = SEUIL[seuil_t / SEUIL_T]
 			card_who = "LE VIEUX MARIUS"
-			card_t = SEUIL_T
+			card_t = SEUIL_T + (30 if seuil_t < SEUIL_T * (SEUIL.size() - 1) else 0)     # la bulle reste affichée d'une phrase à l'autre
 		seuil_t += 1
-		if at > 45 and G.game.players.any(func(p): return is_instance_valid(p) and not p.bot and p.buf.attack > 0):
+		if at > 45 and seuil_next:
 			seuil_t = (seuil_t / SEUIL_T + 1) * SEUIL_T
-		for p in G.game.players:
+		seuil_next = false
+		for p in G.game.players:                 # tout le monde s'arrête et l'écoute
 			if is_instance_valid(p):
-				p.gx = minf(p.gx, x1 - 200.0)
-		old.modulate.a = clampf(seuil_t / 30.0, 0.0, 1.0) * (0.0 if at < 3 and seuil_t > 6 else 1.0)          # l'image du vieux film tremble un peu
+				p.running = false
+				if p.state in [G.ST.IDLE, G.ST.WALK]:
+					p.vx = 0.0
+					p.facing = 1 if old.position.x >= p.gx else -1
+		old.modulate.a = clampf(seuil_t / 30.0, 0.0, 1.0)
 	else:
 		seuil_t += 1
 		var k := (seuil_t - n) / 50.0                                     # il s'efface comme une image surexposée

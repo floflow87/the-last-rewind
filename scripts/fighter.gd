@@ -462,6 +462,8 @@ func sync_node() -> void:
 
 # ------------------------------------------------------------------ dessin commun
 func draw_shadow(scale_w: float = 1.0) -> void:
+	if rotation != 0.0:              # collé à la boule de Mary : plus d'ombre au sol
+		return
 	if fall_on:
 		return
 	# l'ombre reste au sol (y) : c'est ce qui donne la lecture de la hauteur

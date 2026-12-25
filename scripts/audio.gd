@@ -98,6 +98,10 @@ func _scan_cues(dir: String) -> void:
 			key = "food"
 		elif "eclat" in n:
 			key = "eclat"
+		elif "verre" in n or "glass" in n:
+			key = "glass"              # vitre brisée
+		elif "tornade" in n:
+			key = "wind"
 		elif "footstep" in n or "pas_" in n or "step" in n:
 			key = "step_water" if ("water" in n or "eau" in n) else "step_dirt"
 		if key == "":
@@ -112,9 +116,12 @@ func _scan_cues(dir: String) -> void:
 		_cues[k].sort_custom(func(a, b): return a.resource_path < b.resource_path)
 
 
+const CUE_ALIAS := {"metal_hit": "metal", "clash": "metal", "whoosh": "slide"}      # noms employés dans le code sans fichier à eux
+
+
 ## Joue un bruitage nommé (rien si le son n'est pas encore dans le projet). var : variation de hauteur.
 func cue(key: String, db := 0.0, var_pitch := 0.06) -> void:
-	var lst: Array = _cues.get(key, [])
+	var lst: Array = _cues.get(CUE_ALIAS.get(key, key), [])
 	if lst.is_empty():
 		return
 	sfx(lst.pick_random(), randf_range(1.0 - var_pitch, 1.0 + var_pitch), db)

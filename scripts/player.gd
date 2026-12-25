@@ -285,6 +285,20 @@ func _demo_held() -> Dictionary:
 
 func input_update(freeze: bool) -> void:
 	var h := _held()
+	if G.game != null and G.game.kairos is Coeur and G.game.kairos.talking():      # il écoute : aucune commande, donc aucune marche
+		if h.attack and not prev_held.get("attack", false) and not G.demo and not bot:
+			G.game.kairos.seuil_next = true
+		var att: bool = h.attack
+		for k in h:
+			h[k] = false
+		prev_held = {"attack": att}
+		for k in buf:
+			buf[k] = 0
+		in_x = 0
+		in_y = 0
+		prev_in_x = 0
+		running = false
+		return
 	in_x = (1 if h.right else 0) - (1 if h.left else 0)
 	in_y = (1 if h.down else 0) - (1 if h.up else 0)
 	if G.flip < 0.0 and not bot and not G.demo:
