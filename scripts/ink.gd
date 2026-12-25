@@ -17,6 +17,7 @@ var over := Node2D.new()
 var paper := 0.0             # 0 = décor normal, 1 = papier
 var calm := 1.0              # l'encre pâlit quand Bu lisse sa barbe
 var strokes: Array = []      # {tex, p (écran), rot, w, h, t, flip}
+var drops: Array = []        # gouttes projetées : {p, r, st (étirement), rot, t, drip, bits}
 var seal_t := -1
 var seal_x := 548.0
 var _tint: Array = []        # [nœud, couleur d'origine]
@@ -54,6 +55,8 @@ func tick(cam: Vector2) -> void:
 				n.visible = false
 	for s in strokes:
 		s.t += 1
+	for d in drops:
+		d.t += 1
 	if seal_t >= 0:
 		seal_t += 1
 	queue_redraw()
@@ -64,8 +67,30 @@ func tick(cam: Vector2) -> void:
 func stroke(p: Vector2, i: int) -> void:
 	var d := Vector2.from_angle(ANGLES[i % ANGLES.size()])
 	var mid := p + d * (Vector2(320, 180) - p).dot(d)            # le trait est centré sur l'écran
+	flick(mid - d * 330.0 * (-1.0 if i % 2 == 1 else 1.0), d.angle() + (PI if i % 2 == 1 else 0.0) + (0.2 if i % 3 == 0 else -0.16), 24, 1.0 + 0.15 * (i % 3))
 	strokes.append({"tex": STROKE, "p": mid, "rot": d.angle(), "w": 860.0, "h": 92.0 + (i % 3) * 22.0, "t": 0, "flip": i % 2 == 1})
 	strokes.append({"tex": [BLOT, CUT, MOON][i % 3], "p": p, "rot": i * 1.3, "w": 84.0 + (i % 2) * 26.0, "h": 0.0, "t": -3, "flip": false})
+
+
+## le pinceau chargé d'encre est secoué devant la toile : une gerbe de taches part de `p` dans la direction `ang`,
+## les grosses près du pinceau, les fines et étirées au loin ; elles touchent le papier l'une après l'autre
+func flick(p: Vector2, ang: float, n := 26, force := 1.0) -> void:
+	var d := Vector2.from_angle(ang)
+	for i in n:
+		var k := pow(randf(), 0.8)                       # 0 = près du pinceau, 1 = au bout de la gerbe
+		var at := p + d * (20.0 + k * 520.0) * force + d.orthogonal() * randfn(0.0, 10.0 + 46.0 * k)
+		if at.x < -10.0 or at.x > 650.0 or at.y < -10.0 or at.y > 370.0:
+			continue
+		var r := lerpf(7.5, 1.4, k) * randf_range(0.45, 1.3) * force
+		if randf() < 0.1:
+			r *= 1.9
+		var bits: Array = []                              # bord irrégulier et éclaboussures autour de la tache
+		for j in (7 if r > 4.0 else 3):
+			var a := randf() * TAU
+			var near := j % 2 == 0
+			bits.append([Vector2.from_angle(a) * r * (randf_range(0.55, 0.85) if near else randf_range(1.3, 2.1)), r * (randf_range(0.35, 0.55) if near else randf_range(0.08, 0.2))])
+		drops.append({"p": at, "r": r, "st": lerpf(1.05, 2.6, k) * randf_range(0.85, 1.2), "rot": ang + randf_range(-0.14, 0.14),
+			"t": -int(k * 9.0) - randi() % 3, "drip": randf_range(14.0, 46.0) if r > 5.0 and randf() < 0.5 else 0.0, "bits": bits})
 
 
 func blot(p: Vector2, w: float) -> void:
@@ -112,6 +137,26 @@ func _draw_over() -> void:
 		var a: float = calm if s.h > 0.0 else lerpf(1.0, calm, 0.5)
 		over.draw_set_transform(s.p, s.rot + (PI if s.flip else 0.0), Vector2(grow, grow))
 		over.draw_texture_rect_region(tx, Rect2(-w * 0.5, -h * 0.5, w * k, h), Rect2(0, 0, ts.x * k, ts.y), Color(1, 1, 1, a))
+	var ink := Color(0.063, 0.051, 0.071, lerpf(1.0, calm, 0.75))
+	for d in drops:
+		if d.t < 0:
+			continue
+		var g := ease(clampf((d.t + 1) / 4.0, 0.0, 1.0), 0.35)
+		over.draw_set_transform(d.p, d.rot, Vector2(d.st, 1.0) * g)
+		over.draw_circle(Vector2.ZERO, d.r, ink, true, -1.0, true)
+		if calm > 0.99:                                   # les éclats se superposent : seulement tant que l'encre est pleine
+			for q in d.bits:
+				over.draw_circle(q[0], q[1], ink, true, -1.0, true)
+		else:
+			for q in d.bits:
+				if q[0].length() > d.r * 1.2:
+					over.draw_circle(q[0], q[1], ink, true, -1.0, true)
+		if d.drip > 0.0 and d.t > 4:                      # l'encre en trop coule sur la toile
+			var l: float = d.drip * ease(clampf((d.t - 4) / 60.0, 0.0, 1.0), 0.45)
+			var w: float = maxf(1.0, d.r * 0.3)
+			over.draw_set_transform(d.p + Vector2(0, d.r * 0.6))
+			over.draw_rect(Rect2(-w * 0.5, 0, w, l), ink)
+			over.draw_circle(Vector2(0, l), w * 0.85, ink, true, -1.0, true)
 	if seal_t >= 0:
 		var z := lerpf(2.2, 1.0, ease(clampf(seal_t / 6.0, 0.0, 1.0), 2.0))
 		over.draw_set_transform(Vector2(seal_x, 246), -0.07, Vector2(z, z))

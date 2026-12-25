@@ -1634,6 +1634,8 @@ func start_ultra(p: Node2D) -> void:
 			ultra_body = 130
 		"flic":
 			ultra_body = COP_BODY
+		"meca", "barbare":
+			ultra_body = Heroines.body(p.hero_id)
 		_:
 			ultra_body = INK_T0 + INK_STEP * clampi(n, 5, 8) + INK_REST
 	ultra_call = 72 if p.hero_id == "wu" else 54 if p.anims.has("call") else ULTRA_IN
@@ -1718,6 +1720,8 @@ func _ultra_tick() -> void:
 					_ultra_gravel(p, b)
 				"flic":
 					_ultra_cop(p, b)
+				"meca", "barbare":
+					Heroines.ultra(self, p, b)
 				_:
 					_ultra_wu(p, b)
 	_tick_shells()
@@ -1749,6 +1753,8 @@ func _ultra_tick() -> void:
 					p._sands_impact()
 				"gravel", "flic":
 					p._largage_impact()
+				"meca", "barbare":
+					p._sands_impact()
 				_:
 					Audio.cue("sword", 2.0, 0.0)
 		var hit: Dictionary = Moves.get_move("dive_wave", p.hero_id if is_instance_valid(p) else "").duplicate()
@@ -2196,6 +2202,10 @@ func _ultra_wu(p: Node2D, b: int) -> void:
 		ultra_ink.blot(_ink_pt(p) - cam.position, 120.0)
 		p.visible = false
 		Audio.whiff(2)
+		ultra_ink.flick(Vector2(-30, 300), -0.55, 34, 1.15)       # deux coups de pinceau secoué devant la toile vide
+	if b == 8:
+		ultra_ink.flick(Vector2(670, 330), PI + 0.5, 34, 1.15)
+		Audio.whiff(1)
 	if c >= 0 and r < 0 and c % INK_STEP == 0:
 		var i := c / INK_STEP
 		var at := Vector2(cam.position.x + 90.0 + 460.0 * (i * 0.37 - floorf(i * 0.37)), cam.position.y + 190.0 + (i % 3) * 30.0)
@@ -2210,6 +2220,9 @@ func _ultra_wu(p: Node2D, b: int) -> void:
 		p.visible = true
 		_ua(p, "dos", (r - 14) / 62.0)
 		ultra_ink.calm = lerpf(1.0, 0.42, clampf((r - 14) / 30.0, 0.0, 1.0))
+	if r == 4:
+		ultra_ink.flick(Vector2(-20, 60), 0.32, 44, 1.3)          # la dernière gerbe, la plus large
+		Audio.whiff(2)
 	if r == INK_REST - 30:
 		ultra_ink.seal_t = 0
 		ultra_ink.seal_x = 92.0 if p.gx - cam.position.x > 320.0 else 548.0

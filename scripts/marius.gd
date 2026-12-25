@@ -391,7 +391,7 @@ func next_gauge() -> void:
 	super()
 	open_t = 0
 	e.kind = "marius"
-	_say(["", "TU VEUX VOIR LA SUITE ?", "ALORS… QUE LE FILM… NE FINISSE… JAMAIS !"][act - 1])
+	_say(["", "TU NE ME LA REPRENDRAS PAS !", "JE LA REVERRAI… QUOI QU'IL EN COÛTE !"][act - 1])
 
 
 func _gauge_spec() -> void:

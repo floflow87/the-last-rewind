@@ -22,9 +22,9 @@ var taunt_cd := 0
 var check_with = null        # coop : le partenaire avec qui il se fait un check (L1 près de lui)
 const CHECK_LEN := 48
 ## pose du check : planche, image bras replié, image bras tendu vers le partenaire
-const CHECK_REACH := {"wu": 40.0, "gravel": 34.0, "nyssa": 30.0, "flic": 34.0}   # demi-écart au contact
-const FEMALE_HEROES := ["nyssa"]
-const CHECK_POSE := {"wu": ["atk1", 0, 7], "gravel": ["call", 18, 29], "nyssa": ["taunt", 0, 8]}
+const CHECK_REACH := {"wu": 40.0, "gravel": 34.0, "nyssa": 30.0, "flic": 34.0, "meca": 30.0, "barbare": 40.0}   # demi-écart au contact
+const FEMALE_HEROES := ["nyssa", "meca", "barbare"]
+const CHECK_POSE := {"wu": ["atk1", 0, 7], "gravel": ["call", 18, 29], "nyssa": ["taunt", 0, 8], "meca": ["atk1", 0, 5], "barbare": ["taunt", 0, 10]}
 var dodge_vy := 0.0
 var anim_name := "idle"
 var anim_t := 0            # images depuis le début de l'animation courante
@@ -35,7 +35,7 @@ var pick_target = null       # objet en train d'être ramassé
 var grab_whiff := false      # R2 sans personne à portée : il fait quand même le geste d'attraper
 # COUP CHARGÉ : attaque maintenue CHARGE_FULL images, puis relâchée -> sort du héros
 const CHARGE_FULL := 42      # ≈ 0,7 s
-const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35), "flic": Color(0.4, 0.78, 1.0)}
+const CHARGE_COL := {"nyssa": Color(0.95, 0.78, 0.45), "gravel": Color(1.0, 0.55, 0.18), "wu": Color(1.0, 0.85, 0.35), "flic": Color(0.4, 0.78, 1.0), "meca": Color(1.0, 0.45, 0.7), "barbare": Color(1.0, 0.42, 0.2)}
 var charge_t := 0
 var _skills := {}            # compétences achetées chez Marius (lues une fois)
 
@@ -943,6 +943,8 @@ func _spell_fx(m: Dictionary) -> void:
 	match hero_id:
 		"gravel":
 			pass
+		"meca", "barbare":
+			Heroines.shot(self, m)
 		"flic":
 			# Sommation : un trait bleu file le long de la rue, des anneaux paralysants en cascade
 			for i in 7:
@@ -1521,6 +1523,20 @@ func _update_attack() -> void:
 			attack_check(Moves.get_move("super_finish", hero_id))
 			G.game.fx_wave(gx, gy)
 			G.shake = maxf(G.shake, 8.0)
+	# Essoreuse (Mary) et Tourbillon de fer (Lagertha) : l'arme balaie tout autour, un dernier tour projette
+	if m.name == "super_spin" and hero_id in ["meca", "barbare"] and mframe > m.startup:
+		var big := hero_id == "barbare"
+		if mframe % 7 == 0:
+			var rr: Fx = G.game._fx("ring", gx, gy, 0, 16)
+			rr.size = (84.0 if big else 62.0) + (mframe % 14)
+			rr.col = Color(1.0, 0.62, 0.3, 0.8) if big else Color(1.0, 0.85, 0.6, 0.8)
+			G.game.fx_dust(gx + randf_range(-50, 50), gy)
+			Audio.whiff(2 if big else 1)
+		if mframe == m.startup + m.active:
+			hit_list = []
+			attack_check(Moves.get_move("super_finish", hero_id))
+			G.game.fx_wave(gx, gy)
+			G.shake = maxf(G.shake, 9.0 if big else 6.0)
 	if m.name == "super_spin" and hero_id == "wu":
 		_wu_spin_fx(m)
 		if mframe == m.startup + m.active:

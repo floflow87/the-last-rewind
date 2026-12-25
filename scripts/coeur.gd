@@ -21,6 +21,17 @@ const ENDS := {
 	"rembobiner": ["Tu rends le film à Marius.", "Il sourit, il oublie, il t'ouvre la porte du Paladium.", "« Encore un Égaré… Bienvenue. »"],
 	"arreter": ["Le Pendule s'arrête.", "Marius décroche le ciré jaune et le serre contre lui.", "Pour la première fois, dimanche prend fin."]}
 
+const SEUIL := [                 # le vieux Marius attend devant la dernière porte et dit qui on va affronter
+	"« Tu es allé jusqu'au bout, Égaré.\nAlors je te dois la vérité. »",
+	"« Il y a vingt ans, j'ai construit cette machine\npour revoir ma fille. »",
+	"« Depuis, cette nuit-là recommence sans fin.\nEt moi, j'y suis encore. »",
+	"« L'homme derrière cette porte, c'est moi,\nvingt ans plus jeune. »",
+	"« Il refuse de la laisser partir. Moi, j'ai vieilli.\nArrête-le… arrête-moi. »"]
+const SEUIL_T := 215
+
+var old: Sprite2D = null         # le vieux Marius, au seuil
+var seuil_t := -1
+var card_who := ""
 var layer: CanvasLayer
 var grey: ColorRect
 var jump_t := 0
@@ -118,6 +129,7 @@ func _physics_process(_d: float) -> void:
 	_flip_tick()
 	_pend_tick()
 	_dream_tick()
+	_seuil_tick()
 	_end_tick()
 	var cp := int(d.get("checkpoint", -1))
 	if G.game.wave_i >= cp and G.checkpoint.is_empty() and G.mode == "story":
@@ -358,7 +370,58 @@ func _dream_tick() -> void:
 			said_lines[l[1]] = true
 			card = l[1]
 			card_t = 170
+			card_who = ""
 			break
+
+
+# ------------------------------------------------------------------ le seuil
+## Le vieux projectionniste, celui du Paladium, explique qui se bat derrière la porte. On ne passe pas avant la fin ;
+## le bouton d'attaque fait avancer.
+func _seuil_tick() -> void:
+	if not d.has("seuil"):
+		return
+	var x0 := float(d.seuil[0])
+	var x1 := float(d.seuil[1])
+	var hero = G.game.player
+	if old == null and seuil_t < 0 and hero.gx > x0 and hero.gx < x1 and not G.game.locked and G.game.wave_i == int(d.last):
+		old = Sprite2D.new()
+		var im := (load("res://assets/ui/marius_full.png") as Texture2D).get_image()
+		if im.is_compressed():
+			im.decompress()
+		im.resize(roundi(im.get_width() * 320.0 / im.get_height()), 320, Image.INTERPOLATE_LANCZOS)
+		old.texture = ImageTexture.create_from_image(im)
+		old.centered = false
+		old.scale = Vector2(0.34, 0.34)
+		old.offset = Vector2(-im.get_width() * 0.5, -316.0)
+		old.flip_h = true
+		old.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var ox := x1 - 150.0
+		old.position = Vector2(ox, roundf(G.band(ox, hero.gy).x + 16.0))
+		G.game.world.add_child(old)
+	if old == null or not is_instance_valid(old):
+		return
+	if seuil_t < 0:
+		seuil_t = 0
+	var n := SEUIL.size() * SEUIL_T
+	if seuil_t < n:
+		var at := seuil_t % SEUIL_T
+		if at == 0:
+			card = SEUIL[seuil_t / SEUIL_T]
+			card_who = "LE VIEUX MARIUS"
+			card_t = SEUIL_T
+		seuil_t += 1
+		if at > 45 and G.game.players.any(func(p): return is_instance_valid(p) and not p.bot and p.buf.attack > 0):
+			seuil_t = (seuil_t / SEUIL_T + 1) * SEUIL_T
+		for p in G.game.players:
+			if is_instance_valid(p):
+				p.gx = minf(p.gx, x1 - 200.0)
+		old.modulate.a = clampf(seuil_t / 30.0, 0.0, 1.0) * (0.0 if at < 3 and seuil_t > 6 else 1.0)          # l'image du vieux film tremble un peu
+	else:
+		seuil_t += 1
+		var k := (seuil_t - n) / 50.0                                     # il s'efface comme une image surexposée
+		old.modulate = Color(1.0 + k * 2.0, 1.0 + k * 2.0, 1.0 + k * 1.6, 1.0 - k)
+		if k >= 1.0:
+			old.queue_free()
 
 
 # ------------------------------------------------------------------ la fin
@@ -382,6 +445,7 @@ func _end_tick() -> void:
 		return
 	end_t += 1
 	if end_t == 40:
+		card_who = "MARIUS"
 		card = "« Rends-moi mon film… ou arrête-le.\nMais choisis. »"
 		card_t = 190
 	if chosen == "":
@@ -602,6 +666,8 @@ func _draw_over() -> void:
 		var bx := Rect2(c.x - 210.0, c.y - 14.0, 420.0, hh)
 		o.draw_rect(bx, Color(0.03, 0.02, 0.03, 0.88 * a))
 		o.draw_rect(bx.grow(-4.0), Color(0.93, 0.88, 0.76, 0.9 * a), false, 1.2)
+		if card_who != "":
+			_txt(o, Vector2(c.x, c.y - 20.0), card_who, 10, Color(1.0, 0.78, 0.4, a), 400.0)
 		for i in l.size():
 			_txt(o, Vector2(c.x, c.y + 12.0 + i * 17.0), l[i], 12, Color(0.96, 0.92, 0.82, a), 400.0)
 	if end_t >= 60 and chosen == "":

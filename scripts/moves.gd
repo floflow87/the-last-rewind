@@ -350,6 +350,112 @@ static func _build() -> void:
 		"flic:grab_knee": mv(0, 1, 0, 6, {"hitstop": 6, "hitstun": 26, "kb": 0.0, "meter": 6, "shake": 2.0}),
 		"flic:grab_knee3": mv(0, 1, 0, 10, {"hitstop": 11, "launch_vz": 3.6, "launch_vx": 6.5, "meter": 10, "shake": 5.0}),
 
+		# ================= MARY POPPISTONS, LA MÉCANO (agent secret des années 90) =================
+		# Vive et maligne : crochet, clé, botte, puis un coup de batte ; pistolet à rivets à distance.
+		"meca:jab1": mv(3, 3, 8, 4, {"next": "jab2", "kb": 0.6, "hitstun": 17, "hb": [4, 48, 24, 62], "anim": "atk1", "anim_phases": [3, 8]}),
+		"meca:jab2": mv(5, 4, 9, 6, {"next": "jab3", "kb": 0.8, "hitstun": 19, "hb": [4, 70, 22, 62], "anim": "atk2", "anim_phases": [6, 11]}),
+		"meca:jab3": mv(5, 4, 11, 7, {"next": "finisher", "kb": 1.4, "hitstun": 22, "hitstop": 6, "hb": [4, 66, 24, 70], "anim": "atk3", "anim_phases": [4, 9]}),
+		"meca:finisher": mv(9, 5, 19, 13, {
+			"move_vx": 1.5, "friction": 0.84, "launch_vz": 3.4, "launch_vx": 8.0, "depth_bonus": 12, "both_sides": true,
+			"hitstop": 12, "shake": 5.0, "meter": 12,
+			"hb": [-30, 74, 14, 72], "anim": "finisher", "anim_phases": [7, 12]}),
+		# coup chargé : RIVET ROUGE, tiré au pistolet à rivets
+		"meca:charge_spell": mv(13, 14, 15, 11, {
+			"travel": 290.0, "kb": 2.0, "hitstun": 34, "hitstop": 6, "shake": 2.5, "meter": 6, "depth_bonus": 6,
+			"hb": [10, 300, 28, 70], "anim": "shoot", "anim_phases": [11, 16]}),
+		"meca:rising": mv(5, 6, 14, 9, {
+			"air": true, "move_vz": 5.8, "move_vx": 0.7, "launch_vz": 7.6, "launch_vx": 0.6, "juggle_vz": 6.4,
+			"hitstop": 8, "shake": 3.0, "meter": 9,
+			"hb": [-4, 56, 4, 104], "anim": "launcher", "anim_phases": [7, 12]}),
+		"meca:air_kick": mv(4, 9, 11, 7, {
+			"air": true, "move_vz": -0.8, "move_vx": 2.2, "juggle_vz": 3.8, "launch_vx": 2.0, "launch_vz": 2.6,
+			"hitstun": 22, "meter": 7, "shake": 1.5,
+			"hb": [0, 72, -10, 50], "anim": "air_attack", "anim_phases": [4, 11]}),
+		"meca:spike": mv(5, 60, 12, 10, {
+			"air": true, "spike": true, "dive_vz": -8.4, "dive_vx": 2.4, "launch_vx": 0.5,
+			"hitstop": 11, "shake": 5.0, "meter": 11,
+			"hb": [-10, 62, -30, 40], "anim": "air_attack", "anim_phases": [4, 11]}),
+		"meca:scoop": mv(5, 6, 14, 7, {
+			"otg": true, "otg_vz": 6.8, "launch_vz": 6.2, "launch_vx": 1.0, "juggle_vz": 6.2, "move_vx": 1.6, "friction": 0.82,
+			"hitstop": 8, "shake": 2.5, "meter": 9,
+			"hb": [0, 54, -4, 38], "anim": "launcher", "anim_phases": [7, 12]}),
+		# en course : GLISSADE SOUS LE CAPOT
+		"meca:dash_slide": mv(3, 16, 14, 8, {
+			"move_vx": 6.6, "friction": 0.94, "invuln": 16, "launch_vz": 4.2, "launch_vx": 3.0, "otg": true,
+			"hitstop": 7, "shake": 2.5,
+			"hb": [-10, 66, 0, 34], "anim": "slide", "anim_phases": [2, 28]}),
+		# super au sol : L'ESSOREUSE, la clé à bout de bras, elle tourne comme une toupie
+		"meca:super_spin": mv(14, 40, 18, 6, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 58,
+			"multihit": 6, "both_sides": true, "depth_bonus": 30, "juggle_vz": 2.0, "launch_vz": 2.0, "launch_vx": 1.0, "kb": 0.4, "hitstun": 26,
+			"hitstop": 3, "shake": 2.5, "meter": 0, "move_vx": 1.2, "friction": 0.98,
+			"hb": [-92, 92, 8, 78], "anim": "super_spin"}),
+		"meca:super_finish": mv(0, 1, 0, 15, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 32, "launch_vz": 6.4, "launch_vx": 7.0,
+			"hitstop": 13, "shake": 7.0, "meter": 0, "hb": [-104, 104, 8, 78]}),
+		# super aérien : LA CLÉ DE DOUZE, plongeon la clé en avant
+		"meca:super_dive": mv(10, 90, 20, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 70,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"meca:dive_wave": mv(0, 1, 0, 33, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "otg": true, "small_spark": true,
+			"launch_vz": 8.5, "launch_vx": 4.5, "hitstop": 14, "shake": 10.0, "meter": 0, "hb": [0, 118, -6, 60]}),
+		"meca:grab_knee": mv(0, 1, 0, 5, {"hitstop": 5, "hitstun": 26, "kb": 0.0, "meter": 6, "shake": 1.5}),
+		"meca:grab_knee3": mv(0, 1, 0, 9, {"hitstop": 10, "launch_vz": 3.8, "launch_vx": 5.5, "meter": 10, "shake": 4.0}),
+
+		# ================= LAGERTHA, LA BARBARE (une ère de magie et d'acier) =================
+		# La plus grande des Égarés : lente à partir, mais sa hache couvre presque la moitié de l'écran et rien ne l'arrête.
+		"barbare:jab1": mv(6, 4, 12, 7, {"next": "jab2", "kb": 1.2, "hitstun": 21, "hb": [4, 96, 24, 74], "anim": "atk1", "anim_phases": [3, 9]}),
+		"barbare:jab2": mv(8, 5, 14, 9, {"next": "jab3", "kb": 1.4, "hitstun": 23, "hitstop": 7, "depth_bonus": 8, "hb": [-10, 98, 20, 78], "anim": "atk2", "anim_phases": [7, 13]}),
+		"barbare:jab3": mv(6, 5, 13, 10, {"next": "finisher", "move_vx": 2.6, "friction": 0.86, "kb": 1.6, "hitstun": 26, "hitstop": 8, "shake": 3.0, "hb": [0, 62, 14, 78], "anim": "atk3", "anim_phases": [4, 10]}),
+		"barbare:finisher": mv(13, 6, 26, 18, {
+			"move_vx": 1.0, "friction": 0.82, "launch_vz": 4.6, "launch_vx": 6.5, "depth_bonus": 14, "otg": true,
+			"hitstop": 15, "shake": 8.0, "meter": 14,
+			"hb": [4, 104, 0, 90], "anim": "finisher", "anim_phases": [9, 14]}),
+		# coup chargé : HACHETTE, lancée à tour de bras
+		"barbare:charge_spell": mv(17, 20, 18, 13, {
+			"travel": 280.0, "kb": 2.4, "hitstun": 30, "hitstop": 8, "shake": 3.5, "meter": 6, "depth_bonus": 8,
+			"hb": [10, 290, 24, 84], "anim": "shoot", "anim_phases": [13, 20]}),
+		"barbare:rising": mv(9, 7, 20, 13, {
+			"air": true, "move_vz": 4.4, "move_vx": 0.6, "launch_vz": 8.0, "launch_vx": 0.8, "juggle_vz": 6.6,
+			"hitstop": 11, "shake": 4.5, "meter": 10, "depth_bonus": 8,
+			"hb": [-14, 82, 4, 120], "anim": "launcher", "anim_phases": [9, 15]}),
+		"barbare:air_kick": mv(6, 10, 13, 10, {
+			"air": true, "move_vz": -0.8, "move_vx": 1.8, "juggle_vz": 3.8, "launch_vx": 2.4, "launch_vz": 2.8,
+			"hitstun": 26, "meter": 7, "shake": 2.5,
+			"hb": [0, 92, -16, 56], "anim": "air_attack", "anim_phases": [4, 12]}),
+		"barbare:spike": mv(7, 60, 16, 14, {
+			"air": true, "spike": true, "dive_vz": -8.2, "dive_vx": 2.0, "launch_vx": 0.6,
+			"hitstop": 14, "shake": 7.0, "meter": 11,
+			"hb": [-10, 84, -34, 44], "anim": "air_attack", "anim_phases": [4, 12]}),
+		"barbare:scoop": mv(8, 7, 18, 10, {
+			"otg": true, "otg_vz": 7.0, "launch_vz": 6.4, "launch_vx": 1.0, "juggle_vz": 6.2, "move_vx": 1.4, "friction": 0.82,
+			"hitstop": 10, "shake": 3.0, "meter": 9,
+			"hb": [0, 80, -4, 46], "anim": "launcher", "anim_phases": [9, 15]}),
+		# en course : CHARGE DU SANGLIER, l'épaule en avant, blindée
+		"barbare:dash_slide": mv(4, 20, 16, 12, {
+			"move_vx": 6.0, "friction": 0.95, "invuln": 22, "multihit": 7, "launch_vz": 3.4, "launch_vx": 7.0, "kb": 3.4,
+			"hitstop": 9, "shake": 5.0,
+			"hb": [-4, 58, 6, 80], "anim": "slide", "anim_phases": [2, 28]}),
+		# super au sol : TOURBILLON DE FER
+		"barbare:super_spin": mv(16, 42, 22, 8, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 62,
+			"multihit": 7, "both_sides": true, "depth_bonus": 38, "juggle_vz": 2.2, "launch_vz": 2.2, "launch_vx": 1.0, "kb": 0.4, "hitstun": 30,
+			"hitstop": 4, "shake": 4.0, "meter": 0, "move_vx": 1.0, "friction": 0.98,
+			"hb": [-116, 116, 6, 92], "anim": "super_spin"}),
+		"barbare:super_finish": mv(0, 1, 0, 20, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "launch_vz": 6.6, "launch_vx": 8.0,
+			"hitstop": 15, "shake": 10.0, "meter": 0, "hb": [-126, 126, 6, 92]}),
+		# super aérien : LE JUGEMENT, elle retombe la hache la première
+		"barbare:super_dive": mv(12, 90, 22, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 72,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"barbare:dive_wave": mv(0, 1, 0, 40, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 46, "otg": true, "small_spark": true,
+			"launch_vz": 8.8, "launch_vx": 5.5, "hitstop": 16, "shake": 13.0, "meter": 0, "hb": [0, 140, -6, 64]}),
+		"barbare:grab_knee": mv(0, 1, 0, 8, {"hitstop": 7, "hitstun": 28, "kb": 0.0, "meter": 6, "shake": 2.5}),
+		"barbare:grab_knee3": mv(0, 1, 0, 13, {"hitstop": 12, "launch_vz": 4.0, "launch_vx": 7.5, "meter": 10, "shake": 6.0}),
+
 		# ---------- ENNEMIS ----------
 		"e_punch": mv(22, 4, 26, 8, {
 			"hitstun": 24, "kb": 2.2, "meter": 0, "hitstop": 5,

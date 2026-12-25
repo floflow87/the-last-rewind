@@ -182,6 +182,13 @@ const HEROES := {
 			"Atterrissage forcé (en l'air)", "Interpellation (relance au sol)", "Charge anti-émeute (blindée)", "Roulade tactique",
 			"Ramasser un objet", "Provocation : « Circulez » (+½ barre)", "Super : Tolérance zéro", "Super aérien : Descente de police",
 			"Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · poing-piston", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+	# Les deux dernières Égarées : planches tools/build_heroines.py, projectiles et ULTRA dans scripts/heroines.gd.
+	"meca": {"name": "MARY", "full": "MARY POPPISTONS", "ready": true, "portrait": "res://assets/ui/meca_portrait.png", "hp": 115, "speed": 1.08, "scale": 1.0,
+		"body": [22, 66], "color": Color("ff5a9c"),
+		"moves": ["Crochet, clé, botte, coup de batte", "Clé montante", "Clé plongeante (en l'air)", "Relance (après une touche)", "Coup de marteau (en l'air)", "Dépannage (relance au sol)", "Glissade sous le capot", "Roulade", "Ramasser un objet", "Provocation : « Approche » (+½ barre)", "Super : l'Essoreuse", "Super aérien : la Clé de douze", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de clé", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+	"barbare": {"name": "LAGERTHA", "full": "LAGERTHA", "ready": true, "portrait": "res://assets/ui/barbare_portrait.png", "hp": 170, "speed": 0.86, "scale": 1.0,
+		"body": [30, 84], "color": Color("ff7a3c"),
+		"moves": ["Hampe, fauchage, épaule, couperet", "Hache montante", "Hache tombante (en l'air)", "Relance (après une touche)", "Fendoir (en l'air)", "Pelletée (relance au sol)", "Charge du sanglier (blindée)", "Roulade", "Ramasser un objet", "Provocation : cri de guerre (+½ barre)", "Super : Tourbillon de fer", "Super aérien : le Jugement", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de hampe", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 }
 
 

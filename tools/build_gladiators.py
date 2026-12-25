@@ -585,7 +585,10 @@ def build(k, cfg, tmp):
         man["anims"][name] = a
         print(k, name, a)
     mp = os.path.join(OUT, k, k + ".json")
+    if cfg.get("hero"):                              # héros : hauteur debout, pas d'entrée au catalogue des ennemis
+        man = {"character": k, "standing_height": cfg["hero"], "anims": man["anims"]}
     json.dump(man, open(mp, "w"), indent=1)
+    if cfg.get("hero"): return
     ep = os.path.join(OUT, "enemies.json"); en = json.load(open(ep)); i = man["anims"]["idle"]
     en[k] = {"file": "%s/%s" % (k, i["file"]), "w": i["w"], "h": i["h"], "origin": i["origin"]}
     json.dump(en, open(ep, "w"), indent=1)

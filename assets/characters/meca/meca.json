@@ -1,0 +1,342 @@
+{
+ "character": "meca",
+ "standing_height": 75,
+ "anims": {
+  "idle": {
+   "file": "meca_idle.png",
+   "frames": 48,
+   "w": 59,
+   "h": 75,
+   "origin": [
+    29,
+    74
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 4,
+   "cols": 34
+  },
+  "walk": {
+   "file": "meca_walk.png",
+   "frames": 30,
+   "w": 62,
+   "h": 76,
+   "origin": [
+    31,
+    74
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 4
+  },
+  "run": {
+   "file": "meca_run.png",
+   "frames": 16,
+   "w": 81,
+   "h": 78,
+   "origin": [
+    41,
+    76
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 4
+  },
+  "atk1": {
+   "file": "meca_atk1.png",
+   "frames": 14,
+   "w": 78,
+   "h": 74,
+   "origin": [
+    29,
+    73
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "atk2": {
+   "file": "meca_atk2.png",
+   "frames": 17,
+   "w": 119,
+   "h": 95,
+   "origin": [
+    51,
+    94
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "atk3": {
+   "file": "meca_atk3.png",
+   "frames": 14,
+   "w": 105,
+   "h": 85,
+   "origin": [
+    29,
+    83
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "finisher": {
+   "file": "meca_finisher.png",
+   "frames": 22,
+   "w": 141,
+   "h": 100,
+   "origin": [
+    60,
+    99
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 14
+  },
+  "launcher": {
+   "file": "meca_launcher.png",
+   "frames": 23,
+   "w": 112,
+   "h": 115,
+   "origin": [
+    46,
+    114
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 18
+  },
+  "jump": {
+   "file": "meca_jump.png",
+   "frames": 26,
+   "w": 61,
+   "h": 66,
+   "origin": [
+    30,
+    65
+   ],
+   "fps": 20,
+   "loop": true,
+   "res": 4
+  },
+  "land": {
+   "file": "meca_land.png",
+   "frames": 15,
+   "w": 64,
+   "h": 74,
+   "origin": [
+    30,
+    72
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "air_attack": {
+   "file": "meca_air_attack.png",
+   "frames": 15,
+   "w": 119,
+   "h": 98,
+   "origin": [
+    45,
+    97
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "slide": {
+   "file": "meca_slide.png",
+   "frames": 37,
+   "w": 145,
+   "h": 83,
+   "origin": [
+    76,
+    74
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 14
+  },
+  "dodge": {
+   "file": "meca_dodge.png",
+   "frames": 28,
+   "w": 70,
+   "h": 79,
+   "origin": [
+    35,
+    75
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "hurt": {
+   "file": "meca_hurt.png",
+   "frames": 11,
+   "w": 63,
+   "h": 73,
+   "origin": [
+    35,
+    72
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4
+  },
+  "airborne": {
+   "file": "meca_airborne.png",
+   "frames": 18,
+   "w": 95,
+   "h": 73,
+   "origin": [
+    47,
+    72
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 4
+  },
+  "knockdown": {
+   "file": "meca_knockdown.png",
+   "frames": 10,
+   "w": 99,
+   "h": 49,
+   "origin": [
+    50,
+    48
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4
+  },
+  "getup": {
+   "file": "meca_getup.png",
+   "frames": 28,
+   "w": 97,
+   "h": 74,
+   "origin": [
+    49,
+    73
+   ],
+   "fps": 28,
+   "loop": false,
+   "res": 4,
+   "cols": 21
+  },
+  "shoot": {
+   "file": "meca_shoot.png",
+   "frames": 27,
+   "w": 164,
+   "h": 103,
+   "origin": [
+    43,
+    101
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 12
+  },
+  "super_charge": {
+   "file": "meca_super_charge.png",
+   "frames": 42,
+   "w": 68,
+   "h": 81,
+   "origin": [
+    37,
+    80
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 30
+  },
+  "super_spin": {
+   "file": "meca_super_spin.png",
+   "frames": 23,
+   "w": 127,
+   "h": 93,
+   "origin": [
+    64,
+    91
+   ],
+   "fps": 30,
+   "loop": true,
+   "res": 4,
+   "cols": 16
+  },
+  "superair_dive": {
+   "file": "meca_superair_dive.png",
+   "frames": 17,
+   "w": 86,
+   "h": 99,
+   "origin": [
+    33,
+    97
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 4
+  },
+  "superair_hit": {
+   "file": "meca_superair_hit.png",
+   "frames": 40,
+   "w": 109,
+   "h": 81,
+   "origin": [
+    44,
+    73
+   ],
+   "fps": 28,
+   "loop": false,
+   "res": 4,
+   "cols": 18
+  },
+  "taunt": {
+   "file": "meca_taunt.png",
+   "frames": 48,
+   "w": 105,
+   "h": 96,
+   "origin": [
+    58,
+    95
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 19
+  },
+  "call": {
+   "file": "meca_call.png",
+   "frames": 19,
+   "w": 63,
+   "h": 104,
+   "origin": [
+    29,
+    103
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4
+  },
+  "build": {
+   "file": "meca_build.png",
+   "frames": 92,
+   "w": 76,
+   "h": 93,
+   "origin": [
+    41,
+    92
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 26
+  }
+ }
+}

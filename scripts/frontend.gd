@@ -60,7 +60,7 @@ const HEROES := [
 		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 240.0, "lock": 2},
 	{"id": "meca", "n": "MARY POPPISTONS", "origin": "Agent secret des années 90",
-		"style": "Clé à molette · gadgets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
+		"style": "Clé à molette · pistolet à rivets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
 		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 4},
 	{"id": "barbare", "n": "LAGERTHA", "origin": "Une ère de magie et d'acier",
 		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 3], ["PUISSANCE", 5], ["PORTÉE", 4]],
@@ -148,6 +148,7 @@ var f_osd: SystemFont
 var tex_art: Dictionary = {}
 var tex_port: Dictionary = {}
 var tex_worlds: Dictionary = {}
+var slide_idle := {}               # Égarés sans bannière : première image de leur planche
 var tex_banner: Dictionary = {}     # bannière de chaque Égaré (Higgsfield), projetée au choix du héros
 var tex_tree: Texture2D = null      # fond peint de l'arbre de compétences (cabine du projectionniste)
 var tex_skill: Dictionary = {}           # icônes des compétences (Higgsfield), détourées en médaillon rond
@@ -281,7 +282,7 @@ func _ready() -> void:
 			var gp: String = w.img.replace(".png", "_gris.png")
 			if ResourceLoader.exists(gp):
 				tex_worlds[w.id + "_gris"] = G.load_texture(gp)
-	for id in ["nyssa", "gravel", "wu", "flic"]:
+	for id in ["nyssa", "gravel", "wu", "flic", "meca", "barbare"]:
 		if ResourceLoader.exists("res://assets/ui/banner_%s.png" % id):
 			tex_banner[id] = G.load_texture("res://assets/ui/banner_%s.png" % id)
 	if ResourceLoader.exists("res://assets/ui/arbre_fond.png"):
@@ -1771,6 +1772,9 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 	if h.id == "wu":
 		_slide_dojo(cv, h)
 		return
+	if h.id != "nyssa":
+		_slide_plain(cv, h)
+		return
 	# l'époque de Nyssa : le royaume des sables, au soleil couchant
 	var sky := [Color("3a1440"), Color("a8402c"), Color("f2a24a")]
 	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, 330), Vector2(0, 330)]),
@@ -1792,6 +1796,26 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 		pts.append(Vector2(SLIDE_W, SLIDE_H))
 		pts.append(Vector2(0, SLIDE_H))
 		cv.draw_colored_polygon(pts, dn[1])
+	_band(cv, 400)
+	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
+	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+
+
+## Égaré sans bannière peinte : ses couleurs, et l'Égaré en pied tiré de sa planche
+func _slide_plain(cv: Node2D, h: Dictionary) -> void:
+	var c: Color = G.hero_data(h.id).color
+	var top := c.darkened(0.88)
+	var low := c.darkened(0.45)
+	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, SLIDE_H), Vector2(0, SLIDE_H)]), PackedColorArray([top, top, low, low]))
+	for i in 9:
+		cv.draw_colored_polygon(PackedVector2Array([Vector2(i * 110.0 - 60.0, 0), Vector2(i * 110.0 - 20.0, 0), Vector2(i * 110.0 - 160.0, SLIDE_H), Vector2(i * 110.0 - 200.0, SLIDE_H)]), Color(c, 0.07))
+	var tx: Texture2D = G.load_texture("res://assets/characters/%s/%s_idle.png" % [h.id, h.id])
+	if not slide_idle.has(h.id):
+		slide_idle[h.id] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/%s/%s.json" % [h.id, h.id])).anims.idle
+	var a: Dictionary = slide_idle[h.id]
+	var fs := Vector2(a.w, a.h) * float(a.get("res", 1))
+	var k := 380.0 / fs.y
+	cv.draw_texture_rect_region(tx, Rect2(Vector2(SLIDE_W * 0.5 - fs.x * k * 0.5, 24), fs * k), Rect2(Vector2.ZERO, fs))
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
 	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
@@ -2804,6 +2828,22 @@ func _bench() -> void:
 					_act(st[1])
 		if _bt > 6.4:
 			get_tree().quit()
+		return
+	if "--frontheros" in OS.get_cmdline_user_args():
+		# banc : chaque Égaré à l'écran de choix ; avec --unlockall --shots=
+		_bt += get_process_delta_time()
+		if state != "heroes":
+			_enter("heroes")
+			zk = 1.0
+		var n := int(_bt / 1.6)
+		if n >= HEROES.size():
+			get_tree().quit()
+			return
+		if hsel != n:
+			hsel = n
+		if fmod(_bt, 1.6) > 1.3 and not _done_steps.has(n):
+			_done_steps[n] = true
+			get_viewport().get_texture().get_image().save_png("%s/hero_%d_%s.png" % [G.shots_dir, n, HEROES[n].id])
 		return
 	var ff := ""
 	for a in OS.get_cmdline_user_args():

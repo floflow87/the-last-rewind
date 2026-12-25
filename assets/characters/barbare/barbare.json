@@ -1,0 +1,353 @@
+{
+ "character": "barbare",
+ "standing_height": 93,
+ "anims": {
+  "idle": {
+   "file": "barbare_idle.png",
+   "frames": 48,
+   "w": 119,
+   "h": 93,
+   "origin": [
+    48,
+    92
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 4,
+   "cols": 17
+  },
+  "walk": {
+   "file": "barbare_walk.png",
+   "frames": 33,
+   "w": 123,
+   "h": 93,
+   "origin": [
+    49,
+    92
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 4,
+   "cols": 16
+  },
+  "run": {
+   "file": "barbare_run.png",
+   "frames": 15,
+   "w": 137,
+   "h": 100,
+   "origin": [
+    57,
+    99
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 4,
+   "cols": 14
+  },
+  "atk1": {
+   "file": "barbare_atk1.png",
+   "frames": 14,
+   "w": 184,
+   "h": 128,
+   "origin": [
+    35,
+    127
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 11
+  },
+  "atk2": {
+   "file": "barbare_atk2.png",
+   "frames": 19,
+   "w": 244,
+   "h": 140,
+   "origin": [
+    101,
+    139
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 8
+  },
+  "atk3": {
+   "file": "barbare_atk3.png",
+   "frames": 16,
+   "w": 160,
+   "h": 95,
+   "origin": [
+    48,
+    93
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 12
+  },
+  "finisher": {
+   "file": "barbare_finisher.png",
+   "frames": 25,
+   "w": 217,
+   "h": 154,
+   "origin": [
+    88,
+    141
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 9
+  },
+  "launcher": {
+   "file": "barbare_launcher.png",
+   "frames": 25,
+   "w": 197,
+   "h": 148,
+   "origin": [
+    105,
+    141
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 10
+  },
+  "jump": {
+   "file": "barbare_jump.png",
+   "frames": 30,
+   "w": 125,
+   "h": 91,
+   "origin": [
+    54,
+    89
+   ],
+   "fps": 20,
+   "loop": true,
+   "res": 4,
+   "cols": 16
+  },
+  "land": {
+   "file": "barbare_land.png",
+   "frames": 16,
+   "w": 126,
+   "h": 112,
+   "origin": [
+    53,
+    111
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4
+  },
+  "air_attack": {
+   "file": "barbare_air_attack.png",
+   "frames": 16,
+   "w": 199,
+   "h": 120,
+   "origin": [
+    78,
+    118
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 10
+  },
+  "slide": {
+   "file": "barbare_slide.png",
+   "frames": 34,
+   "w": 145,
+   "h": 95,
+   "origin": [
+    69,
+    94
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 14
+  },
+  "dodge": {
+   "file": "barbare_dodge.png",
+   "frames": 31,
+   "w": 140,
+   "h": 98,
+   "origin": [
+    61,
+    89
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 14
+  },
+  "hurt": {
+   "file": "barbare_hurt.png",
+   "frames": 12,
+   "w": 133,
+   "h": 95,
+   "origin": [
+    62,
+    93
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4
+  },
+  "airborne": {
+   "file": "barbare_airborne.png",
+   "frames": 21,
+   "w": 127,
+   "h": 94,
+   "origin": [
+    59,
+    93
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 4,
+   "cols": 16
+  },
+  "knockdown": {
+   "file": "barbare_knockdown.png",
+   "frames": 12,
+   "w": 157,
+   "h": 80,
+   "origin": [
+    82,
+    79
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4
+  },
+  "getup": {
+   "file": "barbare_getup.png",
+   "frames": 26,
+   "w": 156,
+   "h": 92,
+   "origin": [
+    82,
+    90
+   ],
+   "fps": 28,
+   "loop": false,
+   "res": 4,
+   "cols": 13
+  },
+  "shoot": {
+   "file": "barbare_shoot.png",
+   "frames": 26,
+   "w": 130,
+   "h": 113,
+   "origin": [
+    50,
+    111
+   ],
+   "fps": 30,
+   "loop": false,
+   "res": 4,
+   "cols": 15
+  },
+  "super_charge": {
+   "file": "barbare_super_charge.png",
+   "frames": 33,
+   "w": 173,
+   "h": 92,
+   "origin": [
+    103,
+    90
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 11
+  },
+  "super_spin": {
+   "file": "barbare_super_spin.png",
+   "frames": 33,
+   "w": 196,
+   "h": 130,
+   "origin": [
+    103,
+    128
+   ],
+   "fps": 30,
+   "loop": true,
+   "res": 4,
+   "cols": 10
+  },
+  "superair_dive": {
+   "file": "barbare_superair_dive.png",
+   "frames": 24,
+   "w": 112,
+   "h": 117,
+   "origin": [
+    76,
+    115
+   ],
+   "fps": 24,
+   "loop": true,
+   "res": 4,
+   "cols": 18
+  },
+  "superair_hit": {
+   "file": "barbare_superair_hit.png",
+   "frames": 35,
+   "w": 161,
+   "h": 143,
+   "origin": [
+    48,
+    141
+   ],
+   "fps": 28,
+   "loop": false,
+   "res": 4,
+   "cols": 12
+  },
+  "taunt": {
+   "file": "barbare_taunt.png",
+   "frames": 47,
+   "w": 118,
+   "h": 130,
+   "origin": [
+    48,
+    128
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 17
+  },
+  "call": {
+   "file": "barbare_call.png",
+   "frames": 45,
+   "w": 136,
+   "h": 143,
+   "origin": [
+    65,
+    141
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 15
+  },
+  "split": {
+   "file": "barbare_split.png",
+   "frames": 94,
+   "w": 209,
+   "h": 147,
+   "origin": [
+    87,
+    141
+   ],
+   "fps": 24,
+   "loop": false,
+   "res": 4,
+   "cols": 9
+  }
+ }
+}

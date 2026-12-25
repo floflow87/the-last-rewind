@@ -227,7 +227,7 @@ world = {"music": "map1", "no_rats": True, "void_text": "HORS DE L'IMAGE !", "re
              "nb": [M, F], "cards": {str(wi["muet"][0]): "« Des figurants !\nIls jouent toujours la même scène. »", str(wi["muet"][1]): "« On tourne !\nNe regardez pas la caméra. »", str(wi["muet"][2]): "« Le film saute.\nQuelqu'un coupe dans la pellicule. »"},
              "vide": [[F, A_]], "holes": HOLES, "hy": HY,
              "gears": [[G_ + 420, LOW + 54, 1], [G_ + 1240, LOW + 54, -1], [G_ + 2060, LOW + 54, 1]],
-             "dream": [S_, MO], "lines": [[S_ + 60, "« Papa ! La séance va commencer ! »"], [S_ + 250, "Tous les dimanches, ils venaient ici."], [S_ + 430, "Son ciré jaune est resté au portemanteau."]],
+             "seuil": [AN, CO], "dream": [S_, MO], "lines": [[S_ + 60, "« Papa ! La séance va commencer ! »"], [S_ + 250, "Tous les dimanches, ils venaient ici."], [S_ + 430, "Son ciré jaune est resté au portemanteau."]],
              "flip": wi["ville"][1:3], "pends": [[PU + 420, 0], [PU + 1200, 1], [PU + 1950, 0]],
              "stages": [[max(0, ed - 2), ed + 1, ["editor"]], [ma - 2, 99, ["marius"]]], "checkpoint": ed + 1, "cp_x": V + 40, "last": ma, "end_x": CO},
          "bars": [[1500, 300], [A_ + 200, LOW + 60], [PU + 2100, hy(60, PU + 2100)]],
