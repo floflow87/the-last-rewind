@@ -143,7 +143,7 @@ func _physics_process(_d: float) -> void:
 				for p in G.game.players:
 					if _open(p) and p.gz < 60.0 and Vector2((p.gx - gx) / 24.0, (p.gy - gy) / 11.0).length() < 1.0:
 						_hit(p, "e_hand")
-			if t > wait + 36:
+			if t > wait + 54:
 				queue_free()
 				return
 	position = Vector2(roundf(gx), roundf(gy))
@@ -248,19 +248,20 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO)
 		"hand":
 			var q := clampf(float(t) / wait, 0.0, 1.0)
-			var fade := clampf(1.0 - (t - wait - 16) / 20.0, 0.0, 1.0)
+			var fade := clampf(1.0 - (t - wait - 34) / 20.0, 0.0, 1.0)
 			_ell(Vector2(24, 11), Color(1.0, 0.3, 0.15, (0.08 + 0.2 * q) * fade))
 			_ell(Vector2(24, 11), Color(1.0, 0.5, 0.25, 0.9 * fade), 1.5)
-			var z := maxf(0.0, (wait - t) / 13.0) * 340.0
-			if z < 340.0:
+			var z := maxf(0.0, (wait - t) / 17.0) * 380.0
+			if z < 380.0:
 				_hand(Vector2(0, -z), Color(1, 1, 1, fade))
 
 
 ## Une flèche forgée dans une aiguille d'horloge (image Higgsfield), pointe en bas
 func _hand(o: Vector2, c: Color) -> void:
 	var tx := img("fleche")
-	var hh := 118.0
-	var w := hh * tx.get_width() / tx.get_height()
+	var hh := 142.0
+	var w := hh * tx.get_width() / tx.get_height() * 1.35
+	c = Color(1.35, 1.3, 1.2, c.a)                       # l'acier brille : on doit la voir venir
 	var shake := sin(t * 1.9) * 0.05 * clampf(1.0 - (t - wait) / 16.0, 0.0, 1.0) if t >= wait else 0.0
 	if t < wait:                                         # sillage de lumière dans la chute
 		draw_polygon(PackedVector2Array([o + Vector2(-9, -hh * 0.3), o + Vector2(9, -hh * 0.3), o + Vector2(2, -hh - 120.0), o + Vector2(-2, -hh - 120.0)]),

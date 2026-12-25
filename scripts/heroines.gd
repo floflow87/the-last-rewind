@@ -97,7 +97,7 @@ static func ball(p: Node2D) -> Heroines:
 
 
 static func drakkar(p: Node2D) -> Heroines:
-	var n := spawn("drakkar", G.game.cam_x + G.GAME_W * 0.5 - p.facing * 720.0, p.gy + 4, p.facing)
+	var n := spawn("drakkar", G.game.cam_x + G.GAME_W * 0.5 - p.facing * 720.0, G.band(p.gx, p.gy).x + 22.0, p.facing)      # toujours au même niveau, où qu'elle soit
 	n.wave_x = n.gx + p.facing * 150.0
 	n.position = Vector2(0, roundf(n.gy))
 	n.z_index = 40
@@ -327,6 +327,7 @@ func _drak_tick() -> void:
 		var pile: float = edge - dir * ((i % 4) * 42.0)
 		goal = minf(goal, pile) if dir > 0 else maxf(goal, pile)
 		w.x = lerpf(w.x, goal, 0.3)
+		e.gx = clampf(w.x, G.arena_l + 20.0, G.arena_r - 20.0)      # ils retombent là où la vague les a jetés
 		w.z = lerpf(w.z, 18.0 + 62.0 * wave_k * (0.5 + 0.5 * sin(t * 0.11 + i * 1.7)) + (i / 4) * 22.0, 0.14)
 		if wave_k > 0.35:
 			w.r += dir * 0.12
@@ -547,7 +548,7 @@ static func _fourbi(g: Node2D, p: Node2D, b: int) -> void:
 static func _aboard(p: Node2D, n: Heroines, ox := 0.0) -> void:
 	var d := n.ship_at(DECK)
 	p.gx = d.x + ox
-	p.gz = n.gy - d.y
+	p.gz = p.gy - d.y
 	p.rotation = 0.001                                    # pas d'ombre au sol : elle est à bord
 
 
@@ -588,7 +589,7 @@ static func _drakkar(g: Node2D, p: Node2D, b: int) -> void:
 		G.shake = maxf(G.shake, 5.0)
 		if c % 4 == 0:
 			for i in 3:
-				var sp: Fx = g._fx("smoke", n.wave_x + d * randf_range(90, 200), p.gy + 6, randf_range(0, 60), 26)
+				var sp: Fx = g._fx("smoke", n.wave_x + d * randf_range(90, 200), n.gy + 12.0, randf_range(0, 60), 26)
 				sp.size = randf_range(8.0, 16.0)
 				sp.vel = Vector2(d * randf_range(1.0, 4.0), randf_range(0.5, 3.0))
 				sp.z_index = 45
@@ -615,7 +616,7 @@ static func _drakkar(g: Node2D, p: Node2D, b: int) -> void:
 		var v := (b - last) / float(LEAP)
 		var dk := n.ship_at(DECK)
 		p.gx = lerpf(dk.x, home.x, v)
-		p.gz = lerpf(n.gy - dk.y, 0.0, v) + 70.0 * sin(PI * v)
+		p.gz = lerpf(p.gy - dk.y, 0.0, v) + 70.0 * sin(PI * v)
 		g._ua(p, "superair_dive", v * 0.98)
 		if b == last + LEAP - 1:
 			p.gx = home.x
@@ -663,11 +664,11 @@ static func _drakkar(g: Node2D, p: Node2D, b: int) -> void:
 		var far := clampf(q / 18.0, 0.15, 1.0)
 		for i in 3:
 			var k := (i + randf()) / 3.0 * far
-			var fr: Fx = g.fx_sheet("fire_burst", lerpf(m.x + d * 50.0, ex, k), p.gy + randf_range(-6, 14), randf_range(110.0, 165.0), randf() < 0.5)
+			var fr: Fx = g.fx_sheet("fire_burst", lerpf(m.x + d * 50.0, ex, k), n.gy + randf_range(4, 26), randf_range(110.0, 165.0), randf() < 0.5)
 			if fr != null:
 				fr.z_index = 44
 	if q in [18, 34, 50]:
-		var xp: Fx = g.fx_sheet("explosion", ex - d * randf_range(60, 190), p.gy + 6, 220.0, d < 0)
+		var xp: Fx = g.fx_sheet("explosion", ex - d * randf_range(60, 190), n.gy + 18.0, 220.0, d < 0)
 		if xp != null:
 			xp.z_index = 44
 		G.super_flash = 6

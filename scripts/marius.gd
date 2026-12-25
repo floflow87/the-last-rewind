@@ -18,6 +18,7 @@ var unveil := 0                  # dévoilement en cours (image), 0 : non
 var shown := false
 var crew: Array = []             # sbires appelés
 var crew_cd := 420               # avant le prochain appel
+var rain: Array = []             # flèches qui restent à tomber : [combien, cadence, compteur]
 var calls: Array = []            # rais de projecteur où ils apparaissent : {x, y, t}
 
 const LEADER := 34               # images par chiffre du décompte
@@ -255,6 +256,7 @@ func _open(n: int) -> void:
 func _echo_tick() -> void:
 	open_t = maxi(0, open_t - 1)
 	_calls_tick()
+	_rain_tick()
 	# le film de chaque héros, image par image
 	for p in _heroes():
 		if not reel.has(p):
@@ -296,6 +298,7 @@ func _clear_waves() -> void:
 	play.clear()
 	spots.clear()
 	calls.clear()
+	rain.clear()
 
 
 ## Le marteau de poing : l'onde part du point d'impact
@@ -402,18 +405,31 @@ func _rain_spec() -> void:
 	if e.spec_t == 22:
 		gold_t = 5
 		Audio.cue("metal", 1.0)
-	if e.spec_t >= 26 and e.spec_t < stop and (e.spec_t - 26) % gap == 0:
+	if e.spec_t == 26:
+		rain = [n, gap, 0]
+	if e.spec_t > stop + 40:
+		_open(76)
+		_done(200, 260, 50, 76)
+
+
+## La pluie tombe jusqu'au bout, même si on l'interrompt
+func _rain_tick() -> void:
+	if rain.is_empty() or e.hp <= 0 or unveil > 0:
+		rain.clear()
+		return
+	if int(rain[2]) % int(rain[1]) == 0:
+		var i := int(rain[2]) / int(rain[1])
 		var h := _heroes()
-		var i := (e.spec_t - 26) / gap
+		if i >= int(rain[0]):
+			rain.clear()
+			return
 		if not h.is_empty():
 			var q: Fighter = h[i % h.size()]
 			if i % 2 == 0:
 				_needle(q.gx, q.gy, 40)
 			else:
 				_needle(q.gx + randf_range(50.0, 190.0) * (1 if randf() < 0.5 else -1), _lane(randi() % 3), 40)
-	if e.spec_t > stop + 40:
-		_open(76)
-		_done(200, 260, 50, 76)
+	rain[2] = int(rain[2]) + 1
 
 
 ## Il repasse le film : chaque héros se voit rejouer ses dernières secondes, et ses coups le frappent

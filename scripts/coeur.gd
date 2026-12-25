@@ -335,6 +335,7 @@ func _draw_wheel(w: Dictionary) -> void:
 	# rougeoiement, filé, puis la roue ; le bas s'enfonce dans la fente du sol
 	for i in 3:
 		n.draw_circle(o, WHEEL_R * (1.12 - i * 0.12), Color(1.0, 0.25 + 0.1 * i, 0.08, 0.05 + 0.04 * int(int(w.hit) > 0)))
+	n.draw_circle(o, WHEEL_R * 0.66, Color(0.05, 0.02, 0.03, 0.72))     # fond sombre : la roue se détache du décor
 	for i in [2, 1, 0]:
 		n.draw_set_transform(o, a - i * 0.10, Vector2.ONE)
 		n.draw_texture_rect(tx, Rect2(-WHEEL_R, -WHEEL_R, WHEEL_R * 2.0, WHEEL_R * 2.0), false, Color(1, 1, 1, [1.0, 0.22, 0.1][i]))
