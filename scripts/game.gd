@@ -1154,6 +1154,8 @@ func _build_level() -> void:
 		st_ly.get_child(i).position.y = float(cuts[i])
 	st_ly.position.y = float(meta.get("street_y", 0))     # mondes à étages : la carte monte au-dessus de l'écran de départ
 	bg.add_child(st_ly)
+	if FileAccess.file_exists(LVL + "vie.json"):
+		bg.add_child(Vie.make(st_ly, lvl_res))       # engrenages, débris, énergie : le décor peint s'anime
 	if wdata.has("ride"):
 		# la ville qui défile, entre le ciel et le décor fixe
 		ride = Ride.new()
@@ -1728,6 +1730,8 @@ func _ultra_tick() -> void:
 				_ua(p, "call", el / float(ultra_call))      # le héros appelle son renfort
 			else:
 				_ua(p, "super_charge", el / float(ultra_call))
+			if el == 8 and p.hero_id == "barbare":
+				Audio.cue("horn", 4.0, 0.0)              # elle sonne du cor
 			if el == 4 and p.hero_id != "wu":
 				for k in 3:
 					p._gold_ring(p.gx, p.gy, 50.0 + k * 34.0, k * 4, 22)

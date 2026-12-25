@@ -145,7 +145,7 @@ const VARIANTS := {
 	"reeler":  {"base": "reeler", "name": "BOBINEAU", "hp": 110, "spd": 1.9, "cd": 0.9, "hold": 1.4},
 	"counter": {"base": "counter", "name": "CONTREPOIDS", "hp": 300, "spd": 0.95, "cd": 1.0},
 	"editor":  {"base": "editor", "name": "LE MONTEUR - IL COUPE CE QUI DÉPASSE", "hp": 480, "spd": 1.8, "cd": 0.4, "boss": true},
-	"marius":  {"base": "marius", "name": "MARIUS KAIROS - VINGT ANS PLUS TÔT", "hp": 540, "spd": 1.7, "cd": 0.4, "boss": true},
+	"marius":  {"base": "marius", "name": "MARIUS KAIROS - VINGT ANS PLUS TÔT", "hp": 760, "spd": 1.9, "cd": 0.3, "boss": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.55, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -1262,7 +1262,7 @@ func _captain_tick(p: Fighter) -> bool:
 
 ## pas de clignotement pendant sa transformation
 func steady() -> bool:
-	return rage_t > 0 or spec == "passages" or spec.begins_with("r_") or tele_t > 0
+	return rage_t > 0 or spec == "passages" or spec == "k_devoile" or spec.begins_with("r_") or tele_t > 0
 
 
 ## Varron : à mi-vie il jette son bouclier et tire sa seconde épée ; ensuite il charge et fait ouvrir les grilles

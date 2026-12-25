@@ -135,6 +135,11 @@ func _physics_process(_d: float) -> void:
 				Audio.cue("metal_hit", -8.0)
 				G.shake = maxf(G.shake, 2.5)
 				G.game.fx_dust(gx, gy)
+				for i in 5:
+					var em: Fx = G.game._fx("ember", gx, gy, 3, 22)
+					em.vel = Vector2(randf_range(-2.6, 2.6), randf_range(1.5, 4.5))
+				var ck: Fx = G.game._fx("crack", gx, gy, 0, 34)
+				ck.size = 24.0
 				for p in G.game.players:
 					if _open(p) and p.gz < 60.0 and Vector2((p.gx - gx) / 24.0, (p.gy - gy) / 11.0).length() < 1.0:
 						_hit(p, "e_hand")
@@ -251,14 +256,24 @@ func _draw() -> void:
 				_hand(Vector2(0, -z), Color(1, 1, 1, fade))
 
 
-## Une aiguille de laiton, pointe en bas
+## Une flèche forgée dans une aiguille d'horloge (image Higgsfield), pointe en bas
 func _hand(o: Vector2, c: Color) -> void:
-	draw_set_transform(o, 0.0, Vector2.ONE)
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 3), Vector2(-8, -22), Vector2(-3, -26), Vector2(-3, -70), Vector2(3, -70), Vector2(3, -26), Vector2(8, -22)]), Color(0.18, 0.1, 0.05, c.a))
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(-6, -21), Vector2(-1.5, -24), Vector2(-1.5, -68), Vector2(1.5, -68), Vector2(1.5, -24), Vector2(6, -21)]), Color(0.92, 0.66, 0.27, c.a))
-	draw_line(Vector2(-1, -4), Vector2(-1, -66), Color(1.0, 0.92, 0.65, c.a), 1.0)
-	draw_circle(Vector2(0, -34), 5.0, Color(0.18, 0.1, 0.05, c.a))
-	draw_circle(Vector2(0, -34), 3.4, Color(TEAL, c.a))
+	var tx := img("fleche")
+	var hh := 118.0
+	var w := hh * tx.get_width() / tx.get_height()
+	var shake := sin(t * 1.9) * 0.05 * clampf(1.0 - (t - wait) / 16.0, 0.0, 1.0) if t >= wait else 0.0
+	if t < wait:                                         # sillage de lumière dans la chute
+		draw_polygon(PackedVector2Array([o + Vector2(-9, -hh * 0.3), o + Vector2(9, -hh * 0.3), o + Vector2(2, -hh - 120.0), o + Vector2(-2, -hh - 120.0)]),
+			PackedColorArray([Color(1.0, 0.8, 0.35, 0.5), Color(1.0, 0.8, 0.35, 0.5), Color(1.0, 0.9, 0.6, 0.0), Color(1.0, 0.9, 0.6, 0.0)]))
+		for i in 2:
+			draw_set_transform(o - Vector2(0, 34.0 * (i + 1)))
+			draw_texture_rect(tx, Rect2(-w * 0.5, -hh, w, hh), false, Color(1.0, 0.85, 0.5, 0.28 - i * 0.12))
+		draw_set_transform(o)
+		draw_texture_rect(tx, Rect2(-w * 0.5, -hh, w, hh), false, c)
+	else:                                                # plantée : la pointe disparaît dans le sol, la hampe vibre
+		var cutp := 0.86
+		draw_set_transform(o + Vector2(0, 2), shake, Vector2.ONE)
+		draw_texture_rect_region(tx, Rect2(-w * 0.5, -hh * cutp, w, hh * cutp), Rect2(0, 0, tx.get_width(), tx.get_height() * cutp), c)
 	draw_set_transform(Vector2.ZERO)
 
 

@@ -14,6 +14,16 @@ var reel := {}                   # héros -> ses dernières images
 var play: Array = []             # films en cours : {n, p, l, i, hits}
 var spots: Array = []            # faisceaux : {x, y, v, t, wait, vy}
 var open_t := 0                  # cœur à découvert
+var unveil := 0                  # dévoilement en cours (image), 0 : non
+var shown := false
+var crew: Array = []             # sbires appelés
+var crew_cd := 420               # avant le prochain appel
+var calls: Array = []            # rais de projecteur où ils apparaissent : {x, y, t}
+
+const LEADER := 34               # images par chiffre du décompte
+const REVEAL := 34 + LEADER * 3  # la lumière se fait
+const UNVEIL := REVEAL + 170
+const CREW := [["extra", "usher"], ["stunt", "camera", "extra"], ["automat", "clocker", "stunt"]]
 
 
 static func attach_marius(who: Enemy) -> Marius:
@@ -37,8 +47,179 @@ func pool() -> Array:
 
 
 func line(n: String) -> String:
-	return {"k_ruee": "JE N'AI PLUS LE TEMPS !", "k_roues": "LES ROUAGES TOURNENT !", "k_pluie": "L'HEURE TOMBE !", "k_film": "REGARDE-TOI FRAPPER !",
+	return {"k_sbires": "", "k_devoile": "", "k_ruee": "JE N'AI PLUS LE TEMPS !", "k_roues": "LES ROUAGES TOURNENT !", "k_pluie": "L'HEURE TOMBE !", "k_film": "REGARDE-TOI FRAPPER !",
 		"k_faisceaux": "LUMIÈRE !", "k_seisme": "LE CŒUR BAT !", "k_eventail": "TOUTES LES HEURES À LA FOIS !", "k_fauche": "MINUIT !", "k_lance": "HORS DE MA SALLE !"}.get(n, "")
+
+
+## Il se dévoile d'abord ; puis il appelle du renfort quand il est seul
+func tick(p: Fighter) -> bool:
+	if not shown:
+		if p == null:
+			return false
+		shown = true
+		said = true
+		if "--sansintro" in OS.get_cmdline_user_args() or e.has_meta("jauge"):
+			return false
+		_stage()
+		return true
+	crew = crew.filter(func(q): return is_instance_valid(q) and q.hp > 0)
+	if crew_cd <= 0 and e.hp > 0 and not e.entering:
+		crew_cd = [780, 660, 540][act - 1]
+		return _go("k_sbires", ["FIGURANTS, EN SCÈNE !", "TOUTE L'ÉQUIPE, AVEC MOI !", "MACHINES, DÉFENDEZ LE CŒUR !"][act - 1])
+	return super(p)
+
+
+## Presque aucun répit entre deux coups
+func _done(cd0: int, cd1: int, rest: int, dizzy := 0) -> void:
+	super(roundi(cd0 * 0.72), roundi(cd1 * 0.72), roundi(rest * 0.7), roundi(dizzy * 0.8))
+
+
+# ------------------------------------------------------------------ le dévoilement
+func _stage() -> void:
+	var mid := 0.0
+	for h in _heroes():
+		mid += h.gx / _heroes().size()
+	var b := _band()
+	e.entering = false
+	e.gx = G.arena_l + (430.0 if mid < (G.arena_l + G.arena_r) * 0.5 else G.GAME_W - 430.0)
+	e.gy = b.x + 34.0
+	_go("k_devoile", "")
+	e.facing = 1 if mid >= e.gx else -1
+	unveil = 1
+	e.z_index = 4
+	G.game.hud.visible = false
+	for h in _heroes():
+		h.running = false
+	Audio.stop_music(0.6)
+
+
+func zoom_k() -> float:
+	var u := float(unveil)
+	return 1.0 + 0.42 * smoothstep(0.0, REVEAL, u) * (1.0 - smoothstep(UNVEIL - 50.0, UNVEIL, u)) + 0.10 * exp(-absf(u - REVEAL) * 0.12)
+
+
+## Noir ; un projecteur s'allume dans son dos et compte 3, 2, 1 ; la lumière se fait, il ouvre les bras.
+func _unveil_spec() -> void:
+	unveil = e.spec_t
+	e.invuln = maxi(e.invuln, 2)
+	if G.game.kairos.seuil_next and unveil > 40 and unveil < UNVEIL - 50:
+		e.spec_t = UNVEIL - 50 if unveil > REVEAL else REVEAL - 1       # attaque : on passe
+	G.game.kairos.seuil_next = false
+	var u := unveil
+	for h in _heroes():
+		if h.state in [G.ST.IDLE, G.ST.WALK]:
+			h.vx = 0.0
+			h.facing = 1 if e.gx >= h.gx else -1
+	e.self_modulate = Color(0.03, 0.02, 0.05) if u < REVEAL else Color.WHITE
+	if u < REVEAL:
+		e.pose = _frame("heart", 9)
+		if u > 26 and (u - 34) % (LEADER / 2) == 0:
+			Audio.cue("tick", 2.0, 0.0)
+		if u == 30:
+			Audio.cue("reload", 0.0, 0.0)
+	elif u < REVEAL + 70:
+		e.pose = _frame("conduct", 4 + (u - REVEAL) / 7)
+	elif u < UNVEIL - 46:
+		e.pose = _frame("raise", mini(9, (u - REVEAL - 70) / 5))
+	else:
+		e.pose = _frame("raise", 9 + (u - UNVEIL + 46) / 9)
+	if u == REVEAL:
+		G.super_flash = 14
+		G.shake = 14.0
+		Audio.cue("gong", 5.0, 0.0)
+		Audio.music("boss01", 0.6)
+		_ring_fx()
+	if u == REVEAL + 104:
+		G.shake = maxf(G.shake, 8.0)
+		Audio.cue("metal_hit", 2.0)
+		_ring_fx()
+	if u == UNVEIL - 50:
+		G.game.hud.visible = true
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 120, hello, EMBER, true)
+	e.hp = maxi(1, roundi(e.hp_max * clampf((u - UNVEIL + 48) / 40.0, 0.0, 1.0)))
+	if u >= UNVEIL:
+		e.hp = e.hp_max if not "--low" in OS.get_cmdline_user_args() else 12
+		_end_unveil()
+		_done(40, 70, 20)
+
+
+func _ring_fx() -> void:
+	for i in 3:
+		var fx: Fx = G.game._fx("ring", e.gx, e.gy, 2.0, 40 + i * 14)
+		if fx != null:
+			fx.size = 300.0
+			fx.col = EMBER
+
+
+func _end_unveil() -> void:
+	if unveil <= 0:
+		return
+	unveil = 0
+	if is_instance_valid(e):
+		e.z_index = 0
+		e.self_modulate = Color.WHITE
+	if G.game != null and is_instance_valid(G.game.hud):
+		G.game.hud.visible = true
+
+
+func _exit_tree() -> void:
+	_end_unveil()
+	super()
+
+
+# ------------------------------------------------------------------ les sbires
+func _crew_spec() -> void:
+	e.pose = _frame("conduct" if act < 3 else "raise", e.spec_t / 6)
+	e.invuln = maxi(e.invuln, 1) if e.spec_t < 50 else e.invuln
+	if e.spec_t == 14:
+		Audio.cue("reload", 0.0, 0.0)
+		var l: Array = CREW[act - 1].duplicate()
+		if _heroes().size() > 2:
+			l.append("extra")
+		var b := _band()
+		for i in l.size():
+			var x: float = clampf(e.gx + (1 if i % 2 == 0 else -1) * (110.0 + (i / 2) * 90.0), G.arena_l + 60.0, G.arena_r - 60.0)
+			calls.append({"x": x, "y": lerpf(b.x + 14.0, b.y - 12.0, fposmod(0.3 + i * 0.41, 1.0)), "t": -i * 8, "k": l[i]})
+	if e.spec_t > 74:
+		_done(90, 130, 30)
+
+
+func _calls_tick() -> void:
+	for c in calls:
+		c.t += 1
+		if c.t == 34:
+			var q := Enemy.new()
+			q.setup(c.k)
+			q.hp = roundi(q.hp * 0.7 * (1.0 + 0.3 * (_heroes().size() - 1)))
+			q.hp_max = q.hp
+			q.gx = c.x
+			q.gy = c.y
+			q.entering = false
+			q.attack_cd = 45
+			q.facing = 1 if G.game.player.gx >= c.x else -1
+			G.game.world.add_child(q)
+			crew.append(q)
+			Audio.cue("select", 0.0, 0.0)
+			for i in 5:
+				var sm: Fx = G.game._fx("smoke", c.x + randf_range(-16, 16), c.y + 1, randf_range(0, 60), 26)
+				sm.size = 14.0
+	calls = calls.filter(func(c): return c.t < 60)
+
+
+## Lui tombé, le film s'arrête : ses figurants s'effondrent
+func _physics_process(dt: float) -> void:
+	if crew.is_empty() and unveil == 0 and G.game != null and G.game.ultra_t <= 0:
+		crew_cd -= 1
+	if (not is_instance_valid(e) or e.hp <= 0) and not crew.is_empty():
+		for q in crew:
+			if is_instance_valid(q) and q.hp > 0:
+				q.hp = 0
+				q.token_release()
+				q.state = G.ST.KNOCKDOWN
+				q.timer = 20
+				G.game.fx_dust(q.gx, q.gy)
+		crew.clear()
+	super(dt)
 
 
 func pick(_p: Fighter) -> String:
@@ -58,10 +239,10 @@ func _loop(n: String, i: int) -> Array:
 
 ## Sa cuirasse de laiton : hors des moments où le cœur s'ouvre, les coups ne font que l'écailler
 func filter_hit(m: Dictionary) -> Dictionary:
-	if e.kind != "marius2" or open_t > 0:
+	if open_t > 0:
 		return m
 	m = m.duplicate()
-	m["dmg"] = maxi(1, roundi(int(m.dmg) * 0.4))
+	m["dmg"] = maxi(1, roundi(int(m.dmg) * (0.35 if e.kind == "marius2" else 0.7)))
 	return m
 
 
@@ -73,6 +254,7 @@ func _open(n: int) -> void:
 
 func _echo_tick() -> void:
 	open_t = maxi(0, open_t - 1)
+	_calls_tick()
 	# le film de chaque héros, image par image
 	for p in _heroes():
 		if not reel.has(p):
@@ -113,6 +295,7 @@ func _clear_waves() -> void:
 			w.n.queue_free()
 	play.clear()
 	spots.clear()
+	calls.clear()
 
 
 ## Le marteau de poing : l'onde part du point d'impact
@@ -125,8 +308,10 @@ func _waves_tick() -> void:
 
 func spec_tick(p: Fighter) -> void:
 	match e.spec:
-		"k_ruee": _dash_spec(p, "run", "e_krun", [3, 5, 5][act - 1], 10.4)
-		"k_lance": _dash_spec(p, "run", "e_klancerun", 5, 9.4)
+		"k_devoile": _unveil_spec()
+		"k_sbires": _crew_spec()
+		"k_ruee": _dash_spec(p, "run", "e_krun", [5, 7, 7][act - 1], 11.2)
+		"k_lance": _dash_spec(p, "run", "e_klancerun", 7, 10.0)
 		"k_roues": _gear_spec(p)
 		"k_pluie": _rain_spec()
 		"k_film": _film_spec(p)
@@ -139,7 +324,7 @@ func spec_tick(p: Fighter) -> void:
 
 # ------------------------------------------------------------------ attaques
 func _dash_spec(p: Fighter, an: String, mv: String, runs: int, v: float) -> void:
-	var wind: int = [34, 28, 30][act - 1]
+	var wind: int = [30, 24, 26][act - 1]
 	if e.spec_n % 2 == 0:
 		if e.spec_t == 1:
 			var b := _band()
@@ -186,7 +371,7 @@ func _needle(x: float, y: float, wait: int) -> void:
 ## Roues dentées : une droite, puis deux qui rebondissent sur les bords du sol
 func _gear_spec(p: Fighter) -> void:
 	var gap := 42 if act == 1 else 34
-	var n := 4 if act == 1 else 6
+	var n := 5 if act == 1 else 7
 	var u := (e.spec_t - 1) % gap
 	if e.spec_n >= n:
 		e.pose = _frame("throw", 10 + u / 6)
@@ -211,7 +396,7 @@ func _gear_spec(p: Fighter) -> void:
 
 func _rain_spec() -> void:
 	var gap: int = [13, 11, 9][act - 1]
-	var n: int = [12, 15, 20][act - 1]
+	var n: int = [16, 20, 26][act - 1]
 	var stop := 26 + n * gap
 	e.pose = _frame("raise", mini(9, e.spec_t / 4)) if e.spec_t < stop else _frame("raise", 9 + (e.spec_t - stop) / 6)
 	if e.spec_t == 22:
@@ -471,10 +656,75 @@ func _draw_ground() -> void:
 			_ell(ground, c, Vector2(34.0, 14.0), Color(1.0, 0.98, 0.85, 0.75))
 
 
+## Rai de projecteur tombé des cintres
+func _shaft(x: float, y: float, w: float, a: float) -> void:
+	var y0: float = G.game.cam_y - 30.0
+	draw_polygon(PackedVector2Array([Vector2(x - w * 0.18, y0), Vector2(x + w * 0.18, y0), Vector2(x + w, y), Vector2(x, y + w * 0.3), Vector2(x - w, y)]),
+		PackedColorArray([Color(1, 0.97, 0.82, a), Color(1, 0.97, 0.82, a), Color(1, 0.93, 0.7, a * 0.4), Color(1, 0.93, 0.7, a * 0.4), Color(1, 0.93, 0.7, a * 0.4)]))
+	_ell(self, Vector2(x, y), Vector2(w, w * 0.3), Color(1.0, 0.95, 0.75, a * 0.7))
+
+
+func _draw_unveil() -> void:
+	var u := float(unveil)
+	var dark := smoothstep(0.0, 28.0, u) * (1.0 - 0.45 * smoothstep(REVEAL, REVEAL + 12.0, u)) * (1.0 - smoothstep(UNVEIL - 50.0, UNVEIL - 8.0, u))
+	var cx: float = G.game.cam_x
+	var cy: float = G.game.cam_y
+	draw_rect(Rect2(cx - 40.0, cy - 40.0, G.GAME_W + 80.0, G.GAME_H + 80.0), Color(0.01, 0.0, 0.03, 0.94 * dark))
+	var on := u > 30.0 and (u > 44.0 or int(u) % 4 < 2)
+	var o := Vector2(e.gx, e.gy - 92.0)
+	if on and u < REVEAL + 40.0:
+		# l'amorce du film : cercles, croix, volet qui tourne, chiffre
+		var k := 1.0 - smoothstep(REVEAL, REVEAL + 40.0, u)
+		var grow := 1.0 + maxf(0.0, u - REVEAL) * 0.06
+		var r := 88.0 * grow
+		var c := Color(1.0, 0.94, 0.76)
+		draw_circle(o, r * 1.12, Color(c, 0.16 * k))
+		draw_circle(o, r, Color(c, 0.62 * k))
+		if u < REVEAL:
+			var at := fposmod(u - 34.0, LEADER) / LEADER
+			var pts := PackedVector2Array([o])
+			for i in 25:
+				pts.append(o + Vector2.from_angle(-PI * 0.5 + TAU * at * i / 24.0) * r)
+			if at > 0.02:
+				draw_colored_polygon(pts, Color(0.35, 0.22, 0.12, 0.42))
+			var n := str(clampi(3 - int((u - 34.0) / LEADER), 1, 3))
+			var f := ThemeDB.fallback_font
+			for q in [-1, 1]:                              # le chiffre de part et d'autre de sa silhouette
+				draw_string(f, o + Vector2(q * 56.0 - 20.0, 14.0), n, HORIZONTAL_ALIGNMENT_CENTER, 40, 40, Color(0.12, 0.06, 0.04, 0.9))
+		for q in [0.72, 0.97]:
+			draw_arc(o, r * q, 0, TAU, 48, Color(0.15, 0.08, 0.05, 0.7 * k), 2.0)
+		draw_line(o - Vector2(r, 0), o + Vector2(r, 0), Color(0.15, 0.08, 0.05, 0.45 * k), 1.0)
+		draw_line(o - Vector2(0, r), o + Vector2(0, r), Color(0.15, 0.08, 0.05, 0.45 * k), 1.0)
+	if on:
+		_shaft(e.gx, e.gy, 62.0, 0.30 * (1.0 - smoothstep(UNVEIL - 60.0, UNVEIL - 10.0, u)))
+	for i in 26:                                       # poussière dans la lumière
+		var q := Vector2(e.gx + sin(i * 2.4 + u * 0.012) * (20.0 + (i % 5) * 11.0), e.gy - fposmod(i * 37.0 + u * 0.35, 210.0))
+		draw_circle(q, 0.8 + (i % 3) * 0.4, Color(1.0, 0.95, 0.75, 0.6 * dark))
+	# son nom
+	var z := zoom_k()
+	var side := -1.0 if e.gx - cx > G.GAME_W * 0.5 else 1.0          # du côté libre, jamais sur lui
+	var mid := Vector2(e.gx + side * 158.0, cy + 190.0 + (262.0 - 190.0) / z)
+	var ta := smoothstep(REVEAL + 16.0, REVEAL + 34.0, u) * (1.0 - smoothstep(UNVEIL - 62.0, UNVEIL - 46.0, u))
+	if ta > 0.0:
+		var f := ThemeDB.fallback_font
+		var wide := 122.0 * smoothstep(REVEAL + 12.0, REVEAL + 44.0, u)
+		draw_rect(Rect2(mid.x - wide, mid.y - 27.0, wide * 2.0, 50.0), Color(0.02, 0.0, 0.02, 0.72 * ta))
+		for y in [-27.0, 23.0]:
+			draw_line(Vector2(mid.x - wide, mid.y + y), Vector2(mid.x + wide, mid.y + y), Color(1.0, 0.72, 0.3, ta), 1.5)
+		draw_string_outline(f, mid + Vector2(-210, 4), "M A R I U S   K A I R O S", HORIZONTAL_ALIGNMENT_CENTER, 420, 20, 5, Color(0.1, 0.03, 0.02, ta))
+		draw_string(f, mid + Vector2(-210, 4), "M A R I U S   K A I R O S", HORIZONTAL_ALIGNMENT_CENTER, 420, 20, Color(1.0, 0.86, 0.5, ta))
+		draw_string(f, mid + Vector2(-210, 17), "VINGT ANS PLUS TÔT", HORIZONTAL_ALIGNMENT_CENTER, 420, 10, Color(0.6, 1.0, 0.95, ta))
+
+
 func _draw() -> void:
 	super()
 	if not is_instance_valid(e):
 		return
+	if unveil > 0:
+		_draw_unveil()
+	for c in calls:
+		if c.t > 0:
+			_shaft(c.x, c.y, 30.0, 0.55 * clampf(c.t / 8.0, 0.0, 1.0) * clampf((60 - c.t) / 20.0, 0.0, 1.0))
 	for s in spots:
 		if s.t > 0:
 			var x: float = G.arena_l + 320.0 + (s.x - G.arena_l - 320.0) * 0.55

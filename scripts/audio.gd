@@ -100,6 +100,16 @@ func _scan_cues(dir: String) -> void:
 			key = "eclat"
 		elif "verre" in n or "glass" in n:
 			key = "glass"              # vitre brisée
+		elif "cor_de_brume" in n:
+			key = "horn"
+		elif "grande_vague" in n:
+			key = "wave"
+		elif "dragon" in n:
+			key = "roar"
+		elif "tictac" in n:
+			key = "tick"
+		elif "gong" in n:
+			key = "gong"
 		elif "tornade" in n:
 			key = "wind"
 		elif "footstep" in n or "pas_" in n or "step" in n:

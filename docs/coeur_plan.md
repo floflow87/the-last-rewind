@@ -14,10 +14,10 @@ Longueur : environ 14 000 unités, 18 vagues, un mini-boss, un point de reprise.
 | 2. Le film muet | Tout passe en noir et blanc. Le film saute : l'image se fige un instant et les ennemis changent de place (sursaut annoncé). |
 | 3. La pellicule | On marche sur un ruban de film géant au-dessus du vide. Des images brûlent et percent le sol. Une chute coûte une vie. |
 | 4. L'atelier de l'inventeur | Établis et prototypes cassables, premiers automates. |
-| 5. Le grand engrenage | Combat sur des roues dentées qui tournent et emportent tout le monde. |
+| 5. Le grand engrenage | Combat sur des roues dentées rapides qui entraînent tout le monde vers le fond, contre une roue à pics verticale (moitié de la vie). |
 | 6. Le dimanche au cinéma | Souvenir de la fille de Marius. Couloir calme, sans combat, puis tout s'éteint. |
 | 7. Mini-boss : le Monteur | Point de reprise ensuite. |
-| 8. La ville renversée | La pesanteur bascule : on se bat au plafond, puis retour au sol. |
+| 8. La ville renversée | La pesanteur bascule en une seule séquence (l'image pivote en perspective) : deux vagues au plafond, puis retour au sol. |
 | 9. Le puits du balancier | Montée en biais autour du balancier, qui balaie la rampe à chaque battement. |
 | 10. Le Cœur | Boss final, sous le Pendule. |
 
@@ -84,3 +84,7 @@ Comme Bu et Kade-Cop : toutes les animations d'un héros, l'entrée, le renfort 
 Devis par héros : 2 images de référence (2) et 18 clips de 4 s (216), soit 218. Les deux : 436 crédits.
 - Mécano (se débloque après les Jardins) : clé à molette, gadgets. Ultra : elle assemble une machine à partir des débris du décor.
 - Barbare (se débloque après le Quartier Doré) : hache à deux mains, charge. Ultra : elle fend le sol d'un seul coup de hache.
+
+## Décor vivant et boss (dernière passe)
+- `scripts/vie.gd`, `tools/build_coeur_vie.py` : les engrenages peints tournent, les débris flottent, l'énergie court dans les fils, les rideaux ondulent, cheminées, vapeur, projecteurs.
+- Marius : dévoilement (décompte de cinéma en ombre chinoise), plus de vie et moins de répit, appel de sbires à chaque acte, flèches du ciel dessinées par Higgsfield.

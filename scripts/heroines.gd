@@ -3,7 +3,8 @@ extends Node2D
 ## Mary Poppistons (meca) et Lagertha (barbare) : leurs projectiles et leurs deux ULTRA.
 ## Mary, LE GRAND FOURBI : les débris du décor volent vers elle, elle les boulonne en une énorme boule de ferraille,
 ## l'envoie d'un coup de pied : la boule avale les ennemis, bondit hors de l'écran, puis s'écrase contre la vitre, qui se brise.
-## Lagertha, FENDRE LE MONDE : un seul coup de hache, le sol s'ouvre d'un bord à l'autre et crache la lave.
+## Lagertha, LE DRAKKAR : elle sonne du cor, la mer envahit la rue ; une vague énorme emporte les ennemis, son drakkar la suit,
+## elle saute à la proue, et le dragon crache le feu sur le tas.
 
 const JUNK := ["crate", "barrel", "tire_hd", "wreck_a", "reel_hd", "manhole_closed", "tire_hd", "crate", "can_hd", "barrel", "chain_hd", "tire_hd", "bar_hd", "crate", "tire_hd", "barrel", "manhole_closed", "can_hd"]
 const BIG := ["wreck_a", "neon_car_a", "port_truck", "wreck_b", "neon_car_b"]      # les grosses pièces, au cœur de la boule
@@ -14,11 +15,18 @@ const DROP := 128                # elle réapparaît
 const CRASH := 152               # elle percute l'écran
 const GLASS_HOLD := 34           # l'écran fendu, avant qu'il se brise
 const BALL_R := 80.0
-const SPLIT_HIT := 40            # la hache touche le sol
-const SPLIT_LEN := 150
+const SEA := 40                  # la mer monte
+const SAIL := 118                # le drakkar traverse, il s'arrête à SEA + SAIL
+const ROAR := 30                 # le dragon se dresse
+const FIRE := 74                 # il crache
+const LEAP := 26                 # Lagertha revient à terre
+const SHIP_W := 440.0
+const WAVE_W := 560.0
+const DECK := Vector2(0.775, 0.61)       # gaillard d'avant, en fractions de l'image du drakkar
+const MAW := Vector2(0.95, 0.35)
 static var _tex := {}
 
-var kind := ""                   # "rivet", "hatchet", "ball", "rift"
+var kind := ""                   # "rivet", "hatchet", "ball", "drakkar"
 var gx := 0.0
 var gy := 0.0
 var gz := 0.0
@@ -35,8 +43,11 @@ var big := 1.0
 var zoom := 1.0
 var glass_t := -1
 var shards: Array = []
-var pts := PackedVector2Array()
-var wid: Array = []
+var wave_x := 0.0
+var wave_k := 0.0                # hauteur de la vague (0..1)
+var sea := 0.0                   # niveau de l'eau (0..1)
+var sink := 0.0
+var roar := -1.0                 # -1 il vogue, 0..1 le dragon se dresse
 
 
 static func img(n: String) -> Texture2D:
@@ -85,16 +96,18 @@ static func ball(p: Node2D) -> Heroines:
 	return n
 
 
-static func rift(p: Node2D, x0: float, x1: float) -> Heroines:
-	var n := spawn("rift", 0.0, p.gy + 4, 1, true)
-	n.gx = p.gx + p.facing * 62.0
+static func drakkar(p: Node2D) -> Heroines:
+	var n := spawn("drakkar", G.game.cam_x + G.GAME_W * 0.5 - p.facing * 720.0, p.gy + 4, p.facing)
+	n.wave_x = n.gx + p.facing * 150.0
 	n.position = Vector2(0, roundf(n.gy))
-	n.life = SPLIT_LEN + 30
-	var x := x0 - 20.0
-	while x < x1 + 20.0:
-		n.pts.append(Vector2(x, randf_range(-9.0, 9.0)))
-		n.wid.append(randf_range(8.0, 17.0))
-		x += randf_range(16.0, 34.0)
+	n.z_index = 40
+	n.set_meta("home", Vector2(p.gx, p.gy))
+	var front := Node2D.new()                             # la vague et l'eau passent devant la coque et devant les ennemis
+	front.z_index = 4
+	front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	front.draw.connect(n._draw_sea.bind(front))
+	n.add_child(front)
+	n.set_meta("front", front)
 	return n
 
 
@@ -107,9 +120,8 @@ func _physics_process(_d: float) -> void:
 				queue_free()
 		"ball":
 			_ball_tick()
-		"rift":
-			if t > life:
-				queue_free()
+		"drakkar":
+			_drak_tick()
 	queue_redraw()
 
 
@@ -131,8 +143,8 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO)
 		"ball":
 			_draw_ball()
-		"rift":
-			_draw_rift()
+		"drakkar":
+			_draw_ship()
 
 
 ## Avance réelle : la boule grossit quand elle avale quelqu'un, et s'arrête avec l'ULTRA quoi qu'il arrive
@@ -174,6 +186,7 @@ func release() -> void:
 			w.e.rotation = 0.0
 			w.e.scale = Vector2.ONE
 			w.e.z_index = 0
+			w.e.modulate.a = 1.0
 			w.e.sync_node()
 			w.e.queue_redraw()
 	stuck.clear()
@@ -181,6 +194,9 @@ func release() -> void:
 
 func _exit_tree() -> void:
 	release()
+	if kind == "drakkar" and G.game != null and is_instance_valid(G.game.ultra_by):
+		G.game.ultra_by.rotation = 0.0
+		G.game.ultra_by.z_index = 0
 
 
 ## Centre de l'écran, dans le monde
@@ -277,76 +293,131 @@ func _draw_glass() -> void:
 		draw_polyline(q, Color(0.92, 1.0, 1.0, 0.85 * a), 1.0)
 
 
-func _draw_rift() -> void:
-	var a := clampf((life - t) / 26.0, 0.0, 1.0)
-	var up := PackedVector2Array()
-	var dn := PackedVector2Array()
-	for i in pts.size():
-		var d := absf(pts[i].x - gx)
-		var o := clampf(k * 9.0 - d / 60.0, 0.0, 1.0)        # la faille court depuis la hache vers les deux bords
-		if o <= 0.0:
-			continue
-		var w: float = wid[i] * o
-		up.append(pts[i] - Vector2(0, w * 0.55))
-		dn.append(pts[i] + Vector2(0, w * 0.75))
-	if up.size() < 2:
+## Point du drakkar (fractions de son image) dans le monde
+func ship_at(f: Vector2) -> Vector2:
+	var hh := SHIP_W * 436.0 / 748.0
+	return Vector2(gx + dir * (f.x - 0.5) * SHIP_W, gy + 24.0 + sink - _bob() - (1.0 - f.y) * hh)
+
+
+func _bob() -> float:
+	return 14.0 * wave_k + 4.0 * sin(t * 0.09)
+
+
+func _drak_tick() -> void:
+	if G.game == null or G.game.ultra_t <= 0:
+		release()
+		queue_free()
 		return
-	var glow := 0.8 + 0.2 * sin(t * 0.5)
-	# lueur qui monte de la faille
-	for i in up.size() - 1:
-		var hh := (70.0 + 26.0 * sin(t * 0.21 + i * 1.7)) * a
-		_quad(PackedVector2Array([up[i], up[i + 1], up[i + 1] - Vector2(0, hh), up[i] - Vector2(0, hh)]),
-			PackedColorArray([Color(1.0, 0.5, 0.12, 0.42 * a), Color(1.0, 0.5, 0.12, 0.42 * a), Color(1, 0.3, 0.05, 0), Color(1, 0.3, 0.05, 0)]))
-	_slabs(up, a, false)
-	for i in up.size() - 1:
-		var q := func(e: float) -> PackedVector2Array:
-			var m0 := (up[i] + dn[i]) * 0.5
-			var m1 := (up[i + 1] + dn[i + 1]) * 0.5
-			return PackedVector2Array([m0 + (up[i] - m0) * e, m1 + (up[i + 1] - m1) * e, m1 + (dn[i + 1] - m1) * e, m0 + (dn[i] - m0) * e])
-		_quad(q.call(1.9), Color(1.0, 0.35, 0.06, 0.22 * a * glow))
-		_quad(q.call(1.25), Color(0.1, 0.05, 0.05, a))
-		_quad(q.call(0.9), Color(0.86, 0.2, 0.03, a))
-		_quad(q.call(0.55), Color(1.0, 0.62, 0.14, a * glow))
-		_quad(q.call(0.2), Color(1.0, 0.95, 0.7, a * glow))
-	_slabs(dn, a, true)
-
-
-## Dalles soulevées de part et d'autre : elles se dressent d'un coup, penchées, éclairées par la lave
-func _slabs(line: PackedVector2Array, a: float, front: bool) -> void:
-	for i in line.size() - 1:
-		var j := int(absf(line[i].x)) % 7
-		if front and j % 2 == 0:
+	if G.game.ultra_t <= G.game.ULTRA_OUT:               # l'onde finale : l'eau se retire, le drakkar sombre
+		release()
+		sea = maxf(0.0, sea - 0.035)
+		wave_k = maxf(0.0, wave_k - 0.05)
+		sink += 7.0
+		modulate.a = clampf(G.game.ultra_t / float(G.game.ULTRA_OUT) * 1.4, 0.0, 1.0)
+		get_meta("front").queue_redraw()
+		return
+	var edge: float = G.game.cam_x + (G.GAME_W - 54.0 if dir > 0 else 54.0)
+	for i in stuck.size():
+		var w: Dictionary = stuck[i]
+		if not is_instance_valid(w.e):
 			continue
-		var o := clampf(k * 9.0 - absf(line[i].x - gx) / 60.0 - 0.4, 0.0, 1.0)
-		var hh := (16.0 + j * (3.0 if front else 6.5)) * ease(o, 0.25) * a
-		var lean := (j - 3) * 3.0
-		var p0 := line[i]
-		var p1 := line[i + 1]
-		var t0 := p0 + Vector2(lean, -hh)
-		var t1 := p1 + Vector2(lean - 4.0, -hh * (0.62 + 0.07 * j))
-		var side := Color(0.2, 0.16, 0.2).lerp(Color(0.32, 0.25, 0.28), j / 6.0)
-		_quad(PackedVector2Array([p0, p1, t1, t0]), PackedColorArray([Color(0.95, 0.4, 0.1), Color(0.8, 0.3, 0.08), side, side]) if not front else PackedColorArray([side.darkened(0.45), side.darkened(0.5), side, side]))
-		_quad(PackedVector2Array([t0, t1, t1 + Vector2(5, -6), t0 + Vector2(7, -7)]), side.lightened(0.28))
-		draw_polyline(PackedVector2Array([p0, t0, t0 + Vector2(7, -7), t1 + Vector2(5, -6), t1, p1]), Color(0.05, 0.03, 0.05, 0.9), 1.3)
+		var e: Node2D = w.e
+		# portés par la crête, ils roulent dans l'écume ; au bord, ils s'entassent
+		var goal: float = wave_x + dir * (150.0 - (i % 5) * 26.0)
+		var pile: float = edge - dir * ((i % 4) * 42.0)
+		goal = minf(goal, pile) if dir > 0 else maxf(goal, pile)
+		w.x = lerpf(w.x, goal, 0.3)
+		w.z = lerpf(w.z, 18.0 + 62.0 * wave_k * (0.5 + 0.5 * sin(t * 0.11 + i * 1.7)) + (i / 4) * 22.0, 0.14)
+		if wave_k > 0.35:
+			w.r += dir * 0.12
+		e.rotation = w.r if absf(w.r) > 0.001 else 0.001
+		e.position = Vector2(w.x, gy - w.z) + Vector2(0, e.body_h * 0.5).rotated(w.r)
+		e.z_index = 42
+		e.queue_redraw()
+	get_meta("front").queue_redraw()
+
+
+func wash(e: Node2D) -> void:
+	stuck.append({"e": e, "x": e.gx, "z": e.gz + e.body_h * 0.5, "r": 0.0})
+
+
+func _cell(tx: Texture2D, m: Dictionary, i: int) -> Rect2:
+	return Rect2((i % int(m.cols)) * m.w, (i / int(m.cols)) * m.h, m.w, m.h)
+
+
+static var _meta := {}
+static func meta(n: String) -> Dictionary:
+	if not _meta.has(n):
+		_meta[n] = G.load_json("res://assets/fx/%s.json" % n)
+	return _meta[n]
+
+
+func _draw_ship() -> void:
+	var m := meta("drakkar")
+	var hh: float = SHIP_W * m.h / m.w
+	var i: int = (t / 4) % int(m.sail) if roar < 0.0 else int(m.sail) + clampi(int(roar * m.roar), 0, int(m.roar) - 1)
+	var tilt := (-0.05 * wave_k + 0.018 * sin(t * 0.09 + 0.8)) * dir
+	var o := Vector2(gx, 24.0 + sink - _bob())
+	draw_set_transform(o, tilt, Vector2(dir, 1))
+	draw_texture_rect_region(img("fx/drakkar"), Rect2(-SHIP_W * 0.5, -hh, SHIP_W, hh), _cell(null, m, i))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_sea(n: Node2D) -> void:
+	if G.game == null:
+		return
+	var x0: float = G.game.cam_x - 20.0
+	var x1: float = x0 + G.GAME_W + 40.0
+	var m := meta("vague")
+	if wave_k > 0.02:
+		var hh: float = WAVE_W * m.h / m.w * wave_k
+		for g in [1, 0]:                                 # une seconde lame, plus sombre, derrière la première
+			var i: int = (t / 5 + g * 3) % int(m.frames)
+			n.draw_set_transform(Vector2(wave_x - dir * g * 210.0, 34.0 + sin(t * 0.08 + g) * 3.0), 0.0, Vector2(dir, 1))
+			n.draw_texture_rect_region(img("fx/vague"), Rect2(-WAVE_W * 0.5, -hh * (0.62 if g else 1.0), WAVE_W, hh * (0.62 if g else 1.0)), _cell(null, m, i), Color(0.55, 0.7, 0.85, 0.75) if g else Color.WHITE)
+		n.draw_set_transform(Vector2.ZERO)
+	if sea <= 0.0:
+		return
+	# l'eau qui couvre la rue : corps translucide, trois lignes de houle, écume
+	var top := lerpf(70.0, -4.0, sea)
+	for r in 5:
+		var y := top + r * 18.0
+		var up := PackedVector2Array()
+		var x := x0
+		while x <= x1:
+			up.append(Vector2(x, y + sin(x * 0.028 + t * 0.10 * dir + r * 2.0) * 3.2 + sin(x * 0.071 - t * 0.07 + r) * 1.6))
+			x += 12.0
+		var poly := up.duplicate()
+		poly.append(Vector2(x1, 170.0))
+		poly.append(Vector2(x0, 170.0))
+		n.draw_colored_polygon(poly, [Color(0.12, 0.50, 0.56, 0.40), Color(0.08, 0.38, 0.48, 0.45), Color(0.06, 0.28, 0.40, 0.5), Color(0.04, 0.20, 0.32, 0.5), Color(0.03, 0.14, 0.25, 0.5)][r])
+		n.draw_polyline(up, Color(0.85, 1.0, 1.0, 0.75 - r * 0.12), 2.0)
+		for q in 9:                                      # paquets d'écume emportés par le courant
+			var fx := x0 + fposmod(q * 83.0 + r * 37.0 + t * dir * (3.0 + r), G.GAME_W + 40.0)
+			n.draw_line(Vector2(fx, y + 7.0), Vector2(fx + 22.0 + (q % 3) * 9.0, y + 7.0), Color(0.9, 1.0, 1.0, 0.35), 1.5)
+	# pluie et embruns
+	for q in 34:
+		var rx := x0 + fposmod(q * 97.3 - t * dir * 9.0, G.GAME_W + 40.0)
+		var ry := -300.0 + fposmod(q * 61.7 + t * 17.0, 360.0)
+		n.draw_line(Vector2(rx, ry), Vector2(rx - dir * 7.0, ry + 17.0), Color(0.75, 0.92, 1.0, 0.32 * sea), 1.0)
 
 
 func _quad(q: PackedVector2Array, c) -> void:
 	draw_primitive(q, c if c is PackedColorArray else PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
-# ------------------------------------------------------------------ les deux ULTRA, image par image (b = 0 au début)
 static var _node: Heroines = null
 
 
 static func body(id: String) -> int:
-	return BUILD + CRASH + GLASS_HOLD + 34 if id == "meca" else SPLIT_LEN
+	return BUILD + CRASH + GLASS_HOLD + 34 if id == "meca" else SEA + SAIL + ROAR + FIRE + LEAP
 
 
 static func ultra(g: Node2D, p: Node2D, b: int) -> void:
 	if p.hero_id == "meca":
 		_fourbi(g, p, b)
 	else:
-		_fendre(g, p, b)
+		_drakkar(g, p, b)
 
 
 static func _fourbi(g: Node2D, p: Node2D, b: int) -> void:
@@ -472,55 +543,134 @@ static func _fourbi(g: Node2D, p: Node2D, b: int) -> void:
 	n.position = Vector2(roundf(n.gx), roundf(n.gy))
 
 
-static func _fendre(g: Node2D, p: Node2D, b: int) -> void:
+## Lagertha debout à la proue
+static func _aboard(p: Node2D, n: Heroines, ox := 0.0) -> void:
+	var d := n.ship_at(DECK)
+	p.gx = d.x + ox
+	p.gz = n.gy - d.y
+	p.rotation = 0.001                                    # pas d'ombre au sol : elle est à bord
+
+
+static func _drakkar(g: Node2D, p: Node2D, b: int) -> void:
 	var ts: Array = g._ultra_live()
-	if b < SPLIT_HIT:
-		var bd: Vector2 = G.band(p.gx, p.gy)                     # elle se place au milieu de la rue : la faille doit se voir
-		p.gy = move_toward(p.gy, clampf(p.gy, bd.x + 10.0, bd.x + (bd.y - bd.x) * 0.5), 4.0)
-		g._ua(p, "split", b / float(SPLIT_HIT) * 0.40)          # la hache monte, l'air se charge
-		if b % 3 == 0:
-			var a := randf() * TAU
-			var em: Fx = g._fx("ember", p.gx + cos(a) * 60.0, p.gy, 70.0 + sin(a) * 50.0, 14)
-			em.vel = Vector2(-cos(a) * 3.6, -sin(a) * 3.0)
-			em.gold = true
-		if b == 20:
-			p._gold_ring(p.gx, p.gy, 80.0, 0, 22)
+	if b <= 1:
+		if is_instance_valid(_node):
+			_node.queue_free()
+		if ts.size() > 0:
+			var s := 0.0
+			for e in ts:
+				s += signf(e.gx - p.gx)
+			p.facing = 1 if s >= 0.0 else -1
+		_node = drakkar(p)
+		Audio.cue("wave", 2.0, 0.0)
+	var n := _node
+	if not is_instance_valid(n):
+		g._ua(p, "taunt", 0.5)
 		return
-	g._ua(p, "split", 0.41 + 0.45 * clampf((b - SPLIT_HIT) / 100.0, 0.0, 1.0))
-	if b == SPLIT_HIT:
-		_node = rift(p, g.cam_x, g.cam_x + G.GAME_W)
-		G.shake = 16.0
-		G.super_flash = 10
-		g.fx_sheet("hit_heavy", p.gx + p.facing * 62.0, p.gy + 4, 170.0, p.facing < 0)
-		var cr: Fx = g._fx("crack", p.gx + p.facing * 62.0, p.gy + 3, 0, 90)
-		cr.size = 80.0
-		Audio.cue("wood_hit", 4.0, 0.0)
-		Audio.cue("shotgun", -2.0, 0.0)
-	if is_instance_valid(_node):
-		_node.k = clampf((b - SPLIT_HIT) / 34.0, 0.0, 1.4)
-	var c := b - SPLIT_HIT
-	var ox: float = p.gx + p.facing * 62.0
-	if c > 2 and c < 44 and c % 3 == 0:                        # le front de la faille soulève pierres et flammes
-		for side in [-1, 1]:
-			var x: float = ox + side * c * 15.0
-			if x < g.cam_x - 10.0 or x > g.cam_x + G.GAME_W + 10.0:
-				continue
-			if c % 9 == 0:
-				g.fx_sheet("fire_burst", x, p.gy + 2, randf_range(52.0, 72.0), side < 0)
-			g.fx_dust(x, p.gy + 6)
-			for i in 4:
-				var em: Fx = g._fx("ember", x, p.gy, 4, randi_range(24, 40))
-				em.vel = Vector2(randf_range(-1.5, 1.5), randf_range(3.0, 7.0))
-			G.shake = maxf(G.shake, 7.0)
-	for i in ts.size():
-		var e: Node2D = ts[i]
-		if c == 4 + int(absf(e.gx - ox) / 15.0):
+	var d := n.dir
+	var home: Vector2 = n.get_meta("home")
+	# 1. la mer monte dans la rue
+	n.sea = clampf(b / float(SEA), 0.0, 1.0)
+	var c := b - SEA
+	var last := SEA + SAIL + ROAR + FIRE
+	if c < 0:
+		g._ua(p, "taunt", 0.25 + 0.5 * b / SEA)
+		G.shake = maxf(G.shake, 1.0 + 4.0 * n.sea)
+		return
+	# 2. la vague, puis le drakkar sur son dos
+	var x0: float = g.cam_x + G.GAME_W * 0.5 - d * 720.0
+	var x1: float = g.cam_x + G.GAME_W * 0.5 - d * 150.0
+	var u := clampf(c / float(SAIL), 0.0, 1.0)
+	n.gx = lerpf(x0, x1, 1.0 - pow(1.0 - u, 1.7))
+	n.wave_x = lerpf(x0 + d * 150.0, g.cam_x + G.GAME_W * 0.5 + d * 250.0, minf(1.0, u * 1.25))
+	n.wave_k = clampf(c / 18.0, 0.0, 1.0) * lerpf(1.0, 0.3, clampf((c - SAIL * 0.86) / 26.0, 0.0, 1.0))
+	if c < SAIL:
+		G.shake = maxf(G.shake, 5.0)
+		if c % 4 == 0:
+			for i in 3:
+				var sp: Fx = g._fx("smoke", n.wave_x + d * randf_range(90, 200), p.gy + 6, randf_range(0, 60), 26)
+				sp.size = randf_range(8.0, 16.0)
+				sp.vel = Vector2(d * randf_range(1.0, 4.0), randf_range(0.5, 3.0))
+				sp.z_index = 45
+	for e in ts:
+		if e.has_meta("drakkar") and e.get_meta("drakkar") == n.get_instance_id():
+			continue
+		if (n.wave_x + d * 170.0 - e.gx) * d > 0.0 or u >= 1.0:
+			e.set_meta("drakkar", n.get_instance_id())
 			g._ultra_mark(e)
-			g.fx_sheet("fire_burst", e.gx, e.gy + 3, 110.0, i % 2 == 0)
-	if c == 52:
+			g.fx_sheet("hit_heavy", e.gx, e.gy + 3, 110.0, d < 0)
+			if not e.is_boss:
+				n.wash(e)
+	# 3. elle bondit à la proue quand elle passe
+	if not n.has_meta("jump") and ((n.ship_at(DECK).x - home.x) * d > -46.0 or c >= SAIL - 26):
+		n.set_meta("jump", c)
+		Audio.cue("sword", 0.0)
+	if not n.has_meta("jump"):
+		g._ua(p, "taunt", 0.75)
+		return
+	var j: int = c - int(n.get_meta("jump"))
+	p.z_index = 41
+	if b >= last:
+		# 6. elle revient à terre d'un bond, hache levée
+		var v := (b - last) / float(LEAP)
+		var dk := n.ship_at(DECK)
+		p.gx = lerpf(dk.x, home.x, v)
+		p.gz = lerpf(n.gy - dk.y, 0.0, v) + 70.0 * sin(PI * v)
+		g._ua(p, "superair_dive", v * 0.98)
+		if b == last + LEAP - 1:
+			p.gx = home.x
+			p.gz = 0.0
+			p.rotation = 0.0
+			p.z_index = 0
+			g._ultra_fire(false)
+		return
+	if j < 24:
+		var v := j / 24.0
+		_aboard(p, n)
+		p.gx = lerpf(home.x, p.gx, v)
+		p.gz = p.gz * v + 60.0 * sin(PI * v)
+		g._ua(p, "jump", 0.2 + 0.6 * v)
+	else:
+		_aboard(p, n)
+		g._ua(p, "idle", b / 4, true)
+	var f := c - SAIL
+	if f < 0:
+		return
+	# 4. le dragon de bois s'éveille
+	n.roar = clampf(f / float(ROAR), 0.0, 1.0) * 0.62 if f < ROAR else 0.62 + 0.36 * fposmod((f - ROAR) / 16.0, 1.0)
+	if f < ROAR:
+		g._ua(p, "call", f / float(ROAR) * 0.8)
+		if f == 6:
+			Audio.cue("roar", 4.0, 0.0)
+		G.shake = maxf(G.shake, 2.0 + 5.0 * n.roar)
+		return
+	# 5. il crache : un torrent de feu, de la gueule au bord de l'écran
+	g._ua(p, "call", 0.8)
+	var q := f - ROAR
+	var m := n.ship_at(MAW)
+	var ex: float = g.cam_x + (G.GAME_W + 10.0 if d > 0 else -10.0)
+	if q == 0:
+		G.super_flash = 10
 		g._ultra_fire(true)
-	if c > 40 and c % 7 == 0:                                  # projections de lave
-		var x: float = g.cam_x + randf() * G.GAME_W
-		for i in 6:
-			var em: Fx = g._fx("ember", x, p.gy + 4, 6, randi_range(26, 46))
-			em.vel = Vector2(randf_range(-1.6, 1.6), randf_range(3.5, 7.5))
+		Audio.cue("wave", 3.0, 0.2)
+	G.shake = maxf(G.shake, 9.0)
+	if q % 2 == 0:
+		for i in 6:                                      # braises et langues de feu qui filent de la gueule
+			var em: Fx = g._fx("ember", m.x, n.gy, n.gy - m.y + randf_range(-6, 6), randi_range(22, 34))
+			em.vel = Vector2(d * randf_range(6.0, 13.0), randf_range(-4.5, 0.5))
+			em.z_index = 46
+	if q % 5 == 0 and q < FIRE - 12:
+		var far := clampf(q / 18.0, 0.15, 1.0)
+		for i in 3:
+			var k := (i + randf()) / 3.0 * far
+			var fr: Fx = g.fx_sheet("fire_burst", lerpf(m.x + d * 50.0, ex, k), p.gy + randf_range(-6, 14), randf_range(110.0, 165.0), randf() < 0.5)
+			if fr != null:
+				fr.z_index = 44
+	if q in [18, 34, 50]:
+		var xp: Fx = g.fx_sheet("explosion", ex - d * randf_range(60, 190), p.gy + 6, 220.0, d < 0)
+		if xp != null:
+			xp.z_index = 44
+		G.super_flash = 6
+		Audio.cue("shotgun", 1.0, 0.1)
+		for e in ts:
+			g._ultra_mark(e)

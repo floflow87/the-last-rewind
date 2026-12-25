@@ -11,8 +11,12 @@ const HOLE := [330, 90, 150]     # une image du film : tient, brûle, percée
 const JUMP_EVERY := 380          # saut d'image : période
 const JUMP_WARN := 60
 const GEAR := Vector2(150.0, 46.0)
-const GEAR_SPIN := 0.011
-const FLIP_LEN := 34
+const GEAR_SPIN := 0.027         # un tour en moins de quatre secondes : on n'y tient pas en marchant
+const FLING := 0.0045            # et la force centrifuge pousse vers le bord
+const WHEEL_R := 68.0            # la roue à pics, dressée au fond de chaque plateau
+const FLIP_WARN := 46            # tout se met à flotter
+const FLIP_LEN := 84             # le monde fait un demi-tour complet
+const FLIP_LAND := 14            # on retombe
 const PEND_T := 200.0            # période d'un balancier
 const PEND_ROD := 300.0
 const PEND_SWING := 0.95
@@ -40,6 +44,10 @@ var skip_t := 0                  # image sautée : quelques images figées
 var flip := 1.0                  # 1 à l'endroit, -1 au plafond
 var flip_goal := 1.0
 var flip_t := 0
+var flip_u := 0.0                # avancement du demi-tour (0..1)
+var floats := {}                 # combattant -> hauteur avant de flotter
+var tumble: ColorRect
+var wheels: Array = []           # roues à pics : {x, y, n, hit}
 var last := {}
 var card := ""
 var card_t := 0
@@ -75,6 +83,14 @@ func setup(data: Dictionary, lvl: String, r: float, bg: Node2D, world: Node2D) -
 		n.draw.connect(_draw_pend.bind(w))
 		world.add_child(n)
 		pends.append(w)
+	for g in d.gears:
+		var n := Node2D.new()
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var w := {"x": float(g[0]), "y": float(g[1]) - GEAR.y, "n": n, "hit": 0}
+		n.position = Vector2(w.x, w.y)
+		n.draw.connect(_draw_wheel.bind(w))
+		world.add_child(n)
+		wheels.append(w)
 	layer = CanvasLayer.new()
 	layer.layer = 1
 	G.game.add_child(layer)
@@ -104,6 +120,17 @@ void fragment() {
 	m.shader = sh
 	grey.material = m
 	layer.add_child(grey)
+	tumble = ColorRect.new()
+	tumble.size = Vector2(4000, 3000)
+	tumble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tumble.visible = false
+	var ts := Shader.new()
+	ts.code = TUMBLE
+	var tm := ShaderMaterial.new()
+	tm.shader = ts
+	tm.set_shader_parameter("sky", tex.vide)
+	tumble.material = tm
+	layer.add_child(tumble)
 	_foe = Enemy.new()
 	_foe.setup("extra")
 
@@ -127,6 +154,7 @@ func _physics_process(_d: float) -> void:
 	_jump_tick()
 	_holes_tick()
 	_gears_tick()
+	_wheels_tick()
 	_flip_tick()
 	_pend_tick()
 	_dream_tick()
@@ -260,9 +288,64 @@ func _gears_tick() -> void:
 			var q := Vector2((f.gx - c.x) / GEAR.x, (f.gy - c.y) / GEAR.y)
 			if q.length() < 1.0:
 				q = q.rotated(w)
+				q *= 1.0 + FLING * absf(w) / GEAR_SPIN
 				var b := G.band(f.gx, f.gy)
 				f.gx = clampf(c.x + q.x * GEAR.x, G.arena_l + 10.0, G.arena_r - 10.0)
 				f.gy = clampf(c.y + q.y * GEAR.y, b.x + 1.0, b.y - 1.0)
+
+
+## La roue à pics : le plateau y mène tout droit. Elle prend la moitié de la vie d'un héros ; les ennemis n'y résistent pas mieux.
+func _wheels_tick() -> void:
+	for w in wheels:
+		w.n.visible = _seen(w.x - 120.0, w.x + 120.0)
+		if not w.n.visible:
+			continue
+		w.n.queue_redraw()
+		w.hit = maxi(0, int(w.hit) - 1)
+		if t % 46 == 0:
+			Audio.cue("slide", -9.0, 0.2)
+		for f in _all():
+			if not is_instance_valid(f) or f is Enemy and f.entering:
+				continue
+			if absf(f.gx - w.x) > 46.0 or f.gy > w.y + 13.0 or f.gz > WHEEL_R * 1.7 or not _can(f, 90):
+				continue
+			var from: float = w.x + (-30.0 if f.gx >= w.x else 30.0)
+			if f is Player:
+				var had: int = f.hp
+				_hurt(f, "e_pendule", from)
+				if f.hp < had or f.hp <= 0:                 # le coup a porté (ni parade ni invincibilité)
+					f.hp = maxi(0, had - ceili(f.hp_max * 0.5))
+					if f.hp <= 0 and f.state != G.ST.DEAD:
+						f.state = G.ST.KNOCKDOWN
+			else:
+				_hurt(f, "e_rocket", from)
+			f.gy = minf(G.band(f.gx, f.gy).y - 2.0, w.y + 26.0)       # rejeté vers l'avant
+			w.hit = 16
+			G.shake = maxf(G.shake, 10.0)
+			Audio.cue("metal_hit", 2.0)
+			G.game.fx_sheet("hit_heavy", f.gx, f.gy + 2, 120.0, f.gx < w.x)
+
+
+func _draw_wheel(w: Dictionary) -> void:
+	var n: Node2D = w.n
+	var tx := Seance.img("roue")
+	var a := t * 0.19
+	var o := Vector2(0, -WHEEL_R * 0.78)
+	_ell(n, Vector2(0, 2), Vector2(WHEEL_R * 0.86, 9.0), Color(0, 0, 0, 0.55))
+	# rougeoiement, filé, puis la roue ; le bas s'enfonce dans la fente du sol
+	for i in 3:
+		n.draw_circle(o, WHEEL_R * (1.12 - i * 0.12), Color(1.0, 0.25 + 0.1 * i, 0.08, 0.05 + 0.04 * int(int(w.hit) > 0)))
+	for i in [2, 1, 0]:
+		n.draw_set_transform(o, a - i * 0.10, Vector2.ONE)
+		n.draw_texture_rect(tx, Rect2(-WHEEL_R, -WHEEL_R, WHEEL_R * 2.0, WHEEL_R * 2.0), false, Color(1, 1, 1, [1.0, 0.22, 0.1][i]))
+	n.draw_set_transform(Vector2.ZERO)
+	n.draw_colored_polygon(PackedVector2Array([Vector2(-52, -1), Vector2(52, -1), Vector2(58, 16), Vector2(-58, 16)]), Color(0.10, 0.07, 0.06))
+	n.draw_line(Vector2(-52, -1), Vector2(52, -1), Color(0.85, 0.55, 0.25), 2.0)
+	for i in 8:                                          # chevrons de danger sur la fente
+		n.draw_colored_polygon(PackedVector2Array([Vector2(-50 + i * 13, 4), Vector2(-43 + i * 13, 4), Vector2(-46 + i * 13, 12), Vector2(-53 + i * 13, 12)]), Color(0.95, 0.65, 0.15, 0.85))
+	for i in 5:
+		var p := Vector2(randf_range(-40, 40), -2)
+		n.draw_line(p, p + Vector2(randf_range(4, 18), -randf_range(4, 22)), Color(1.0, 0.85, 0.45, 0.8), 1.0)
 
 
 func _spin(g: Array) -> float:
@@ -287,39 +370,118 @@ func _gear_angle(g: Array) -> float:
 
 
 # ------------------------------------------------------------------ la pesanteur se renverse
+## L'image entière est une plaque qui pivote sur son axe horizontal, en perspective, au-dessus du vide
+const TUMBLE := "shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D sky : filter_linear, repeat_enable;
+uniform float a = 0.0;
+uniform float p = 0.0;
+uniform float t = 0.0;
+void fragment() {
+	vec2 q = (SCREEN_UV - 0.5) * vec2(16.0 / 9.0, 1.0);
+	float r = 0.16 * p * sign(a);
+	q = mat2(vec2(cos(r), sin(r)), vec2(-sin(r), cos(r))) * q;
+	vec2 w = q;
+	q *= 1.0 + 0.42 * p;
+	float D = 1.5;
+	float den = cos(a) * D - q.y * sin(a);
+	float v = q.y * D / (abs(den) < 0.0001 ? 0.0001 : den);
+	float x = q.x * (D + v * sin(a)) / D;
+	vec2 h = vec2(0.5 * 16.0 / 9.0, 0.5);
+	float ang = atan(w.y, w.x);
+	float len = length(w);
+	vec3 bg = texture(sky, vec2(w.x * 0.45 + 0.5 + t * 0.03, w.y * 0.6 + 0.5 + a * 0.12)).rgb * (0.45 + 0.35 * p);
+	float ray = pow(max(0.0, sin(ang * 23.0 + sin(ang * 7.0) * 3.0)), 14.0) * smoothstep(0.15, 0.9, len);
+	bg += vec3(0.25, 0.85, 0.8) * ray * 0.35 * p;
+	vec2 e = abs(vec2(x, v)) - h;
+	float m = max(e.x, e.y);
+	vec3 c = bg;
+	if (den > 0.0 && m < 0.0) {
+		vec2 uv = vec2(x / (16.0 / 9.0) + 0.5, v + 0.5);
+		float b = 0.0016 * p;
+		c = vec3(texture(scr, uv + vec2(0.0, b)).r, texture(scr, uv).g, texture(scr, uv - vec2(0.0, b)).b);
+		c *= mix(1.0, 0.45 + 0.55 * abs(cos(a)), p);
+		c = mix(c, vec3(1.0, 0.72, 0.3), smoothstep(-0.018, 0.0, m) * p);
+	} else if (den > 0.0) {
+		c += vec3(0.3, 0.95, 0.9) * exp(-m * 26.0) * 0.7 * p;
+	}
+	COLOR = vec4(c, 1.0);
+}"
+
+
+## Une seule séquence : on bascule à la première vague de la ville, on reste au plafond jusqu'à la dernière, on revient.
 func _flip_tick() -> void:
 	var w: int = G.game.wave_i
-	var want := -1.0 if G.game.locked and d.flip.any(func(v): return int(v) == w) else 1.0
-	if want != flip_goal:
+	var want := -1.0 if d.flip.any(func(v): return int(v) == w) and (G.game.locked or flip_goal < 0.0) else 1.0
+	if want != flip_goal and flip_t <= 0:
 		flip_goal = want
-		flip_t = FLIP_LEN + 40
+		flip_t = FLIP_WARN + FLIP_LEN + FLIP_LAND
 		G.game.fx_text(_cx(), G.game.player.gy, 90, "LA PESANTEUR BASCULE !" if want < 0.0 else "RETOUR AU SOL", TEAL, true)
-		Audio.cue("metal", 0.0)
+		Audio.cue("gong", 2.0, 0.0)
 	if flip_t > 0:
 		flip_t -= 1
-		if flip_t < FLIP_LEN:
-			var u := 1.0 - float(flip_t) / FLIP_LEN
-			u = u * u * (3.0 - 2.0 * u)
-			flip = lerpf(-flip_goal, flip_goal, u)
-			G.shake = maxf(G.shake, 1.5)
-		if flip_t == FLIP_LEN - 1:
-			Audio.cue("slide", 0.0)
-			for f in _all():
-				if is_instance_valid(f) and f.hp > 0 and f.gz <= 0.0 and f.state in [G.ST.IDLE, G.ST.WALK]:
-					G.game.fx_dust(f.gx, f.gy)
+		var at := FLIP_WARN + FLIP_LEN + FLIP_LAND - flip_t
+		var u := clampf((at - FLIP_WARN) / float(FLIP_LEN), 0.0, 1.0)
+		flip_u = u * u * u * (u * (u * 6.0 - 15.0) + 10.0)            # départ et arrivée tout en douceur
+		flip = -flip_goal if flip_u < 0.5 else flip_goal
+		# personne ne tient plus au sol : tout le monde flotte, puis retombe d'un coup
+		var up := smoothstep(0.0, 1.0, clampf(at / float(FLIP_WARN), 0.0, 1.0))
+		var down := clampf((at - FLIP_WARN - FLIP_LEN) / float(FLIP_LAND), 0.0, 1.0)
+		up *= 1.0 - down * down
+		var i := 0
+		for f in _all():
+			i += 1
+			if not is_instance_valid(f) or f.has_meta("falling") or f is Enemy and f.entering:
+				continue
+			if not floats.has(f):
+				floats[f] = f.gz
+			f.hitstop = maxi(f.hitstop, 2)
+			f.gz = maxf(float(floats[f]), (34.0 + (i % 3) * 13.0 + 5.0 * sin(t * 0.07 + i * 1.9)) * up)
+			f.queue_redraw()
+		if at % 5 == 0 and at < FLIP_WARN + FLIP_LEN:                  # poussière et gravats aspirés vers le haut
+			for q in 3:
+				var em: Fx = G.game._fx("ember", G.game.cam_x + randf() * G.GAME_W, G.game.player.gy + randf_range(-30, 40), 2, 60)
+				em.vel = Vector2(randf_range(-0.4, 0.4), randf_range(1.6, 4.0))
+				em.gold = true
+		G.shake = maxf(G.shake, 0.5 + 1.5 * clampf(at / float(FLIP_WARN), 0.0, 1.0)) if at < FLIP_WARN else G.shake
+		if at == FLIP_WARN:
+			Audio.cue("wind", 2.0, 0.0)
+		if flip_t == 1:
+			G.shake = maxf(G.shake, 9.0)
+			Audio.cue("metal", 2.0)
+			for f in floats:
+				if is_instance_valid(f):
+					f.gz = float(floats[f])
+					if f.gz <= 0.0:
+						G.game.fx_dust(f.gx - 8.0, f.gy)
+						G.game.fx_dust(f.gx + 8.0, f.gy)
+			floats.clear()
 	else:
 		flip = flip_goal
+		flip_u = 0.0
+	var on := flip_t > 0 and flip_u > 0.001 and flip_u < 0.999
+	tumble.visible = on
+	if on:
+		# deuxième moitié : la caméra est déjà retournée, on finit de redresser l'image
+		var a := flip_u * PI if flip_u < 0.5 else (flip_u - 1.0) * PI
+		tumble.material.set_shader_parameter("a", a * -flip_goal)
+		tumble.material.set_shader_parameter("p", sin(flip_u * PI))
+		tumble.material.set_shader_parameter("t", float(t) / 60.0)
 	G.flip = signf(flip) if flip != 0.0 else 1.0
 
 
-## Bascule de l'image entière autour du milieu de l'écran (appelé par game.gd après la caméra)
+## Image retournée autour du milieu de l'écran (appelé par game.gd après la caméra), et plan serré du dévoilement
 func frame_cam(cam: Camera2D) -> void:
-	var s := flip if absf(flip) > 0.06 else 0.06 * (1.0 if flip >= 0.0 else -1.0)
-	if s >= 0.999:
-		cam.zoom = Vector2.ONE
+	var m = Regent.cur
+	if is_instance_valid(m) and m is Marius and m.unveil > 0:
+		var z: float = m.zoom_k()
+		cam.zoom = Vector2(z, z)
+		var f := Vector2(m.e.gx - cam.position.x, 190.0)
+		cam.position += f - f / z
 		return
-	cam.zoom = Vector2(1.0, s)
-	cam.position.y += G.GAME_H * 0.5 - G.GAME_H * 0.5 / s
+	cam.zoom = Vector2(1.0, flip)
+	if flip < 0.0:
+		cam.position.y += G.GAME_H
 
 
 # ------------------------------------------------------------------ balanciers du puits
@@ -327,10 +489,19 @@ func _pend_a(w: Dictionary) -> float:
 	return PEND_SWING * sin(TAU * (t + w.t) / PEND_T)
 
 
+## Il glisse d'une ligne à l'autre en haut de sa course, comme celui de Marius (il sautait d'un coup)
 func _pend_y(w: Dictionary) -> float:
 	var b := G.band(w.x, G.game.player.gy)
-	var i := int((t + w.t + PEND_T * 0.25) / (PEND_T * 0.5)) + int(w.lane)       # il change de ligne au bout de sa course
-	return b.x + [26.0, 78.0][i % 2]
+	var ph := (t + float(w.t)) / PEND_T * 2.0 + 0.5
+	var i := int(floorf(ph)) + int(w.lane)
+	var f := ph - floorf(ph)
+	const L := [26.0, 78.0]
+	var y: float = L[i % 2]
+	if f < 0.3:
+		y = lerpf(L[(i + 1) % 2], y, smoothstep(-0.3, 0.3, f))
+	elif f > 0.7:
+		y = lerpf(y, L[(i + 1) % 2], smoothstep(0.7, 1.3, f))
+	return b.x + y
 
 
 func _blade(w: Dictionary) -> Vector2:
@@ -344,7 +515,7 @@ func _pend_tick() -> void:
 		if not w.n.visible:
 			continue
 		var y := _pend_y(w)
-		w.n.position = Vector2(w.x, roundf(y))
+		w.n.position = Vector2(w.x, y)
 		w.n.queue_redraw()
 		var c := _blade(w)
 		if (t + int(w.t)) % int(PEND_T * 0.5) == 0:
@@ -378,7 +549,8 @@ func _dream_tick() -> void:
 # ------------------------------------------------------------------ le seuil
 ## Vrai tant que le vieux Marius parle : les héros sont immobiles, attaque = réplique suivante
 func talking() -> bool:
-	return seuil_t >= 0 and seuil_t < SEUIL.size() * SEUIL_T
+	var m = Regent.cur
+	return seuil_t >= 0 and seuil_t < SEUIL.size() * SEUIL_T or is_instance_valid(m) and m is Marius and m.unveil > 0
 
 
 ## Le vieux projectionniste, celui du Paladium, explique qui se bat derrière la porte. On ne passe pas avant la fin ;
@@ -607,7 +779,7 @@ func _draw() -> void:
 		# flèches du sens de rotation
 		var s := signf(_spin(g))
 		for i in 6:
-			var a := TAU * i / 6.0 + t * 0.011 * s
+			var a := TAU * i / 6.0 + _gear_angle(g)
 			var p := c + Vector2(cos(a), sin(a)) * GEAR * 0.86
 			var q := c + Vector2(cos(a - 0.10 * s), sin(a - 0.10 * s)) * GEAR
 			var o := c + Vector2(cos(a - 0.10 * s), sin(a - 0.10 * s)) * GEAR * 0.72
@@ -640,9 +812,18 @@ func _draw_pend(w: Dictionary) -> void:
 	var s := (PEND_ROD + 40.0) / (tx.get_height() / res)
 	var wd := tx.get_width() / res * s
 	var n: Node2D = w.n
-	n.draw_set_transform(Vector2(0, -8.0 - PEND_ROD), -a, Vector2.ONE)
-	n.draw_texture_rect(tx, Rect2(-wd * 0.5, -40.0, wd, PEND_ROD + 40.0), false)
+	var v := cos(TAU * (t + w.t) / PEND_T)
+	for i in [2, 1, 0]:                                  # filé de vitesse, comme le balancier du boss
+		if i > 0 and absf(v) < 0.35:
+			continue
+		n.draw_set_transform(Vector2(0, -8.0 - PEND_ROD), -(a - i * 0.055 * v), Vector2.ONE)
+		n.draw_texture_rect(tx, Rect2(-wd * 0.5, -40.0, wd, PEND_ROD + 40.0), false, Color(1, 1, 1, [1.0, 0.26, 0.12][i]))
 	n.draw_set_transform(Vector2.ZERO)
+	var c := _blade(w)
+	if c.y < 30.0:                                       # la lame racle le sol : étincelles
+		for i in 4:
+			var o := Vector2(c.x - w.x + randf_range(-20, 20), _slope(w, 0.0, c.x))
+			n.draw_line(o - Vector2(0, randf() * 8.0), o + Vector2(randf_range(-20, 20), -randf() * 26.0), Color(1.0, 0.95, 0.6, 0.8), 1.0)
 
 
 func _txt(o: CanvasItem, c: Vector2, s: String, sz: int, col: Color, w := 520.0) -> void:
