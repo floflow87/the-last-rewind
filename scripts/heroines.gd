@@ -70,7 +70,7 @@ static func shot(p: Player, m: Dictionary) -> void:
 
 ## la boule : chaque débris tourbillonne autour de Mary avant de se coller à sa place
 static func ball(p: Node2D) -> Heroines:
-	var n := spawn("ball", p.gx + p.facing * 84.0, p.gy + 2, p.facing)
+	var n := spawn("ball", clampf(p.gx + p.facing * 84.0, G.game.cam_x + 95.0, G.game.cam_x + G.GAME_W - 95.0), p.gy + 2, p.facing)      # toujours à l'écran
 	n.gz = BALL_R + 12.0
 	n.life = 100000
 	for i in BIG.size():

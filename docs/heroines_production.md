@@ -11,7 +11,7 @@
 | En course | glissade sous le capot | charge du sanglier, blindée |
 | Super au sol | l'Essoreuse | Tourbillon de fer |
 | Super aérien | la Clé de douze | le Jugement |
-| ULTRA | Le Grand Fourbi : les débris du décor volent vers elle, forment une boule de ferraille qui traverse l'écran, revient et éclate | Fendre le Monde : un coup de hache ouvre le sol d'un bord à l'autre |
+| ULTRA | Le Grand Fourbi : une tornade de ferraille forme une boule qui avale les ennemis, bondit hors de l'écran, s'écrase contre la vitre et la brise | Fendre le Monde : un coup de hache ouvre le sol d'un bord à l'autre (à remplacer, propositions en cours) |
 | Libérée par | la Strate 5 (Jardins) | la Strate 6 (Quartier Doré) |
 
 Coups : `scripts/moves.gd`. Projectiles et ULTRA : `scripts/heroines.gd`.

@@ -401,7 +401,14 @@ func _seuil_tick() -> void:
 		old.offset = Vector2(-im.get_width() * 0.5, -316.0)
 		old.flip_h = true
 		old.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		var ox := clampf(hero.gx + 100.0, x1 - 260.0, x1 - 50.0)      # toujours devant le joueur, où qu'il ait fini le combat
+		var front := 0.0                                             # toujours devant le groupe, à bonne distance des armes
+		for p in G.game.players:
+			if is_instance_valid(p) and p.lives > 0:
+				front = maxf(front, p.gx)
+		var ox := maxf(front + 135.0, x1 - 260.0)
+		if ox > x1 - 45.0 and ox < x1 + 60.0:                        # pas derrière le pilier de la porte
+			ox = x1 + 60.0
+		ox = minf(ox, G.game.cam_x + G.GAME_W - 40.0)                # et toujours à l'image
 		old.position = Vector2(ox, roundf(G.band(ox, hero.gy).x + 16.0))
 		G.game.world.add_child(old)
 	if old == null or not is_instance_valid(old):
@@ -673,6 +680,8 @@ func _draw_over() -> void:
 		var a := clampf(card_t / 20.0, 0.0, 1.0)
 		var l := card.split("\n")
 		var hh := 26.0 + 17.0 * l.size()
+		if G.game.players.size() > 1:            # à plusieurs, sous les barres de vie
+			c.y += 40.0
 		var bx := Rect2(c.x - 210.0, c.y - 14.0, 420.0, hh)
 		o.draw_rect(bx, Color(0.03, 0.02, 0.03, 0.88 * a))
 		o.draw_rect(bx.grow(-4.0), Color(0.93, 0.88, 0.76, 0.9 * a), false, 1.2)
