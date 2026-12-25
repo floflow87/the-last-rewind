@@ -24,6 +24,7 @@ var vz := 0.0
 var from := Vector2.ZERO         # rayon : bouche, relative à la cible
 var delay := 0
 var fired := false
+var shot := 0                    # Pistolero : 0 première balle, 1 seconde
 var hits := {}
 
 
@@ -156,7 +157,7 @@ func _physics_process(_d: float) -> void:
 
 ## Le Tireur : son faisceau s'allume, se resserre, puis le coup part sur toute la ligne
 func _aim_tick() -> bool:
-	var on: bool = is_instance_valid(who) and who.state == G.ST.ATTACK and who.move != null and who.move.name == "e_snipe"
+	var on: bool = is_instance_valid(who) and who.state == G.ST.ATTACK and who.move != null and who.move.name in ["e_snipe", "e_duel"]
 	if not fired and not on:
 		queue_free()
 		return false
@@ -167,7 +168,7 @@ func _aim_tick() -> bool:
 	else:
 		gx = who.gx
 		gy = who.gy
-		if who.mframe > who.move.startup:
+		if who.mframe > _fire_at():
 			fired = true
 			t = 0
 			Audio.cue("shotgun", -2.0, 0.1)
@@ -177,6 +178,10 @@ func _aim_tick() -> bool:
 				if _open(p) and p.gz < 30.0 and absf(p.gy - gy) < 9.0 and (p.gx - gx) * who.facing > 0.0 and absf(p.gx - gx) < _reach():
 					_hit(p, "e_snipe_hit", who.facing)
 	return true
+
+
+func _fire_at() -> int:
+	return who.move.startup + shot * Enemy.DUEL_GAP
 
 
 func _reach() -> float:
@@ -207,19 +212,21 @@ func _draw() -> void:
 			if not is_instance_valid(who) or (not fired and who.move == null):
 				return               # interrompue en plein tir : plus de visée
 			var d := float(who.facing)
-			var z: float = -61.0 * who.vis_scale
-			var x0: float = d * 100.0 * who.vis_scale
+			var colt := who.kind == "cowboy"      # une vraie balle : trait de poudre, pas de laser vert
+			var tint := Color(1.0, 0.72, 0.3) if colt else GREEN
+			var z: float = (-69.0 if colt else -61.0) * who.vis_scale
+			var x0: float = d * (60.0 if colt else 100.0) * who.vis_scale
 			var x1 := d * _reach()
 			if (x1 - x0) * d <= 0.0:
 				return
 			if fired:
 				var k := 1.0 - t / 10.0
-				draw_line(Vector2(x0, z), Vector2(x1, z), Color(GREEN, 0.45 * k), 9.0 * k)
+				draw_line(Vector2(x0, z), Vector2(x1, z), Color(tint, 0.45 * k), 9.0 * k)
 				draw_line(Vector2(x0, z), Vector2(x1, z), Color(0.95, 1.0, 0.92, k), 3.0 * k)
-				draw_rect(Rect2(minf(x0, x1), -6, absf(x1 - x0), 12), Color(GREEN, 0.25 * k))
+				draw_rect(Rect2(minf(x0, x1), -6, absf(x1 - x0), 12), Color(tint, 0.25 * k))
 			else:
-				var k := clampf(float(who.mframe) / who.move.startup, 0.0, 1.0)
-				var c := Color(1.0, 0.22, 0.16) if k > 0.7 else GREEN
+				var k := clampf(1.0 - float(_fire_at() - who.mframe) / (who.move.startup if shot == 0 else 26), 0.0, 1.0)
+				var c := Color(1.0, 0.22, 0.16) if k > 0.7 else tint
 				var hw := lerpf(15.0, 6.0, k)
 				var a := 0.12 + 0.3 * k + (0.2 if k > 0.7 and int(who.mframe / 3.0) % 2 == 0 else 0.0)
 				draw_rect(Rect2(minf(x0, x1), -hw, absf(x1 - x0), hw * 2.0), Color(c, a * 0.5))

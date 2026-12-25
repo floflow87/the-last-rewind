@@ -1,0 +1,117 @@
+{
+ "anims": {
+  "idle": {
+   "file": "samurai_idle.png",
+   "frames": 10,
+   "w": 99,
+   "h": 86,
+   "origin": [
+    29,
+    84
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "samurai_walk.png",
+   "frames": 14,
+   "w": 110,
+   "h": 86,
+   "origin": [
+    40,
+    84
+   ],
+   "fps": 16,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "samurai_attack.png",
+   "frames": 17,
+   "w": 126,
+   "h": 98,
+   "origin": [
+    46,
+    97
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "slash": {
+   "file": "samurai_slash.png",
+   "frames": 20,
+   "w": 159,
+   "h": 86,
+   "origin": [
+    52,
+    84
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 17,
+   "phases": [
+    10,
+    13
+   ]
+  },
+  "hurt": {
+   "file": "samurai_hurt.png",
+   "frames": 3,
+   "w": 91,
+   "h": 89,
+   "origin": [
+    38,
+    87
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "samurai_airborne.png",
+   "frames": 7,
+   "w": 106,
+   "h": 71,
+   "origin": [
+    48,
+    70
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "samurai_knockdown.png",
+   "frames": 6,
+   "w": 110,
+   "h": 60,
+   "origin": [
+    51,
+    57
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "samurai_getup.png",
+   "frames": 14,
+   "w": 120,
+   "h": 91,
+   "origin": [
+    50,
+    84
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

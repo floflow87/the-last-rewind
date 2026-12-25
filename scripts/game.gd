@@ -233,7 +233,7 @@ func _ready() -> void:
 				Enemy.preload_kind("varron")
 				Enemy.preload_kind("varron2")
 				Enemy.preload_kind("lion")
-			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail", "guard", "tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor"]:
+			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail", "guard", "tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor", "samurai", "cowboy", "wrestler", "astro"]:
 				if bk in w.list:
 					Enemy.preload_kind(bk)
 			if "aurelio" in w.list:
@@ -875,7 +875,7 @@ func _duel_tick() -> void:
 					du.set_meta("jauge", int(q))      # le Patron, directement à cette jauge
 			if "--low" in OS.get_cmdline_user_args():
 				du.hp = 12                      # fin de combat : victoire
-			if du.kind in ["net", "raptor", "flyer", "exo"]:
+			if du.kind in ["net", "raptor", "flyer", "exo", "samurai", "cowboy", "wrestler", "astro"]:
 				du.throw_cd = 1                 # le filet part tout de suite
 			du.gx = player.gx + 260.0
 			du.gy = player.gy

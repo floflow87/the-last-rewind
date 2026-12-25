@@ -547,6 +547,29 @@ static func _build() -> void:
 		"e_lunge": mv(28, 6, 28, 12, {
 			"anim": "thrust", "hitstun": 28, "kb": 4.4, "meter": 0, "hitstop": 7, "shake": 2.5,
 			"hb": [0, 108, 34, 74]}),
+		# les légendes des cuves
+		"e_kesa": mv(24, 6, 28, 13, {
+			"hitstun": 30, "kb": 4.0, "meter": 0, "hitstop": 8, "shake": 3.0,
+			"hb": [0, 108, 0, 112]}),
+		"e_iai": mv(46, 9, 42, 15, {
+			"anim": "slash", "launch_vz": 4.4, "launch_vx": 3.6, "meter": 0, "hitstop": 10, "shake": 5.0,
+			"hb": [-24, 104, 16, 80]}),
+		"e_duel": mv(56, 34, 40, 0, {"anim": "shoot", "hb": [0, 0, 0, 0]}),
+		"e_whip": mv(20, 5, 26, 10, {
+			"hitstun": 28, "kb": 3.4, "meter": 0, "hitstop": 7, "shake": 2.5,
+			"hb": [0, 72, 10, 100]}),
+		"e_lariat": mv(34, 30, 34, 16, {
+			"anim": "lariat", "launch_vz": 4.0, "launch_vx": 5.2, "meter": 0, "hitstop": 9, "shake": 5.0,
+			"hb": [0, 72, 44, 60]}),
+		"e_axe": mv(30, 6, 34, 17, {
+			"launch_vz": 5.0, "launch_vx": 2.4, "meter": 0, "hitstop": 10, "shake": 6.0,
+			"hb": [0, 80, 0, 112]}),
+		"e_drill": mv(28, 22, 30, 5, {
+			"hitstun": 18, "kb": 0.8, "meter": 0, "hitstop": 3, "shake": 1.5, "small_spark": true,
+			"hb": [0, 112, 26, 62]}),
+		"e_moon": mv(66, 6, 40, 18, {
+			"anim": "leap", "launch_vz": 5.0, "launch_vx": 3.0, "meter": 0, "hitstop": 9, "shake": 6.0, "both_sides": true,
+			"hb": [-20, 74, 0, 70]}),
 		"e_exosmash": mv(40, 6, 48, 19, {
 			"launch_vz": 5.4, "launch_vx": 3.4, "meter": 0, "hitstop": 11, "shake": 7.0,
 			"hb": [0, 86, 0, 96]}),

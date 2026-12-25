@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "wrestler_idle.png",
+   "frames": 10,
+   "w": 66,
+   "h": 97,
+   "origin": [
+    27,
+    96
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "wrestler_walk.png",
+   "frames": 11,
+   "w": 61,
+   "h": 105,
+   "origin": [
+    18,
+    103
+   ],
+   "fps": 13,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "wrestler_attack.png",
+   "frames": 18,
+   "w": 73,
+   "h": 126,
+   "origin": [
+    28,
+    125
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    9,
+    12
+   ]
+  },
+  "lariat": {
+   "file": "wrestler_lariat.png",
+   "frames": 20,
+   "w": 134,
+   "h": 101,
+   "origin": [
+    54,
+    100
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    9,
+    15
+   ]
+  },
+  "hurt": {
+   "file": "wrestler_hurt.png",
+   "frames": 3,
+   "w": 85,
+   "h": 96,
+   "origin": [
+    42,
+    96
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "wrestler_airborne.png",
+   "frames": 8,
+   "w": 116,
+   "h": 64,
+   "origin": [
+    51,
+    67
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "wrestler_knockdown.png",
+   "frames": 6,
+   "w": 120,
+   "h": 28,
+   "origin": [
+    56,
+    26
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "wrestler_getup.png",
+   "frames": 14,
+   "w": 121,
+   "h": 98,
+   "origin": [
+    56,
+    96
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

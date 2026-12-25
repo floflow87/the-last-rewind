@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "cowboy_idle.png",
+   "frames": 10,
+   "w": 64,
+   "h": 95,
+   "origin": [
+    38,
+    93
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "cowboy_walk.png",
+   "frames": 9,
+   "w": 65,
+   "h": 95,
+   "origin": [
+    36,
+    95
+   ],
+   "fps": 13,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "cowboy_attack.png",
+   "frames": 18,
+   "w": 120,
+   "h": 114,
+   "origin": [
+    45,
+    112
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    9,
+    12
+   ]
+  },
+  "shoot": {
+   "file": "cowboy_shoot.png",
+   "frames": 20,
+   "w": 101,
+   "h": 87,
+   "origin": [
+    40,
+    86
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    14
+   ]
+  },
+  "hurt": {
+   "file": "cowboy_hurt.png",
+   "frames": 3,
+   "w": 87,
+   "h": 99,
+   "origin": [
+    39,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "cowboy_airborne.png",
+   "frames": 8,
+   "w": 113,
+   "h": 78,
+   "origin": [
+    60,
+    63
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "cowboy_knockdown.png",
+   "frames": 6,
+   "w": 107,
+   "h": 67,
+   "origin": [
+    60,
+    65
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "cowboy_getup.png",
+   "frames": 14,
+   "w": 116,
+   "h": 86,
+   "origin": [
+    64,
+    75
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

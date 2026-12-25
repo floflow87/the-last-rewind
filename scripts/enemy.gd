@@ -123,6 +123,11 @@ const VARIANTS := {
 	"chemist": {"base": "chemist", "name": "LABORANTIN", "hp": 70, "spd": 1.8, "cd": 1.0, "hold": 1.8},
 	"flyer":   {"base": "flyer", "name": "VOLTIGEUSE", "hp": 70, "spd": 2.4, "cd": 1.0, "hold": 1.4},
 	"raptor":  {"base": "raptor", "name": "RAPACE", "hp": 75, "spd": 2.2, "cd": 1.0, "hold": 1.4},
+	# les légendes des cuves : des combattants d'autres époques, réveillés par le Consortium
+	"samurai": {"base": "samurai", "name": "LE SAMOURAÏ - SUJET 1615", "hp": 150, "spd": 1.5, "cd": 0.85, "hold": 1.5},
+	"cowboy":  {"base": "cowboy", "name": "LE PISTOLERO - SUJET 1881", "hp": 110, "spd": 1.6, "cd": 0.9, "hold": 1.9},
+	"wrestler": {"base": "wrestler", "name": "LE CATCHEUR - SUJET 1987", "hp": 240, "spd": 1.2, "cd": 0.9},
+	"astro":   {"base": "astro", "name": "L'ASTRONAUTE - SUJET 1969", "hp": 190, "spd": 1.0, "cd": 1.0},
 	"guard":   {"base": "guard", "name": "VIGILE", "hp": 130, "spd": 1.15, "cd": 0.95},
 	"regent":  {"base": "regent", "name": "LA RÉGENTE - GARDIENNE DU LABO", "hp": 440, "spd": 1.8, "cd": 0.4, "boss": true},
 	"patron":  {"base": "patron", "name": "LE PATRON - L'HOMME EN BLANC", "hp": 520, "spd": 1.7, "cd": 0.4, "boss": true},
@@ -318,6 +323,30 @@ func setup(vk: String) -> void:
 		reach = 96.0
 		atk_move = "e_rise"
 		throw_cd = randi_range(60, 160)
+	elif k == "samurai":
+		reach = 100.0
+		atk_move = "e_kesa"
+		body_h = 82.0
+		armor = 1
+		throw_cd = randi_range(40, 120)
+	elif k == "cowboy":
+		reach = 62.0
+		atk_move = "e_whip"
+		throw_cd = randi_range(30, 100)
+	elif k == "wrestler":
+		reach = 74.0
+		atk_move = "e_axe"
+		body_w = 36.0
+		body_h = 90.0
+		armor = 3
+		throw_cd = randi_range(60, 150)
+	elif k == "astro":
+		reach = 98.0
+		atk_move = "e_drill"
+		body_w = 36.0
+		body_h = 86.0
+		armor = 2
+		throw_cd = randi_range(60, 150)
 	elif k == "exo":
 		reach = 84.0
 		atk_move = "e_exosmash"
@@ -694,7 +723,7 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "guard", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "regent", "patron", "patron2", "tracker", "exo", "hound", "chemist"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "guard", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "regent", "patron", "patron2", "tracker", "exo", "hound", "chemist", "samurai", "cowboy", "wrestler", "astro"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
@@ -842,7 +871,7 @@ func _physics_process(_d: float) -> void:
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan", "e_snipe", "e_flask", "e_heal", "e_missiles", "e_bomb", "e_laser"]):
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan", "e_snipe", "e_flask", "e_heal", "e_missiles", "e_bomb", "e_laser", "e_duel"]):
 				attack_check()
 			if mframe >= move_total():
 				var done: String = move.name
@@ -1428,9 +1457,10 @@ func _seize_tick() -> void:
 
 
 # ------------------------------------------------------------------ La Cité Kairos
-const KAIROS := ["tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor"]
+const KAIROS := ["tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor", "samurai", "cowboy", "wrestler", "astro"]
 const HOVER := {"flyer": 52.0, "raptor": 78.0}      # altitude de croisière
 const TELE_LEN := 40
+const DUEL_GAP := 34         # Pistolero : images entre ses deux coups de feu
 var tele_t := 0              # Traqueur : disparition puis réapparition dans le dos (images restantes)
 var heal_cd := 200           # Laborantin : délai entre deux soins
 var talon_x := 0.0           # Rapace : là où il lâche sa proie
@@ -1500,6 +1530,43 @@ func _kairos_tick(p: Fighter) -> bool:
 				throw_cd = randi_range(330, 460)
 				facing = -side
 				move_start("e_missiles")
+				return true
+		"samurai":
+			# iaï : main au fourreau, un éclat sur la lame, puis il traverse la ligne d'un seul trait
+			if throw_cd == 0 and not has_token and inside and dx > 90.0 and dx < 260.0 and absf(p.gy - gy) < 8.0 and p.gz < 20.0 and _kairos_others(["e_iai"]) == 0:
+				throw_cd = randi_range(300, 430)
+				facing = -side
+				vx = 0.0
+				move_start("e_iai")
+				Audio.cue("melee", -12.0)
+				return true
+		"cowboy":
+			# duel : deux balles, la seconde sur la nouvelle ligne du joueur
+			if throw_cd == 0 and not has_token and inside and dx > 100.0 and absf(p.gy - gy) < 7.0 and _kairos_others(["e_duel", "e_snipe"]) == 0:
+				throw_cd = randi_range(290, 420)
+				facing = -side
+				vx = 0.0
+				move_start("e_duel")
+				Tech.spawn("aim", self, gx, gy)
+				Audio.cue("metal_hit", -12.0)
+				return true
+		"wrestler":
+			# corde à linge : il s'élance de loin, bras tendu
+			if throw_cd == 0 and not has_token and inside and dx > 110.0 and dx < 300.0 and absf(p.gy - gy) < 10.0 and _kairos_others(["e_lariat"]) == 0:
+				throw_cd = randi_range(320, 450)
+				facing = -side
+				vx = 0.0
+				move_start("e_lariat")
+				return true
+		"astro":
+			# bond en apesanteur : il plane jusqu'au joueur et s'abat foreuse la première
+			if throw_cd == 0 and not has_token and inside and dx > 80.0 and dx < 320.0 and _kairos_others(["e_moon"]) == 0:
+				throw_cd = randi_range(340, 480)
+				facing = -side
+				vx = 0.0
+				lock_at = Vector2(p.gx, p.gy)
+				hop_a = Vector2(gx, gy)
+				move_start("e_moon")
 				return true
 		"sniper":
 			facing = -side
@@ -1636,6 +1703,64 @@ func _kairos_attack() -> void:
 				var wv := Projectile.new()
 				wv.wave_from(gx + facing * 60, gy, facing, self)
 				G.game.world.add_child(wv)
+		"e_iai":
+			if mframe == su:
+				Audio.cue("melee", 0.0)
+				G.game.fx_dust(gx - facing * 16, gy)
+			if mframe >= su and mframe < su + move.active:
+				ghosts.push_front(Vector2(gx, gy))
+				if ghosts.size() > 5:
+					ghosts.pop_back()
+				gx = clampf(gx + facing * 13.0, G.arena_l + 14, G.arena_r - 14)
+		"e_duel":
+			if mframe < su - 14 and p != null:
+				gy += clampf(p.gy - gy, -0.5, 0.5)
+			elif mframe == su + DUEL_GAP - 26 and p != null:
+				# il fait un pas de côté vers la nouvelle ligne du joueur et réarme le chien
+				Tech.spawn("aim", self, gx, gy).shot = 1
+				Audio.cue("metal_hit", -12.0)
+			elif mframe > su + DUEL_GAP - 26 and mframe < su + DUEL_GAP - 10 and p != null:
+				gy += clampf(p.gy - gy, -0.9, 0.9)
+		"e_lariat":
+			if mframe > 14 and mframe < su:
+				vx = 0.0
+				if mframe % 8 == 0:
+					G.game.fx_dust(gx - facing * 14, gy)      # il gratte le sol avant de s'élancer
+			elif mframe >= su and mframe < su + move.active:
+				if p != null:
+					gy += clampf(p.gy - gy, -0.35, 0.35)
+				gx = clampf(gx + facing * 6.2, G.arena_l + 14, G.arena_r - 14)
+				if mframe % 7 == 0:
+					G.game.fx_dust(gx - facing * 14, gy)
+		"e_axe":
+			if mframe == su + 1:
+				G.shake = maxf(G.shake, 5.0)
+				Audio.cue("metal", -6.0)
+				G.game.fx_dust(gx + facing * 40, gy)
+				var wv := Projectile.new()       # l'onde de choc court au sol : on saute
+				wv.wave_from(gx + facing * 52, gy, facing, self)
+				G.game.world.add_child(wv)
+		"e_drill":
+			if mframe > su and mframe % 7 == 0 and mframe < su + move.active:
+				hit_list = []            # la mèche tourne : plusieurs petites touches
+		"e_moon":
+			# lente cloche au-dessus de l'arène ; l'ombre au sol dit où il va tomber
+			if mframe >= 16 and mframe <= su:
+				var hk := float(mframe - 16) / float(su - 16)
+				if mframe == 16:
+					G.game.fx_dust(gx, gy)
+					Audio.cue("slide", -4.0)
+				if mframe < su - 26 and p != null:      # le cercle suit le joueur, puis se fige : il reste une demi-seconde pour sortir
+					lock_at = lock_at.move_toward(Vector2(p.gx, p.gy), 3.2)
+				gx = clampf(lerpf(hop_a.x, lock_at.x - facing * 46.0, hk), G.arena_l + 14, G.arena_r - 14)
+				gy = lerpf(hop_a.y, lock_at.y, hk)
+				gz = sin(PI * pow(hk, 1.35)) * 92.0
+			elif mframe == su + 1:
+				gz = 0.0
+				G.shake = maxf(G.shake, 7.0)
+				Audio.cue("metal", 0.0)
+				for d in [-1, 1]:
+					G.game.fx_dust(gx + d * 34, gy)
 		"e_missiles":
 			var k := mframe - su
 			if k >= 0 and k < 32 and k % 8 == 0:
@@ -2955,6 +3080,19 @@ func _draw_frames() -> void:
 		draw_arc(gc, (30.0 + 5.0 * gk) * vis_scale, 0, TAU, 28, Color(0.45, 0.85, 1.0, 0.25 * gk), 1.5)
 	if kind == "raptor":
 		_draw_sight()
+	elif kind == "astro" and state == ST.ATTACK and move != null and move.name == "e_moon" and mframe <= move.startup:
+		var c := lock_at - Vector2(gx, gy)
+		var k: float = float(mframe) / move.startup
+		var pts := PackedVector2Array()
+		for i in 25:
+			pts.append(c + Vector2(cos(TAU * i / 24.0) * lerpf(64.0, 46.0, k), sin(TAU * i / 24.0) * lerpf(22.0, 15.0, k)))
+		draw_polyline(pts, Color(1.0, 0.3, 0.2, 0.4 + 0.6 * k), 2.0)
+	elif kind == "samurai" and state == ST.ATTACK and move != null and move.name == "e_iai" and mframe > move.startup - 16 and mframe <= move.startup:
+		# l'éclat sur la lame : le trait part
+		var g: float = 1.0 - absf(mframe - (move.startup - 8)) / 8.0
+		var c := Vector2(-facing * 26.0, -40.0) * vis_scale
+		draw_line(c - Vector2(16.0 * g, 0), c + Vector2(16.0 * g, 0), Color(1, 1, 1, g), 2.0)
+		draw_line(c - Vector2(0, 16.0 * g), c + Vector2(0, 16.0 * g), Color(1, 1, 1, g), 2.0)
 	if state == ST.ATTACK and move != null and mframe <= move.startup and (mframe % 6) < 3:
 		draw_string(ThemeDB.fallback_font, Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
 	draw_debug_boxes()

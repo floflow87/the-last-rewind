@@ -403,5 +403,41 @@
    44,
    114
   ]
+ },
+ "wrestler": {
+  "file": "wrestler/wrestler_idle.png",
+  "w": 66,
+  "h": 97,
+  "origin": [
+   27,
+   96
+  ]
+ },
+ "cowboy": {
+  "file": "cowboy/cowboy_idle.png",
+  "w": 64,
+  "h": 95,
+  "origin": [
+   38,
+   93
+  ]
+ },
+ "samurai": {
+  "file": "samurai/samurai_idle.png",
+  "w": 99,
+  "h": 86,
+  "origin": [
+   29,
+   84
+  ]
+ },
+ "astro": {
+  "file": "astro/astro_idle.png",
+  "w": 108,
+  "h": 92,
+  "origin": [
+   35,
+   90
+  ]
  }
 }

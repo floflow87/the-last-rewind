@@ -10,7 +10,7 @@ from scipy import ndimage
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "characters", "enemies")
 RES = 3
-GAMMA = 0.72
+GAMMA = GAMMA0 = 0.72
 # x, y : pieds dans la vidéo (px) ; scale : unités de jeu par px de vidéo
 def R(a, b, s=1):
     return list(range(a, b, s))
@@ -18,6 +18,43 @@ def R(a, b, s=1):
 
 # "x" absent : centre des pieds sur l'image "ref" de la vidéo (0 par défaut) ; "ground" absent : bas des pieds de cette image
 CFG = {
+# Les légendes des cuves. samourai_1 est un gros plan coupé aux genoux : son pas glissé vient du retour en garde de samourai_2
+"samurai": {"scale": 0.215, "gamma": 0.62, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "samourai_3", "ref": 96, "f": [86, 88, 90, 92, 94, 96, 94, 92, 90, 88], "fps": 7, "loop": True},
+    "walk": {"v": "samourai_2", "follow": True, "f": [30, 38, 40, 41, 42, 44, 46, 50, 46, 44, 42, 41, 40, 38], "fps": 16, "loop": True},
+    "attack": {"v": "samourai_2", "solo": True, "f": [0, 2, 4, 8, 10, 14, 18, 22, 26, 28, 30, 34, 38, 40, 42, 44, 48], "fps": 14, "phases": [8, 11]},
+    "slash": {"v": "samourai_2", "solo": True, "f": [48, 50, 54, 56, 58, 60, 62, 64, 66, 70, 74, 76, 78, 82, 86, 88, 90, 91, 92, 94], "fps": 14, "phases": [10, 13]},
+    "hurt": {"v": "samourai_3", "solo": True, "f": [6, 8, 10], "fps": 14},
+    "airborne": {"v": "samourai_3", "follow": True, "lift": 140, "f": [12, 14, 16, 18, 20, 22, 24], "fps": 12},
+    "knockdown": {"v": "samourai_3", "follow": True, "f": [26, 27, 28, 30, 34, 38], "fps": 14},
+    "getup": {"v": "samourai_3", "follow": True, "f": [66, 68, 70, 72, 74, 76, 78, 80, 82, 83, 84, 85, 86, 90], "fps": 14}}},
+"cowboy": {"scale": 0.2, "gamma": 0.7, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "cowboy_1", "ref": 10, "f": R(10, 50, 4), "fps": 7, "loop": True},
+    "walk": {"v": "cowboy_1", "x": "body", "f": R(60, 78, 2), "fps": 13, "loop": True},
+    "attack": {"v": "cowboy_2", "solo": True, "f": [50, 51, 52, 53, 54, 56, 60, 66, 70, 74, 75, 76, 80, 84, 88, 90, 92, 94], "fps": 14, "phases": [9, 12]},
+    "shoot": {"v": "cowboy_2", "solo": True, "f": [0, 1, 2, 3, 4, 6, 10, 12, 16, 18, 20, 22, 24, 28, 10, 12, 16, 18, 20, 26], "fps": 14, "phases": [6, 14]},
+    "hurt": {"v": "cowboy_2", "f": [51, 52, 52], "fps": 14},
+    "airborne": {"v": "cowboy_3", "k": 0.82, "follow": True, "lift": 150, "f": [28, 30, 32, 34, 36, 38, 40, 42], "fps": 12},
+    "knockdown": {"v": "cowboy_3", "k": 0.85, "ref": 60, "follow": True, "f": [44, 45, 46, 48, 50, 54], "fps": 14},
+    "getup": {"v": "cowboy_3", "k": 0.93, "ref": 96, "follow": True, "f": [72, 76, 77, 78, 80, 82, 84, 86, 88, 90, 91, 92, 93, 94], "fps": 14}}},
+"wrestler": {"scale": 0.228, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "catcheur_1", "f": R(0, 50, 5), "fps": 8, "loop": True},
+    "walk": {"v": "catcheur_1", "x": "body", "plant": True, "f": R(56, 78, 2), "fps": 13, "loop": True},
+    "attack": {"v": "catcheur_2", "f": [48, 50, 52, 53, 54, 58, 64, 70, 74, 75, 76, 78, 82, 86, 90, 92, 93, 94], "fps": 14, "phases": [9, 12]},
+    "lariat": {"v": "catcheur_2", "f": [0, 2, 3, 4, 6, 8, 10, 12, 14, 16, 17, 18, 20, 24, 28, 32, 33, 34, 35, 36], "fps": 14, "phases": [9, 15]},
+    "hurt": {"v": "catcheur_3", "solo": True, "f": [8, 10, 14], "fps": 14},
+    "airborne": {"v": "catcheur_3", "follow": True, "lift": 150, "f": [16, 18, 22, 26, 30, 34, 36, 38], "fps": 12},
+    "knockdown": {"v": "catcheur_3", "follow": True, "f": [39, 40, 41, 42, 44, 48], "fps": 14},
+    "getup": {"v": "catcheur_3", "follow": True, "f": [70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 93, 94], "fps": 14}}},
+"astro": {"scale": 0.215, "dir": "anims_kairos", "key": "magenta", "anims": {
+    "idle": {"v": "astronaute_1", "f": R(0, 50, 5), "fps": 7, "loop": True},
+    "walk": {"v": "astronaute_1", "follow": True, "f": R(60, 82, 2), "fps": 12, "loop": True},
+    "attack": {"v": "astronaute_2", "f": [0, 2, 4, 5, 6, 8, 10, 12, 14, 16, 18, 19, 20, 21, 22, 23, 24, 34, 35, 36, 37, 38], "fps": 14, "phases": [9, 17]},
+    "leap": {"v": "astronaute_2", "solo": True, "plant": True, "f": [42, 44, 46, 48, 50, 52, 54, 58, 62, 66, 70, 74, 78, 80, 82, 84, 85, 86, 88, 90, 91, 92, 93, 94], "fps": 14, "phases": [15, 18]},
+    "hurt": {"v": "astronaute_3", "ref": 6, "solo": True, "f": [2, 6, 12], "fps": 14},
+    "airborne": {"v": "astronaute_3", "solo": True, "follow": True, "lift": 150, "f": [22, 24, 26, 28, 30, 34, 36, 38], "fps": 12},
+    "knockdown": {"v": "astronaute_3", "solo": True, "follow": True, "f": [39, 39, 58, 60, 62], "fps": 14},
+    "getup": {"v": "astronaute_3", "solo": True, "follow": True, "f": [66, 69, 70, 72, 74, 76, 78, 80, 82, 84, 85, 86, 88, 90], "fps": 14}}},
 # Cité Kairos (480p agrandies, fond magenta)
 "guard": {"scale": 0.292, "dir": "anims_kairos", "key": "magenta", "anims": {
     "idle": {"v": "vigile_1", "f": R(0, 40, 4), "fps": 7, "loop": True},
@@ -342,8 +379,9 @@ def frames(video, idx, tmp, fine=False):
 
 
 def build(k, cfg, tmp):
-    global DIR, KEY
+    global DIR, KEY, GAMMA
     DIR = cfg.get("dir", "anims_jardins")
+    GAMMA = cfg.get("gamma", GAMMA0)
     KEY = cfg.get("key", "green")
     os.makedirs(os.path.join(OUT, k), exist_ok=True)
     man = {"anims": {}}

@@ -1839,6 +1839,11 @@ func _draw() -> void:
 	draw_debug_boxes()
 
 
+## Pendant un ULTRA tout est figé : le clignotement d'invincibilité resterait bloqué à moitié transparent
+func steady() -> bool:
+	return G.game != null and G.game.ultra_t > 0
+
+
 ## Flamme de propulsion sous une botte : trois couches qui vacillent, halo doux, pointe vers le sol
 func _draw_jet(at: Vector2, f: float) -> void:
 	for i in 4:

@@ -60,6 +60,11 @@ Devis : images 36 crédits (18 à 1,5 et 12 à 0,75), animations 420 (21 clips �
 - Le niveau : tools/build_kairos.py (décor, vagues, pièges), scripts/kairos.gd (drones de surveillance, arrosage acide, barrières laser,
   caisses, pesanteur faible, failles du temps, décharges, dalles de lumière, point de reprise à la colonne, chargement des planches par étapes).
 - La Régente (mini-boss, vague 16, fin du labo) : scripts/regent.gd. Une jauge : ruées, toupie, vague d'échos ; sous la moitié : bond et trois reflets.
+- Les légendes des cuves (labo, vagues 13 à 15, puis une ou deux par vague) : 12 clips, 144 crédits.
+  Samouraï (`samurai`, coup de haut en bas, trait d'épée qui traverse la ligne), Pistolero (`cowboy`, deux balles annoncées au sol, crosse au contact),
+  Catcheur (`wrestler`, corde à linge en course, marteau et onde de choc), Astronaute (`astro`, foreuse à plusieurs touches, bond en apesanteur annoncé par un cercle).
+  Banc : `--world=kairos --startx=20120 --demo --duel=samurai`.
+- Ultra : les héros restent opaques (`steady()` dans scripts/player.gd) et un limiteur sur le bus « Effets » empêche les explosions d'écraser la musique (scripts/globals.gd).
 - Archives : les failles relèvent deux ennemis battus. Plateformes : garde-corps de verre, ce sont des terrasses.
 - Chutes (tous les mondes) : scripts/street.gd, banc `--chutes`.
 - Le Patron, l'homme en blanc de la cinématique (boss final) : scripts/patron.gd. Trois jauges : LE GANTELET (ruées, salves, bonds), LES ÉCLATS (cristaux qui explosent, ondes à sauter, frappes éclair, arrêt du temps), LE COLOSSE (transformation, séismes, rayon, charges, cadran, balancier, relais et rembobinage). Banc : `--duel=patron --jauge=2|3 --coups=p_rayon,p_seisme`.

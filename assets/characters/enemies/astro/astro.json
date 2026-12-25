@@ -1,0 +1,117 @@
+{
+ "anims": {
+  "idle": {
+   "file": "astro_idle.png",
+   "frames": 10,
+   "w": 108,
+   "h": 92,
+   "origin": [
+    35,
+    90
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "astro_walk.png",
+   "frames": 11,
+   "w": 111,
+   "h": 95,
+   "origin": [
+    36,
+    94
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "astro_attack.png",
+   "frames": 22,
+   "w": 151,
+   "h": 92,
+   "origin": [
+    39,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 18,
+   "phases": [
+    9,
+    17
+   ]
+  },
+  "leap": {
+   "file": "astro_leap.png",
+   "frames": 24,
+   "w": 111,
+   "h": 106,
+   "origin": [
+    34,
+    105
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    15,
+    18
+   ]
+  },
+  "hurt": {
+   "file": "astro_hurt.png",
+   "frames": 3,
+   "w": 117,
+   "h": 102,
+   "origin": [
+    77,
+    100
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "astro_airborne.png",
+   "frames": 8,
+   "w": 133,
+   "h": 92,
+   "origin": [
+    51,
+    77
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "astro_knockdown.png",
+   "frames": 5,
+   "w": 134,
+   "h": 100,
+   "origin": [
+    54,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "astro_getup.png",
+   "frames": 14,
+   "w": 137,
+   "h": 93,
+   "origin": [
+    54,
+    90
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

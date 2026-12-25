@@ -5,9 +5,10 @@
  "cell_tex": "kairos_cuve",
  "cell_h": 22,
  "cell_kinds": [
-  "exo",
-  "guard",
-  "tracker"
+  "cowboy",
+  "samurai",
+  "astro",
+  "wrestler"
  ],
  "regions": [
   {
@@ -266,7 +267,7 @@
   {
    "trigger": 9908,
    "list": [
-    "exo",
+    "samurai",
     "chemist",
     "guard"
    ]
@@ -274,19 +275,19 @@
   {
    "trigger": 10508,
    "list": [
+    "cowboy",
     "guard",
-    "chemist",
-    "hound",
-    "tracker"
+    "wrestler",
+    "hound"
    ]
   },
   {
    "trigger": 11108,
    "list": [
-    "exo",
+    "astro",
     "guard",
     "chemist",
-    "hound"
+    "samurai"
    ]
   },
   {
@@ -321,7 +322,7 @@
    "list": [
     "hound",
     "guard",
-    "tracker",
+    "samurai",
     "sniper",
     "guard"
    ]
@@ -338,7 +339,7 @@
    "trigger": 15907,
    "list": [
     "guard",
-    "exo",
+    "astro",
     "flyer",
     "hound",
     "hound"
@@ -370,10 +371,10 @@
     "tracker",
     "hound",
     "chemist",
-    "sniper",
+    "cowboy",
     "flyer",
     "raptor",
-    "exo"
+    "wrestler"
    ],
    "lock": 19218
   },

@@ -828,6 +828,13 @@ func apply_audio() -> void:
 		var i := audio_bus(b[0])
 		AudioServer.set_bus_mute(i, not b[1] or b[2] == 0)
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(b[2]) / VOL_STEPS, 0.001)))
+	# plafond sur les effets seuls : les explosions des ULTRA faisaient saturer la sortie et écrasaient la musique
+	var fxb := audio_bus("Effets")
+	if AudioServer.get_bus_effect_count(fxb) == 0:
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -6.0
+		lim.release = 0.12
+		AudioServer.add_bus_effect(fxb, lim)
 
 
 func audio_bus(name: String) -> int:

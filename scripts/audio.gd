@@ -236,6 +236,9 @@ func sfx(st: AudioStream, pitch := 1.0, db := 0.0) -> void:
 	var v := _voice()
 	v.stream = st
 	v.pitch_scale = pitch
+	# navigateur : le plafond du bus « Effets » n'y agit pas toujours, on baisse donc les bruitages d'un ULTRA
+	if OS.has_feature("web") and G.game != null and is_instance_valid(G.game) and G.game.ultra_t > 0:
+		db -= 7.0
 	v.volume_db = db
 	v.play()
 
