@@ -1,6 +1,6 @@
 # Strate 8 : LE CŒUR (hors du temps, le Pendule)
 
-État : proposition, rien n'est généré. Aucun ennemi, objet ou décor d'un autre monde.
+État : 53 images faites (44,75 crédits, docs/higgsfield/decor_coeur, objets_coeur, persos_coeur). Animations à valider. Aucun ennemi, objet ou décor d'un autre monde.
 
 Style : l'affiche `assets/ui/world_coeur.png`. Laiton chaud, noir profond, statique turquoise, morceaux de ville qui flottent.
 Histoire : la machine est cachée derrière l'écran du Paladium (bobine 7). On traverse l'écran, puis la mémoire de Marius, jusqu'au Pendule.
@@ -45,7 +45,13 @@ Trois jauges, un jeu différent à chacune, comme pour le Patron mais avec d'aut
 
 Fin : le joueur choisit. REMBOBINER : la bobine 7, et l'histoire recommence. ARRÊTER LE PENDULE : une seconde fin (film en option).
 
-## Devis (Higgsfield)
+## Images retenues
+
+Figurant A, Ouvreuse B, Automate A, Horloger B, Cascadeur A, Opérateur A, Bobineau B, Contrepoids B, Monteur B, Marius et Marius fusionné.
+Décors : les deux versions servent, en alternance. Écran crevé : version A. Salle du Cœur : version A.
+Avant l'animation : fond des personnages à refaire en couleur unie (le magenta est sorti trop rouge ; fond vert pour l'Ouvreuse, dont l'uniforme est bordeaux).
+
+## Devis d'origine (Higgsfield)
 
 | Lot | Quantité | Crédits |
 |---|---|---|
@@ -58,3 +64,19 @@ Fin : le joueur choisit. REMBOBINER : la bobine 7, et l'histoire recommence. ARR
 | **Total** | 60 images, 41 clips | **537** |
 
 Option : film de la seconde fin, 20 s en 720p, 140 crédits (2 clips de 10 s). Prévoir environ 10 % de plus pour les reprises.
+
+# Ensuite : l'ultra de Maître Bu et les deux Égarés manquants
+
+## Ultra de Bu : LE COUP DU VIDE (remplace Le Souffle des Neuf Dragons)
+
+Plus de dragons ni d'aura. Bu salue et ferme les yeux. Le décor devient une feuille de papier de riz, les ennemis des silhouettes d'encre.
+Il disparaît : de grands coups de pinceau noirs traversent l'écran, un par ennemi. Il réapparaît de dos, lisse sa barbe. Un temps.
+Un sceau rouge s'imprime et tout le monde tombe d'un coup. La musique ne change pas de volume, Bu reste opaque.
+Devis : 2 clips (24) et 4 images de pinceau, papier et sceau (3), soit 27 crédits.
+
+## La Mécano et la Barbare
+
+Comme Bu et Kade-Cop : toutes les animations d'un héros, l'entrée, le renfort et l'ultra.
+Devis par héros : 2 images de référence (2) et 18 clips de 4 s (216), soit 218. Les deux : 436 crédits.
+- Mécano (se débloque après les Jardins) : clé à molette, gadgets. Ultra : elle assemble une machine à partir des débris du décor.
+- Barbare (se débloque après le Quartier Doré) : hache à deux mains, charge. Ultra : elle fend le sol d'un seul coup de hache.
