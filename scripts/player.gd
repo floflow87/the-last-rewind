@@ -61,7 +61,7 @@ const GRAB_FREE := 125        # ≈ 2 s
 # animations propres à un héros, remplacées par une animation proche tant que ses planches n'existent pas
 const STAND_IN := {"atk4": "atk2", "scoop": "launcher", "spike": "air_attack", "bar_swing": "atk2", "bar_swing2": "atk3"}
 # image « main tendue » au moment d'empoigner (sans traînée de lame ni tir)
-const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6], "wu": ["atk1", 4]}
+const GRAB_REACH := {"nyssa": ["atk1", 6], "gravel": ["atk2", 6], "wu": ["atk1", 4], "meca": ["atk1", 6], "barbare": ["shoot", 16]}
 const GRAB_DIST := 27.0
 
 # entrées
@@ -1005,9 +1005,11 @@ func _gold_ring(x: float, y: float, size: float, delay: int, life := 22, violet 
 var _aura_fx: Fx = null
 
 
-## Coup porté avec une lame : les sabres de Sheira (pas quand elle tient la barre de fer)
+## Coup porté avec une lame : les sabres de Sheira, la hache de Lagertha (pas avec la barre de fer en main)
 func blade_move(m: Dictionary) -> bool:
-	return hero_id == "nyssa" and weapon == "" and m.get("weapon", "") != "bar" and not m.get("throw", false)
+	if hero_id == "barbare" and m.name in ["jab1", "jab3", "dash_slide"]:       # hampe et épaule : pas de lame
+		return false
+	return hero_id in ["nyssa", "barbare"] and weapon == "" and m.get("weapon", "") != "bar" and not m.get("throw", false)
 
 
 const GRAVEL_SHOTS := [0, 4, 9, 13]      # images de la Salve où part un coup de feu

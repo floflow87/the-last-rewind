@@ -28,8 +28,8 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 | **Sergent Walker** | fusil à pompe et crosse, lourd, explosif |
 | **Maître Bu** | kung-fu à mains nues, enchaînements sans fin, ULTRA à l'encre de Chine |
 | Kade-Cop, le Flic Machine | débloqué en finissant la Strate 3 |
-| Mary Poppistons | débloquée en finissant la Strate 4 |
-| Lagertha | débloquée en finissant la Strate 5 |
+| Mary Poppistons | clé à molette et pistolet à rivets ; débloquée en finissant la Strate 5 |
+| Lagertha | hache à deux mains, la plus grande et la plus brutale ; débloquée en finissant la Strate 6 |
 
 ## Modes
 

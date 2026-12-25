@@ -479,6 +479,31 @@ func _ready() -> void:
 		combo_script[200] = "j"
 		combo_script[214] = "s"
 		bench_len = 330
+	if "--coupstest" in OS.get_cmdline_user_args():
+		# banc : tous les coups d'un héros, à la suite, sur quatre pillards qui reviennent sans riposter
+		show_help = false
+		posing = true
+		player.gx = 230
+		player.gy = 300
+		wave_i = waves.size()
+		for i in 4:
+			var e := Enemy.new()
+			e.setup("grunt")
+			e.gx = 285 + i * 45
+			e.gy = 296 + (i % 3) * 5
+			e.hp = 9999
+			e.hp_max = 9999
+			e.attack_cd = 1 << 30
+			e.cd_mul = 99999.0
+			world.add_child(e)
+			e.sync_node()
+		for q in [20, 32, 46, 62]:
+			combo_script[q] = "a"
+		combo_script[470] = "s"
+		combo_script[620] = "j"
+		combo_script[634] = "s"
+		combo_script[1130] = "t"
+		bench_len = 1240
 	if "--ultratest" in OS.get_cmdline_user_args():
 		# banc : Ultra (déclenché à l'image 30) sur quatre pillards éparpillés
 		show_help = false
@@ -2471,6 +2496,20 @@ func _physics_process(_d: float) -> void:
 		_holetest_tick()
 	if "--reeltest" in OS.get_cmdline_user_args():
 		_reeltest_tick()
+	if "--coupstest" in OS.get_cmdline_user_args() and is_instance_valid(player):
+		var es := get_tree().get_nodes_in_group("enemies")
+		if es.size() > 0 and frame in [16, 134, 214, 294, 374, 462, 616, 780]:
+			es.sort_custom(func(a, b): return absf(a.gx - player.gx) < absf(b.gx - player.gx))
+			player.facing = 1 if es[0].gx >= player.gx else -1
+		match frame:
+			140: player.move_start("charge_spell")
+			220: player.move_start("rising")
+			300: player.move_start("dash_slide")
+			380: player.move_start("finisher")
+			465, 615: player.meter = G.METER_MAX
+			790:
+				player.meter = G.METER_MAX
+				start_ultra(player)
 	if "--ultratest" in OS.get_cmdline_user_args() and frame == 2:
 		# loin dans la Strate, pour que le retour au début se voie
 		var ox := 1200.0

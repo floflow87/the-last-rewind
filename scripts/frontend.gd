@@ -63,7 +63,7 @@ const HEROES := [
 		"style": "Clé à molette · pistolet à rivets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
 		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 4},
 	{"id": "barbare", "n": "LAGERTHA", "origin": "Une ère de magie et d'acier",
-		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 3], ["PUISSANCE", 5], ["PORTÉE", 4]],
+		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 5},
 ]
 

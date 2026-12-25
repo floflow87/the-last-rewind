@@ -78,7 +78,7 @@ def cfg(h):
         a("call", "call", R(3, 48), 24)
         a("split", "split", R(2, 96), 24)
     # hauteurs en jeu : Mary 75 unités, Lagertha 93 ; dans les vidéos agrandies (1280 x 720) elles font toutes deux environ 427 px
-    return {"dir": "anims_heroines", "key": "green", "gamma": 0.86 if m else 0.80, "scale": (75 if m else 93) / 427.0, "hero": 75 if m else 93, "anims": A}
+    return {"dir": "anims_heroines", "key": "green", "gamma": 0.65 if m else 0.56, "scale": (75 if m else 93) / 427.0, "hero": 75 if m else 93, "anims": A}
 
 
 def victory(h, tmp):

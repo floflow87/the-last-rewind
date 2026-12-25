@@ -294,6 +294,8 @@ static func burst(g: Node2D, n: Heroines) -> void:
 static func _fendre(g: Node2D, p: Node2D, b: int) -> void:
 	var ts: Array = g._ultra_live()
 	if b < SPLIT_HIT:
+		var bd: Vector2 = G.band(p.gx, p.gy)                     # elle se place au milieu de la rue : la faille doit se voir
+		p.gy = move_toward(p.gy, clampf(p.gy, bd.x + 10.0, bd.x + (bd.y - bd.x) * 0.5), 4.0)
 		g._ua(p, "split", b / float(SPLIT_HIT) * 0.40)          # la hache monte, l'air se charge
 		if b % 3 == 0:
 			var a := randf() * TAU
@@ -323,7 +325,7 @@ static func _fendre(g: Node2D, p: Node2D, b: int) -> void:
 			if x < g.cam_x - 10.0 or x > g.cam_x + G.GAME_W + 10.0:
 				continue
 			if c % 9 == 0:
-				g.fx_sheet("fire_burst", x, p.gy + 2, randf_range(70.0, 95.0), side < 0)
+				g.fx_sheet("fire_burst", x, p.gy + 2, randf_range(52.0, 72.0), side < 0)
 			g.fx_dust(x, p.gy + 6)
 			for i in 4:
 				var em: Fx = g._fx("ember", x, p.gy, 4, randi_range(24, 40))

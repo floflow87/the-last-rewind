@@ -38,6 +38,8 @@ Ciseaux géants. Il coupe l'arène en deux (la coupure est annoncée), recolle u
 
 ## Boss final : MARIUS KAIROS
 
+Au Seuil, juste avant, le vieux Marius du Paladium attend le joueur et explique : l'homme derrière la porte, c'est lui, vingt ans plus tôt, resté prisonnier de la nuit de la Déchirure. Il demande qu'on l'arrête.
+
 Trois jauges, un jeu différent à chacune, comme pour le Patron mais avec d'autres coups.
 1. L'INVENTEUR : Marius, vingt ans plus jeune. Canne-balancier, ruées, engrenages lancés.
 2. LE PROJECTIONNISTE : il rejoue sur l'écran les derniers coups du joueur, sous forme d'échos à esquiver.
