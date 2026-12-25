@@ -240,8 +240,9 @@ func _demo_held() -> Dictionary:
 		h.down = dy > 0
 		h.up = dy < 0
 	if absf(dx) <= 56 and absf(dy) <= 10:
-		var cyc := (f / 90) % 6
-		var o := f % 90
+		var beat := 90 if G.demo_mul <= 1.0 else 54
+		var cyc := (f / beat) % 6
+		var o := f % beat
 		h.right = dx > 0 and o < 2
 		h.left = dx < 0 and o < 2
 		match cyc:
@@ -258,6 +259,13 @@ func _demo_held() -> Dictionary:
 			5:
 				h.jump = o == 2
 				h.super = o == 20
+	if G.demo_mul > 1.0:            # banc --costaud : il court vers les ennemis et garde ses ULTRA pour les groupes
+		if absf(dx) > 130.0:
+			h.run = true
+		var near := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.hp > 0 and absf(e.gx - gx) < 330.0)
+		if meter >= G.METER_MAX and (near.size() >= 4 or near.any(func(e): return e.is_boss)) and gz <= 0.0 and G.game.ultra_t <= 0:
+			h["ultra"] = f % 4 < 2
+			h.attack = false
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
 	if G.game.kairos != null:

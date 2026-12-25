@@ -60,7 +60,7 @@ const HEROES := [
 		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 240.0, "lock": 2},
 	{"id": "meca", "n": "MARY POPPISTONS", "origin": "Agent secret des années 90",
-		"style": "Clé à molette · pistolet à rivets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
+		"style": "Clé à molette · pistolet à rivets · maligne", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
 		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 4},
 	{"id": "barbare", "n": "LAGERTHA", "origin": "Une ère de magie et d'acier",
 		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
@@ -1809,10 +1809,11 @@ func _slide_plain(cv: Node2D, h: Dictionary) -> void:
 	cv.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(SLIDE_W, 0), Vector2(SLIDE_W, SLIDE_H), Vector2(0, SLIDE_H)]), PackedColorArray([top, top, low, low]))
 	for i in 9:
 		cv.draw_colored_polygon(PackedVector2Array([Vector2(i * 110.0 - 60.0, 0), Vector2(i * 110.0 - 20.0, 0), Vector2(i * 110.0 - 160.0, SLIDE_H), Vector2(i * 110.0 - 200.0, SLIDE_H)]), Color(c, 0.07))
-	var tx: Texture2D = G.load_texture("res://assets/characters/%s/%s_idle.png" % [h.id, h.id])
 	if not slide_idle.has(h.id):
 		slide_idle[h.id] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/%s/%s.json" % [h.id, h.id])).anims.idle
+		slide_idle[h.id]["tex"] = G.load_texture("res://assets/characters/%s/%s_idle.png" % [h.id, h.id])     # gardée : sinon libérée avant l'affichage
 	var a: Dictionary = slide_idle[h.id]
+	var tx: Texture2D = a.tex
 	var fs := Vector2(a.w, a.h) * float(a.get("res", 1))
 	var k := 380.0 / fs.y
 	cv.draw_texture_rect_region(tx, Rect2(Vector2(SLIDE_W * 0.5 - fs.x * k * 0.5, 24), fs * k), Rect2(Vector2.ZERO, fs))

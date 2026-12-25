@@ -149,6 +149,7 @@ const SAVE_PATH := "user://progression.cfg"
 var skip_splash := false
 var intro_pending := false   # nouvelle partie en Histoire : la cinématique d'intro passe avant l'Arène 01
 var hero := "nyssa"
+var demo_mul := 1.0              # banc --costaud=N : dégâts du robot multipliés
 var mode := "story"           # "story" (histoire / coop), "arcade" (plus dur, sans Paladium), "rush" (droit au boss)
 
 # LES ÉGARÉS JOUABLES. "ready" = planches d'animation tournées (vidéos Higgsfield) et prêtes dans assets/characters/<id>.
@@ -355,6 +356,8 @@ func _ready() -> void:
 			demo = true
 		elif a.begins_with("--shots="):
 			shots_dir = a.substr(8)
+		elif a.begins_with("--costaud="):
+			demo_mul = float(a.trim_prefix("--costaud="))
 		elif a.begins_with("--hero="):
 			hero = a.substr(7)     # banc : jouer directement avec ce héros
 		elif a == "--lowres":

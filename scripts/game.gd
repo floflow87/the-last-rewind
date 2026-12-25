@@ -2760,11 +2760,23 @@ func _physics_process(_d: float) -> void:
 			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
 		if frame >= (bench_len if bench_len > 0 else (480 if victory() else (420 if combo_script.size() > 0 else 230))):
 			get_tree().quit()
+	if G.demo_mul > 1.0:                  # banc --costaud : il ne tombe jamais à court
+		for q in players:
+			if is_instance_valid(q) and q.lives > 0:
+				q.lives = maxi(q.lives, 3)
+				if frame % 12 == 0 and q.hp > 0:
+					q.hp = mini(q.hp + 1, G.hero_data(q.hero_id).hp)
+				if frame % 9 == 0:
+					q.meter = mini(q.meter + 1, G.METER_MAX)
 	if G.demo:
 		if G.shots_dir != "" and frame % G.shot_step == 0:
 			get_viewport().get_texture().get_image().save_png("%s/f%05d.png" % [G.shots_dir, frame])
 		if frame % 120 == 0:
 			print("[demo] f=%d x=%d vague=%d ennemis=%d combo=%d meilleur=%d ko=%d pv=%d jauge=%d" % [frame, player.gx, wave_i, get_tree().get_nodes_in_group("enemies").size(), G.combo, G.best_combo, kos, player.hp, player.meter])
-		if frame >= 4200 or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--stopx=") and player.gx > float(a.substr(8)) and not locked:
+				print("[demo] fin du tronçon f=%d x=%d vague=%d ko=%d" % [frame, player.gx, wave_i, kos])
+				get_tree().quit()
+		if frame >= (40000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
 			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d" % [frame, wave_i, waves.size(), kos, G.best_combo])
 			get_tree().quit()

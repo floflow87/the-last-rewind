@@ -157,7 +157,7 @@ func _draw_rift() -> void:
 	# lueur qui monte de la faille
 	for i in up.size() - 1:
 		var hh := (70.0 + 26.0 * sin(t * 0.21 + i * 1.7)) * a
-		draw_polygon(PackedVector2Array([up[i], up[i + 1], up[i + 1] - Vector2(0, hh), up[i] - Vector2(0, hh)]),
+		_quad(PackedVector2Array([up[i], up[i + 1], up[i + 1] - Vector2(0, hh), up[i] - Vector2(0, hh)]),
 			PackedColorArray([Color(1.0, 0.5, 0.12, 0.42 * a), Color(1.0, 0.5, 0.12, 0.42 * a), Color(1, 0.3, 0.05, 0), Color(1, 0.3, 0.05, 0)]))
 	_slabs(up, a, false)
 	for i in up.size() - 1:
@@ -165,11 +165,11 @@ func _draw_rift() -> void:
 			var m0 := (up[i] + dn[i]) * 0.5
 			var m1 := (up[i + 1] + dn[i + 1]) * 0.5
 			return PackedVector2Array([m0 + (up[i] - m0) * e, m1 + (up[i + 1] - m1) * e, m1 + (dn[i + 1] - m1) * e, m0 + (dn[i] - m0) * e])
-		draw_colored_polygon(q.call(1.9), Color(1.0, 0.35, 0.06, 0.22 * a * glow))
-		draw_colored_polygon(q.call(1.25), Color(0.1, 0.05, 0.05, a))
-		draw_colored_polygon(q.call(0.9), Color(0.86, 0.2, 0.03, a))
-		draw_colored_polygon(q.call(0.55), Color(1.0, 0.62, 0.14, a * glow))
-		draw_colored_polygon(q.call(0.2), Color(1.0, 0.95, 0.7, a * glow))
+		_quad(q.call(1.9), Color(1.0, 0.35, 0.06, 0.22 * a * glow))
+		_quad(q.call(1.25), Color(0.1, 0.05, 0.05, a))
+		_quad(q.call(0.9), Color(0.86, 0.2, 0.03, a))
+		_quad(q.call(0.55), Color(1.0, 0.62, 0.14, a * glow))
+		_quad(q.call(0.2), Color(1.0, 0.95, 0.7, a * glow))
 	_slabs(dn, a, true)
 
 
@@ -187,9 +187,13 @@ func _slabs(line: PackedVector2Array, a: float, front: bool) -> void:
 		var t0 := p0 + Vector2(lean, -hh)
 		var t1 := p1 + Vector2(lean - 4.0, -hh * (0.62 + 0.07 * j))
 		var side := Color(0.2, 0.16, 0.2).lerp(Color(0.32, 0.25, 0.28), j / 6.0)
-		draw_polygon(PackedVector2Array([p0, p1, t1, t0]), PackedColorArray([Color(0.95, 0.4, 0.1), Color(0.8, 0.3, 0.08), side, side]) if not front else PackedColorArray([side.darkened(0.45), side.darkened(0.5), side, side]))
-		draw_colored_polygon(PackedVector2Array([t0, t1, t1 + Vector2(5, -6), t0 + Vector2(7, -7)]), side.lightened(0.28))
+		_quad(PackedVector2Array([p0, p1, t1, t0]), PackedColorArray([Color(0.95, 0.4, 0.1), Color(0.8, 0.3, 0.08), side, side]) if not front else PackedColorArray([side.darkened(0.45), side.darkened(0.5), side, side]))
+		_quad(PackedVector2Array([t0, t1, t1 + Vector2(5, -6), t0 + Vector2(7, -7)]), side.lightened(0.28))
 		draw_polyline(PackedVector2Array([p0, t0, t0 + Vector2(7, -7), t1 + Vector2(5, -6), t1, p1]), Color(0.05, 0.03, 0.05, 0.9), 1.3)
+
+
+func _quad(q: PackedVector2Array, c) -> void:
+	draw_primitive(q, c if c is PackedColorArray else PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
 # ------------------------------------------------------------------ les deux ULTRA, image par image (b = 0 au début)

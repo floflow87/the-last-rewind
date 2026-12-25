@@ -253,6 +253,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		dmg = maxi(1, roundi(dmg * maxf(0.35, 1.0 - G.combo * 0.02)))
 	elif att.team == 1 and team == 0:
 		dmg = roundi(dmg * G.foe_dmg)
+	if G.demo_mul > 1.0:                 # banc --costaud=N : le robot va au bout du niveau
+		dmg = maxi(1, roundi(dmg / 3.0)) if self is Player else roundi(dmg * (G.demo_mul if not get("is_boss") else maxf(1.0, G.demo_mul * 0.4)))
 	hp -= dmg
 	if att.team == 0 and team == 1:
 		# son : impact selon la force du coup, cri de douleur si c'est un homme (la patineuse ne crie pas en homme)
