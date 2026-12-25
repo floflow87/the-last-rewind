@@ -1,0 +1,60 @@
+# Strate 8 : LE CŒUR (hors du temps, le Pendule)
+
+État : proposition, rien n'est généré. Aucun ennemi, objet ou décor d'un autre monde.
+
+Style : l'affiche `assets/ui/world_coeur.png`. Laiton chaud, noir profond, statique turquoise, morceaux de ville qui flottent.
+Histoire : la machine est cachée derrière l'écran du Paladium (bobine 7). On traverse l'écran, puis la mémoire de Marius, jusqu'au Pendule.
+Longueur : environ 14 000 unités, 18 vagues, un mini-boss, un point de reprise.
+
+## Parcours
+
+| Zone | Ce qui s'y passe |
+|---|---|
+| 1. La salle du Paladium | Marius a disparu, le projecteur tourne seul. On crève l'écran et on passe derrière. |
+| 2. Le film muet | Tout passe en noir et blanc. Le film saute : l'image se fige un instant et les ennemis changent de place (sursaut annoncé). |
+| 3. La pellicule | On marche sur un ruban de film géant au-dessus du vide. Des images brûlent et percent le sol. Une chute coûte une vie. |
+| 4. L'atelier de l'inventeur | Établis et prototypes cassables, premiers automates. |
+| 5. Le grand engrenage | Combat sur des roues dentées qui tournent et emportent tout le monde. |
+| 6. Le dimanche au cinéma | Souvenir de la fille de Marius. Couloir calme, sans combat, puis tout s'éteint. |
+| 7. Mini-boss : le Monteur | Point de reprise ensuite. |
+| 8. La ville renversée | La pesanteur bascule : on se bat au plafond, puis retour au sol. |
+| 9. Le puits du balancier | Montée en biais autour du balancier, qui balaie la rampe à chaque battement. |
+| 10. Le Cœur | Boss final, sous le Pendule. |
+
+## Ennemis (8)
+
+- **Figurant** : silhouette de film muet, en groupe ; avance par saccades.
+- **Ouvreuse** : sa lampe éblouit et ralentit ; elle désigne une cible aux autres.
+- **Automate** : bras à ressort, longue portée ; se remonte s'il n'est pas interrompu.
+- **Horloger** : pose un cadran au sol où le temps ralentit.
+- **Cascadeur** : acrobate, plonge et roule, difficile à coincer.
+- **Opérateur** : caméra à manivelle sur l'épaule, faisceau qui brûle une ligne annoncée.
+- **Bobineau** : bobine à dents qui roule en rebondissant sur les bords.
+- **Contrepoids** : colosse de fonte, frappe au rythme du Pendule.
+
+## Mini-boss : LE MONTEUR
+
+Ciseaux géants. Il coupe l'arène en deux (la coupure est annoncée), recolle un ennemi battu et passe une scène en accéléré.
+
+## Boss final : MARIUS KAIROS
+
+Trois jauges, un jeu différent à chacune, comme pour le Patron mais avec d'autres coups.
+1. L'INVENTEUR : Marius, vingt ans plus jeune. Canne-balancier, ruées, engrenages lancés.
+2. LE PROJECTIONNISTE : il rejoue sur l'écran les derniers coups du joueur, sous forme d'échos à esquiver.
+3. LE PENDULE : il fusionne avec la machine. Balancier géant, aiguilles, sol qui se rembobine ; on frappe le Cœur entre deux battements.
+
+Fin : le joueur choisit. REMBOBINER : la bobine 7, et l'histoire recommence. ARRÊTER LE PENDULE : une seconde fin (film en option).
+
+## Devis (Higgsfield)
+
+| Lot | Quantité | Crédits |
+|---|---|---|
+| Images : décors | 28 (14 en 2 versions) | 21 |
+| Images : objets, pièges, projectiles | 12 | 9 |
+| Images : personnages | 20 (8 ennemis, le Monteur, Marius en 2 versions) | 15 |
+| Animations : 8 ennemis | 24 clips de 4 s | 288 |
+| Animations : le Monteur | 5 clips | 60 |
+| Animations : Marius et le Pendule | 12 clips | 144 |
+| **Total** | 60 images, 41 clips | **537** |
+
+Option : film de la seconde fin, 20 s en 720p, 140 crédits (2 clips de 10 s). Prévoir environ 10 % de plus pour les reprises.
