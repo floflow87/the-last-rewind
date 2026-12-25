@@ -1,6 +1,6 @@
 # Strate 8 : LE CŒUR (hors du temps, le Pendule)
 
-État : 53 images faites (44,75 crédits, docs/higgsfield/decor_coeur, objets_coeur, persos_coeur). Animations à valider. Aucun ennemi, objet ou décor d'un autre monde.
+État : monde jouable (tools/build_coeur.py, scripts/coeur.gd, coeur_foes.gd, seance.gd, monteur.gd, marius.gd). 53 images faites (44,75 crédits, docs/higgsfield/decor_coeur, objets_coeur, persos_coeur). 41 animations faites (docs/higgsfield/anims_coeur). Aucun ennemi, objet ou décor d'un autre monde.
 
 Style : l'affiche `assets/ui/world_coeur.png`. Laiton chaud, noir profond, statique turquoise, morceaux de ville qui flottent.
 Histoire : la machine est cachée derrière l'écran du Paladium (bobine 7). On traverse l'écran, puis la mémoire de Marius, jusqu'au Pendule.
@@ -74,7 +74,9 @@ Il disparaît : de grands coups de pinceau noirs traversent l'écran, un par enn
 Un sceau rouge s'imprime et tout le monde tombe d'un coup. La musique ne change pas de volume, Bu reste opaque.
 Devis : 2 clips (24) et 4 images de pinceau, papier et sceau (3), soit 27 crédits.
 
-## La Mécano et la Barbare
+## Mary Poppistons (la Mécano) et Lagertha (la Barbare)
+
+Tailles en jeu : Mary 75 unités, Walker 78, Lagertha 93 (plus grande et plus impressionnante que Mary).
 
 Comme Bu et Kade-Cop : toutes les animations d'un héros, l'entrée, le renfort et l'ultra.
 Devis par héros : 2 images de référence (2) et 18 clips de 4 s (216), soit 218. Les deux : 436 crédits.

@@ -59,10 +59,10 @@ const HEROES := [
 	{"id": "flic", "n": "KADE-COP", "origin": "Une mégapole de 2090 où la loi est automatisée",
 		"style": "Cyborg · lourd · la loi a toujours raison", "stats": [["VITESSE", 2], ["PUISSANCE", 4], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/flic_portrait.png", "art_h": 240.0, "lock": 2},
-	{"id": "meca", "n": "LA MÉCANO", "origin": "Agent secret des années 90",
+	{"id": "meca", "n": "MARY POPPISTONS", "origin": "Agent secret des années 90",
 		"style": "Clé à molette · gadgets · répare tout avec trois fois rien", "stats": [["VITESSE", 4], ["PUISSANCE", 3], ["PORTÉE", 3]],
 		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 4},
-	{"id": "barbare", "n": "LA BARBARE", "origin": "Une ère de magie et d'acier",
+	{"id": "barbare", "n": "LAGERTHA", "origin": "Une ère de magie et d'acier",
 		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 3], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 5},
 ]

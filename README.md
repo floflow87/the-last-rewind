@@ -18,7 +18,7 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 | Les Jardins Suspendus | Antiquité parallèle | Les Fils de l'Arène |
 | Le Quartier Doré | années 30 | La Maison Valcroze |
 | La Cité Kairos | 2080 | Le Consortium Kairos |
-| Le Cœur | - | - |
+| Le Cœur | Hors du temps | Le Pendule |
 
 ## Les Égarés
 
@@ -26,10 +26,10 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 |---|---|
 | **Sheira des Sables** | deux sabres courbes, rapide, tout en esquives |
 | **Sergent Walker** | fusil à pompe et crosse, lourd, explosif |
-| **Maître Bu** | kung-fu à mains nues, enchaînements sans fin, dragon d'or |
+| **Maître Bu** | kung-fu à mains nues, enchaînements sans fin, ULTRA à l'encre de Chine |
 | Kade-Cop, le Flic Machine | débloqué en finissant la Strate 3 |
-| La Mécano | débloquée en finissant la Strate 4 |
-| La Barbare | débloquée en finissant la Strate 5 |
+| Mary Poppistons | débloquée en finissant la Strate 4 |
+| Lagertha | débloquée en finissant la Strate 5 |
 
 ## Modes
 
