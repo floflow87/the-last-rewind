@@ -439,5 +439,104 @@
    35,
    90
   ]
+ },
+ "extra": {
+  "file": "extra/extra_idle.png",
+  "w": 68,
+  "h": 87,
+  "origin": [
+   39,
+   86
+  ]
+ },
+ "clocker": {
+  "file": "clocker/clocker_idle.png",
+  "w": 86,
+  "h": 93,
+  "origin": [
+   47,
+   91
+  ]
+ },
+ "counter": {
+  "file": "counter/counter_idle.png",
+  "w": 149,
+  "h": 108,
+  "origin": [
+   62,
+   107
+  ]
+ },
+ "usher": {
+  "file": "usher/usher_idle.png",
+  "w": 86,
+  "h": 88,
+  "origin": [
+   34,
+   87
+  ]
+ },
+ "stunt": {
+  "file": "stunt/stunt_idle.png",
+  "w": 94,
+  "h": 89,
+  "origin": [
+   43,
+   88
+  ]
+ },
+ "marius2": {
+  "file": "marius2/marius2_idle.png",
+  "w": 190,
+  "h": 115,
+  "origin": [
+   52,
+   113
+  ]
+ },
+ "camera": {
+  "file": "camera/camera_idle.png",
+  "w": 84,
+  "h": 95,
+  "origin": [
+   31,
+   94
+  ]
+ },
+ "automat": {
+  "file": "automat/automat_idle.png",
+  "w": 103,
+  "h": 93,
+  "origin": [
+   33,
+   92
+  ]
+ },
+ "editor": {
+  "file": "editor/editor_idle.png",
+  "w": 146,
+  "h": 92,
+  "origin": [
+   34,
+   90
+  ]
+ },
+ "reeler": {
+  "file": "reeler/reeler_idle.png",
+  "w": 115,
+  "h": 84,
+  "origin": [
+   59,
+   83
+  ]
+ },
+ "marius": {
+  "file": "marius/marius_idle.png",
+  "w": 68,
+  "h": 96,
+  "origin": [
+   30,
+   94
+  ]
  }
 }

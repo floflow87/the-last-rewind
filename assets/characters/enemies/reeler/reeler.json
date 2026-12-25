@@ -1,0 +1,131 @@
+{
+ "anims": {
+  "idle": {
+   "file": "reeler_idle.png",
+   "frames": 9,
+   "w": 115,
+   "h": 84,
+   "origin": [
+    59,
+    83
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "reeler_walk.png",
+   "frames": 17,
+   "w": 141,
+   "h": 94,
+   "origin": [
+    86,
+    93
+   ],
+   "fps": 16,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "reeler_attack.png",
+   "frames": 19,
+   "w": 160,
+   "h": 87,
+   "origin": [
+    58,
+    85
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 17,
+   "phases": [
+    9,
+    13
+   ]
+  },
+  "fold": {
+   "file": "reeler_fold.png",
+   "frames": 8,
+   "w": 114,
+   "h": 85,
+   "origin": [
+    58,
+    82
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "roll": {
+   "file": "reeler_roll.png",
+   "frames": 76,
+   "w": 114,
+   "h": 85,
+   "origin": [
+    58,
+    82
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 23,
+   "phases": [
+    8,
+    68
+   ]
+  },
+  "hurt": {
+   "file": "reeler_hurt.png",
+   "frames": 3,
+   "w": 116,
+   "h": 88,
+   "origin": [
+    69,
+    86
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "reeler_airborne.png",
+   "frames": 5,
+   "w": 103,
+   "h": 89,
+   "origin": [
+    52,
+    73
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "reeler_knockdown.png",
+   "frames": 6,
+   "w": 121,
+   "h": 94,
+   "origin": [
+    59,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "reeler_getup.png",
+   "frames": 14,
+   "w": 138,
+   "h": 133,
+   "origin": [
+    74,
+    129
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

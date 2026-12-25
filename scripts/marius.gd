@@ -1,0 +1,490 @@
+class_name Marius
+extends Patron
+## MARIUS KAIROS, créateur du Pendule : dernier boss du jeu, au Cœur. Trois jauges, trois combats.
+## 1. L'INVENTEUR : canne à la main, ruées, roues dentées lancées au sol, aiguilles qui pleuvent.
+## 2. LE PROJECTIONNISTE : il repasse le film du joueur (ses propres coups se retournent contre lui),
+##    et les faisceaux des projecteurs balaient la salle.
+## 3. LE PENDULE : il ne fait plus qu'un avec la machine. Séismes, éventail d'aiguilles, grande fauche,
+##    charge à la lance, sous le balancier. Sa cuirasse arrête presque tout : on frappe quand le cœur est à découvert.
+
+const NAMES := ["L'INVENTEUR", "LE PROJECTIONNISTE", "LE PENDULE"]
+const FILM := 150                # images du joueur rejouées
+const LAG := 34                  # le temps de lire l'annonce avant que le film parte
+var reel := {}                   # héros -> ses dernières images
+var play: Array = []             # films en cours : {n, p, l, i, hits}
+var spots: Array = []            # faisceaux : {x, y, v, t, wait, vy}
+var open_t := 0                  # cœur à découvert
+
+
+static func attach_marius(who: Enemy) -> Marius:
+	var r := Marius.new()
+	r.shard_tex = Seance.img("engrenage")
+	r.hello = "J'AI CONSTRUIT TOUT CECI POUR UNE SEULE SÉANCE."
+	r.bye = "ARRÊTEZ… LE… FILM…"
+	r.tired = "LE CŒUR EST À DÉCOUVERT !"
+	Regent.setup(r, who)
+	r.pend_tex = Seance.img("balancier")
+	return r
+
+
+func pool() -> Array:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--coups="):
+			return a.trim_prefix("--coups=").split(",")
+	return [["k_ruee", "k_roues", "k_pluie"],
+		["k_film", "k_faisceaux", "k_roues", "k_ruee"],
+		["k_seisme", "k_eventail", "k_fauche", "k_lance", "k_pluie"]][act - 1]
+
+
+func line(n: String) -> String:
+	return {"k_ruee": "JE N'AI PLUS LE TEMPS !", "k_roues": "LES ROUAGES TOURNENT !", "k_pluie": "L'HEURE TOMBE !", "k_film": "REGARDE-TOI FRAPPER !",
+		"k_faisceaux": "LUMIÈRE !", "k_seisme": "LE CŒUR BAT !", "k_eventail": "TOUTES LES HEURES À LA FOIS !", "k_fauche": "MINUIT !", "k_lance": "HORS DE MA SALLE !"}.get(n, "")
+
+
+func pick(_p: Fighter) -> String:
+	if e.kind == "marius2":
+		return "e_kfist" if randf() < 0.45 else "e_klance"
+	var r := randf()
+	return "e_kthrust" if r < 0.45 else "e_kswing" if r < 0.75 else "e_krise"
+
+
+func _frame(n: String, i: int) -> Array:
+	return [n, clampi(i, 0, int(Enemy._anims[e.kind][n].frames) - 1)]
+
+
+func _loop(n: String, i: int) -> Array:
+	return [n, i % int(Enemy._anims[e.kind][n].frames)]
+
+
+## Sa cuirasse de laiton : hors des moments où le cœur s'ouvre, les coups ne font que l'écailler
+func filter_hit(m: Dictionary) -> Dictionary:
+	if e.kind != "marius2" or open_t > 0:
+		return m
+	m = m.duplicate()
+	m["dmg"] = maxi(1, roundi(int(m.dmg) * 0.4))
+	return m
+
+
+func _open(n: int) -> void:
+	open_t = n
+	Audio.cue("metal_hit", 0.0)
+	_say(tired if e.kind == "marius2" else "IL REPREND SON SOUFFLE !")
+
+
+func _echo_tick() -> void:
+	open_t = maxi(0, open_t - 1)
+	# le film de chaque héros, image par image
+	for p in _heroes():
+		if not reel.has(p):
+			reel[p] = []
+		var hot: bool = p.state == G.ST.ATTACK and p.move != null and p.mframe > p.move.startup and p.mframe <= p.move.startup + p.move.active
+		reel[p].push_back({"fr": p.current_frame(), "x": p.gx, "y": p.gy, "z": p.gz, "f": p.facing, "hb": p.move.hb if hot else null})
+		if reel[p].size() > FILM:
+			reel[p].pop_front()
+	for w in play:
+		w.i += 1
+		if w.i >= 0 and w.i < w.l.size():
+			var h: Dictionary = w.l[w.i]
+			w.n.position = Vector2(roundf(h.x), roundf(h.y) + 0.5)
+			if h.hb != null:
+				_strike(h.x, h.y, h.z, h.f, "e_kecho", h.hb, w.hits)
+			else:
+				w.hits.clear()
+		w.n.queue_redraw()
+		if w.i >= w.l.size():
+			w.n.queue_free()
+	play = play.filter(func(w): return w.i < w.l.size())
+	for s in spots:
+		s.t += 1
+		if s.t > 0:
+			s.x += s.v
+			s.y += s.vy
+			var b := _band()
+			if s.y < b.x + 12.0 or s.y > b.y - 10.0:
+				s.vy = -s.vy
+			_smite(func(p): return p.gz < 90.0 and Vector2((p.gx - s.x) / 34.0, (p.gy - s.y) / 14.0).length() < 1.0, "e_kbeam", s.x)
+	spots = spots.filter(func(s): return s.x > G.arena_l - 60.0 and s.x < G.arena_r + 60.0)
+
+
+func _clear_waves() -> void:
+	super()
+	for w in play:
+		if is_instance_valid(w.n):
+			w.n.queue_free()
+	play.clear()
+	spots.clear()
+
+
+## Le marteau de poing : l'onde part du point d'impact
+func _waves_tick() -> void:
+	super()
+	if e.state == G.ST.ATTACK and e.move != null and e.move.name == "e_kfist" and e.mframe == e.move.startup + 1 and e.hitstop <= 0:
+		_ring(e.gx + e.facing * 60.0, e.gy)
+		_boom()
+
+
+func spec_tick(p: Fighter) -> void:
+	match e.spec:
+		"k_ruee": _dash_spec(p, "run", "e_krun", [3, 5, 5][act - 1], 10.4)
+		"k_lance": _dash_spec(p, "run", "e_klancerun", 5, 9.4)
+		"k_roues": _gear_spec(p)
+		"k_pluie": _rain_spec()
+		"k_film": _film_spec(p)
+		"k_faisceaux": _spot_spec()
+		"k_seisme": _slam_spec(p)
+		"k_eventail": _fan_spec(p)
+		"k_fauche": _reap_spec(p)
+		"r_jauge": _gauge_spec()
+
+
+# ------------------------------------------------------------------ attaques
+func _dash_spec(p: Fighter, an: String, mv: String, runs: int, v: float) -> void:
+	var wind: int = [34, 28, 30][act - 1]
+	if e.spec_n % 2 == 0:
+		if e.spec_t == 1:
+			var b := _band()
+			e.set_meta("lane", clampf(p.gy if p != null else e.gy, b.x + 6.0, b.y - 4.0))
+			_face(p)
+			e._hazard().lane(float(e.get_meta("lane")), e.facing, wind, e)
+		e.gy = lerpf(e.gy, float(e.get_meta("lane", e.gy)), 0.16)
+		e.pose = _frame("attack", mini(2 if act < 3 else 5, e.spec_t / 7))
+		if e.spec_t >= wind:
+			e.spec_n += 1
+			e.spec_t = 0
+			e.spec_hit.clear()
+			Audio.cue("slide", 0.0)
+			Audio.cue("sword", -2.0)
+		return
+	e.pose = _loop(an, e.spec_t / 2)
+	e.gx += e.facing * v
+	e.invuln = maxi(e.invuln, 2)
+	if e.spec_t % 3 == 0:
+		G.game.fx_dust(e.gx - e.facing * 18.0, e.gy)
+	_strike(e.gx, e.gy, 0.0, e.facing, mv, null, e.spec_hit)
+	if act == 3 and e.spec_t % 12 == 6:
+		_needle(e.gx - e.facing * 40.0, e.gy, 40)
+	var out: bool = e.gx < G.arena_l + 50.0 if e.facing < 0 else e.gx > G.arena_r - 50.0
+	if not out and e.spec_t < 80:
+		return
+	e.invuln = 0
+	if act == 3:
+		_boom(8.0)
+		_ring(e.gx, e.gy)
+	if e.spec_n < runs:
+		e.spec_n += 1
+		e.spec_t = 0
+	else:
+		_open(84)
+		_done(200, 270, 60, 84)
+
+
+func _needle(x: float, y: float, wait: int) -> void:
+	var b := _band()
+	Seance.spawn("hand", e, clampf(x, G.arena_l + 20.0, G.arena_r - 20.0), clampf(y, b.x + 5.0, b.y - 5.0)).wait = wait
+
+
+## Roues dentées : une droite, puis deux qui rebondissent sur les bords du sol
+func _gear_spec(p: Fighter) -> void:
+	var gap := 42 if act == 1 else 34
+	var n := 4 if act == 1 else 6
+	var u := (e.spec_t - 1) % gap
+	if e.spec_n >= n:
+		e.pose = _frame("throw", 10 + u / 6)
+		if u > 26:
+			_open(60)
+			_done(200, 270, 50, 60)
+		return
+	if u == 0:
+		_face(p)
+	e.pose = _frame("throw", u * 14 / gap)
+	if p != null and u < 14:
+		e.gy = move_toward(e.gy, p.gy, 1.6)
+	if u == 18:
+		Audio.cue("metal_hit", -2.0)
+		for v in ([0.0] if e.spec_n % 2 == 0 else [-1.3, 1.3]):
+			var g := Seance.spawn("gear", e, e.gx + e.facing * 34.0, e.gy)
+			g.vy = v
+			g.wait = 10
+	if u == gap - 1:
+		e.spec_n += 1
+
+
+func _rain_spec() -> void:
+	var gap: int = [13, 11, 9][act - 1]
+	var n: int = [12, 15, 20][act - 1]
+	var stop := 26 + n * gap
+	e.pose = _frame("raise", mini(9, e.spec_t / 4)) if e.spec_t < stop else _frame("raise", 9 + (e.spec_t - stop) / 6)
+	if e.spec_t == 22:
+		gold_t = 5
+		Audio.cue("metal", 1.0)
+	if e.spec_t >= 26 and e.spec_t < stop and (e.spec_t - 26) % gap == 0:
+		var h := _heroes()
+		var i := (e.spec_t - 26) / gap
+		if not h.is_empty():
+			var q: Fighter = h[i % h.size()]
+			if i % 2 == 0:
+				_needle(q.gx, q.gy, 40)
+			else:
+				_needle(q.gx + randf_range(50.0, 190.0) * (1 if randf() < 0.5 else -1), _lane(randi() % 3), 40)
+	if e.spec_t > stop + 40:
+		_open(76)
+		_done(200, 260, 50, 76)
+
+
+## Il repasse le film : chaque héros se voit rejouer ses dernières secondes, et ses coups le frappent
+func _film_spec(p: Fighter) -> void:
+	e.pose = _frame("conduct", e.spec_t / 6) if e.spec_t < 72 else _frame("conduct", 6 + (e.spec_t / 7) % 6)
+	if e.spec_t == 1:
+		_face(p)
+	if e.spec_t in [30, 30 + FILM + 30]:
+		gold_t = 8
+		Audio.cue("reload", 0.0, 0.0)
+		for h in _heroes():
+			var n := Node2D.new()
+			n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			var w := {"n": n, "p": h, "l": reel.get(h, []).duplicate(), "i": -LAG, "hits": {}}
+			n.draw.connect(_draw_film.bind(w))
+			G.game.world.add_child(n)
+			play.append(w)
+			if not w.l.is_empty():
+				n.position = Vector2(w.l[0].x, w.l[0].y)
+	if e.spec_t > 60 + FILM * 2 + LAG + 20:
+		_open(80)
+		_done(200, 260, 50, 80)
+
+
+func _draw_film(w: Dictionary) -> void:
+	if not is_instance_valid(w.p) or w.l.is_empty():
+		return
+	var h: Dictionary = w.l[clampi(w.i, 0, w.l.size() - 1)]
+	var a: Dictionary = w.p.anims[h.fr[0]]
+	var k: float = w.p.vis_scale * float(a.get("scale", 1.0))
+	var c := Color(1.5, 1.05, 0.55, 0.85) if w.i >= 0 else Color(1.3, 1.0, 0.7, 0.35 + 0.3 * absf(sin(w.i * 0.5)))
+	var r := float(a.get("res", 1))
+	var n: Node2D = w.n
+	n.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.3))
+	n.draw_circle(Vector2.ZERO, 15.0, Color(1.0, 0.6, 0.2, 0.35))
+	n.draw_set_transform(Vector2(0, -roundf(h.z)), 0.0, Vector2(h.f * k, k))
+	var i: int = h.fr[1]
+	if a.has("t"):
+		var q: Array = a.t
+		var j := i * 6
+		n.draw_texture_rect_region(a.tex, Rect2(-float(a.origin[0]) + q[j + 4] / r, -float(a.origin[1]) + q[j + 5] / r, q[j + 2] / r, q[j + 3] / r), Rect2(q[j], q[j + 1], q[j + 2], q[j + 3]), c)
+	else:
+		n.draw_texture_rect_region(a.tex, Rect2(-float(a.origin[0]), -float(a.origin[1]), a.w, a.h), w.p.src_rect(a, i), c)
+	n.draw_set_transform(Vector2.ZERO)
+	# rayures de pellicule
+	for q in 3:
+		var x := -26.0 + fposmod(q * 23.0 + t * 3.1, 52.0)
+		n.draw_line(Vector2(x, -h.z - 92.0), Vector2(x, 0.0 - h.z), Color(1.0, 0.95, 0.8, 0.25), 1.0)
+
+
+## Les faisceaux des projecteurs balaient la salle : on passe entre deux
+func _spot_spec() -> void:
+	const GAP := 40
+	const N := 7
+	e.pose = _frame("conduct", 6 + (e.spec_t / 6) % 6) if e.spec_t > 36 else _frame("conduct", e.spec_t / 6)
+	e.invuln = maxi(e.invuln, 1) if e.spec_t < 20 else e.invuln
+	if e.spec_t >= 20 and (e.spec_t - 20) % GAP == 0 and (e.spec_t - 20) / GAP < N:
+		var i := (e.spec_t - 20) / GAP
+		var f := 1 if i % 2 == 0 else -1
+		var safe := randi() % 3
+		for l in 3:
+			if l != safe:
+				spots.append({"x": G.arena_l + 30.0 if f > 0 else G.arena_r - 30.0, "y": _lane(l), "v": f * 5.0, "vy": 0.0, "t": -30, "wait": 30})
+		Audio.cue("select", -2.0, 0.0)
+	if e.spec_t > 20 + GAP * N + 90:
+		_open(80)
+		_done(200, 260, 50, 80)
+
+
+## Le Pendule bat : trois coups de poing, une onde à chacun, des aiguilles entre les deux
+func _slam_spec(p: Fighter) -> void:
+	const GAP := 58
+	var u := (e.spec_t - 1) % GAP
+	if e.spec_n >= 4:
+		e.pose = _frame("slam", 11 + u / 7)
+		if u > 26:
+			_open(96)
+			_done(170, 230, 50, 96)
+		return
+	if u == 0:
+		_face(p)
+	if u < 28:
+		e.pose = _frame("slam", u / 4)
+		if p != null and u < 20:
+			e.gx = move_toward(e.gx, p.gx - e.facing * 74.0, 3.4)
+			e.gy = move_toward(e.gy, p.gy, 1.7)
+		return
+	e.pose = _frame("slam", 7 + (u - 28) / 5)
+	if u == 28:
+		_boom(9.0)
+		var x := e.gx + e.facing * 60.0
+		_smite(func(q): return q.gz < 60.0 and Vector2((q.gx - x) / 60.0, (q.gy - e.gy) / 22.0).length() < 1.0, "e_kfist", e.gx)
+		_ring(x, e.gy, 4.6)
+		for s in [-1, 1]:
+			for i in 3:
+				_needle(x + s * (90.0 + i * 80.0), _lane((i + e.spec_n) % 3), 40 + i * 8)
+	if u == GAP - 1:
+		e.spec_n += 1
+
+
+## Éventail : des aiguilles se plantent en rayons autour de lui, deux fois, décalées
+func _fan_spec(p: Fighter) -> void:
+	const GAP := 76
+	var u := (e.spec_t - 1) % GAP
+	if e.spec_n >= 3:
+		e.pose = _frame("fan", 13 + u / 8)
+		if u > 26:
+			_open(90)
+			_done(170, 230, 50, 90)
+		return
+	if u == 0:
+		_face(p)
+	e.pose = _frame("fan", u / 6)
+	if u == 24:
+		gold_t = 4
+		Audio.cue("metal", 1.0)
+		var n := 9
+		for i in n:
+			var a := TAU * (i + 0.5 * (e.spec_n % 2)) / n
+			for r in 3:
+				var q := Vector2(e.gx + cos(a) * (70.0 + r * 78.0), e.gy + sin(a) * (70.0 + r * 78.0) * FLAT)
+				var b := _band()
+				if q.x > G.arena_l + 12.0 and q.x < G.arena_r - 12.0 and q.y > b.x + 4.0 and q.y < b.y - 2.0:
+					_needle(q.x, q.y, 34 + r * 9)
+	if u == GAP - 1:
+		e.spec_n += 1
+
+
+## Grande fauche : il traverse la salle en ramenant la lance au ras du sol ; on saute
+func _reap_spec(p: Fighter) -> void:
+	const GAP := 54
+	var u := (e.spec_t - 1) % GAP
+	if e.spec_n >= 4:
+		e.pose = _frame("sweep", 9 + u / 8)
+		if u > 26:
+			_open(90)
+			_done(170, 230, 50, 90)
+		return
+	if u == 0:
+		_face(p)
+		e.spec_hit.clear()
+	if u < 26:
+		e.pose = _frame("sweep", u / 6)
+		if p != null:
+			e.gx = move_toward(e.gx, p.gx - e.facing * 96.0, 4.4)
+			e.gy = move_toward(e.gy, p.gy, 2.2)
+		return
+	e.pose = _frame("sweep", 5 + (u - 26) / 5)
+	if u == 26:
+		Audio.cue("slide", 1.0)
+		G.shake = maxf(G.shake, 3.0)
+	if u < 36:
+		_strike(e.gx, e.gy, 0.0, e.facing, "e_klance", [-40.0, 176.0, 0.0, 26.0], e.spec_hit)
+	if u == GAP - 1:
+		e.spec_n += 1
+
+
+# ------------------------------------------------------------------ d'une jauge à l'autre
+func next_gauge() -> void:
+	super()
+	open_t = 0
+	e.kind = "marius"
+	_say(["", "TU VEUX VOIR LA SUITE ?", "ALORS… QUE LE FILM… NE FINISSE… JAMAIS !"][act - 1])
+
+
+func _gauge_spec() -> void:
+	var turn := act == 3
+	var last := 160 if turn else 110
+	e.invuln = maxi(e.invuln, 2)
+	if turn and e.spec_t < 90:
+		# il pose la main sur le cœur de la machine : elle le prend
+		e.pose = _frame("heart", e.spec_t / 9)
+		if e.spec_t > 40:
+			G.shake = maxf(G.shake, 3.0)
+			if e.spec_t % 8 == 0:
+				G.game.fx_spark(e.gx, e.gy + 1, 60.0, true, e)
+	elif turn:
+		if e.spec_t == 90:
+			gold_t = 16
+			_boom(12.0)
+			_ring(e.gx, e.gy, 6.0)
+			e._set_kind("marius2")
+			e.reach = 128.0
+			e.atk_move = "e_klance"
+			e.body_w = 40.0 * e.vis_scale
+			e.body_h = 104.0 * e.vis_scale
+		e.pose = _frame("raise", (e.spec_t - 90) / 5)
+	else:
+		e.pose = _frame("raise", mini(9, e.spec_t / 5)) if e.spec_t < 78 else _frame("raise", 9 + (e.spec_t - 78) / 5)
+	if e.spec_t == 6:
+		for i in 3:
+			var fx: Fx = G.game._fx("ring", e.gx, e.gy, 2.0, 40 + i * 14)
+			if fx != null:
+				fx.size = 300.0
+				fx.col = EMBER
+		for p in _heroes():
+			if p.gz < 60.0 and p.invuln <= 0:
+				p.vx = signf(p.gx - e.gx) * 7.0
+	if e.spec_t == (94 if turn else 24):
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 140, "%s · %s" % [["", "II", "III"][act - 1], NAMES[act - 1]], EMBER, true)
+	e.hp = maxi(1, roundi(e.hp_max * clampf((e.spec_t - 20) / (last - 40.0), 0.0, 1.0)))
+	if e.spec_t == last - 40:
+		var b := _band()
+		if turn:
+			pend_t = 0
+			pend_lane = b.x + 40.0
+			pend_goal = pend_lane
+		var pk := Pickup.new()
+		pk.setup("chicken", G.arena_l + (110.0 if e.gx > (G.arena_l + G.arena_r) * 0.5 else G.GAME_W - 110.0), b.y - 20.0)
+		G.game.world.add_child(pk)
+	if e.spec_t >= last:
+		e.hp = e.hp_max if not "--low" in OS.get_cmdline_user_args() else 12
+		_done(40, 70, 20)
+
+
+## Banc d'essai : le robot quitte les faisceaux et se rapproche quand le cœur est ouvert
+func bot(p: Player, h: Dictionary) -> void:
+	super(p, h)
+	for s in spots:
+		if absf(s.x - p.gx) < 120.0 and absf(s.y - p.gy) < 18.0:
+			h.down = s.y < p.gy
+			h.up = not h.down
+
+
+# ------------------------------------------------------------------ dessin
+func _draw_ground() -> void:
+	super()
+	if not is_instance_valid(e):
+		return
+	for s in spots:
+		var c := Vector2(s.x, s.y)
+		if s.t <= 0:
+			ground.draw_rect(Rect2(G.arena_l, s.y - 12.0, G.arena_r - G.arena_l, 24.0), Color(1.0, 0.5, 0.25, 0.10 + 0.12 * absf(sin(s.t * 0.3))))
+			for i in 7:
+				var ax: float = G.arena_l + 60.0 + i * 90.0 + signf(s.v) * (s.t + 30) * 1.2
+				var f := signf(s.v)
+				ground.draw_polyline(PackedVector2Array([Vector2(ax - f * 8.0, s.y - 6.0), Vector2(ax, s.y), Vector2(ax - f * 8.0, s.y + 6.0)]), Color(1.0, 0.9, 0.6, 0.8), 2.0)
+		else:
+			_ell(ground, c, Vector2(42.0, 17.0), Color(1.0, 0.96, 0.75, 0.35))
+			_ell(ground, c, Vector2(34.0, 14.0), Color(1.0, 0.98, 0.85, 0.75))
+
+
+func _draw() -> void:
+	super()
+	if not is_instance_valid(e):
+		return
+	for s in spots:
+		if s.t > 0:
+			var x: float = G.arena_l + 320.0 + (s.x - G.arena_l - 320.0) * 0.55
+			var y: float = G.game.cam_y - 10.0
+			draw_polygon(PackedVector2Array([Vector2(x - 4.0, y), Vector2(x + 4.0, y), Vector2(s.x + 34.0, s.y), Vector2(s.x, s.y + 14.0), Vector2(s.x - 34.0, s.y)]),
+				PackedColorArray([Color(1, 0.98, 0.85, 0.5), Color(1, 0.98, 0.85, 0.5), Color(1, 0.95, 0.7, 0.16), Color(1, 0.95, 0.7, 0.16), Color(1, 0.95, 0.7, 0.16)]))
+	if open_t > 0 and e.hp > 0:
+		# le cœur : une lueur qui bat sur sa poitrine
+		var k := 0.6 + 0.4 * sin(t * 0.35)
+		var o := Vector2(e.gx + e.facing * 4.0, e.gy - e.gz - e.body_h * 0.66)
+		for i in 4:
+			draw_circle(o, (6.0 + i * 6.0) * (0.8 + 0.3 * k), Color(0.4, 1.0, 0.9, 0.22))
+		draw_circle(o, 5.0, Color(0.95, 1.0, 1.0, 0.9))

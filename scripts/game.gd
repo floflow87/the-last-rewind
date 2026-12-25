@@ -233,7 +233,7 @@ func _ready() -> void:
 				Enemy.preload_kind("varron")
 				Enemy.preload_kind("varron2")
 				Enemy.preload_kind("lion")
-			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail", "guard", "tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor", "samurai", "cowboy", "wrestler", "astro"]:
+			for bk in ["croupier", "vault", "aurelio", "batter", "chains", "roller", "rail", "guard", "tracker", "exo", "sniper", "hound", "chemist", "flyer", "raptor", "samurai", "cowboy", "wrestler", "astro"] + CoeurFoes.KINDS + ["editor", "marius"]:
 				if bk in w.list:
 					Enemy.preload_kind(bk)
 			if "aurelio" in w.list:
@@ -875,7 +875,7 @@ func _duel_tick() -> void:
 					du.set_meta("jauge", int(q))      # le Patron, directement à cette jauge
 			if "--low" in OS.get_cmdline_user_args():
 				du.hp = 12                      # fin de combat : victoire
-			if du.kind in ["net", "raptor", "flyer", "exo", "samurai", "cowboy", "wrestler", "astro"]:
+			if du.kind in ["net", "raptor", "flyer", "exo", "samurai", "cowboy", "wrestler", "astro"] + CoeurFoes.KINDS:
 				du.throw_cd = 1                 # le filet part tout de suite
 			du.gx = player.gx + 260.0
 			du.gy = player.gy
@@ -1633,14 +1633,17 @@ func start_ultra(p: Node2D) -> void:
 		"flic":
 			ultra_body = COP_BODY
 		_:
-			ultra_body = 140
-	ultra_call = 54 if p.anims.has("call") else ULTRA_IN
+			ultra_body = INK_T0 + INK_STEP * clampi(n, 5, 8) + INK_REST
+	ultra_call = 72 if p.hero_id == "wu" else 54 if p.anims.has("call") else ULTRA_IN
 	var rm: Dictionary = _renfort_meta(p.hero_id)
 	ultra_rl = 0
 	if not rm.is_empty():
 		ultra_rl = ULTRA_PAN_T + int(ceil(rm.frames * 60.0 / rm.fps)) + int(rm.get("hold", 0)) + ULTRA_PAN_T
 	if p.hero_id == "gravel":
 		ultra_rl = CUT_T + Truck.T_END + CUT_T
+	if p.hero_id == "wu":
+		ultra_rl = 0             # Bu n'appelle personne : il entre seul dans le tableau
+		ultra_ink = InkScene.open(self, p)
 	ultra_rfxs = []
 	ultra_cam0 = cam_x
 	ultra_rfx = null
@@ -1689,21 +1692,16 @@ func _ultra_tick() -> void:
 		if el <= ultra_call:
 			if p.hero_id == "flic":
 				_ultra_cop_rise(p, el)
+			elif p.hero_id == "wu":
+				_ua(p, "salut", el / float(ultra_call))         # il salue, ferme les yeux ; le monde devient papier
+				ultra_ink.paper = clampf((el - 44) / 18.0, 0.0, 1.0)
 			elif p.anims.has("call"):
 				_ua(p, "call", el / float(ultra_call))      # le héros appelle son renfort
-				if p.hero_id == "wu" and el == 14:
-					# claquement des paumes : l'onde dorée (retirée de la planche, elle cachait Bu)
-					G.super_flash = 8
-					G.shake = 6.0
-					for k in 3:
-						p._gold_ring(p.gx + p.facing * 8, p.gy, 70.0 + k * 50.0, k * 3, 24)
-					var fw: Fx = _fx("flash", p.gx + p.facing * 8, p.gy, 34, 12)
-					fw.size = 40.0
 			else:
 				_ua(p, "super_charge", el / float(ultra_call))
-			if el == 4:
+			if el == 4 and p.hero_id != "wu":
 				for k in 3:
-					p._gold_ring(p.gx, p.gy, 50.0 + k * 34.0, k * 4, 22, p.hero_id == "wu")
+					p._gold_ring(p.gx, p.gy, 50.0 + k * 34.0, k * 4, 22)
 				var fl: Fx = _fx("flash", p.gx, p.gy, 30, 14)
 				fl.size = 34.0
 		elif el <= ultra_call + ultra_rl:
@@ -1722,6 +1720,16 @@ func _ultra_tick() -> void:
 					_ultra_wu(p, b)
 	_tick_shells()
 	_apply_cam()
+	if ultra_ink != null:
+		ultra_ink.tick(cam.position)
+	if ultra_t <= ULTRA_OUT and ultra_ink != null:
+		if is_instance_valid(p):
+			p.visible = true
+			p.z_index = 0
+		for e in _ultra_live():
+			ultra_ink.blot(_ink_pt(e) - cam.position, 130.0)
+		ultra_ink.close()
+		ultra_ink = null
 	if ultra_t == ULTRA_OUT:
 		# onde finale : tout ce qui est à l'écran tombe ; un boss perd un quart de sa vie
 		_ultra_dim(false)
@@ -1740,7 +1748,7 @@ func _ultra_tick() -> void:
 				"gravel", "flic":
 					p._largage_impact()
 				_:
-					p._phoenix_impact()
+					Audio.cue("sword", 2.0, 0.0)
 		var hit: Dictionary = Moves.get_move("dive_wave", p.hero_id if is_instance_valid(p) else "").duplicate()
 		hit.super_hit = true
 		hit.small_spark = true
@@ -2164,38 +2172,48 @@ func _ultra_fire(on: bool) -> void:
 			c.modulate = Color(1.0, 0.55, 0.38) if on else (Color(0.42, 0.36, 0.52) if ultra_t > ULTRA_OUT else Color.WHITE)
 
 
-## Maître Bu : le Souffle des Neuf Dragons. Il s'élève dans une aura dorée, puis ses paumes
-## libèrent un à un des dragons de lumière qui fondent sur les ennemis figés.
+## Maître Bu : le Coup du Vide (voir InkScene). Il disparaît ; de grands coups de pinceau traversent l'écran,
+## un par ennemi. Il réapparaît de dos et lisse sa barbe. Un sceau s'imprime : ils tombent tous.
+const INK_T0 := 14               # il disparaît dans une tache d'encre
+const INK_STEP := 9              # un trait toutes les neuf images
+const INK_REST := 104            # le silence, la barbe, le sceau
+var ultra_ink: InkScene = null
+
+
+func _ink_pt(e: Node2D) -> Vector2:
+	return Vector2(e.gx, e.gy - e.gz - e.body_h * 0.5)
+
+
 func _ultra_wu(p: Node2D, b: int) -> void:
 	var ts := _ultra_live()
-	if b == 0:
-		var au := fx_sheet("wu_aura", p.gx, p.gy - 6, 200.0)
-		if au != null:
-			au.dy = 14
-	if b < 30:
-		_ua(p, "super_charge", 1.0)
-		if b % 8 == 0:
-			p._gold_ring(p.gx, p.gy, 50.0 + b * 2.0, 0, 20)
-		return
-	var c := b - 30
-	if c < 99:
-		var i := c / 11
-		var tt := c % 11
-		_ua(p, "super_spin", c / 2, true)
-		if tt == 0:
-			var dir := 1 if i % 2 == 0 else -1
-			if not ts.is_empty():
-				var e: Node2D = ts[i % ts.size()]
-				dir = 1 if e.gx >= p.gx else -1
-			p.facing = dir
-			p.queue_redraw()        # il se tourne vers sa cible avant que les effets partent de ses poings
-			var dr := fx_wyrm(p.gx + dir * p.FIST_DX, p.gy + 2 - (i % 3) * 6, p.gz + p.body_h * 0.55, 135.0 + (i % 3) * 22.0, dir, 13.0)
-			dr.wy_amp = 16.0 + (i % 4) * 7.0
-			fx_sheet("wu_palms", p.gx + dir * p.FIST_DX, p.gy - 2, 70.0, dir < 0)
-		if tt == 6 and not ts.is_empty():
-			_ultra_mark(ts[i % ts.size()])
-	else:
-		_ua(p, "super_charge", 1.0)
+	var n := (ultra_body - INK_T0 - INK_REST) / INK_STEP
+	var c := b - INK_T0
+	var r := c - n * INK_STEP
+	ultra_ink.paper = 1.0
+	if b == 1:
+		ultra_ink.blot(_ink_pt(p) - cam.position, 120.0)
+		p.visible = false
+		Audio.whiff(2)
+	if c >= 0 and r < 0 and c % INK_STEP == 0:
+		var i := c / INK_STEP
+		var at := Vector2(cam.position.x + 90.0 + 460.0 * (i * 0.37 - floorf(i * 0.37)), cam.position.y + 190.0 + (i % 3) * 30.0)
+		if not ts.is_empty():
+			at = _ink_pt(ts[i % ts.size()])
+			G.combo += 1
+			G.combo_timer = 200
+		ultra_ink.stroke(at - cam.position, i)
+		G.shake = maxf(G.shake, 4.0)
+		Audio.cue("sword", -1.0, 0.12)
+	if r >= 14:
+		p.visible = true
+		_ua(p, "dos", (r - 14) / 62.0)
+		ultra_ink.calm = lerpf(1.0, 0.42, clampf((r - 14) / 30.0, 0.0, 1.0))
+	if r == INK_REST - 30:
+		ultra_ink.seal_t = 0
+		ultra_ink.seal_x = 92.0 if p.gx - cam.position.x > 320.0 else 548.0
+	if r == INK_REST - 24:
+		G.shake = 7.0
+		Audio.cue("wood_hit", 3.0, 0.0)
 
 
 func _rewind_tick() -> void:

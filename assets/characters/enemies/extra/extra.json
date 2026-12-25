@@ -1,0 +1,116 @@
+{
+ "anims": {
+  "idle": {
+   "file": "extra_idle.png",
+   "frames": 8,
+   "w": 68,
+   "h": 87,
+   "origin": [
+    39,
+    86
+   ],
+   "fps": 6,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "extra_walk.png",
+   "frames": 12,
+   "w": 80,
+   "h": 92,
+   "origin": [
+    42,
+    88
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "extra_attack.png",
+   "frames": 18,
+   "w": 114,
+   "h": 99,
+   "origin": [
+    40,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "kick": {
+   "file": "extra_kick.png",
+   "frames": 19,
+   "w": 106,
+   "h": 100,
+   "origin": [
+    40,
+    98
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    11
+   ]
+  },
+  "hurt": {
+   "file": "extra_hurt.png",
+   "frames": 3,
+   "w": 102,
+   "h": 89,
+   "origin": [
+    69,
+    93
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "extra_airborne.png",
+   "frames": 7,
+   "w": 109,
+   "h": 70,
+   "origin": [
+    54,
+    66
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "extra_knockdown.png",
+   "frames": 6,
+   "w": 108,
+   "h": 78,
+   "origin": [
+    54,
+    76
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "extra_getup.png",
+   "frames": 16,
+   "w": 106,
+   "h": 93,
+   "origin": [
+    53,
+    86
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

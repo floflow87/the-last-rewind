@@ -1,0 +1,117 @@
+{
+ "anims": {
+  "idle": {
+   "file": "clocker_idle.png",
+   "frames": 11,
+   "w": 86,
+   "h": 93,
+   "origin": [
+    47,
+    91
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "clocker_walk.png",
+   "frames": 12,
+   "w": 88,
+   "h": 93,
+   "origin": [
+    46,
+    91
+   ],
+   "fps": 12,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "clocker_attack.png",
+   "frames": 17,
+   "w": 178,
+   "h": 93,
+   "origin": [
+    77,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 15,
+   "phases": [
+    6,
+    9
+   ]
+  },
+  "plant": {
+   "file": "clocker_plant.png",
+   "frames": 18,
+   "w": 98,
+   "h": 123,
+   "origin": [
+    46,
+    119
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    7,
+    13
+   ]
+  },
+  "hurt": {
+   "file": "clocker_hurt.png",
+   "frames": 3,
+   "w": 113,
+   "h": 107,
+   "origin": [
+    75,
+    105
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "clocker_airborne.png",
+   "frames": 6,
+   "w": 131,
+   "h": 100,
+   "origin": [
+    67,
+    80
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "clocker_knockdown.png",
+   "frames": 6,
+   "w": 141,
+   "h": 94,
+   "origin": [
+    73,
+    74
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "clocker_getup.png",
+   "frames": 14,
+   "w": 163,
+   "h": 111,
+   "origin": [
+    93,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}

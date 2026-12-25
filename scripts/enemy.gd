@@ -31,6 +31,8 @@ static func preload_kind(k: String) -> void:
 		_anims[k].merge(_anims["regent2"])
 	if k == "patron":
 		preload_kind("patron2")       # le colosse de sa dernière jauge
+	if k == "marius":
+		preload_kind("marius2")       # il ne fait plus qu'un avec le Pendule
 
 
 ## Fichiers d'une planche (pour la lire d'avance en arrière-plan)
@@ -47,6 +49,8 @@ static func files_of(k: String) -> Array:
 		l.append_array(files_of("regent2"))
 	if k == "patron":
 		l.append_array(files_of("patron2"))
+	if k == "marius":
+		l.append_array(files_of("marius2"))
 	return l
 
 
@@ -131,6 +135,17 @@ const VARIANTS := {
 	"guard":   {"base": "guard", "name": "VIGILE", "hp": 130, "spd": 1.15, "cd": 0.95},
 	"regent":  {"base": "regent", "name": "LA RÉGENTE - GARDIENNE DU LABO", "hp": 440, "spd": 1.8, "cd": 0.4, "boss": true},
 	"patron":  {"base": "patron", "name": "LE PATRON - L'HOMME EN BLANC", "hp": 520, "spd": 1.7, "cd": 0.4, "boss": true},
+	# Le Cœur : les gens du cinéma, figés dans la dernière séance
+	"extra":   {"base": "extra", "name": "FIGURANT", "hp": 75, "spd": 1.9, "cd": 0.8},
+	"usher":   {"base": "usher", "name": "OUVREUSE", "hp": 80, "spd": 1.8, "cd": 0.9, "hold": 1.2},
+	"automat": {"base": "automat", "name": "AUTOMATE", "hp": 130, "spd": 1.35, "cd": 1.0, "hold": 1.4},
+	"clocker": {"base": "clocker", "name": "HORLOGER", "hp": 90, "spd": 1.4, "cd": 1.1, "hold": 1.6},
+	"stunt":   {"base": "stunt", "name": "CASCADEUR", "hp": 85, "spd": 2.6, "cd": 0.9, "hold": 1.4},
+	"camera":  {"base": "camera", "name": "OPÉRATEUR", "hp": 120, "spd": 1.3, "cd": 1.0, "hold": 1.5},
+	"reeler":  {"base": "reeler", "name": "BOBINEAU", "hp": 110, "spd": 1.9, "cd": 0.9, "hold": 1.4},
+	"counter": {"base": "counter", "name": "CONTREPOIDS", "hp": 300, "spd": 0.95, "cd": 1.0},
+	"editor":  {"base": "editor", "name": "LE MONTEUR - IL COUPE CE QUI DÉPASSE", "hp": 480, "spd": 1.8, "cd": 0.4, "boss": true},
+	"marius":  {"base": "marius", "name": "MARIUS KAIROS - CRÉATEUR DU PENDULE", "hp": 540, "spd": 1.7, "cd": 0.4, "boss": true},
 	"varron":  {"base": "varron", "name": "VARRON - MAÎTRE DE L'ARÈNE", "hp": 560, "spd": 1.55, "cd": 0.5, "boss": true},
 	# boss de la Meute : à moto, puis à pied à la tronçonneuse
 	"queen":   {"base": "queen", "name": "REINE CHÂSSIS - CHEFFE DE LA MEUTE", "hp": 560, "spd": 1.5, "cd": 0.55, "boss": true},
@@ -317,6 +332,20 @@ func setup(vk: String) -> void:
 		reach = 104.0
 		atk_move = "e_ppunch"
 		body_w = 30.0
+		body_h = 86.0
+		armor = 3
+	elif k in CoeurFoes.KINDS:
+		CoeurFoes.setup(self, k)
+	elif k == "editor":
+		reach = 118.0
+		atk_move = "e_snip"
+		body_w = 28.0
+		body_h = 82.0
+		armor = 3
+	elif k == "marius":
+		reach = 108.0
+		atk_move = "e_kthrust"
+		body_w = 28.0
 		body_h = 86.0
 		armor = 3
 	elif k == "tracker":
@@ -572,9 +601,9 @@ func _physics_process(_d: float) -> void:
 		if _rail_tick(p):
 			sync_node()
 			return
-	if kind in ["regent", "patron", "patron2"]:
+	if kind in ["regent", "patron", "patron2", "editor", "marius", "marius2"]:
 		if not is_instance_valid(regent) and hp > 0:
-			regent = Regent.attach(self) if kind == "regent" else Patron.attach_patron(self)
+			regent = Regent.attach(self) if kind == "regent" else Monteur.attach_editor(self) if kind == "editor" else Marius.attach_marius(self) if kind.begins_with("marius") else Patron.attach_patron(self)
 		if hp > 0 and state in [ST.IDLE, ST.WALK] and move == null and is_instance_valid(regent) and regent.tick(p):
 			sync_node()
 			return
@@ -583,6 +612,13 @@ func _physics_process(_d: float) -> void:
 			tele_t = 0             # touché pendant qu'il réapparaît : la téléportation est rompue
 			alpha = 1.0
 		if hp > 0 and state in [ST.IDLE, ST.WALK] and move == null and _kairos_tick(p):
+			sync_node()
+			return
+	if kind in CoeurFoes.KINDS:
+		if not (state in [ST.IDLE, ST.WALK]) and get_meta("cut", 0) > 0:
+			set_meta("cut", 0)
+			alpha = 1.0
+		if hp > 0 and state in [ST.IDLE, ST.WALK] and move == null and CoeurFoes.tick(self, p):
 			sync_node()
 			return
 	if block_t > 0 and state in [ST.IDLE, ST.WALK]:
@@ -723,12 +759,12 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy
 					token_time += 1
 					# armes longues des Jardins : ils frappent dès que la cible est à portée, même collée à eux
-					var long_arm: bool = kind in ["spear", "net", "shield", "guard", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "regent", "patron", "patron2", "tracker", "exo", "hound", "chemist", "samurai", "cowboy", "wrestler", "astro"] and absf(p.gx - gx) < reach + 6.0
+					var long_arm: bool = kind in ["spear", "net", "shield", "guard", "lion", "varron", "varron2", "croupier", "vault", "aurelio", "aurelio2", "batter", "chains", "roller", "rail", "regent", "patron", "patron2", "tracker", "exo", "hound", "chemist", "samurai", "cowboy", "wrestler", "astro", "extra", "usher", "automat", "clocker", "stunt", "camera", "reeler", "counter", "editor", "marius", "marius2"] and absf(p.gx - gx) < reach + 6.0
 					if long_arm:
 						tx = gx
 					if (long_arm or absf(tx - gx) < 6) and absf(p.gy - gy) < 6 and p.gz < 20:
 						# le Myrmillon alterne le glaive et le coup de bouclier
-						move_start(_kairos_pick(p) if kind in KAIROS else regent.pick(p) if kind.begins_with("patron") and is_instance_valid(regent) else "e_bash" if kind in ["shield", "guard"] and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else "e_batsmash" if kind == "batter" and randf() < 0.35 else "e_hammer" if kind == "chains" and randf() < 0.45 else "e_railthrust" if kind == "rail" and randf() < 0.45 else "e_rthrust" if kind == "regent" and randf() < 0.45 else atk_move)
+						move_start(_kairos_pick(p) if kind in KAIROS else CoeurFoes.pick(self, p) if kind in CoeurFoes.KINDS else regent.pick(p) if (kind.begins_with("patron") or kind.begins_with("marius") or kind == "editor") and is_instance_valid(regent) else "e_bash" if kind in ["shield", "guard"] and randf() < 0.45 else "e_vbash" if kind == "vault" and randf() < 0.45 else "e_batsmash" if kind == "batter" and randf() < 0.35 else "e_hammer" if kind == "chains" and randf() < 0.45 else "e_railthrust" if kind == "rail" and randf() < 0.45 else "e_rthrust" if kind == "regent" and randf() < 0.45 else atk_move)
 						combo_n = 0
 						if atk_move == "e_saw":
 							qstat.scie += 1
@@ -767,6 +803,8 @@ func _physics_process(_d: float) -> void:
 			vx *= move.friction
 			if kind in KAIROS:
 				_kairos_attack()
+			elif kind in CoeurFoes.KINDS:
+				CoeurFoes.attack(self)
 			if move.name == "e_throw":
 				if mframe >= move.startup and not thrown:
 					thrown = true
@@ -871,7 +909,7 @@ func _physics_process(_d: float) -> void:
 					G.shake = max(G.shake, 2.0)
 				else:
 					vx = facing * 2.0   # petit pas en avant sur le coup
-			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan", "e_snipe", "e_flask", "e_heal", "e_missiles", "e_bomb", "e_laser", "e_duel"]):
+			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan", "e_snipe", "e_flask", "e_heal", "e_missiles", "e_bomb", "e_laser", "e_duel", "e_beam", "e_wind", "e_dial", "e_film"]):
 				attack_check()
 			if mframe >= move_total():
 				var done: String = move.name
@@ -884,7 +922,7 @@ func _physics_process(_d: float) -> void:
 				attack_cd = int(randi_range(50, 110) * cd_mul)
 				if kind == "varron2":
 					attack_cd = randi_range(75, 125)      # il souffle entre deux doubles tailles : la fenêtre du joueur
-				if kind == "regent" or kind.begins_with("patron"):
+				if kind in ["regent", "editor"] or kind.begins_with("patron") or kind.begins_with("marius"):
 					attack_cd = randi_range(80, 125) - 22 * (regent.act if is_instance_valid(regent) else 0)      # son écho frappe encore : elle, elle attend
 				if kind.begins_with("aurelio"):
 					attack_cd = randi_range(45, 85)       # il reprend son souffle : la fenêtre du joueur
@@ -2632,6 +2670,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		m = m.duplicate()
 		m["dmg"] = roundi(int(m.dmg) * 1.6)
 		G.game.fx_text(gx, gy - 4, 70, "DANS LE DOS !", Color(1.0, 0.85, 0.35))
+	if is_instance_valid(regent) and regent is Marius:
+		m = regent.filter_hit(m)
 	if power_t > 0:
 		# gavé d'Éclat : les coups ricochent, il ne bronche pas ; seuls les supers l'entament un peu
 		m = m.duplicate()
@@ -2740,14 +2780,14 @@ func try_dodge(p: Fighter) -> bool:
 	var cap := kind == "captain"
 	var twin := kind == "varron2"
 	var don := kind == "aurelio"
-	if not (kind == "skater" or kind == "roller" or kind == "croupier" or kind == "tracker" or kind == "regent" or kind == "patron" or q or cap or twin or don) or spec != "" or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
+	if not (kind == "skater" or kind == "roller" or kind == "croupier" or kind == "tracker" or kind == "regent" or kind == "patron" or kind == "marius" or kind == "extra" or q or cap or twin or don) or spec != "" or dodge_cd > 0 or p.state != ST.ATTACK or p.move == null:
 		return false
 	if p.mframe > p.move.startup or absf(p.gx - gx) > 95 or absf(p.gy - gy) > G.DEPTH_TOL + 8 or p.gz > 30:
 		return false
 	var chance := 0.6
 	if q:
 		chance = 0.45
-	elif twin or don or kind in ["regent", "patron"]:
+	elif twin or don or kind in ["regent", "patron", "marius", "extra"]:
 		chance = 0.4
 	elif kind == "croupier":
 		chance = 0.5
@@ -2762,7 +2802,7 @@ func try_dodge(p: Fighter) -> bool:
 	state = ST.DODGE
 	timer = 20
 	invuln = 16
-	dodge_cd = 150 if q or twin or don or kind in ["croupier", "regent", "patron"] else 80
+	dodge_cd = 150 if q or twin or don or kind in ["croupier", "regent", "patron", "marius", "extra"] else 80
 	if cap:
 		dodge_cd = 80 if rage else 130
 		cstat.esquive += 1

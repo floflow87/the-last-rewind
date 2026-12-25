@@ -547,6 +547,66 @@ static func _build() -> void:
 		"e_lunge": mv(28, 6, 28, 12, {
 			"anim": "thrust", "hitstun": 28, "kb": 4.4, "meter": 0, "hitstop": 7, "shake": 2.5,
 			"hb": [0, 108, 34, 74]}),
+		# Le Cœur : les gens du cinéma
+		"e_cane": mv(20, 5, 24, 9, {
+			"hitstun": 24, "kb": 3.0, "meter": 0, "hitstop": 6, "shake": 2.0, "hb": [0, 82, 24, 66]}),
+		"e_fkick": mv(18, 6, 24, 10, {
+			"anim": "kick", "hitstun": 26, "kb": 4.4, "meter": 0, "hitstop": 6, "shake": 2.0, "hb": [0, 64, 26, 70]}),
+		"e_club": mv(18, 5, 26, 10, {
+			"hitstun": 28, "kb": 3.0, "meter": 0, "hitstop": 7, "shake": 2.5, "hb": [0, 60, 4, 84]}),
+		"e_beam": mv(38, 22, 30, 0, {"anim": "beam", "hb": [0, 0, 0, 0]}),
+		"e_dazzle": mv(0, 1, 0, 3, {"hitstun": 58, "kb": 0.6, "meter": 0, "hitstop": 4, "shake": 1.0}),
+		"e_spring": mv(26, 8, 34, 12, {
+			"hitstun": 30, "kb": 6.4, "meter": 0, "hitstop": 8, "shake": 3.5, "hb": [20, 160, 40, 76]}),
+		"e_wind": mv(76, 2, 18, 0, {"anim": "wind", "hb": [0, 0, 0, 0]}),
+		"e_staff": mv(24, 6, 28, 12, {
+			"launch_vz": 3.6, "launch_vx": 3.0, "meter": 0, "hitstop": 7, "shake": 3.0, "hb": [0, 102, 14, 64]}),
+		"e_dial": mv(40, 8, 34, 0, {"anim": "plant", "hb": [0, 0, 0, 0]}),
+		"e_lash": mv(30, 6, 30, 8, {
+			"hitstun": 32, "kb": -6.0, "meter": 0, "hitstop": 7, "shake": 2.0, "hb": [24, 142, 30, 78]}),
+		"e_salto": mv(26, 10, 26, 13, {
+			"anim": "leap", "launch_vz": 4.4, "launch_vx": 4.2, "meter": 0, "hitstop": 8, "shake": 4.0, "hb": [0, 84, 0, 70]}),
+		"e_camslam": mv(30, 6, 32, 14, {
+			"launch_vz": 4.8, "launch_vx": 2.6, "meter": 0, "hitstop": 9, "shake": 4.5, "hb": [0, 74, 0, 92]}),
+		"e_film": mv(74, 4, 60, 0, {"anim": "film", "hb": [0, 0, 0, 0]}),
+		"e_mace": mv(24, 7, 28, 11, {
+			"hitstun": 28, "kb": 5.0, "meter": 0, "hitstop": 7, "shake": 3.0, "hb": [0, 98, 22, 64]}),
+		"e_roll": mv(30, 120, 24, 13, {
+			"anim": "roll", "launch_vz": 5.0, "launch_vx": 3.4, "meter": 0, "hitstop": 6, "shake": 4.0, "both_sides": true, "hb": [-24, 26, 0, 46]}),
+		"e_iron": mv(26, 7, 32, 15, {
+			"hitstun": 32, "kb": 7.0, "meter": 0, "hitstop": 10, "shake": 5.0, "hb": [0, 88, 28, 88]}),
+		"e_ball": mv(42, 6, 48, 19, {
+			"anim": "smash", "launch_vz": 5.6, "launch_vx": 3.0, "meter": 0, "hitstop": 11, "shake": 7.0, "hb": [0, 114, 0, 104]}),
+		"e_gear": mv(0, 1, 0, 11, {"launch_vz": 4.4, "launch_vx": 3.6, "meter": 0, "hitstop": 6, "shake": 3.0}),
+		"e_hand": mv(0, 1, 0, 13, {"launch_vz": 4.8, "launch_vx": 2.4, "meter": 0, "hitstop": 7, "shake": 4.0}),
+		# le Monteur
+		"e_snip": mv(22, 7, 26, 13, {
+			"hitstun": 30, "kb": 4.6, "meter": 0, "hitstop": 8, "shake": 3.0, "hb": [0, 136, 30, 74]}),
+		"e_cutdown": mv(26, 6, 28, 15, {
+			"anim": "slash", "launch_vz": 4.6, "launch_vx": 3.4, "meter": 0, "hitstop": 9, "shake": 4.0, "hb": [0, 124, 0, 104]}),
+		"e_cutspin": mv(0, 1, 0, 11, {
+			"launch_vz": 4.2, "launch_vx": 4.4, "meter": 0, "hitstop": 6, "shake": 3.0, "both_sides": true, "hb": [-108, 110, 20, 80]}),
+		"e_cutrun": mv(0, 1, 0, 14, {
+			"launch_vz": 4.6, "launch_vx": 5.0, "meter": 0, "hitstop": 7, "shake": 4.0, "hb": [0, 122, 20, 74]}),
+		"e_cutline": mv(0, 1, 0, 17, {"launch_vz": 5.6, "launch_vx": 2.0, "meter": 0, "hitstop": 10, "shake": 6.0}),
+		# Marius Kairos
+		"e_kthrust": mv(18, 8, 24, 13, {
+			"hitstun": 28, "kb": 5.0, "meter": 0, "hitstop": 8, "shake": 3.0, "hb": [0, 138, 36, 78]}),
+		"e_krise": mv(20, 7, 26, 15, {
+			"anim": "rise", "launch_vz": 6.0, "launch_vx": 2.0, "meter": 0, "hitstop": 9, "shake": 4.0, "hb": [0, 92, 20, 128]}),
+		"e_kswing": mv(20, 6, 30, 16, {
+			"anim": "swing", "launch_vz": 4.4, "launch_vx": 4.4, "meter": 0, "hitstop": 9, "shake": 4.5, "hb": [0, 96, 0, 104]}),
+		"e_krun": mv(0, 1, 0, 14, {
+			"launch_vz": 4.6, "launch_vx": 5.0, "meter": 0, "hitstop": 7, "shake": 4.0, "hb": [0, 78, 14, 76]}),
+		"e_klance": mv(22, 9, 30, 17, {
+			"launch_vz": 4.0, "launch_vx": 6.0, "meter": 0, "hitstop": 10, "shake": 5.0, "hb": [0, 180, 26, 78]}),
+		"e_kfist": mv(30, 6, 36, 20, {
+			"anim": "slam", "launch_vz": 5.8, "launch_vx": 3.0, "meter": 0, "hitstop": 11, "shake": 7.0, "hb": [-10, 112, 0, 112]}),
+		"e_klancerun": mv(0, 1, 0, 18, {
+			"launch_vz": 5.0, "launch_vx": 5.6, "meter": 0, "hitstop": 9, "shake": 5.0, "hb": [0, 130, 10, 80]}),
+		"e_kbeam": mv(0, 1, 0, 9, {"hitstun": 26, "kb": 2.6, "meter": 0, "hitstop": 4, "shake": 2.0}),
+		"e_kbob": mv(0, 1, 0, 22, {"launch_vz": 6.0, "launch_vx": 6.4, "meter": 0, "hitstop": 11, "shake": 8.0}),
+		"e_kecho": mv(0, 1, 0, 10, {"hitstun": 26, "kb": 3.4, "meter": 0, "hitstop": 6, "shake": 2.5}),
 		# les légendes des cuves
 		"e_kesa": mv(24, 6, 28, 13, {
 			"hitstun": 30, "kb": 4.0, "meter": 0, "hitstop": 8, "shake": 3.0,

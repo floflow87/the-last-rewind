@@ -1,0 +1,181 @@
+{
+ "anims": {
+  "idle": {
+   "file": "editor_idle.png",
+   "frames": 9,
+   "w": 146,
+   "h": 92,
+   "origin": [
+    34,
+    90
+   ],
+   "fps": 8,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "editor_walk.png",
+   "frames": 13,
+   "w": 148,
+   "h": 97,
+   "origin": [
+    35,
+    95
+   ],
+   "fps": 13,
+   "loop": true,
+   "res": 3
+  },
+  "run": {
+   "file": "editor_run.png",
+   "frames": 16,
+   "w": 167,
+   "h": 96,
+   "origin": [
+    45,
+    96
+   ],
+   "fps": 20,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "editor_attack.png",
+   "frames": 19,
+   "w": 175,
+   "h": 101,
+   "origin": [
+    34,
+    99
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 15,
+   "phases": [
+    9,
+    13
+   ]
+  },
+  "slash": {
+   "file": "editor_slash.png",
+   "frames": 19,
+   "w": 201,
+   "h": 139,
+   "origin": [
+    74,
+    138
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    9,
+    12
+   ]
+  },
+  "plant": {
+   "file": "editor_plant.png",
+   "frames": 16,
+   "w": 183,
+   "h": 122,
+   "origin": [
+    70,
+    119
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 14,
+   "phases": [
+    8,
+    11
+   ]
+  },
+  "spin": {
+   "file": "editor_spin.png",
+   "frames": 18,
+   "w": 209,
+   "h": 94,
+   "origin": [
+    73,
+    93
+   ],
+   "fps": 18,
+   "loop": false,
+   "res": 3,
+   "cols": 13,
+   "phases": [
+    2,
+    16
+   ]
+  },
+  "splice": {
+   "file": "editor_splice.png",
+   "frames": 18,
+   "w": 150,
+   "h": 100,
+   "origin": [
+    38,
+    99
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "hurt": {
+   "file": "editor_hurt.png",
+   "frames": 3,
+   "w": 148,
+   "h": 83,
+   "origin": [
+    37,
+    82
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "editor_airborne.png",
+   "frames": 7,
+   "w": 152,
+   "h": 90,
+   "origin": [
+    47,
+    75
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "editor_knockdown.png",
+   "frames": 7,
+   "w": 169,
+   "h": 114,
+   "origin": [
+    56,
+    110
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "editor_getup.png",
+   "frames": 17,
+   "w": 163,
+   "h": 97,
+   "origin": [
+    44,
+    91
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "cols": 16
+  }
+ }
+}

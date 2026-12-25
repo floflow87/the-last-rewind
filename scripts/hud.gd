@@ -781,7 +781,7 @@ func _go_word(p: Vector2, s: String, size: int, c: Color, sk: Transform2D) -> vo
 
 
 ## ULTRA : pas de vidéo, la séquence se joue dans l'arène ; les bandes noires donnent l'effet de cinéma
-const ULTRA_NAMES := {"nyssa": "TEMPÊTE DES MILLE DUNES", "gravel": "FRAPPE D'ARTILLERIE", "wu": "LE SOUFFLE DES NEUF DRAGONS", "flic": "PROTOCOLE OMÉGA"}
+const ULTRA_NAMES := {"nyssa": "TEMPÊTE DES MILLE DUNES", "gravel": "FRAPPE D'ARTILLERIE", "wu": "LE COUP DU VIDE", "flic": "PROTOCOLE OMÉGA"}
 ## Super de Bu : tout l'écran devient un cadre de cinéma (bandes noires, filet doré, nom du coup)
 func _draw_super_frame(g) -> void:
 	var k := minf(clampf(g.super_frame_in / 8.0, 0, 1), clampf(g.super_frame / 10.0, 0, 1))

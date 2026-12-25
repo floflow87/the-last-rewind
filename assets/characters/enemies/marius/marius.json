@@ -1,0 +1,202 @@
+{
+ "anims": {
+  "idle": {
+   "file": "marius_idle.png",
+   "frames": 9,
+   "w": 68,
+   "h": 96,
+   "origin": [
+    30,
+    94
+   ],
+   "fps": 7,
+   "loop": true,
+   "res": 3
+  },
+  "walk": {
+   "file": "marius_walk.png",
+   "frames": 13,
+   "w": 69,
+   "h": 102,
+   "origin": [
+    27,
+    102
+   ],
+   "fps": 13,
+   "loop": true,
+   "res": 3
+  },
+  "run": {
+   "file": "marius_run.png",
+   "frames": 18,
+   "w": 112,
+   "h": 92,
+   "origin": [
+    45,
+    90
+   ],
+   "fps": 20,
+   "loop": true,
+   "res": 3
+  },
+  "attack": {
+   "file": "marius_attack.png",
+   "frames": 13,
+   "w": 174,
+   "h": 95,
+   "origin": [
+    30,
+    94
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    2,
+    7
+   ]
+  },
+  "rise": {
+   "file": "marius_rise.png",
+   "frames": 17,
+   "w": 150,
+   "h": 129,
+   "origin": [
+    56,
+    127
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    10
+   ]
+  },
+  "swing": {
+   "file": "marius_swing.png",
+   "frames": 15,
+   "w": 152,
+   "h": 118,
+   "origin": [
+    62,
+    117
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    9
+   ]
+  },
+  "throw": {
+   "file": "marius_throw.png",
+   "frames": 14,
+   "w": 130,
+   "h": 103,
+   "origin": [
+    52,
+    101
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3,
+   "phases": [
+    6,
+    9
+   ]
+  },
+  "raise": {
+   "file": "marius_raise.png",
+   "frames": 14,
+   "w": 88,
+   "h": 128,
+   "origin": [
+    50,
+    127
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "conduct": {
+   "file": "marius_conduct.png",
+   "frames": 13,
+   "w": 131,
+   "h": 118,
+   "origin": [
+    86,
+    117
+   ],
+   "fps": 10,
+   "loop": false,
+   "res": 3
+  },
+  "heart": {
+   "file": "marius_heart.png",
+   "frames": 10,
+   "w": 110,
+   "h": 125,
+   "origin": [
+    66,
+    124
+   ],
+   "fps": 8,
+   "loop": false,
+   "res": 3
+  },
+  "hurt": {
+   "file": "marius_hurt.png",
+   "frames": 3,
+   "w": 90,
+   "h": 107,
+   "origin": [
+    44,
+    105
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "airborne": {
+   "file": "marius_airborne.png",
+   "frames": 7,
+   "w": 110,
+   "h": 89,
+   "origin": [
+    51,
+    72
+   ],
+   "fps": 12,
+   "loop": false,
+   "res": 3
+  },
+  "knockdown": {
+   "file": "marius_knockdown.png",
+   "frames": 6,
+   "w": 111,
+   "h": 108,
+   "origin": [
+    51,
+    104
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  },
+  "getup": {
+   "file": "marius_getup.png",
+   "frames": 16,
+   "w": 121,
+   "h": 100,
+   "origin": [
+    61,
+    94
+   ],
+   "fps": 14,
+   "loop": false,
+   "res": 3
+  }
+ }
+}
