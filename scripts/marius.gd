@@ -136,6 +136,7 @@ func _unveil_spec() -> void:
 		_ring_fx()
 	if u == UNVEIL - 50:
 		G.game.hud.visible = true
+	if u == UNVEIL - 4:                                  # la caméra est revenue : la phrase tient en entier
 		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 120, hello, EMBER, true)
 	e.hp = maxi(1, roundi(e.hp_max * clampf((u - UNVEIL + 48) / 40.0, 0.0, 1.0)))
 	if u >= UNVEIL:
