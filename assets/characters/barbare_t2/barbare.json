@@ -739,6 +739,7 @@
    "loop": false,
    "res": 4,
    "marge": 16,
+   "clair": true,
    "t": [
     698,
     561,

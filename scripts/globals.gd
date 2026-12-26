@@ -186,10 +186,17 @@ const HEROES := {
 	# Les deux dernières Égarées : planches tools/build_heroines.py, projectiles et ULTRA dans scripts/heroines.gd.
 	"meca": {"name": "MARY", "full": "MARY POPPISTONS", "ready": true, "portrait": "res://assets/ui/meca_portrait.png", "hp": 115, "speed": 1.08, "scale": 1.0,
 		"body": [22, 66], "color": Color("ff5a9c"),
-		"moves": ["Crochet, clé, botte, coup de batte", "Clé montante", "Clé plongeante (en l'air)", "Relance (après une touche)", "Coup de marteau (en l'air)", "Dépannage (relance au sol)", "Glissade sous le capot", "Roulade", "Ramasser un objet", "Provocation : « Approche » (+½ barre)", "Super : l'Essoreuse", "Super aérien : la Clé de douze", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de clé", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+		"moves": ["Crochet, clé, botte, coup de batte", "Clé montante", "Clé plongeante (en l'air)", "Relance (après une touche)", "Coup de marteau (en l'air)", "Dépannage (relance au sol)", "Glissade sous le capot", "Roulade", "Ramasser un objet", "Provocation : « Approche » (+½ barre)", "Super : le Marteau-piqueur", "Super aérien : la Clé de douze", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de clé", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 	"barbare": {"name": "LAGERTHA", "full": "LAGERTHA", "ready": true, "portrait": "res://assets/ui/barbare_portrait.png", "hp": 170, "speed": 0.86, "scale": 1.0,
 		"body": [30, 84], "color": Color("ff7a3c"),
 		"moves": ["Hampe, fauchage, épaule, couperet", "Hache montante", "Hache tombante (en l'air)", "Relance (après une touche)", "Fendoir (en l'air)", "Pelletée (relance au sol)", "Charge du sanglier (blindée)", "Roulade", "Ramasser un objet", "Provocation : cri de guerre (+½ barre)", "Super : Tourbillon de fer", "Super aérien : le Jugement", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de hampe", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+	# Les deux Égarés cachés : planches tools/build_caches.py, projectiles et ULTRA dans scripts/caches.gd.
+	"marius": {"name": "MARIUS", "full": "MARIUS KAIROS", "ready": true, "portrait": "res://assets/ui/marius_portrait.png", "hp": 135, "speed": 0.94, "scale": 1.0,
+		"body": [26, 72], "color": Color("e8b44a"),
+		"moves": ["Canne, canne, gantelet, grand balancier", "Remontoir (lanceur)", "Pendule tombant (en l'air)", "Relance (après une touche)", "Heure de pointe (en l'air)", "Remise à l'heure (relance au sol)", "Le temps presse (planer)", "Cape fermée", "Ramasser un objet", "Provocation : la montre (+½ barre)", "Super : l'Engrenage", "Super aérien : Minuit pile", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de gantelet", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
+	"muet": {"name": "LE MUET", "full": "LE MUET", "ready": true, "portrait": "res://assets/ui/muet_portrait.png", "hp": 110, "speed": 1.1, "scale": 1.0,
+		"body": [24, 72], "color": Color("d8d8d8"),
+		"moves": ["Tarte, échelle, savate, moulinet", "Échelle montante", "Plongeon (en l'air)", "Relance (après une touche)", "Piqué au seau (en l'air)", "Coup de barreau (relance au sol)", "Peau de banane", "Cabriole", "Ramasser un objet", "Provocation : coup de seau (+½ barre)", "Super : la Bataille de tartes", "Super aérien : À cheval sur l'échelle", "Saisir un ennemi (il se libère au bout de 2 s)", "Saisie · coups de seau", "Saisie · projeter devant / derrière", "Saisie · lâcher prise"]},
 }
 
 
@@ -392,6 +399,10 @@ func load_progress() -> void:
 	for h in Frontend.HEROES:
 		if h.has("lock") and (done_worlds.get(Frontend.WORLDS[h.lock].id, false) or reels.has(LAST_WORLD)):
 			freed[h.id] = true
+	if reels.has(Fin.ID):
+		freed["marius"] = true
+	if _all_reels():
+		freed["muet"] = true
 	for k in cf.get_section_keys("tenues") if cf.has_section("tenues") else PackedStringArray():
 		outfits[k] = int(cf.get_value("tenues", k, 0))
 	for a in OS.get_cmdline_user_args():
@@ -528,7 +539,32 @@ func find_reel(id: String) -> bool:
 		return false
 	reels[id] = true
 	_save_eco()
+	if _all_reels():
+		free_secret("muet")
 	return true
+
+
+## Les sept bobines cachées dans les Strates (celle du Cœur et celle de la seconde fin se gagnent autrement)
+func _all_reels() -> bool:
+	for w in Frontend.WORLDS:
+		if w.id != LAST_WORLD and not reels.has(w.id):
+			return false
+	return true
+
+
+## Libère un Égaré caché : « marius » (arrêter le Pendule) ou « muet » (les sept bobines)
+func free_secret(id: String) -> void:
+	if freed.has(id):
+		return
+	freed[id] = true
+	if game != null and game.freed_hero.is_empty():
+		game.freed_hero = Frontend.card(id)          # sa carte sur l'écran de victoire
+	if demo or shots_dir != "":
+		return
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	cf.set_value("persos", id, true)
+	cf.save(SAVE_PATH)
 
 
 ## Les bancs (--shots) et la démo ne touchent pas à la sauvegarde
@@ -579,6 +615,8 @@ func save_ending(k: String) -> void:
 		reels[Fin.ID] = true
 		cf.set_value("bobines", Fin.ID, true)
 	cf.save(SAVE_PATH)
+	if k == "arreter":
+		free_secret("marius")
 
 
 func world_done(id: String) -> bool:

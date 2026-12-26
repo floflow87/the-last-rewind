@@ -734,6 +734,7 @@
    "fps": 30,
    "loop": false,
    "res": 4,
+   "clair": true,
    "t": [
     1231,
     563,

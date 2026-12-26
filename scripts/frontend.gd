@@ -45,7 +45,7 @@ const WORLDS := [
 		"img": "res://assets/ui/world_coeur.png", "ready": true,
 		"pal": [Color("F6B74A"), Color("07060c"), Color("3DE0D0")]},
 ]
-const HEROES := [
+const CARDS := [
 	{"id": "gravel", "n": "SERGENT WALKER", "origin": "Une guerre dans la jungle, en 1985",
 		"style": "Fusil à pompe · lent · chaque coup fait mal", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "res://assets/ui/gravel_art.png", "portrait": "res://assets/ui/gravel_portrait.png", "art_h": 172.0},
@@ -65,7 +65,28 @@ const HEROES := [
 	{"id": "barbare", "n": "LAGERTHA", "origin": "Une ère de magie et d'acier",
 		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 5},
+	# Égarés cachés : ils n'apparaissent ici qu'une fois libérés (G.free_secret)
+	{"id": "marius", "n": "MARIUS KAIROS", "origin": "L'homme qui arrêta le Pendule",
+		"style": "Canne-pendule · longue portée · le temps joue pour lui", "stats": [["VITESSE", 3], ["PUISSANCE", 4], ["PORTÉE", 5]],
+		"art": "", "portrait": "res://assets/ui/marius_portrait.png", "art_h": 212.0, "secret": true},
+	{"id": "muet", "n": "LE MUET", "origin": "Un film de 1928 dont il manque la fin",
+		"style": "Tarte, échelle et seau · acrobate · tombe toujours bien", "stats": [["VITESSE", 5], ["PUISSANCE", 2], ["PORTÉE", 4]],
+		"art": "", "portrait": "res://assets/ui/muet_portrait.png", "art_h": 212.0, "secret": true},
 ]
+static var HEROES: Array = CARDS.slice(0, 6)        # ceux que la salle montre en ce moment
+
+
+## Les Égarés cachés libérés entrent dans la liste
+static func roster() -> Array:
+	HEROES = CARDS.filter(func(h): return not h.get("secret", false) or G.freed.has(h.id) or "--unlockall" in OS.get_cmdline_user_args())
+	return HEROES
+
+
+static func card(id: String) -> Dictionary:
+	for h in CARDS:
+		if h.id == id:
+			return h
+	return {}
 
 # MARIUS, le projectionniste : on ne le voit qu'à son comptoir (ni au choix de l'Égaré, ni à celui de la Strate)
 const MARIUS_TYPE := 55.0          # lettres par seconde (le texte s'écrit)
@@ -253,6 +274,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	roster()
 	f_title = SystemFont.new()
 	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
 	f_txt = SystemFont.new()
@@ -671,7 +693,7 @@ func _act(a: String) -> void:
 				"right":
 					hsel = (hsel + 1) % HEROES.size()
 				"up", "down":
-					hsel = (hsel + 3) % HEROES.size()    # pellicule sur deux lignes de trois
+					hsel = hsel + _cols() if hsel + _cols() < HEROES.size() else hsel % _cols()    # pellicule sur deux lignes
 				"back":
 					_open_menu()
 				"ok":
@@ -1578,6 +1600,10 @@ func _neon_rect(r: Rect2, c: Color, w: float) -> void:
 
 
 # ------------------------------------------------------------------ 2. choix de l'Égaré (interface)
+func _cols() -> int:
+	return 3 if HEROES.size() <= 6 else 4
+
+
 func _draw_heroes_ui(a: float) -> void:
 	var h: Dictionary = HEROES[hsel]
 	# panneau gauche penché, comme le menu pause
@@ -1587,15 +1613,16 @@ func _draw_heroes_ui(a: float) -> void:
 	_slant(Vector2(20, 60), "CHOISIS TON", 22, Color(C_TXT, a))
 	_slant(Vector2(20, 84), "ÉGARÉ", 22, Color(C_AMBER, a))
 	# bobines : un cadre de pellicule carré par Égaré, sur deux lignes (sous le titre)
-	var cell := 42.0
-	var gap := 11.0
+	var cols := _cols()
+	var cell := 42.0 if cols == 3 else 37.0
+	var gap := 11.0 if cols == 3 else 9.0
 	var x0 := 22.0
 	var y0 := 100.0
 	for i in HEROES.size():
-		var r := Rect2(x0 + (i % 3) * (cell + gap), y0 + (i / 3) * (cell + gap), cell, cell)
+		var r := Rect2(x0 + (i % cols) * (cell + gap), y0 + (i / cols) * (cell + gap), cell, cell)
 		var selc := i == hsel
 		draw_rect(r.grow(2), Color(0.02, 0.01, 0.05, 0.9 * a))
-		for k in 5:
+		for k in (5 if cols == 3 else 4):
 			draw_rect(Rect2(r.position.x + 3 + k * 8.2, r.position.y - 1.5, 3.4, 2), Color(C_LAV_DIM, 0.6 * a))
 			draw_rect(Rect2(r.position.x + 3 + k * 8.2, r.end.y - 0.5, 3.4, 2), Color(C_LAV_DIM, 0.6 * a))
 		var inner := r.grow(-2)

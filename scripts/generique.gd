@@ -8,7 +8,7 @@ extends Control
 const FOES := "res://assets/characters/enemies/"
 const BOSSES := {"ferrailles": "boss", "neon": "queen", "basport": "captain", "metro": "rail", "jardins": "varron",
 	"dore": "aurelio", "kairos": "patron", "coeur": "marius"}
-const HOME := {"gravel": "jardins", "nyssa": "jardins", "wu": "neon", "flic": "kairos", "meca": "dore", "barbare": "coeur"}   # affiche derrière chacun
+const HOME := {"gravel": "jardins", "nyssa": "jardins", "wu": "neon", "flic": "kairos", "meca": "dore", "barbare": "coeur", "marius": "coeur", "muet": "ferrailles"}   # affiche derrière chacun
 const AMBER := Color(1.0, 0.72, 0.29)
 const TEAL := Color(0.35, 0.95, 0.9)
 const TXT := Color(0.98, 0.95, 0.9)
@@ -43,7 +43,7 @@ func _ready() -> void:
 	f_big.font_weight = 700
 	Audio.music("theme", 0.6)
 	shots.append({"kind": "titre", "len": 5.0, "bg": "res://assets/ui/title_bg.png"})
-	for h in Frontend.HEROES:
+	for h in Frontend.roster():
 		shots.append({"kind": "heros", "len": 4.0, "bg": "res://assets/ui/world_%s.png" % HOME.get(h.id, "neon"),
 			"who": G.hero_dir(h.id), "id": h.id, "anim": "walk", "n": h.n, "s": h.origin})
 	for w in Frontend.WORLDS.size():
@@ -54,7 +54,7 @@ func _ready() -> void:
 			"n": t[0], "s": t[1] if t.size() > 1 else "", "w": wd.n, "e": "STRATE %d · %s" % [w + 1, wd.era]})
 	shots.append({"kind": "texte", "len": 23.5, "bg": "res://assets/ui/paladium.png"})
 	shots.append({"kind": "mot", "len": 7.0, "bg": ""})
-	i = 15 if "--suite" in OS.get_cmdline_user_args() else 0
+	i = shots.size() - 2 if "--suite" in OS.get_cmdline_user_args() else 0
 	_load(i)
 	_load(i + 1)
 

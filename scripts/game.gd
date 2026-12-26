@@ -310,7 +310,7 @@ func _ready() -> void:
 		show_help = false
 		for fa in OS.get_cmdline_user_args():        # --freed=flic : montre la carte « Égaré libéré »
 			if fa.begins_with("--freed="):
-				for h in Frontend.HEROES:
+				for h in Frontend.CARDS:
 					if h.id == fa.get_slice("=", 1):
 						freed_hero = h
 		posing = true
@@ -1675,6 +1675,8 @@ func start_ultra(p: Node2D) -> void:
 			ultra_body = COP_BODY
 		"meca", "barbare":
 			ultra_body = Heroines.body(p.hero_id)
+		"marius", "muet":
+			ultra_body = Caches.body(p.hero_id)
 		_:
 			ultra_body = INK_T0 + INK_STEP * clampi(n, 5, 8) + INK_REST
 	ultra_call = 72 if p.hero_id == "wu" else 54 if p.anims.has("call") else ULTRA_IN
@@ -1744,7 +1746,7 @@ func _ultra_tick() -> void:
 				_ua(p, "super_charge", el / float(ultra_call))
 			if el == 8 and p.hero_id == "barbare":
 				Audio.cue("horn", 4.0, 0.0)              # elle sonne du cor
-			if el == 4 and p.hero_id != "wu":
+			if el == 4 and not p.hero_id in ["wu", "muet"]:
 				for k in 3:
 					p._gold_ring(p.gx, p.gy, 50.0 + k * 34.0, k * 4, 22)
 				var fl: Fx = _fx("flash", p.gx, p.gy, 30, 14)
@@ -1763,6 +1765,8 @@ func _ultra_tick() -> void:
 					_ultra_cop(p, b)
 				"meca", "barbare":
 					Heroines.ultra(self, p, b)
+				"marius", "muet":
+					Caches.ultra(self, p, b)
 				_:
 					_ultra_wu(p, b)
 	_tick_shells()
@@ -1795,6 +1799,10 @@ func _ultra_tick() -> void:
 				"gravel", "flic":
 					p._largage_impact()
 				"meca", "barbare":
+					p._sands_impact()
+				"marius", "muet":
+					p.z_index = 0
+					Caches.close()
 					p._sands_impact()
 				_:
 					Audio.cue("sword", 2.0, 0.0)

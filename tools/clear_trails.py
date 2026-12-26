@@ -5,13 +5,14 @@ Usage : python tools/clear_trails.py [DOSSIER ...] [--test=image.png]   (une seu
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 import trim_sheets
 from tenues_pilote import ROOT, sprite
 
 GREY = ["finisher", "launcher", "super_spin", "superair_hit"]
-SPEC = {"meca": ("grey", GREY, (1.0, 0.95, 0.9)), "barbare": ("grey", GREY, (0.93, 0.98, 1.0)), "muet": ("grey", ["launcher", "super_spin"], (1.0, 1.0, 1.0)),
+SPEC = {"meca": ("grey", ["finisher", "launcher", "superair_hit"], (1.0, 0.95, 0.9)), "barbare": ("grey", GREY + ["atk2"], (0.93, 0.98, 1.0)), "muet": ("grey", ["launcher"], (1.0, 1.0, 1.0)),
+        "marius": ("gold", ["finisher", "launcher"], (1.0, 0.74, 0.22)),
         "wu": ("violet", ["atk1", "atk2", "atk3", "atk4", "superair_hit"], (0.72, 0.5, 1.0)),
         "gravel": ("violet", ["launcher", "superair_hit"], (0.8, 0.62, 1.0))}
 
@@ -19,6 +20,15 @@ SPEC = {"meca": ("grey", GREY, (1.0, 0.95, 0.9)), "barbare": ("grey", GREY, (0.9
 def trail(z, kind, near, res, n, h):
     """masque de la traînée ; near : les poses voisines, qui ne l'ont pas"""
     c = z[..., :3].astype(np.float32); R, G, B = c[..., 0], c[..., 1], c[..., 2]; hi, lo = c.max(-1), c.min(-1); L = c.mean(-1); on = z[..., 3] > 30
+    if kind == "gold":      # l'or, large et lisse (la canne et le liseré du manteau sont trop fins), avec les reflets turquoise qu'il entoure
+        m = on & (R - B > 34) & (R >= G - 4) & (hi > 95); m = ndimage.binary_opening(np.pad(m, 40), iterations=4 * res)
+        lab, k = ndimage.label(m); q = np.bincount(lab.ravel()); q[0] = 0; m = (q > 260 * res * res)[lab]
+        if not m.any(): return m[40:-40, 40:-40]
+        teal = ndimage.binary_opening(np.pad(on & (G - R > 40) & (hi > 170), 40), iterations=res); m |= ndimage.binary_dilation(teal, iterations=res) & ndimage.binary_dilation(m, iterations=7 * res)
+        m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=6 * res)); m = ndimage.binary_dilation(m, iterations=3 * res)[40:-40, 40:-40] & on & (hi > 95)
+        if not h.endswith("_t2"): return m
+        lab, k = ndimage.label(ndimage.binary_opening((R - G > 40) & (lo < 200), iterations=res)); near = ndimage.binary_dilation(on & (hi < 80), iterations=2 * res); q = np.bincount(lab[near], minlength=k + 1); q[0] = 0
+        return m & ~ndimage.binary_dilation((q > 6 * res * res)[lab], iterations=2 * res)      # tenue 2 : le visage et les mains (contre le corps sombre) devant la traînée
     if kind == "violet":
         sat = (B - G) / np.maximum(B, 1); m = np.clip((sat - 0.2) / 0.12, 0, 1) * np.clip((B - R * 0.88) / 12, 0, 1) * (hi > 40)
         near = ndimage.gaussian_filter(ndimage.binary_dilation(ndimage.binary_opening(m > 0.5, iterations=1), iterations=5).astype(np.float32), 2)
@@ -37,10 +47,12 @@ def trail(z, kind, near, res, n, h):
 
 
 def light(z, m, tint, kind):
-    f = (ndimage.gaussian_filter(m.astype(np.float32), 2.0) if kind == "grey" else m)[..., None]; c = z[..., :3].astype(np.float32) / 255; L = c.max(-1, keepdims=True); a = z[..., 3:].astype(np.float32) / 255
+    f = (ndimage.gaussian_filter(m.astype(np.float32), 2.0) if kind != "violet" else m)[..., None]; c = z[..., :3].astype(np.float32) / 255; L = c.max(-1, keepdims=True); a = z[..., 3:].astype(np.float32) / 255
     t = np.array(tint, np.float32); o = z.copy()
     if kind == "grey":
         k = 0.42 + 0.58 * (1 - (1 - np.clip(L, 0, 1)) ** 2.4); new = k * (t * (1 - k ** 4) + k ** 4); na = 1 - (1 - a) ** 1.6
+    elif kind == "gold":
+        k = np.clip((L - 0.45) / 0.5, 0, 1); new = t * (1 - k ** 1.5) + np.array((1.0, 0.98, 0.84), np.float32) * k ** 1.5; na = 1 - (1 - a) ** 2.2
     else:                # la même teinte, bien plus lumineuse : lilas clair au bord, blanc au cœur
         g = np.clip((L - 0.12) / 0.5, 0, 1); new = t * (1 - g) + g; na = a * np.clip(0.3 + 1.2 * g, 0, 1)
     o[..., :3] = ((c * (1 - f) + np.clip(new, 0, 1) * f) * 255).round(); o[..., 3:] = ((a * (1 - f) + na * f) * 255).round(); return o
@@ -52,9 +64,18 @@ def one(job):
     a = A[n]; kind, _, tint = SPEC[h]; t = Image.open(os.path.join(D, a["file"])).convert("RGBA"); Z = [np.asarray(sprite(None, t, a, i)) for i in range(a["frames"])]; N = len(Z); out = []
     for i, z in enumerate(Z):
         near = [Z[(i + s) % N] for s in ((-3, 3) if a.get("loop") else (-3, -2, 2, 3)) if a.get("loop") or 0 <= i + s < N]
-        if n == "super_spin" and h != "gravel": near = []
-        out.append(trail(z, kind, near, max(1, a.get("res", 1)), n, h))
-    big = max(m.sum() for m in out); out = [light(z, m, tint, kind) if m.sum() > big * (0.3 if kind == "grey" else 0) else z for z, m in zip(Z, out)]      # les petites taches (cape, fourrure) ne sont pas des traînées
+        if n in ("super_spin", "atk2") and h != "gravel": near = []
+        out.append(trail(z, kind, near, max(1, a.get("res", 1)), n, d if kind == "gold" else h))
+    if h == "barbare" and n == "atk2":      # moulinet de hache : la bande, jamais la cape ni la jupe qu'elle entoure
+        r = a.get("res", 1); y, x = np.mgrid[:Z[0].shape[0], :Z[0].shape[1]]; x = x / r - a["origin"][0]; y = y / r - a["origin"][1]
+        for i, m in enumerate(out):
+            m = ndimage.binary_fill_holes(m); body = (y < -30) & (np.abs(x) < 46) if i == 8 else ((x + 3) / 31) ** 2 + ((y + 36) / 46) ** 2 < 1
+            out[i] = ndimage.binary_opening(m & ~body, iterations=2 * r) if 3 <= i <= 8 else m & False
+    big = max(m.sum() for m in out); out = [light(z, m, tint, kind) if m.sum() > big * (0 if kind == "violet" else 0.3 if kind == "grey" else 0.08) else z for z, m in zip(Z, out)]      # les petites taches (cape, fourrure) ne sont pas des traînées
+    if d == "marius_t2" and n == "finisher":      # le crâne a la couleur de la traînée : le corps des deux images d'impact est remis tel quel
+        r = a["res"]; P = [((a["origin"][0] - 15 + x) * r, (a["origin"][1] - 85 + y) * r) for x, y in ((31, 18), (36, 15.5), (41.7, 17), (42.7, 23), (40.5, 28), (46, 32), (54, 37), (54, 50), (28, 50), (22, 40), (0, 36), (0, 15.5), (20, 15.5), (26.5, 18.5), (27, 14), (30, 16))]
+        k = Image.new("L", (Z[0].shape[1], Z[0].shape[0])); ImageDraw.Draw(k).polygon(P, fill=255); k = np.asarray(k)[..., None] > 0
+        for i in (11, 12): out[i] = np.where(k, Z[i], out[i])
     if test: return d, n, (Z, out)
     w, hh = Z[0].shape[1], Z[0].shape[0]; cols = max(1, 8192 // w); T = Image.new("RGBA", (w * min(cols, N), hh * ((N - 1) // cols + 1)))
     for i, m in enumerate(out): T.paste(Image.fromarray(m, "RGBA"), (i % cols * w, i // cols * hh))

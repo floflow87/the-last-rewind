@@ -384,15 +384,15 @@ static func _build() -> void:
 			"move_vx": 6.6, "friction": 0.94, "invuln": 16, "launch_vz": 4.2, "launch_vx": 3.0, "otg": true,
 			"hitstop": 7, "shake": 2.5,
 			"hb": [-10, 66, 0, 34], "anim": "slide", "anim_phases": [2, 28]}),
-		# super au sol : L'ESSOREUSE, la clé à bout de bras, elle tourne comme une toupie
-		"meca:super_spin": mv(14, 40, 18, 6, {
-			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 58,
-			"multihit": 6, "both_sides": true, "depth_bonus": 30, "juggle_vz": 2.0, "launch_vz": 2.0, "launch_vx": 1.0, "kb": 0.4, "hitstun": 26,
-			"hitstop": 3, "shake": 2.5, "meter": 0, "move_vx": 1.2, "friction": 0.98,
-			"hb": [-92, 92, 8, 78], "anim": "super_spin"}),
+		# super au sol : LE MARTEAU-PIQUEUR à vapeur, elle ouvre la rue ; les gravats jaillissent des deux côtés
+		"meca:super_spin": mv(16, 48, 24, 6, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 70,
+			"multihit": 8, "both_sides": true, "depth_bonus": 34, "otg": true, "otg_vz": 2.4, "juggle_vz": 2.2, "launch_vz": 2.4, "launch_vx": 0.4, "kb": 0.2, "hitstun": 28,
+			"hitstop": 3, "shake": 4.0, "meter": 0,
+			"hb": [-118, 118, -4, 82], "anim": "super_spin"}),
 		"meca:super_finish": mv(0, 1, 0, 15, {
-			"super_hit": true, "both_sides": true, "depth_bonus": 32, "launch_vz": 6.4, "launch_vx": 7.0,
-			"hitstop": 13, "shake": 7.0, "meter": 0, "hb": [-104, 104, 8, 78]}),
+			"super_hit": true, "both_sides": true, "depth_bonus": 38, "otg": true, "launch_vz": 7.8, "launch_vx": 5.5,
+			"hitstop": 13, "shake": 10.0, "meter": 0, "hb": [-140, 140, -4, 82]}),
 		# super aérien : LA CLÉ DE DOUZE, plongeon la clé en avant
 		"meca:super_dive": mv(10, 90, 20, 0, {
 			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 70,
@@ -411,7 +411,7 @@ static func _build() -> void:
 		"barbare:finisher": mv(13, 6, 26, 18, {
 			"move_vx": 1.0, "friction": 0.82, "launch_vz": 4.6, "launch_vx": 6.5, "depth_bonus": 14, "otg": true,
 			"hitstop": 15, "shake": 8.0, "meter": 14,
-			"hb": [4, 104, 0, 90], "anim": "finisher", "anim_phases": [9, 14]}),
+			"hb": [4, 104, 0, 90], "anim": "finisher", "anim_phases": [10, 14]}),
 		# coup chargé : HACHETTE, lancée à tour de bras
 		"barbare:charge_spell": mv(17, 20, 18, 13, {
 			"travel": 280.0, "kb": 2.4, "hitstun": 30, "hitstop": 8, "shake": 3.5, "meter": 6, "depth_bonus": 8,
@@ -455,6 +455,112 @@ static func _build() -> void:
 			"launch_vz": 8.8, "launch_vx": 5.5, "hitstop": 16, "shake": 13.0, "meter": 0, "hb": [0, 140, -6, 64]}),
 		"barbare:grab_knee": mv(0, 1, 0, 8, {"hitstop": 7, "hitstun": 28, "kb": 0.0, "meter": 6, "shake": 2.5}),
 		"barbare:grab_knee3": mv(0, 1, 0, 13, {"hitstop": 12, "launch_vz": 4.0, "launch_vx": 7.5, "meter": 10, "shake": 6.0}),
+
+		# ================= MARIUS KAIROS (caché : fin « arrêter le pendule ») =================
+		# La plus longue allonge des Égarés : sa canne-pendule touche de loin, mais chaque coup se paie en retour.
+		"marius:jab1": mv(5, 4, 10, 6, {"next": "jab2", "kb": 0.9, "hitstun": 19, "hb": [6, 102, 34, 74], "anim": "atk1", "anim_phases": [4, 9]}),
+		"marius:jab2": mv(5, 4, 11, 7, {"next": "jab3", "kb": 1.0, "hitstun": 21, "hb": [6, 102, 34, 74], "anim": "atk2", "anim_phases": [4, 10]}),
+		"marius:jab3": mv(6, 4, 12, 8, {"next": "finisher", "move_vx": 2.0, "friction": 0.85, "kb": 1.4, "hitstun": 24, "hitstop": 7, "shake": 2.0, "hb": [0, 60, 24, 72], "anim": "atk3", "anim_phases": [3, 9]}),
+		"marius:finisher": mv(13, 6, 22, 16, {
+			"launch_vz": 4.4, "launch_vx": 6.4, "depth_bonus": 14, "otg": true,
+			"hitstop": 14, "shake": 7.0, "meter": 13,
+			"hb": [-6, 96, 0, 92], "anim": "finisher", "anim_phases": [11, 16]}),
+		# coup chargé : RAYON DU PENDULE, il traverse toute la file
+		"marius:charge_spell": mv(15, 16, 17, 12, {
+			"travel": 300.0, "kb": 0.6, "hitstun": 46, "hitstop": 7, "shake": 3.0, "meter": 6, "depth_bonus": 6,
+			"hb": [10, 310, 30, 80], "anim": "shoot", "anim_phases": [12, 18]}),
+		"marius:rising": mv(7, 7, 17, 11, {
+			"air": true, "move_vz": 5.0, "move_vx": 0.6, "launch_vz": 7.8, "launch_vx": 0.7, "juggle_vz": 6.5,
+			"hitstop": 10, "shake": 3.5, "meter": 9, "depth_bonus": 6,
+			"hb": [-8, 72, 4, 116], "anim": "launcher", "anim_phases": [7, 12]}),
+		"marius:air_kick": mv(5, 9, 12, 8, {
+			"air": true, "move_vz": -0.8, "move_vx": 1.8, "juggle_vz": 3.8, "launch_vx": 2.2, "launch_vz": 2.7,
+			"hitstun": 24, "meter": 7, "shake": 2.0,
+			"hb": [0, 90, -14, 58], "anim": "air_attack", "anim_phases": [5, 11]}),
+		"marius:spike": mv(6, 60, 14, 12, {
+			"air": true, "spike": true, "dive_vz": -8.2, "dive_vx": 2.2, "launch_vx": 0.6,
+			"hitstop": 12, "shake": 6.0, "meter": 11,
+			"hb": [-10, 82, -32, 42], "anim": "air_attack", "anim_phases": [5, 11]}),
+		"marius:scoop": mv(7, 6, 16, 9, {
+			"otg": true, "otg_vz": 7.0, "launch_vz": 6.3, "launch_vx": 1.0, "juggle_vz": 6.2, "move_vx": 1.4, "friction": 0.82,
+			"hitstop": 9, "shake": 3.0, "meter": 9,
+			"hb": [0, 72, -4, 42], "anim": "launcher", "anim_phases": [7, 12]}),
+		# en course : LE TEMPS PRESSE, il plane au ras du sol
+		"marius:dash_slide": mv(4, 17, 15, 10, {
+			"move_vx": 6.4, "friction": 0.945, "invuln": 18, "launch_vz": 3.8, "launch_vx": 4.6, "otg": true,
+			"hitstop": 8, "shake": 3.0,
+			"hb": [-6, 74, 4, 62], "anim": "slide", "anim_phases": [4, 28]}),
+		# super au sol : L'ENGRENAGE, il ouvre son manteau et la mécanique du temps en jaillit des deux côtés
+		"marius:super_spin": mv(18, 50, 20, 7, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 72,
+			"multihit": 7, "both_sides": true, "depth_bonus": 34, "juggle_vz": 2.2, "launch_vz": 2.2, "launch_vx": 1.2, "kb": 0.4, "hitstun": 30,
+			"hitstop": 3, "shake": 3.0, "meter": 0,
+			"hb": [-168, 168, 2, 96], "anim": "super_spin"}),
+		"marius:super_finish": mv(0, 1, 0, 18, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "launch_vz": 6.6, "launch_vx": 7.6,
+			"hitstop": 14, "shake": 9.0, "meter": 0, "hb": [-180, 180, 2, 96]}),
+		# super aérien : MINUIT PILE, le pendule tombe comme un poids d'horloge
+		"marius:super_dive": mv(11, 90, 20, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 72,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"marius:dive_wave": mv(0, 1, 0, 37, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 44, "otg": true, "small_spark": true,
+			"launch_vz": 8.6, "launch_vx": 5.0, "hitstop": 15, "shake": 12.0, "meter": 0, "hb": [0, 130, -6, 62]}),
+		"marius:grab_knee": mv(0, 1, 0, 7, {"hitstop": 6, "hitstun": 27, "kb": 0.0, "meter": 6, "shake": 2.0}),
+		"marius:grab_knee3": mv(0, 1, 0, 11, {"hitstop": 11, "launch_vz": 3.9, "launch_vx": 6.6, "meter": 10, "shake": 5.0}),
+
+		# ================= LE MUET, CASCADEUR DU MUET (caché : les sept bobines des mondes) =================
+		# Léger et imprévisible : tarte, échelle, coup de pied ; il frappe vite et file entre les jambes.
+		"muet:jab1": mv(3, 4, 8, 4, {"next": "jab2", "kb": 0.7, "hitstun": 18, "hb": [4, 68, 36, 76], "anim": "atk1", "anim_phases": [5, 10]}),
+		"muet:jab2": mv(5, 4, 10, 6, {"next": "jab3", "kb": 1.0, "hitstun": 20, "hb": [4, 96, 34, 70], "anim": "atk2", "anim_phases": [5, 10]}),
+		"muet:jab3": mv(5, 4, 11, 7, {"next": "finisher", "kb": 1.4, "hitstun": 22, "hitstop": 6, "hb": [4, 62, 18, 60], "anim": "atk3", "anim_phases": [7, 12]}),
+		"muet:finisher": mv(10, 6, 20, 13, {
+			"launch_vz": 3.8, "launch_vx": 7.6, "depth_bonus": 14, "both_sides": true,
+			"hitstop": 12, "shake": 5.0, "meter": 12,
+			"hb": [-24, 96, 14, 84], "anim": "finisher", "anim_phases": [8, 14]}),
+		# coup chargé : TARTE À LA CRÈME, en pleine figure
+		"muet:charge_spell": mv(14, 16, 15, 11, {
+			"travel": 290.0, "kb": 1.8, "hitstun": 44, "hitstop": 6, "shake": 2.5, "meter": 6, "depth_bonus": 8,
+			"hb": [10, 300, 28, 82], "anim": "shoot", "anim_phases": [13, 18]}),
+		"muet:rising": mv(6, 6, 15, 9, {
+			"air": true, "move_vz": 5.6, "move_vx": 0.6, "launch_vz": 7.7, "launch_vx": 0.6, "juggle_vz": 6.4,
+			"hitstop": 8, "shake": 3.0, "meter": 9,
+			"hb": [-6, 68, 4, 116], "anim": "launcher", "anim_phases": [7, 12]}),
+		"muet:air_kick": mv(4, 9, 11, 7, {
+			"air": true, "move_vz": -0.8, "move_vx": 2.4, "juggle_vz": 3.8, "launch_vx": 2.0, "launch_vz": 2.6,
+			"hitstun": 22, "meter": 7, "shake": 1.5,
+			"hb": [0, 64, -8, 46], "anim": "air_attack", "anim_phases": [5, 12]}),
+		"muet:spike": mv(5, 60, 12, 10, {
+			"air": true, "spike": true, "dive_vz": -8.4, "dive_vx": 2.6, "launch_vx": 0.5,
+			"hitstop": 11, "shake": 5.0, "meter": 11,
+			"hb": [-10, 64, -30, 40], "anim": "air_attack", "anim_phases": [5, 12]}),
+		"muet:scoop": mv(6, 6, 15, 7, {
+			"otg": true, "otg_vz": 6.8, "launch_vz": 6.2, "launch_vx": 1.0, "juggle_vz": 6.2, "move_vx": 1.6, "friction": 0.82,
+			"hitstop": 8, "shake": 2.5, "meter": 9,
+			"hb": [0, 66, -4, 40], "anim": "launcher", "anim_phases": [7, 12]}),
+		# en course : LA PEAU DE BANANE
+		"muet:dash_slide": mv(3, 17, 15, 8, {
+			"move_vx": 6.8, "friction": 0.945, "invuln": 17, "launch_vz": 4.4, "launch_vx": 3.0, "otg": true,
+			"hitstop": 7, "shake": 2.5,
+			"hb": [-10, 62, 0, 36], "anim": "slide", "anim_phases": [4, 30]}),
+		# super au sol : LA BATAILLE DE TARTES, à droite, à gauche, en accéléré
+		"muet:super_spin": mv(15, 60, 18, 5, {
+			"is_super": true, "super_hit": true, "meter_cost": G.METER_BAR, "invuln": 80,
+			"multihit": 7, "both_sides": true, "depth_bonus": 34, "juggle_vz": 2.0, "launch_vz": 1.8, "launch_vx": 1.0, "kb": 0.4, "hitstun": 30,
+			"hitstop": 2, "shake": 2.0, "meter": 0,
+			"hb": [-190, 190, 14, 90], "anim": "super_spin"}),
+		"muet:super_finish": mv(0, 1, 0, 16, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 40, "launch_vz": 6.4, "launch_vx": 7.0,
+			"hitstop": 13, "shake": 7.0, "meter": 0, "hb": [-200, 200, 6, 92]}),
+		# super aérien : À CHEVAL SUR L'ÉCHELLE
+		"muet:super_dive": mv(10, 90, 20, 0, {
+			"air": true, "is_super": true, "meter_cost": G.METER_BAR, "invuln": 70,
+			"meter": 0, "hb": [0, 0, 0, 0], "anim": "superair_dive"}),
+		"muet:dive_wave": mv(0, 1, 0, 34, {
+			"super_hit": true, "both_sides": true, "depth_bonus": 42, "otg": true, "small_spark": true,
+			"launch_vz": 8.6, "launch_vx": 4.6, "hitstop": 14, "shake": 10.0, "meter": 0, "hb": [0, 122, -6, 60]}),
+		"muet:grab_knee": mv(0, 1, 0, 5, {"hitstop": 5, "hitstun": 26, "kb": 0.0, "meter": 6, "shake": 1.5}),
+		"muet:grab_knee3": mv(0, 1, 0, 9, {"hitstop": 10, "launch_vz": 3.8, "launch_vx": 6.0, "meter": 10, "shake": 4.0}),
 
 		# ---------- ENNEMIS ----------
 		"e_punch": mv(22, 4, 26, 8, {

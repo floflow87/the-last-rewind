@@ -41,7 +41,10 @@ func collect(p) -> void:
 		queue_free()
 		return
 	if kind == "reel":
+		var secret := G.freed.has("muet")
 		G.find_reel(G.world_id)
+		if G.freed.has("muet") and not secret:
+			G.game.fx_text(gx, gy, 62, "LE MUET SORT DE L'OMBRE !", Color.WHITE)
 		G.game.fx_text(gx, gy, 40, "BOBINE RETROUVÉE !", G.C_ECLAT)
 		G.game.fx_text(gx, gy, 24, "À voir au Paladium", Color("cbc2f7"))
 		queue_free()
