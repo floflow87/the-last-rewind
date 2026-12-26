@@ -50,7 +50,7 @@ func _pad() -> bool:
 # ------------------------------------------------------------------ ouverture / fermeture
 func can_open() -> bool:
 	var g = G.game
-	return g != null and not g.victory() and not g.game_over and not G.demo and not g.posing and not g.tour
+	return g != null and Fin.now == null and not g.victory() and not g.game_over and not G.demo and not g.posing and not g.tour
 
 
 func open_menu() -> void:

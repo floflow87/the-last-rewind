@@ -233,6 +233,15 @@ const FILMS := [
 		"Marius Kairos a créé le Pendule\npour revoir sa fille, morte trop tôt.\nLa Déchirure, c'est lui.",
 		"Le Pendule n'est pas un homme :\nc'est sa machine.\nTant qu'elle bat, le temps reste brisé.",
 		"À chaque rembobinage,\nMarius oublie tout et t'accueille à nouveau.\nCombien de fois as-tu déjà vu ce film ?"]},
+	# Le film de la seconde fin (fin.gd) : gagné en arrêtant le Pendule
+	{"id": "fin", "n": "DIMANCHE", "subs": [
+		[0.4, 4.0, "Sa fille est là, dans la lumière.\nElle lui dit au revoir."],
+		[4.4, 7.6, "Cette fois, Marius frappe."],
+		[8.0, 11.6, "La Déchirure se referme.\nLe jour se lève sur Ashes City."],
+		[12.0, 15.4, "Les visages reviennent.\nIl n'oubliera plus."],
+		[15.8, 19.6, "Et tous les dimanches,\nil garde une place à côté de lui."]],
+		"tags": [[0.4, 4.0, "DERRIÈRE L'ÉCRAN DU PALADIUM"], [8.0, 11.6, "LE PREMIER MATIN"]], "cards": [
+		"Le Pendule s'est tu.\nLe temps repart, et Marius se souvient."]},
 ]
 
 
@@ -2097,7 +2106,7 @@ func _booth_act(a: String) -> void:
 						film_t = 0.0
 						_film_play()
 					else:
-						_toast("Celle-là, Marius la garde pour toi. Termine l'histoire." if FILMS[bsel].id == G.LAST_WORLD else "Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
+						_toast("Celle-là, Marius la garde pour toi. Termine l'histoire." if FILMS[bsel].id == G.LAST_WORLD else "Ce film-là n'existe que si le Pendule s'arrête." if FILMS[bsel].id == Fin.ID else "Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
 		"film":
 			match a:
 				"ok", "right":
@@ -2454,7 +2463,7 @@ func _draw_booth() -> void:
 		_hints([[_kfilms(), "Films", "films"]], 492, 349, 1.0)
 		return
 	# salle des films
-	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. La dernière se gagne au bout de l'histoire.")
+	var r := _booth_frame("SALLE DES FILMS", "Une bobine est cachée dans chaque Strate. Les deux dernières se gagnent au bout de l'histoire.")
 	var found := 0
 	for f in FILMS:
 		if G.reels.has(f.id):
@@ -2463,7 +2472,7 @@ func _draw_booth() -> void:
 	for i in FILMS.size():
 		var f: Dictionary = FILMS[i]
 		var got: bool = G.reels.has(f.id)
-		var row := Rect2(r.position.x + 12, r.position.y + 83 + i * 23, r.size.x - 24, 21.5)
+		var row := Rect2(r.position.x + 12, r.position.y + 83 + i * 20.6, r.size.x - 24, 19.4)
 		var sel := i == bsel
 		_round_rect(row, Color(0.12, 0.09, 0.22, 0.95) if sel else Color(0.08, 0.06, 0.15, 0.8), 3)
 		if sel:
@@ -2474,13 +2483,13 @@ func _draw_booth() -> void:
 		for k in 5:
 			draw_circle(c + Vector2.from_angle(k * TAU / 5 + clock * (1.5 if sel and got else 0.0)) * 4.6, 1.8, Color(0.05, 0.035, 0.1))
 		draw_circle(c, 1.4, Color(0.05, 0.035, 0.1))
-		_str(f_txt, Vector2(row.position.x + 30, row.position.y + 9), "BOBINE %d" % (i + 1), 6, C_LAV_DIM)
-		_str(f_title, Vector2(row.position.x + 30, row.position.y + 19), f.n if got else "? ? ?", 9, C_TXT if got else C_LAV_DIM)
+		_str(f_txt, Vector2(row.position.x + 30, row.position.y + 8), "BOBINE %d" % (i + 1), 6, C_LAV_DIM)
+		_str(f_title, Vector2(row.position.x + 30, row.position.y + 17.5), f.n if got else "? ? ?", 9, C_TXT if got else C_LAV_DIM)
 		if got:
 			_str(f_title, Vector2(row.end.x - 98, row.position.y + 16), "PROJETER", 8, C_AMBER if sel else C_LAV, HORIZONTAL_ALIGNMENT_RIGHT, 80)
 			G.draw_tri(self, Vector2(row.end.x - 11, row.position.y + 13), 1, 3.0, C_AMBER if sel else C_LAV)
 		else:
-			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Se débloque à la fin de l'histoire" if f.id == G.LAST_WORLD else "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Se débloque à la fin de l'histoire" if f.id == G.LAST_WORLD else "Se gagne en arrêtant le Pendule" if f.id == Fin.ID else "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 		var ri := i
 		_hit(row, func() -> void:
 			if bsel == ri:

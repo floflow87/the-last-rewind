@@ -650,6 +650,8 @@ func _end_tick() -> void:
 		return
 	if out_t > 0:
 		out_t -= 1
+		if chosen == "arreter" and out_t == 420 - 82:       # l'écran est blanc : le film de la seconde fin, puis l'épilogue
+			Fin.play(G.game)
 		for p in G.game.players:
 			p.hitstop = maxi(p.hitstop, 2)
 

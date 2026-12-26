@@ -522,6 +522,9 @@ func save_ending(k: String) -> void:
 	var cf := ConfigFile.new()
 	cf.load(SAVE_PATH)
 	cf.set_value("fins", k, true)
+	if k == "arreter":                        # le film de cette fin rejoint la Salle des films
+		reels[Fin.ID] = true
+		cf.set_value("bobines", Fin.ID, true)
 	cf.save(SAVE_PATH)
 
 
@@ -891,11 +894,13 @@ func audio_step(music: bool, d: int) -> void:
 
 # ------------------------------------------------------------------ version : vérifier s'il y a plus récent
 const GAME_VERSION := "0.2.0"
-const VERSION_URL := "https://play.thelastrewind.com/version.json"
-const DOWNLOAD_URL := "https://www.thelastrewind.com"
+# numéro de la dernière version en ligne : itch.io le donne sans clé ; le site du jeu sert de secours
+const VERSION_URLS := ["https://itch.io/api/1/x/wharf/latest?target=floflow87/the-last-rewind&channel_name=windows", "https://play.thelastrewind.com/version.json"]
+const DOWNLOAD_URL := "https://floflow87.itch.io/the-last-rewind"
 var update_state := ""       # "", "check", "ok", "new", "err"
 var update_latest := ""
 var _update_req: HTTPRequest = null
+var _update_i := 0
 
 
 func check_update() -> void:
@@ -907,20 +912,25 @@ func check_update() -> void:
 		_update_req.timeout = 8.0
 		add_child(_update_req)
 		_update_req.request_completed.connect(_on_update)
-	if _update_req.request(VERSION_URL + "?t=%d" % Time.get_unix_time_from_system()) != OK:
+	_update_i = 0
+	_ask_version()
+
+
+func _ask_version() -> void:
+	if _update_i >= VERSION_URLS.size() or _update_req.request(VERSION_URLS[_update_i]) != OK:
 		update_state = "err"
 
 
 func _on_update(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		update_state = "err"
+	var d = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
+	var v := str(d.get("latest", d.get("version", ""))) if d is Dictionary else ""
+	if v == "":
+		_update_i += 1
+		_ask_version()
 		return
-	var d = JSON.parse_string(body.get_string_from_utf8())
-	if not d is Dictionary or not d.has("version"):
-		update_state = "err"
-		return
-	update_latest = str(d.version)
+	update_latest = v
 	update_state = "new" if version_newer(update_latest, GAME_VERSION) else "ok"
+	print("[version] %s, en ligne %s : %s" % [GAME_VERSION, update_latest, update_state])
 
 
 func version_newer(a: String, b: String) -> bool:
