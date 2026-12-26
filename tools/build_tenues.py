@@ -159,6 +159,26 @@ def finisher_heads(im):
     return out[:41] + heads([t] + out[41:], 0, range(1, len(out) - 40), 0, 40)[1:]
 
 
+def atk2_heads(im):
+    """Kade, matraque levée (poses 0 à 7) : la vidéo a gardé un casque gris ; on l'ôte et la tête de la pose 10 passe derrière le col et le poing"""
+    from PIL import ImageDraw
+    K = 140 / 500; out = list(im)      # tracés relevés sur un agrandissement 500 px de la zone (290, 100, 430, 240)
+    def trace(P, dx, dy, soft):
+        m = Image.new("L", (im[0].width * 4, im[0].height * 4)); ImageDraw.Draw(m).polygon([(4 * (290 + (x + dx) * K), 4 * (100 + (y + dy) * K)) for x, y in P], fill=255)
+        return m.resize(im[0].size, Image.BOX).filter(ImageFilter.GaussianBlur(soft))
+    hd = im[10].copy(); hd.putalpha(Image.fromarray(np.minimum(np.asarray(hd)[..., 3], np.asarray(trace(TETE, 0, 0, 0.5)))))
+    for i, (dx, dy) in enumerate(((32, 14), (0, 0), (-7, 0), (-13, -5), (-17, -6), (-17, -6), (-17, -6), (-17, -6))):
+        c = np.asarray(im[i]).copy(); c[..., 3] = np.minimum(c[..., 3], 255 - np.asarray(trace(CASQUE0 if i == 0 else CASQUE, 0 if i == 0 else dx, 0 if i == 0 else dy, 0.4)))
+        u = Image.new("RGBA", im[i].size, (20, 26, 40, 0)); u.putalpha(trace(COU, dx, dy, 0.6))
+        h = Image.new("RGBA", im[i].size); h.paste(hd, (round((dx - 56) * K), round((dy - 58) * K)))
+        out[i] = Image.alpha_composite(Image.alpha_composite(u, h), Image.fromarray(c))
+    return out
+
+
+CASQUE0 = [(96, 205), (96, 155), (130, 115), (200, 98), (265, 105), (315, 145), (329, 190), (325, 245), (308, 300), (240, 297), (215, 266), (140, 216), (115, 208)]
+CASQUE = [(64, 194), (62, 150), (95, 104), (165, 86), (232, 91), (280, 130), (296, 180), (296, 206), (278, 234), (270, 262), (240, 282), (215, 272), (180, 250), (110, 204), (85, 198)]
+COU = [(110, 204), (150, 180), (225, 220), (245, 285), (215, 280), (180, 255)]
+TETE = [(156, 235), (163, 198), (200, 168), (250, 168), (302, 192), (320, 240), (320, 275), (302, 292), (302, 325), (285, 335), (285, 360), (190, 360), (185, 300), (170, 270)]
 FACE = [(262, 130), (300, 116), (330, 112), (350, 125), (388, 165), (388, 235), (345, 222), (318, 226), (270, 200), (262, 160)]
 HEADU = 4      # pixels de planche par unité de jeu
 HEADS = {"shoot": (12, range(13, 34), 22), "taunt": (10, range(12, 36), 60), "call": (8, range(10, 25), 60)}
@@ -264,6 +284,7 @@ def one(job):
             q3[ndimage.binary_dilation(v, iterations=5) & (g < 0.45 * r) & (b > 0.28 * r)] = 0
             thick = ndimage.binary_dilation(ndimage.binary_opening(q3[..., 3] > 60, iterations=2), iterations=2)
             q3[ndimage.binary_dilation(v, iterations=9) & ~thick] = 0; im[i] = Image.fromarray(q3, "RGBA")
+    if (hero, n) == ("flic", "atk2"): im = atk2_heads(im)
     if (hero, n) == ("flic", "finisher"): im = finisher_heads(im)
     if hero == "flic" and n in HEADS: im = heads(im, *HEADS[n])
     return n, im, [x - y for x, y in zip(took, at)], q

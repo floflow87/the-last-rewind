@@ -116,6 +116,9 @@ func _ready() -> void:
 		var a: Dictionary = man.anims[n]
 		a["tex"] = G.load_texture(base + a.file)
 		anims[n] = a
+	# manteau bleu nuit et peau sombre : l'étalonnage des niveaux les noircissait
+	if base.ends_with("/flic_t2/") and material is ShaderMaterial:
+		(material as ShaderMaterial).set_shader_parameter("lift", 0.45)
 
 
 # ------------------------------------------------------------------ entrées

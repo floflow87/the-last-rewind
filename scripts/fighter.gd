@@ -55,6 +55,7 @@ uniform float flash = 0.0;
 uniform float hue = 0.0;
 uniform float sat = 1.0;
 uniform float val = 1.0;
+uniform float lift = 0.0;      // relève les tons sombres (costume bleu nuit), sans toucher aux contours ni aux blancs
 uniform bool protect_skin = false;
 uniform vec4 hole = vec4(0.0, 100000.0, 1.0, 0.0);   // centre et demi-axes du trou où il tombe (repère du canevas)
 uniform vec2 side = vec2(-100000.0, 100000.0);      // les bords d'un vide : ce qui dépasse passe derrière
@@ -84,6 +85,11 @@ void fragment() {
 		h.y = clamp(h.y * sat, 0.0, 1.0);
 		h.z = clamp(h.z * val, 0.0, 1.0);
 		c.rgb = hsv2rgb(h);
+	}
+	if (lift > 0.0 && c.a > 0.6) {
+		float l = max(c.r, max(c.g, c.b));
+		float k = clamp((l - 0.05) / 0.10, 0.0, 1.0) * clamp((0.85 - l) / 0.4, 0.0, 1.0);
+		c.rgb *= 1.0 + k * (min(pow(max(l, 0.02), -lift), 1.9) - 1.0);
 	}
 	// l'ombre (alpha faible) ne clignote pas
 	if (c.a > 0.6) { c.rgb = mix(c.rgb, vec3(1.0), flash); }
