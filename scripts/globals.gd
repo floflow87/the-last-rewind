@@ -893,7 +893,7 @@ func audio_step(music: bool, d: int) -> void:
 
 
 # ------------------------------------------------------------------ version : vérifier s'il y a plus récent
-const GAME_VERSION := "0.2.0"
+const GAME_VERSION := "0.2.1"
 # numéro de la dernière version en ligne : itch.io le donne sans clé ; le site du jeu sert de secours
 const VERSION_URLS := ["https://itch.io/api/1/x/wharf/latest?target=floflow87/the-last-rewind&channel_name=windows", "https://play.thelastrewind.com/version.json"]
 const DOWNLOAD_URL := "https://floflow87.itch.io/the-last-rewind"
