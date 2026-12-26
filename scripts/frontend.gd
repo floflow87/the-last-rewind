@@ -1825,9 +1825,11 @@ func _slide_plain(cv: Node2D, h: Dictionary) -> void:
 		slide_idle[h.id]["tex"] = G.load_texture(G.hero_dir(h.id) + slide_idle[h.id].file)     # gardée : sinon libérée avant l'affichage
 	var a: Dictionary = slide_idle[h.id]
 	var tx: Texture2D = a.tex
-	var fs := Vector2(a.w, a.h) * float(a.get("res", 1))
-	var k := 380.0 / fs.y
-	cv.draw_texture_rect_region(tx, Rect2(Vector2(SLIDE_W * 0.5 - fs.x * k * 0.5, 24), fs * k), Rect2(Vector2.ZERO, fs))
+	var src := Rect2(Vector2.ZERO, Vector2(a.w, a.h) * float(a.get("res", 1)))
+	if a.has("t"):      # planche rognée : la première pose a son propre rectangle
+		src = Rect2(a.t[0], a.t[1], a.t[2], a.t[3])
+	var k := minf(372.0 / src.size.y, SLIDE_W * 0.9 / src.size.x)
+	cv.draw_texture_rect_region(tx, Rect2(Vector2(SLIDE_W * 0.5 - src.size.x * k * 0.5, 404 - src.size.y * k), src.size * k), src)
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
 	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)

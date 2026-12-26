@@ -4,10 +4,13 @@ change le costume sans toucher aux gestes.  Usage : python tools/tenues_pilote.p
 Chaque image de planche est tenue HOLD images de vidéo (24 i/s). Le plan (image de vidéo -> animation, image) est rangé à côté du clip
 (DOSSIER_SORTIE/NOM_CLIP.json) : tools/build_tenues.py s'en sert pour redécouper le résultat."""
 import json, os, subprocess, sys
+import numpy as np
 from PIL import Image
+from scipy import ndimage
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H, PX, HOLD = 1280, 720, 5, 2      # PX : pixels de vidéo par unité de jeu
 GREEN = (0, 200, 0)
+PANELS = ("victory", "select")      # vidéos de victoire et d'entrée (<nom>_panel.json)
 
 
 def sprite(d, tex, a, i):
@@ -26,11 +29,32 @@ def sprite(d, tex, a, i):
 def load(hero, n):
     """fiche et planche d'une animation ; "victory" = la vidéo de victoire (victory_panel), ramenée à la même forme"""
     d = os.path.join(ROOT, "assets", "characters", hero)
-    if n == "victory":
-        a = json.load(open(os.path.join(d, "victory_panel.json"))); a["res"] = 1; a["k"] = 2.0 / PX * min(1.0, 640.0 / a["w"], 335.0 / a["h"])
+    if n in PANELS:
+        a = json.load(open(os.path.join(d, n + "_panel.json"))); a["res"] = 1
+        a["k"] = 2.0 / PX * (min(1.0, 640.0 / a["w"], 335.0 / a["h"]) if hero == "gravel" else min(0.65, 335.0 / a["h"]))
     else:
-        a = json.load(open(os.path.join(d, hero + ".json")))["anims"][n]; a["k"] = 1.0
+        a = json.load(open(os.path.join(d, hero + ".json")))["anims"][n]; a["k"] = min(1.0, 248.0 / a["w"], 134.0 / a["h"])
     return a, Image.open(os.path.join(d, a["file"])).convert("RGBA")
+
+
+def no_visor(m, n, skin=False):
+    """Kade-Cop : la visière rouge éteinte, sinon l'homme sans casque garde un œil rouge (sauf quand la planche porte des éclats rouges).
+    Sur le casque elle devient sombre (couleur peau sur le rendu) ; la lueur qui déborde dans le vide disparaît."""
+    if n in ("airborne", "hurt"): return m
+    a = np.asarray(m).astype(np.int16).copy(); r, g, b, al = (a[..., k] for k in range(4))
+    red = (r > (75 if skin else 110)) & (g < r * (0.3 if skin else 0.42)) & (b < r * (0.6 if skin else 0.5)) & (al > 20)
+    if skin: red &= b > g
+    else: red |= ndimage.binary_dilation((r > 200) & red, iterations=5) & (r > 90) & (g < r * 0.6)
+    red = ndimage.binary_opening(red, iterations=1); red = ndimage.binary_fill_holes(red)
+    if not red.any(): return m
+    solid = np.pad((al > 200) & ~red, 20); solid = ndimage.binary_closing(solid, ndimage.generate_binary_structure(2, 1), iterations=9)[20:-20, 20:-20]
+    if not skin:      # l'éclat de l'œil couvre la figure : on garde la forme de la tête, en ovale derrière l'œil
+        ys, xs = np.where(red & (r >= r[red].max() - 25)); R = 9 * PX; yy, xx = np.indices(red.shape)
+        solid |= ((xx - np.median(xs) + R * 0.45) / R) ** 2 + ((yy - np.median(ys)) / (R * 1.05)) ** 2 < 1
+    if skin: a[red & solid & (r > 110), :3] = (104, 66, 48)
+    else: a[red & solid, :3] = (52, 34, 30)
+    a[ndimage.binary_dilation(red, iterations=2) & ~solid, 3] = 0
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
 if __name__ == "__main__":
@@ -51,9 +75,10 @@ if __name__ == "__main__":
         for c, cw in zip(cols, ws):
             seq = []
             for n, a, tex in c:
-                w, h = size(a); ox, oy = round(x + (cw - w) / 2), H - (20 if n == "victory" else 40) - h
+                w, h = size(a); ox, oy = round(x + (cw - w) / 2), H - (20 if n in PANELS else 40) - h
                 for i in range(a["frames"]):
                     s = sprite(None, tex, a, i).resize((w, h), Image.LANCZOS)
+                    if hero == "flic": s = no_visor(s, n)
                     plan.append([n, i, t0 + len(seq) + hold - 1, ox, oy, w, h]); seq += [(s, ox, oy)] * hold
             seqs.append(seq); x += cw + gap; T = max(T, len(seq))
         parts.append((T, seqs)); t0 += T

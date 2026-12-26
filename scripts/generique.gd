@@ -176,7 +176,7 @@ func _card(s: Dictionary, a: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 	if s.has("a"):
 		var an: Dictionary = s.a
-		var hh := float(an.origin[1])
+		var hh := float(an.origin[1]) - float(an.get("marge", 0))
 		var sc := clampf(218.0 / hh, 1.0, 2.7)
 		var fr := int(u * float(an.fps)) % int(an.frames)
 		var face := -1.0 if right else 1.0        # chacun regarde vers son nom

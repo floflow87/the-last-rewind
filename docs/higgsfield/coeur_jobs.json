@@ -116,6 +116,43 @@
    "w5": "167a46ac-583c-48af-bf21-69e1f3e8a314",
    "portrait": "d4402adf-6aa4-46f0-a175-336e221ce78c",
    "credits": 164
-  }
+  },
+  "nyssa": {
+   "n1": "5e953245-fb0d-424e-b5d1-7bb3d5cc7a34",
+   "n2": "8d4ee75a-4c60-4df5-879e-a9f4928eec78",
+   "n3": "93682178-7584-46ab-8b2e-e3af72ba6d50",
+   "portrait": "1b20121e-12f8-4e02-8ce9-4fc68ae4714e"
+  },
+  "wu": {
+   "w1": "fc2679d9-1f73-4262-a67c-17c4e332c570",
+   "w2": "9024d868-e5bf-41d4-8c9c-63a6f379fa2c",
+   "w3": "90b3c739-cc1e-4cf2-bee4-feef7b4afb0f",
+   "w4": "38a71f26-afd6-4d5e-89e0-e564360a6f51",
+   "w5": "ba035cc9-f4ec-4cc0-9832-09f03f4037b8",
+   "portrait": "33ce9874-a2c6-4293-ae97-3f5a14d6d328"
+  },
+  "flic": {
+   "f1": "925f5664-c237-4fd2-bd75-2a3d40ae01f3",
+   "f2": "1a1a17be-408f-4628-947b-8f43b4e54a89",
+   "f3": "6adf9c6b-044d-4be8-a213-ce9edec1d409",
+   "f4": "6c747bf2-54ec-469e-b04e-9b221c0f2fb6",
+   "f5": "a3a1024e-3380-47f1-84e0-2d60e581fc93",
+   "portrait": "7ebb4ea1-73a6-42db-84fa-d4e597b10cfc"
+  },
+  "meca": {
+   "m1": "bf9a7fbb-11f5-4cd6-8595-e8c1f94012f1",
+   "m2": "43697783-fd1b-485b-8ba6-11df1c6bc035",
+   "m3": "aa9c2e44-cea1-4f2d-a57b-7e9cb545dfcb",
+   "portrait": "8b343add-a05d-46d4-8caf-d6fc043c0340"
+  },
+  "barbare": {
+   "b1": "929a8a55-90b7-4e12-a0b9-b4d8cf1ecb9f",
+   "b2": "eb1f0319-688f-41dc-a0d8-183581771862",
+   "b3": "ba2ac0e4-bc80-41c6-8028-2d9e9618aaa0",
+   "b4": "4bed8cc7-2b22-4534-93c8-6808bbfe2c1f",
+   "b5": "c05de4bf-6d2a-4c11-936a-8992d2bd8b38",
+   "portrait": "cd035437-ec8f-4fe5-a25d-baa367a2b707"
+  },
+  "credits_cinq": 921
  }
 }
