@@ -525,6 +525,7 @@
    "loop": false,
    "res": 4,
    "root_end": 0.9,
+   "clair": true,
    "t": [
     330,
     851,
@@ -1196,6 +1197,7 @@
    "fps": 14,
    "loop": false,
    "res": 4,
+   "clair": true,
    "t": [
     0,
     0,

@@ -981,6 +981,7 @@
    "loop": false,
    "res": 4,
    "marge": 16,
+   "clair": true,
    "t": [
     564,
     1463,
@@ -1147,6 +1148,7 @@
    "loop": false,
    "res": 4,
    "marge": 16,
+   "clair": true,
    "t": [
     0,
     1716,
@@ -3031,6 +3033,7 @@
    "loop": true,
    "res": 4,
    "marge": 16,
+   "clair": true,
    "t": [
     765,
     1029,
@@ -3405,6 +3408,7 @@
    "loop": false,
    "res": 4,
    "marge": 16,
+   "clair": true,
    "t": [
     487,
     361,

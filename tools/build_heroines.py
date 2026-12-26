@@ -10,6 +10,7 @@ from build_gladiators import R
 
 G.OUT = os.path.join(G.ROOT, "assets", "characters")
 G.RES = 4
+VICT = {"meca": "mary_vict", "barbare": "lagertha_vict", "marius": "marius_vict", "muet": "muet_vict"}
 
 
 def cycle(tmp, v, a, lo, hi):
@@ -82,7 +83,7 @@ def cfg(h):
 
 
 def victory(h, tmp):
-    v = "mary_vict" if h == "meca" else "lagertha_vict"
+    v = VICT[h]
     f = G.frames(v, R(0, 96, 2), tmp)
     x0 = min(np.where((q[..., 3] > 8).any(0))[0].min() for q in f) - 6
     x1 = max(np.where((q[..., 3] > 8).any(0))[0].max() for q in f) + 6
@@ -113,7 +114,7 @@ def one(h, name):
             return name, None
         s = c["anims"][name]
         if name in ("walk", "run"):
-            s["f"] = cycle(tmp, s["v"], 10, *s["f"])
+            s["f"] = cycle(tmp, s["v"], s.pop("from", 10), *s["f"])
         out = G.OUT
         G.OUT = os.path.join(tmp, "out")
         idle = dict(c["anims"]["idle"], f=[0])
@@ -126,8 +127,8 @@ def one(h, name):
         return name, d
 
 
-if __name__ == "__main__":
-    hs = [a for a in sys.argv[1:] if a in ("meca", "barbare")] or ["meca", "barbare"]
+def run(HS):
+    hs = [a for a in sys.argv[1:] if a in HS] or list(HS)
     only = [a for a in sys.argv[1:] if a not in hs]
     with ProcessPoolExecutor(4) as pool:
         jobs = [(h, pool.submit(one, h, n)) for h in hs for n in list(cfg(h)["anims"]) + ["victory"] if not only or n in only]
@@ -138,3 +139,7 @@ if __name__ == "__main__":
                 if k == h and j.result()[1]: old[j.result()[0]] = j.result()[1]
             c = cfg(h)
             json.dump({"character": h, "standing_height": c["hero"], "anims": {n: old[n] for n in c["anims"] if n in old}}, open(jp, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    run(("meca", "barbare"))

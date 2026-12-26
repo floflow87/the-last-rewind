@@ -458,12 +458,21 @@ func sync_node() -> void:
 		G.game.block(self)
 	position = Vector2(roundf(gx), roundf(gy))
 	# plus de flash blanc à l'impact (ni joueuse ni ennemis) : on tremble à la place, voir hit_shake_x()
-	(material as ShaderMaterial).set_shader_parameter("flash", 0.0)
 	var a := alpha
+	var blink := 0.0
 	if invuln > 0 and state != ST.GRABBED and state != ST.ATTACK and state != ST.DODGE and state != ST.LAND and not steady() and anim % 6 < 3:   # pas de clignotement à la réception d'un super
-		a *= 0.5
+		if solid():
+			blink = 0.38        # il reste opaque : c'est la lumière qui clignote
+		else:
+			a *= 0.5
+	(material as ShaderMaterial).set_shader_parameter("flash", blink)
 	modulate.a = a
 	queue_redraw()
+
+
+## Kade-Cop ne devient jamais translucide
+func solid() -> bool:
+	return false
 
 
 # ------------------------------------------------------------------ dessin commun

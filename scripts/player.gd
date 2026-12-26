@@ -1887,6 +1887,10 @@ func _draw() -> void:
 	draw_debug_boxes()
 
 
+func solid() -> bool:
+	return hero_id == "flic"
+
+
 ## Pendant un ULTRA tout est figé : le clignotement d'invincibilité resterait bloqué à moitié transparent
 func steady() -> bool:
 	return G.game != null and G.game.ultra_t > 0 or Entree.on()
