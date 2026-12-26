@@ -398,6 +398,7 @@ func _process(d: float) -> void:
 		if music_wait < 0.0:
 			Audio.music("theme")
 	_poll_install(d)
+	_sel_sound()
 	say_t = maxf(0.0, say_t - d)
 	say_age += d
 	film_t += d
@@ -625,6 +626,25 @@ func _action(ev: InputEvent) -> String:
 	return ""
 
 
+## Un seul son de sélection pour tout le hub : dès que quelque chose change à l'écran (menu, sous-menu, option, volume,
+## Égaré, Strate, case de l'arbre, bobine, panneau, joueur de la coop), au clavier, à la manette ou à la souris.
+const SEL_SCREEN := {"splash": "titre", "title": "titre", "to_heroes": "heroes", "to_worlds": "worlds"}
+var sel_was = null              # dernier état connu (null : première image, sans son)
+var sel_mute := false           # ce changement-ci a déjà son propre son
+var sel_n := 0                  # changements que l'état ne montre pas (cartons d'un film)
+
+func _sel_sound() -> void:
+	var now := [SEL_SCREEN.get(state, state), msel, msub, hsel, wsel, booth, bsel, sel_n, G.slots.map(func(x): return x.hero)]
+	if msub != "":
+		now.append(ssel)
+	if msub == "options":
+		now.append_array([_options().map(func(o): return o[1]), G.music_vol, G.sfx_vol])
+	if sel_was != null and now != sel_was and not sel_mute:
+		Audio.cue("select", -3.0, 0.03)
+	sel_was = now
+	sel_mute = false
+
+
 func _act(a: String) -> void:
 	match state:
 		"menu":
@@ -651,13 +671,10 @@ func _act(a: String) -> void:
 					_open_booth(a)
 				"left":
 					hsel = (hsel + HEROES.size() - 1) % HEROES.size()
-					Audio.cue("select", -3.0, 0.03)
 				"right":
 					hsel = (hsel + 1) % HEROES.size()
-					Audio.cue("select", -3.0, 0.03)
 				"up", "down":
 					hsel = (hsel + 3) % HEROES.size()    # pellicule sur deux lignes de trois
-					Audio.cue("select", -3.0, 0.03)
 				"back":
 					_open_menu()
 				"ok":
@@ -672,6 +689,7 @@ func _act(a: String) -> void:
 					else:
 						G.hero = HEROES[hsel].id
 						Audio.cue("hero_ok", -2.0, 0.0)      # perso choisi
+						sel_mute = true
 						if G.slots.size() > 0:
 							G.slots[0].hero = G.hero
 						if G.mode != "story":
@@ -1588,8 +1606,7 @@ func _draw_heroes_ui(a: float) -> void:
 				if hsel == hi:
 					_act("ok")
 				else:
-					hsel = hi
-					Audio.cue("select", -3.0, 0.03))
+					hsel = hi)
 		if selc:
 			# sélection : un simple trait sous la bobine
 			draw_rect(Rect2(r.position.x - 2, r.end.y + 5, r.size.x + 4, 2.5), Color(C_TEAL, a))
@@ -2064,6 +2081,7 @@ func _booth_act(a: String) -> void:
 			match a:
 				"ok", "right":
 					film_card += 1
+					sel_n += 1
 					film_t = 0.0
 					_film_stop()
 					if film_card >= FILMS[film_i].cards.size():
@@ -2074,6 +2092,7 @@ func _booth_act(a: String) -> void:
 					elif film_card == 0:
 						_film_play()      # retour au film
 					else:
+						sel_n += 1
 						film_card = maxi(0, film_card - 1)
 						film_t = 0.0
 				"back":
