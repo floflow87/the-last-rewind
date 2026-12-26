@@ -10,7 +10,12 @@ cache="${GODOT_WEB_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/the-last-rewind}/$tag"
 template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${version}.stable"
 mkdir -p "$cache" "$template_dir"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+restore() {
+  # les réglages d'import d'origine reviennent : seule la version navigateur est compressée
+  if [[ -s "$work/imports.tar" ]]; then tar -xf "$work/imports.tar" -C "$project"; fi
+  rm -rf "$work"
+}
+trap restore EXIT
 base="https://github.com/godotengine/godot-builds/releases/download/$tag"
 
 download() {
@@ -57,6 +62,12 @@ run_godot() {
   fi
 }
 
+# Navigateur : le jeu entier tient en mémoire et itch.io limite la taille. Les grandes planches passent en WebP
+# de haute qualité (1,26 Go -> 0,52 Go) ; la version Windows garde les images sans perte.
+( cd "$project" && find assets -name '*.png' -size +150k -print0 ) |
+  while IFS= read -r -d '' f; do if [[ -f "$project/$f.import" ]]; then printf '%s\0' "$f.import"; fi; done > "$work/imports.lst"
+tar -cf "$work/imports.tar" -C "$project" --null -T "$work/imports.lst"
+( cd "$project" && xargs -0 sed -i 's/^compress\/mode=0\r\{0,1\}$/compress\/mode=1/;s/^compress\/lossy_quality=.*/compress\/lossy_quality=0.88/' < "$work/imports.lst" )
 run_godot import --import
 mkdir -p "$project/dist"
 run_godot export --export-release Web "$project/dist/index.html"

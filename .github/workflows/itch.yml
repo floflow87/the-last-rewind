@@ -20,7 +20,7 @@ jobs:
   push-itch:
     if: ${{ vars.ITCH_TARGET != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       ITCH_TARGET: ${{ vars.ITCH_TARGET }}
