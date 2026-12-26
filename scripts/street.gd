@@ -501,6 +501,7 @@ func _land(fa: Dictionary) -> void:
 			G.pkos[G.pidx_of(f.last_hitter)] += 1
 		G.add_score(f.hp_max * 3, f.last_hitter)
 		G.game.fx_text(c.x, c.y - 20, 60, G.game.wdata.get("void_text", fall_text) if fa.void else fall_text, G.C_DANGER)
+		f.token_release()      # tombé pendant son tour : il rend sa place aux autres
 		f.queue_free()
 		return
 	# un joueur revient à côté du trou, une vie en moins : c'est la règle pour tous les vides du jeu

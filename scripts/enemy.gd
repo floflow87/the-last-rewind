@@ -787,6 +787,12 @@ func _physics_process(_d: float) -> void:
 					ty = p.gy + slot_y_off
 				if not attacked:
 					tx = clampf(tx, G.arena_l + 30, G.arena_r - 30)
+					if G.arena_t > -INF:
+						# allée verticale verrouillée : il revient entre les murs, jamais planté dans la rue d'à côté, hors d'atteinte
+						for r in G.floors:
+							if r.get("cam", "") == "follow":
+								var ox := G.floor_dx(r, gy)
+								tx = clampf(tx, float(r.x0) + ox + 10.0, float(r.x1) + ox - 10.0)
 					var tr: Trains = G.game.trains
 					if tr != null:
 						# une rame est annoncée : presque tous dégagent la voie ; les têtes brûlées s'attardent

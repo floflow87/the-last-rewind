@@ -669,6 +669,13 @@ func bot_help(p: Player, h: Dictionary) -> void:
 		h.run = false
 		h.jump = false
 		return
+	for w in pends:      # puits : il monte entre les deux lignes, là où le balancier ne passe qu'en haut de sa course
+		if absf(p.gx - float(w.x)) < 330.0 and not (h.left or h.attack):
+			var y := G.band(p.gx, p.gy).x + 52.0
+			h.up = p.gy > y + 4.0
+			h.down = p.gy < y - 4.0
+			h.right = absf(p.gy - y) < 12.0 or absf(p.gx - float(w.x)) > 300.0
+			return
 	if not _seen(float(d.vide[0][0]) - 50.0, float(d.vide[0][1]) + 50.0):
 		return
 	var here := _hole_at(p.gx, p.gy, 6.0)

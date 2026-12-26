@@ -473,7 +473,7 @@ static func _rembobinage(g: Node2D, p: Node2D, b: int) -> void:
 			Audio.cue("tick", 3.0, 0.0)
 		elif c % CLONE == 6:
 			var q: Caches = _clones[-1]
-			var e = q.get_meta("e")
+			var e = q.get_meta("e") if q.has_meta("e") else null      # plus personne debout : pas de cible
 			if is_instance_valid(e):
 				g._ultra_mark(e)
 			g.fx_sheet("hit_heavy", q.gx + q.dir * 46.0, q.gy + 3, 90.0, q.dir < 0)

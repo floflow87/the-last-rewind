@@ -210,6 +210,12 @@ func _vitrine(h: Dictionary) -> Dictionary:
 	return h
 
 
+var demo_x := 0.0
+var demo_still := 0
+var demo_detour := 0
+var demo_side := 1
+
+
 ## Mode démo : petit robot qui avance, s'aligne sur l'ennemi le plus proche et enchaîne les coups
 func _demo_held() -> Dictionary:
 	demo_frame += 1
@@ -220,6 +226,13 @@ func _demo_held() -> Dictionary:
 		if e.state != ST.DEAD and (best == null or absf(e.gx - gx) < absf(best.gx - gx)):
 			best = e
 	var f := demo_frame + pidx * 37      # les robots ne frappent pas en même temps
+	# bloqué contre une épave ou un objet : il en fait le tour, par le haut puis par le bas
+	demo_still = demo_still + 1 if absf(gx - demo_x) < 0.3 and state == ST.WALK and (best == null or absf(best.gx - gx) > 56 or absf(best.gy - gy) > 12) else 0
+	demo_x = gx
+	if demo_still > 20 and demo_detour <= 0:
+		demo_detour = 90
+		demo_side = -demo_side
+	demo_detour -= 1
 	if best == null:
 		h.right = true
 		# allée verticale : une fois entre ses murs, on la remonte jusqu'à la rue du haut
@@ -228,6 +241,9 @@ func _demo_held() -> Dictionary:
 			if r.get("cam", "") == "follow" and gx >= float(r.x0) + ox + 20.0 and gx <= float(r.x1) + ox + 3.0 and gy > float(r.top) + 60.0:
 				h.right = gx < (float(r.x0) + float(r.x1)) * 0.5 + ox
 				h.up = true
+		if demo_detour > 0 and not h.up:
+			h.up = demo_side < 0
+			h.down = demo_side > 0
 		if G.game.ride != null:
 			G.game.ride.bot_help(self, h, null)
 		if G.game.kairos != null:
@@ -262,11 +278,14 @@ func _demo_held() -> Dictionary:
 			5:
 				h.jump = o == 2
 				h.super = o == 20
+	if G.demo_mul > 1.0 and best.kind == "rider":      # la moto fonce : il saute à son approche et frappe en l'air, comme un joueur
+		h.jump = gz <= 0.0 and absf(dx) < 120.0 and f % 2 == 0
+		h.attack = gz > 0.0 and absf(dx) < 80.0 and f % 6 < 2
 	if G.demo_mul > 1.0:            # banc --costaud : il court vers les ennemis et garde ses ULTRA pour les groupes
 		if absf(dx) > 130.0:
 			h.run = true
 		var near := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.hp > 0 and absf(e.gx - gx) < 330.0)
-		if meter >= G.METER_MAX and (near.size() >= 4 or near.any(func(e): return e.is_boss)) and gz <= 0.0 and G.game.ultra_t <= 0:
+		if meter >= G.METER_MAX and (near.size() >= 4 or near.any(func(e): return e.is_boss) or not near.is_empty() and f % 900 < 200) and gz <= 0.0 and G.game.ultra_t <= 0:
 			h["ultra"] = f % 4 < 2
 			h.attack = false
 	if G.game.lift != null:

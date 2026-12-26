@@ -2716,6 +2716,12 @@ func _physics_process(_d: float) -> void:
 	if locked:
 		ty = lock_y
 	cam_y = lerpf(cam_y, ty, 0.12) if lift == null or not lift.riding or absf(ty - cam_y) > 3.0 else ty
+	# tours d'attaque : recomptés, pour qu'un ennemi disparu avec le sien (chute, sortie de scène) n'endorme pas les autres
+	var held := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_token:
+			held += 1
+	G.tokens = G.max_tokens - held
 	G.arena_t = lock_y + 150.0 if locked and lock_alley else -INF
 	G.arena_b = lock_y + G.GAME_H - 8.0 if locked and lock_alley else INF
 	G.arena_l = cam_x
@@ -2799,11 +2805,11 @@ func _physics_process(_d: float) -> void:
 		if G.shots_dir != "" and frame % G.shot_step == 0:
 			get_viewport().get_texture().get_image().save_png("%s/f%05d.png" % [G.shots_dir, frame])
 		if frame % 120 == 0:
-			print("[demo] f=%d x=%d vague=%d ennemis=%d combo=%d meilleur=%d ko=%d pv=%d jauge=%d" % [frame, player.gx, wave_i, get_tree().get_nodes_in_group("enemies").size(), G.combo, G.best_combo, kos, player.hp, player.meter])
+			print("[demo] f=%d x=%d vague=%d ennemis=%d combo=%d meilleur=%d ko=%d pv=%d jauge=%d vies=%d y=%d z=%d etat=%d cam=%d %s" % [frame, player.gx, wave_i, get_tree().get_nodes_in_group("enemies").size(), G.combo, G.best_combo, kos, player.hp, player.meter, player.lives, player.gy, player.gz, player.state, cam_x, get_tree().get_nodes_in_group("enemies").map(func(e): return "%s:%d(%d,%d,%d e%d)" % [e.kind, e.hp, e.gx, e.gy, e.gz, e.state])])
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--stopx=") and player.gx > float(a.substr(8)) and not locked:
 				print("[demo] fin du tronçon f=%d x=%d vague=%d ko=%d" % [frame, player.gx, wave_i, kos])
 				get_tree().quit()
-		if frame >= (40000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
+		if frame >= (70000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
 			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d" % [frame, wave_i, waves.size(), kos, G.best_combo])
 			get_tree().quit()
