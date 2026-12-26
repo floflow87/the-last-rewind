@@ -679,7 +679,7 @@ func _draw_victory() -> void:
 	_str(f_title, Vector2(x0 + 78, 300), _next_world_name(), 9, G.C_NEON, 0)
 	if t > TALLY_END:
 		_button(Vector2(x0, 330), G.btn("ok") if G.pad() >= 0 else "J", "Rejouer le niveau")
-		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Retour au Paladium")
+		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Générique de fin" if G.world_id == G.LAST_WORLD and G.mode == "story" else "Retour au Paladium")
 
 
 ## Carte « Égaré libéré » : le nouveau héros jouable gagné en terminant la Strate pour la première fois.

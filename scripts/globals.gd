@@ -386,6 +386,12 @@ func load_progress() -> void:
 			reels[k] = true
 	if done_worlds.get(LAST_WORLD, false):
 		reels[LAST_WORLD] = true
+	for k in cf.get_section_keys("persos") if cf.has_section("persos") else PackedStringArray():
+		freed[k] = true
+	# sauvegardes d'avant : on déduit les Égarés libérés des Strates finies, ou de la bobine qui prouve que l'histoire l'a été
+	for h in Frontend.HEROES:
+		if h.has("lock") and (done_worlds.get(Frontend.WORLDS[h.lock].id, false) or reels.has(LAST_WORLD)):
+			freed[h.id] = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bank="):              # banc : Éclats en poche (en mémoire seulement)
 			bank = int(a.substr(7))
@@ -420,6 +426,7 @@ const ULTRA_READY := true      # L2 + R2 (clavier L + I), 3 jauges pleines
 const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate)
 var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
+var freed := {}                # Égarés libérés : ils le restent, même après une nouvelle partie
 var reels := {}                # bobines de film retrouvées (id -> true)
 
 
@@ -509,6 +516,10 @@ func mark_world_done(id: String) -> void:
 	var cf := ConfigFile.new()
 	cf.load(SAVE_PATH)
 	cf.set_value("mondes", id, true)
+	for h in Frontend.HEROES:                 # l'Égaré prisonnier de cette Strate est libre pour de bon
+		if h.has("lock") and Frontend.WORLDS[h.lock].id == id:
+			freed[h.id] = true
+			cf.set_value("persos", h.id, true)
 	if id == LAST_WORLD:                      # histoire terminée : la dernière bobine, celle de Marius, se débloque
 		reels[id] = true
 		cf.set_value("bobines", id, true)
@@ -516,7 +527,10 @@ func mark_world_done(id: String) -> void:
 
 
 ## Fin choisie au bout du Cœur : "rembobiner" ou "arreter"
+var last_ending := ""           # pour le dernier mot du générique
+
 func save_ending(k: String) -> void:
+	last_ending = k
 	if game != null and game.player != null and demo:
 		return
 	var cf := ConfigFile.new()
@@ -532,13 +546,15 @@ func world_done(id: String) -> bool:
 	return done_worlds.get(id, false)
 
 
-## Nouvelle partie : efface les Strates terminées, la poche d'Éclats et les améliorations (les films restent)
+## Nouvelle partie : efface les Strates terminées, la poche d'Éclats et les améliorations (les films et les Égarés libérés restent)
 func reset_progress() -> void:
 	done_worlds.clear()
 	bank = 0
 	upgrades.clear()
 	var cf := ConfigFile.new()
 	cf.load(SAVE_PATH)
+	for h in freed:                           # y compris ceux déduits d'une ancienne sauvegarde
+		cf.set_value("persos", h, true)
 	for s in ["mondes", "eclats", "ameliorations"]:
 		if cf.has_section(s):
 			cf.erase_section(s)

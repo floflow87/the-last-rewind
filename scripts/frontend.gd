@@ -2575,7 +2575,7 @@ func _draw_film() -> void:
 
 
 func _hero_locked(h: Dictionary) -> bool:
-	return h.has("lock") and not G.world_done(WORLDS[h.lock].id) and not ("--unlockall" in OS.get_cmdline_user_args())
+	return h.has("lock") and not G.freed.has(h.id) and not ("--unlockall" in OS.get_cmdline_user_args())
 
 
 func _lock_hint(h: Dictionary) -> String:

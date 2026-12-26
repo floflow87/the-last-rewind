@@ -675,6 +675,9 @@ func to_paladium() -> void:
 	G.checkpoint = {}
 	get_tree().paused = false
 	Engine.time_scale = 1.0
+	if victory() and G.world_id == G.LAST_WORLD and G.mode == "story" and not G.demo:      # bout de l'histoire : le générique d'abord
+		get_tree().change_scene_to_file("res://scenes/generique.tscn")
+		return
 	G.skip_splash = true
 	get_tree().change_scene_to_file("res://scenes/boot.tscn")
 
@@ -2669,7 +2672,7 @@ func _physics_process(_d: float) -> void:
 				if not G.demo and G.mode == "story":
 					if not G.world_done(G.world_id):
 						for h in Frontend.HEROES:       # première victoire ici : un Égaré est peut-être libéré
-							if h.has("lock") and Frontend.WORLDS[h.lock].id == G.world_id \
+							if h.has("lock") and not G.freed.has(h.id) and Frontend.WORLDS[h.lock].id == G.world_id \
 									and FileAccess.file_exists("res://assets/characters/%s/%s.json" % [h.id, h.id]):   # pas encore de planches : il attendra
 								freed_hero = h
 					G.mark_world_done(G.world_id)   # la Strate suivante s'allume au Paladium
