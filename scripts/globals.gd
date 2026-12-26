@@ -890,7 +890,7 @@ func audio_step(music: bool, d: int) -> void:
 
 
 # ------------------------------------------------------------------ version : vérifier s'il y a plus récent
-const GAME_VERSION := "0.1.0"
+const GAME_VERSION := "0.2.0"
 const VERSION_URL := "https://play.thelastrewind.com/version.json"
 const DOWNLOAD_URL := "https://www.thelastrewind.com"
 var update_state := ""       # "", "check", "ok", "new", "err"
