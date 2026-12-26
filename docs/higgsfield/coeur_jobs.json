@@ -89,5 +89,11 @@
   "lagertha_call": "5bee33a5-c3ad-47c9-bea8-0a7cb4ff5c00",
   "lagertha_split": "653cccfd-988e-43ce-b596-ae02b137bd98",
   "lagertha_vict": "d4cffa71-cb92-4a4d-9c97-dabbac78e6b9"
+ },
+ "heros_caches": {
+  "marius_a": "2006a893-7c91-4f54-82d6-340c1accbade",
+  "marius_b": "2ce24165-6b92-4384-965c-46b373b0a9ce",
+  "muet_a": "cfd555ac-1112-4bf5-9b1f-736ff0925c98",
+  "muet_b": "f296a67f-8ead-4f65-853f-f0aaf5d16a0b"
  }
 }
