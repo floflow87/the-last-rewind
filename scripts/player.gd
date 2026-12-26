@@ -105,7 +105,7 @@ func _ready() -> void:
 			weapon = "bar"
 			weapon_uses = BAR_USES
 	# planches du héros ; tant que les siennes n'existent pas (vidéos pas encore tournées), on prend celles de Nyssa
-	base = "res://assets/characters/%s/" % hero_id
+	base = G.hero_dir(hero_id)
 	var jp := base + hero_id + ".json"
 	if not FileAccess.file_exists(jp):
 		push_warning("Planches de %s absentes : doublure avec celles de Nyssa" % hero_id)

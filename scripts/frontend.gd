@@ -238,7 +238,7 @@ func _ready() -> void:
 		Audio.music("theme", 0.8)      # accueil et Paladium
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		var keep := a == "--gate" or a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=")
+		var keep := a == "--gate" or a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=") or a.begins_with("--tenue2=")
 		if a.begins_with("--") and not keep:
 			# bancs de test du jeu : on file directement dans la partie
 			set_process(false)
@@ -268,7 +268,7 @@ func _ready() -> void:
 		if h.id != "":
 			if h.art != "":
 				tex_art[h.id] = G.load_texture(h.art)
-			tex_port[h.id] = G.load_texture(h.portrait)
+			tex_port[h.id] = G.load_texture(G.hero_portrait(h.id))
 	for w in WORLDS:
 		if w.has("img"):
 			tex_worlds[w.id] = G.load_texture(w.img)
@@ -297,15 +297,8 @@ func _ready() -> void:
 	slide_cv.draw.connect(_draw_slide)
 	sv.add_child(slide_cv)
 	for h in HEROES:
-		# vidéo d'entrée au choix du héros : la sienne (select_panel), sinon sa vidéo de victoire (Gravel)
-		var jp := "res://assets/characters/%s/select_panel.json" % h.id
-		if not FileAccess.file_exists(jp) and h.id != "nyssa":
-			jp = "res://assets/characters/%s/victory_panel.json" % h.id
-		if h.id != "" and FileAccess.file_exists(jp):
-			var m: Dictionary = G.load_json(jp)
-			m["path"] = "res://assets/characters/%s/%s" % [h.id, m.file]
-			m["tex"] = null      # planche Basis : décodée pendant le logo (voir _process), pas avant le premier écran
-			sel_anim[h.id] = m
+		if h.id != "":
+			_sel_panel(h)
 	intro_snd = AudioStreamPlayer.new()
 	for h in HEROES:
 		var sp := "res://assets/sfx/%s_intro.mp3" % h.id
@@ -601,10 +594,12 @@ func _action(ev: InputEvent) -> String:
 			KEY_BACKSPACE, KEY_I: return "back"
 			KEY_M: return "shop"
 			KEY_F: return "films"
+			KEY_T: return "outfit"
 	elif ev is InputEventJoypadButton and ev.pressed:
 		match ev.button_index:
 			JOY_BUTTON_Y: return "shop"
 			JOY_BUTTON_X: return "films"
+			JOY_BUTTON_BACK: return "outfit"
 			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: return "left"
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: return "right"
 			JOY_BUTTON_DPAD_UP: return "up"
@@ -669,6 +664,8 @@ func _act(a: String) -> void:
 			match a:
 				"shop", "films":
 					_open_booth(a)
+				"outfit":
+					_swap_outfit()
 				"left":
 					hsel = (hsel + HEROES.size() - 1) % HEROES.size()
 				"right":
@@ -1113,6 +1110,36 @@ func _draw_hero_in_room() -> void:
 			feet + Vector2(0, -176), feet + Vector2(14, -160), feet + Vector2(26, -120), feet + Vector2(18, -90), feet + Vector2(22, 0)])
 		draw_colored_polygon(pts, Color(0.03, 0.02, 0.06, 0.85))
 		_str(f_title, feet + Vector2(-40, -80), "?", 56, Color(C_LAV, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80)
+
+
+## Vidéo d'entrée au choix du héros, dans sa tenue : la sienne (select_panel), sinon sa vidéo de victoire
+func _sel_panel(h: Dictionary) -> void:
+	sel_anim.erase(h.id)
+	var dir := G.hero_dir(h.id)
+	var jp := dir + "select_panel.json"
+	if not FileAccess.file_exists(jp) and (h.id != "nyssa" or G.outfit(h.id) == 1):
+		jp = dir + "victory_panel.json"
+	if FileAccess.file_exists(jp):
+		var m: Dictionary = G.load_json(jp)
+		m["path"] = dir + m.file
+		m["tex"] = null      # planche Basis : décodée pendant le logo (voir _process), pas avant le premier écran
+		sel_anim[h.id] = m
+
+
+## Change de tenue l'Égaré affiché : sa vidéo d'entrée, son portrait et sa diapositive suivent
+func _swap_outfit() -> void:
+	var h: Dictionary = HEROES[hsel]
+	if h.id == "" or _hero_locked(h):
+		return
+	if not G.has_outfit(h.id):
+		_toast("%s n'a qu'une tenue pour l'instant." % h.n)
+		return
+	G.swap_outfit(h.id)
+	_sel_panel(h)
+	tex_port[h.id] = G.load_texture(G.hero_portrait(h.id))
+	slide_idle.erase(h.id)
+	intro_t = 0.0
+	sel_n += 1
 
 
 ## Le héros joue sa vidéo d'entrée une fois, puis reste figé sur sa dernière pose (sa garde).
@@ -1641,6 +1668,11 @@ func _draw_heroes_ui(a: float) -> void:
 					var c := C_AMBER if k < s[1] else Color(1, 1, 1, 0.14)
 					_para(82 + k * 15, y - 7, 12, 7, Color(c, a * c.a))
 				y += 10
+			if G.has_outfit(h.id):      # deux pastilles : la tenue portée est pleine
+				_str(f_txt, Vector2(22, y + 4), "TENUE %d" % (G.outfit(h.id) + 1), 7, Color(C_LAV, a))
+				for k in 2:
+					_para(82 + k * 15, y - 3, 12, 7, Color(C_TEAL, a) if k == G.outfit(h.id) else Color(1, 1, 1, 0.14 * a))
+				_hints([["SELECT" if G.pad() >= 0 else "T", "Changer de tenue", "outfit"]], 118, y + 4, a)
 	else:
 		_slant(Vector2(22, yn), "BOBINE VIDE", 13, Color(C_LAV_DIM, a), false)
 		_str(f_txt, Vector2(22, yn + 14), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
@@ -1789,8 +1821,8 @@ func _slide_plain(cv: Node2D, h: Dictionary) -> void:
 	for i in 9:
 		cv.draw_colored_polygon(PackedVector2Array([Vector2(i * 110.0 - 60.0, 0), Vector2(i * 110.0 - 20.0, 0), Vector2(i * 110.0 - 160.0, SLIDE_H), Vector2(i * 110.0 - 200.0, SLIDE_H)]), Color(c, 0.07))
 	if not slide_idle.has(h.id):
-		slide_idle[h.id] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/%s/%s.json" % [h.id, h.id])).anims.idle
-		slide_idle[h.id]["tex"] = G.load_texture("res://assets/characters/%s/%s_idle.png" % [h.id, h.id])     # gardée : sinon libérée avant l'affichage
+		slide_idle[h.id] = JSON.parse_string(FileAccess.get_file_as_string(G.hero_dir(h.id) + h.id + ".json")).anims.idle
+		slide_idle[h.id]["tex"] = G.load_texture(G.hero_dir(h.id) + slide_idle[h.id].file)     # gardée : sinon libérée avant l'affichage
 	var a: Dictionary = slide_idle[h.id]
 	var tx: Texture2D = a.tex
 	var fs := Vector2(a.w, a.h) * float(a.get("res", 1))

@@ -102,8 +102,20 @@
   "gravel": "2d5ba520-4e89-4ae7-94b6-17f1bcd49440",
   "nyssa": "f1b47638-1425-44d9-b047-da584a1c1a9a",
   "wu": "8652f911-e02c-4373-95f7-74f2a7e439dd",
-  "flic": "08866680-b8f8-48b0-b3d6-6df28132ea78",
+  "flic": "b1b0ab55-1930-4201-8e50-249ad82d60b1",
   "meca": "07e189bc-8901-4d69-a0b9-159c807fe6ab",
   "barbare": "deae1e2d-5977-4541-b509-689b353a8958"
+ },
+ "tenues2_anims": {
+  "methode": "tools/tenues_pilote.py -> video_edit (video_references = planche rejouee, image_references = tenue) -> tools/build_tenues.py",
+  "gravel": {
+   "w1": "9d516014-a473-4175-9dcf-da28d749a6f2",
+   "w2": "507eb737-5e2e-49cf-94ad-349113bfd6f8",
+   "w3": "17352d85-5153-41ed-b64b-55917987d78a",
+   "w4": "abac9c30-d9ad-4307-b1f6-f66ade09bf6f",
+   "w5": "167a46ac-583c-48af-bf21-69e1f3e8a314",
+   "portrait": "d4402adf-6aa4-46f0-a175-336e221ce78c",
+   "credits": 164
+  }
  }
 }

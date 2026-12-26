@@ -34,9 +34,9 @@ func _init() -> void:
 	f_num.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
 	f_num.font_weight = 700
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # images HD (avatar, vidéo de victoire) lissées
-	portrait = G.load_texture(G.hero_data().portrait)
+	portrait = G.load_texture(G.hero_portrait())
 	# vidéo de victoire propre au héros (planche détourée), celle de Nyssa par défaut
-	var vdir := "res://assets/characters/%s/" % G.hero
+	var vdir := G.hero_dir(G.hero)
 	if not ResourceLoader.exists(vdir + "victory_panel.json") and not FileAccess.file_exists(vdir + "victory_panel.json"):
 		vdir = "res://assets/characters/nyssa/"
 	vic = G.load_json(vdir + "victory_panel.json")
@@ -288,7 +288,7 @@ func _portrait(id: String) -> Texture2D:
 		return portrait
 	if not _ports.has(id):
 		var hd: Dictionary = G.hero_data(id)
-		_ports[id] = G.load_texture(hd.portrait) if hd.has("portrait") else portrait
+		_ports[id] = G.load_texture(G.hero_portrait(id)) if hd.has("portrait") else portrait
 	return _ports[id]
 
 

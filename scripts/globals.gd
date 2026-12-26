@@ -392,7 +392,12 @@ func load_progress() -> void:
 	for h in Frontend.HEROES:
 		if h.has("lock") and (done_worlds.get(Frontend.WORLDS[h.lock].id, false) or reels.has(LAST_WORLD)):
 			freed[h.id] = true
+	for k in cf.get_section_keys("tenues") if cf.has_section("tenues") else PackedStringArray():
+		outfits[k] = int(cf.get_value("tenues", k, 0))
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tenue2="):            # banc : --tenue2=gravel,flic
+			for h in a.substr(9).split(","):
+				outfits[h] = 1
 		if a.begins_with("--bank="):              # banc : Éclats en poche (en mémoire seulement)
 			bank = int(a.substr(7))
 		elif a.begins_with("--upg="):             # banc : --upg=nyssa:2:barre:jauge
@@ -428,6 +433,40 @@ var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
 var freed := {}                # Égarés libérés : ils le restent, même après une nouvelle partie
 var reels := {}                # bobines de film retrouvées (id -> true)
+
+
+# ------------------------------------------------------------------ tenues : 0 = d'origine, 1 = deuxième costume
+# Les planches de la deuxième tenue vivent dans assets/characters/<id>_t2, avec les mêmes animations et les mêmes durées.
+var outfits := {}              # héros -> 0 / 1
+
+
+func has_outfit(id: String) -> bool:
+	return FileAccess.file_exists("res://assets/characters/%s_t2/%s.json" % [id, id])
+
+
+func outfit(id: String) -> int:
+	return 1 if int(outfits.get(id, 0)) == 1 and has_outfit(id) else 0
+
+
+## Dossier des planches du héros, dans la tenue choisie
+func hero_dir(id: String) -> String:
+	return "res://assets/characters/%s%s/" % [id, "_t2" if outfit(id) == 1 else ""]
+
+
+func hero_portrait(id := "") -> String:
+	var h := hero if id == "" else id
+	var alt := "res://assets/ui/%s_t2_portrait.png" % h
+	return alt if outfit(h) == 1 and ResourceLoader.exists(alt) else str(hero_data(h).portrait)
+
+
+func swap_outfit(id: String) -> void:
+	outfits[id] = 1 - outfit(id)
+	if demo or shots_dir != "":
+		return
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	cf.set_value("tenues", id, outfits[id])
+	cf.save(SAVE_PATH)
 
 
 func upgrade(h: String) -> Dictionary:

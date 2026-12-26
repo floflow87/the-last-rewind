@@ -40,7 +40,7 @@ func _init() -> void:
 	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
 	f_txt.font_weight = 600
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	portrait = G.load_texture(G.hero_data().portrait)
+	portrait = G.load_texture(G.hero_portrait())
 
 
 func _pad() -> bool:

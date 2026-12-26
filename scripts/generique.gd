@@ -45,7 +45,7 @@ func _ready() -> void:
 	shots.append({"kind": "titre", "len": 5.0, "bg": "res://assets/ui/title_bg.png"})
 	for h in Frontend.HEROES:
 		shots.append({"kind": "heros", "len": 4.0, "bg": "res://assets/ui/world_%s.png" % HOME.get(h.id, "neon"),
-			"who": "res://assets/characters/%s/" % h.id, "id": h.id, "anim": "walk", "n": h.n, "s": h.origin})
+			"who": G.hero_dir(h.id), "id": h.id, "anim": "walk", "n": h.n, "s": h.origin})
 	for w in Frontend.WORLDS.size():
 		var wd: Dictionary = Frontend.WORLDS[w]
 		var b: String = BOSSES[wd.id]
