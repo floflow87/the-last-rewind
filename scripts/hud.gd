@@ -585,7 +585,7 @@ func _draw_victory() -> void:
 	var fh: float = vic.h
 	var sc: float = vic.get("height", 318.0) / fh  # planche HD réduite (plus petite si la vidéo source est peu définie)
 	var fx: float = vic.get("feet_x", 0.5)        # position du héros dans la largeur de la planche
-	var dst := Rect2(128 + slide - fw * sc * fx, 356 - fh * sc, fw * sc, fh * sc)
+	var dst := Rect2(128 + slide - fw * sc * fx, 356 - fh * sc * vic.get("feet_y", 1.0), fw * sc, fh * sc)
 	var col: int = vic.cols
 	draw_texture_rect_region(vic_tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(20 + slide, 36)))
