@@ -298,7 +298,7 @@ func _draw_glass() -> void:
 ## Point du drakkar (fractions de son image) dans le monde
 func ship_at(f: Vector2) -> Vector2:
 	var hh := SHIP_W * 436.0 / 748.0
-	return Vector2(gx + dir * (f.x - 0.5) * SHIP_W, gy + 24.0 + sink - _bob() - (1.0 - f.y) * hh)
+	return Vector2(gx + dir * (f.x - 0.5) * SHIP_W, gy + 38.0 + sink - _bob() - (1.0 - f.y) * hh)
 
 
 func _bob() -> float:
@@ -368,7 +368,7 @@ func _draw_ship() -> void:
 	var hh: float = SHIP_W * m.h / m.w
 	var i: int = (t / 4) % int(m.sail) if roar < 0.0 else int(m.sail) + clampi(int(roar * m.roar), 0, int(m.roar) - 1)
 	var tilt := (-0.05 * wave_k + 0.018 * sin(t * 0.09 + 0.8)) * dir
-	var o := Vector2(gx, 24.0 + sink - _bob())
+	var o := Vector2(gx, 38.0 + sink - _bob())
 	draw_set_transform(o, tilt, Vector2(dir, 1))
 	draw_texture_rect_region(img("fx/drakkar"), Rect2(-SHIP_W * 0.5, -hh, SHIP_W, hh), _cell(null, m, i))
 	draw_set_transform(Vector2.ZERO)
