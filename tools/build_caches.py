@@ -7,6 +7,8 @@ import json, os, shutil, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
+import trim_sheets
+from tenues_pilote import sprite
 import build_heroines as H
 from build_gladiators import R
 
@@ -137,6 +139,18 @@ def sepia():
             Image.fromarray(z.astype(np.uint8), "RGBA").save(os.path.join(b, f))
 
 
+def two_arms():
+    """La Bataille de tartes : la vidéo lui donnait un 3e bras (une tarte dans le dos) aux lancers arrière, et des bras fondus entre deux poses.
+    Un seul tour de 12 images, toutes propres : la tarte en main, lancer devant (image 2), lancer derrière (image 7), la tarte en main."""
+    d = os.path.join(H.G.OUT, "muet"); jp = os.path.join(d, "muet.json"); J = json.load(open(jp)); a, c = J["anims"]["super_spin"], J["anims"]["super_charge"]
+    if a["frames"] != 48: return
+    ta, tc = (Image.open(os.path.join(d, x["file"])).convert("RGBA") for x in (a, c)); r = a["res"]; w, h, up = int(a["w"] * r), int((a["h"] + 2) * r), 2 * r      # 2 de plus en haut : le seau
+    T = Image.new("RGBA", (w * 12, h)); off = tuple(int((a["origin"][k] - c["origin"][k]) * r) for k in (0, 1))
+    for i, (n, j) in enumerate([("c", 22), ("a", 2), ("a", 2), ("a", 3), ("a", 4), ("a", 5), ("a", 6), ("a", 44), ("a", 45), ("a", 46), ("a", 47), ("c", 20)]):
+        z = sprite(None, ta, a, j) if n == "a" else sprite(None, tc, c, j); T.paste(z, (i * w, up) if n == "a" else (i * w + off[0], up + off[1]))
+    T.save(os.path.join(d, a["file"])); a["frames"] = 12; a["h"] += 2; a["origin"][1] += 2; a.pop("t"); a.pop("cols", None); json.dump(J, open(jp, "w"), indent=1); trim_sheets.trim(jp.replace(os.sep, "/"))
+
+
 HOME = {"marius": "marius", "marius_t2": "marius", "muet": "muet", "meca": "meca", "meca_t2": "meca"}
 
 
@@ -160,7 +174,7 @@ def one(t, name):
 
 if __name__ == "__main__":
     T = [a for a in sys.argv[1:] if a in HOME]
-    only = [a for a in sys.argv[1:] if a not in HOME and a != "muet_t2"]
+    only = [a for a in sys.argv[1:] if a not in HOME and a not in ("muet_t2", "deux_bras")]
     with ProcessPoolExecutor(4) as pool:
         J = [(t, pool.submit(one, t, n)) for t in T for n in [x for x in conf(t)["anims"] if x != "idle" or not t.startswith("meca")] + ([] if t.startswith("meca") else ["victory"]) if not only or n in only]
         for t in T:
@@ -170,4 +184,5 @@ if __name__ == "__main__":
                 if k == t and j.result()[1]: m["anims"][j.result()[0]] = j.result()[1]
             json.dump(m, open(jp, "w"), indent=1)
     if "muet" in T: grey(only)
+    if "muet" in T or "deux_bras" in sys.argv: two_arms()
     if "muet_t2" in sys.argv: sepia()
