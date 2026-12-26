@@ -1144,6 +1144,8 @@ func _build_level() -> void:
 	for l in meta.layers:
 		var ly := _layer(l[0], meta)
 		bg.add_child(ly)
+		if l[0] == "sky" and G.world_id in Vortex.VEILS:
+			Vortex.veil(ly)              # le rideau d'énergie peint dans le ciel ruisselle
 		parallax.append([ly, float(l[1]), float(l[2]) if l.size() > 2 else 0.0])
 	var gr := _layer("ground", meta)
 	gr.position.y = meta.floor_y
@@ -1156,6 +1158,8 @@ func _build_level() -> void:
 	bg.add_child(st_ly)
 	if FileAccess.file_exists(LVL + "vie.json"):
 		bg.add_child(Vie.make(st_ly, lvl_res))       # engrenages, débris, énergie : le décor peint s'anime
+	if Vortex.LIST.has(G.world_id):
+		bg.add_child(Vortex.make(st_ly, lvl_res))    # portails et cœurs : les tourbillons peints tournent
 	if wdata.has("ride"):
 		# la ville qui défile, entre le ciel et le décor fixe
 		ride = Ride.new()
@@ -1257,7 +1261,7 @@ func _coop_scale() -> void:
 		spawn_queue.append(pool[i % pool.size()])
 
 
-const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail", "regent", "patron"]
+const BOSSES := ["boss", "queen", "captain", "varron", "aurelio", "rail", "regent", "patron", "editor", "marius"]
 const DIVER_LAST := 300          # 5 s : délai avant que les Plongeurs restants sortent d'eux-mêmes
 const DIVER_NEAR := 70.0         # un héros passe à moins de 70 px d'une trappe ouverte : un Plongeur en jaillit
 var diver_wait := 0
@@ -1288,8 +1292,6 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 		x = lock_x + G.GAME_W + 30
 	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
 	e.setup(k)
-	if k in BOSSES:
-		Audio.music("boss01", 2.0)   # fondu de la Strate, puis le thème du boss
 	var n := _coop_n()
 	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0)
 	if hp_k > 1.0:
@@ -1371,6 +1373,8 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 			e.gy = sp.y
 			e.entering = false
 	world.add_child(e)
+	if k in BOSSES and not Entree.start(e):
+		Audio.music("boss01", 2.0)   # déjà dévoilé : fondu de la Strate, puis le thème du boss
 
 
 # ------------------------------------------------------------------ effets
@@ -1604,6 +1608,8 @@ func _apply_cam() -> void:
 	cam.position = Vector2(roundf(cam_x + s.x), roundf(cam_y + s.y))
 	if kairos != null:
 		kairos.frame_cam(cam)
+	if Entree.on():
+		Entree.cur.frame_cam(cam)      # plan serré sur le boss qui se dévoile
 	# parallaxe : chaque couche avance à sa vitesse
 	for l in parallax:
 		l[0].position.x = roundf(cam_x * (1.0 - l[1]))
@@ -2377,8 +2383,9 @@ func alive_players() -> Array:
 	return r if r.size() > 0 else [player]
 
 
-func fx_text(x: float, y: float, z: float, t: String, c: Color, big := false) -> void:
+func fx_text(x: float, y: float, z: float, t: String, c: Color, big := false, size := 19) -> void:
 	var f := _fx("text", x, y, z, 90 if big else 50)
+	f.fs = size
 	f.big = big
 	f.txt = t
 	f.col = c
@@ -2630,7 +2637,9 @@ func _physics_process(_d: float) -> void:
 			lock_y = float(lift.reg.top) - G.FLOOR_TOP
 			if get_tree().get_nodes_in_group("enemies").size() >= 3 + _coop_n() - 1:
 				spawn_timer = maxi(spawn_timer, 12)        # les suivants attendent sur les paliers
-		if spawn_queue.size() > 0:
+		if spawn_queue.size() > 0 and (Entree.on() or ultra_t > 0 and spawn_queue[0] in BOSSES):
+			pass                           # un boss se dévoile, ou attend la fin d'un ULTRA pour le faire
+		elif spawn_queue.size() > 0:
 			spawn_timer -= 1
 			_diver_tick()
 			if spawn_timer <= 0:

@@ -7,6 +7,7 @@ var gz := 0.0
 var life := 10
 var life_max := 10
 var big := false
+var fs := 19                     # taille des grandes annonces
 var txt := ""
 var col := Color.WHITE
 var ang := 0.0
@@ -284,8 +285,8 @@ func _draw() -> void:
 				draw_set_transform(Vector2(0, c.y * 2.0), 0.0, Vector2(1, -1))      # écran renversé : le texte reste lisible
 			if big:
 				# annonce grave (vie perdue) : grande, claire et cernée de noir
-				draw_string_outline(f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, 19, 6, Color(0.05, 0.02, 0.04, a))
-				draw_string(f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, 19, Color(col.lightened(0.25), a))
+				draw_string_outline(f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, 6 if fs > 15 else 4, Color(0.05, 0.02, 0.04, a))
+				draw_string(f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, Color(col.lightened(0.25), a))
 				return
 			draw_string(f, c + Vector2(-129, 1), txt, HORIZONTAL_ALIGNMENT_CENTER, 260, 10, Color(0, 0, 0, a))
 			draw_string(f, c + Vector2(-130, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 260, 10, Color(col, a))

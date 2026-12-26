@@ -43,6 +43,7 @@ var rew_hp := 0
 var gold_t := 0                  # reflet blanc au moment où le temps s'arrête ou repart
 var stop_gap := 260
 var said := false
+var hello_col := GREEN
 var waves: Array = []            # échos détachés : {n, kind ("run"/"drop"), x, y, z, f, t, wait, hits}
 var dial := -1                   # cadran : images écoulées
 var dial_c := Vector2.ZERO
@@ -242,7 +243,7 @@ func tick(p: Fighter) -> bool:
 		return true
 	if not said:
 		said = true
-		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 120, hello, GREEN, true)
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 120, hello, hello_col, true, Entree.FS)
 	if _half():
 		return true
 	stop_gap = maxi(0, stop_gap - 1)

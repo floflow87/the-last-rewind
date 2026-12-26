@@ -285,9 +285,12 @@ func _demo_held() -> Dictionary:
 
 func input_update(freeze: bool) -> void:
 	var h := _held()
-	if G.game != null and G.game.kairos is Coeur and G.game.kairos.talking():      # il écoute : aucune commande, donc aucune marche
+	if Entree.on() or G.game != null and G.game.kairos is Coeur and G.game.kairos.talking():      # il écoute ou regarde : aucune commande, donc aucune marche
 		if h.attack and not prev_held.get("attack", false) and not G.demo and not bot:
-			G.game.kairos.seuil_next = true
+			if Entree.on():
+				Entree.cur.skip = true
+			else:
+				G.game.kairos.seuil_next = true
 		var att: bool = h.attack
 		for k in h:
 			h[k] = false
@@ -1883,7 +1886,7 @@ func _draw() -> void:
 
 ## Pendant un ULTRA tout est figé : le clignotement d'invincibilité resterait bloqué à moitié transparent
 func steady() -> bool:
-	return G.game != null and G.game.ultra_t > 0
+	return G.game != null and G.game.ultra_t > 0 or Entree.on()
 
 
 ## Flamme de propulsion sous une botte : trois couches qui vacillent, halo doux, pointe vers le sol

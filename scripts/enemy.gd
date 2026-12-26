@@ -474,9 +474,19 @@ func setup(vk: String) -> void:
 	gz = HOVER.get(k, 0.0)
 
 
+## Régente, Patron, Monteur, Marius : leur combat est dans un script à part
+func _take_script() -> void:
+	if kind in ["regent", "patron", "patron2", "editor", "marius", "marius2"] and not is_instance_valid(regent) and hp > 0:
+		regent = Regent.attach(self) if kind == "regent" else Monteur.attach_editor(self) if kind == "editor" else Marius.attach_marius(self) if kind.begins_with("marius") else Patron.attach_patron(self)
+
+
 func _physics_process(_d: float) -> void:
 	if G.game != null and G.game.ultra_frozen(self):
 		queue_redraw()     # Ultra : figé jusqu'à l'onde finale
+		return
+	if Entree.on():
+		anim += 1          # un boss se dévoile : personne ne bouge
+		sync_node()
 		return
 	if puppet:
 		_puppet_tick()
@@ -602,8 +612,7 @@ func _physics_process(_d: float) -> void:
 			sync_node()
 			return
 	if kind in ["regent", "patron", "patron2", "editor", "marius", "marius2"]:
-		if not is_instance_valid(regent) and hp > 0:
-			regent = Regent.attach(self) if kind == "regent" else Monteur.attach_editor(self) if kind == "editor" else Marius.attach_marius(self) if kind.begins_with("marius") else Patron.attach_patron(self)
+		_take_script()
 		if hp > 0 and state in [ST.IDLE, ST.WALK] and move == null and is_instance_valid(regent) and regent.tick(p):
 			sync_node()
 			return

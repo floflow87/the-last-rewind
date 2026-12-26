@@ -88,3 +88,9 @@ Devis par héros : 2 images de référence (2) et 18 clips de 4 s (216), soit 21
 ## Décor vivant et boss (dernière passe)
 - `scripts/vie.gd`, `tools/build_coeur_vie.py` : les engrenages peints tournent, les débris flottent, l'énergie court dans les fils, les rideaux ondulent, cheminées, vapeur, projecteurs.
 - Marius : dévoilement (décompte de cinéma en ombre chinoise), plus de vie et moins de répit, appel de sbires à chaque acte, flèches du ciel dessinées par Higgsfield.
+
+## Dévoilement des boss et tourbillons (tous les mondes)
+- `scripts/entree.gd` : la même entrée pour les dix boss (noir, projecteur et décompte 3-2-1, pose, nom, barre qui se remplit, réplique).
+  Couleur, pose et réplique de chacun dans `CAST`. Une fois par partie, attaque = passer. Banc : `--sansintro`.
+- `scripts/vortex.gd` : portail du Pendule, colonnes du réacteur, cœurs d'or et écrans crevés tournent ; ils s'emballent pendant un dévoilement.
+  Le rideau d'énergie peint dans le ciel (Ferrailles, Néon, Kairos) ruisselle.

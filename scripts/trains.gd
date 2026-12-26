@@ -82,7 +82,7 @@ func _warn(tk: Dictionary) -> void:
 
 
 func _physics_process(_d: float) -> void:
-	if G.game == null or G.game.ultra_t > 0 or G.game.rewind_t > 0:
+	if G.game == null or G.game.ultra_t > 0 or G.game.rewind_t > 0 or Entree.on():
 		return
 	for tk in tracks:
 		tk.t -= 1

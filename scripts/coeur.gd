@@ -471,15 +471,8 @@ func _flip_tick() -> void:
 	G.flip = signf(flip) if flip != 0.0 else 1.0
 
 
-## Image retournée autour du milieu de l'écran (appelé par game.gd après la caméra), et plan serré du dévoilement
+## Image retournée autour du milieu de l'écran (appelé par game.gd après la caméra)
 func frame_cam(cam: Camera2D) -> void:
-	var m = Regent.cur
-	if is_instance_valid(m) and m is Marius and m.unveil > 0:
-		var z: float = m.zoom_k()
-		cam.zoom = Vector2(z, z)
-		var f := Vector2(m.e.gx - cam.position.x, 190.0)
-		cam.position += f - f / z
-		return
 	cam.zoom = Vector2(1.0, flip)
 	if flip < 0.0:
 		cam.position.y += G.GAME_H
@@ -550,8 +543,7 @@ func _dream_tick() -> void:
 # ------------------------------------------------------------------ le seuil
 ## Vrai tant que le vieux Marius parle : les héros sont immobiles, attaque = réplique suivante
 func talking() -> bool:
-	var m = Regent.cur
-	return seuil_t >= 0 and seuil_t < SEUIL.size() * SEUIL_T or is_instance_valid(m) and m is Marius and m.unveil > 0
+	return seuil_t >= 0 and seuil_t < SEUIL.size() * SEUIL_T
 
 
 ## Le vieux projectionniste, celui du Paladium, explique qui se bat derrière la porte. On ne passe pas avant la fin ;

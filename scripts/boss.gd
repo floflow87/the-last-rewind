@@ -88,6 +88,10 @@ func _physics_process(d: float) -> void:
 	if G.game != null and G.game.ultra_frozen(self):
 		queue_redraw()
 		return
+	if Entree.on():
+		anim += 1          # un boss se dévoile : personne ne bouge
+		sync_node()
+		return
 	if puppet:
 		super(d)
 		return
