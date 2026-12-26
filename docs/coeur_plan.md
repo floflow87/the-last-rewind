@@ -65,7 +65,7 @@ Avant l'animation : fond des personnages à refaire en couleur unie (le magenta 
 | Animations : Marius et le Pendule | 12 clips | 144 |
 | **Total** | 60 images, 41 clips | **537** |
 
-Option : film de la seconde fin, 20 s en 720p, 140 crédits (2 clips de 10 s). Prévoir environ 10 % de plus pour les reprises.
+Film de la seconde fin : fait (140 crédits), `assets/video/reel_fin.ogv`, joué par `scripts/fin.gd`, bobine 9 « Dimanche ».
 
 # Ensuite : l'ultra de Maître Bu et les deux Égarés manquants
 

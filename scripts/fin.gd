@@ -85,7 +85,7 @@ func _process(dt: float) -> void:
 		vid.volume_db = lerpf(vol0, -60.0, clampf(out_t / FADE, 0.0, 1.0))
 		if out_t >= FADE + 0.1:
 			print("[fin] terminé à %.1f s" % in_t)
-			for p in G.game.players:             # la touche qui passe le film ne donne pas de coup
+			for p in G.game.players if G.game != null else []:             # la touche qui passe le film ne donne pas de coup
 				if is_instance_valid(p):
 					p.prev_held = p._held()
 			queue_free()
