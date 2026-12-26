@@ -92,33 +92,11 @@ void fragment() {
 }"""
 
 ## Le rideau d'énergie de la Déchirure, peint dans le ciel de plusieurs mondes : il ruisselle
-const VEIL := """shader_type canvas_item;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	vec2 w = UV / TEXTURE_PIXEL_SIZE * 0.5;
-	float m = smoothstep(0.22, 0.55, min(c.g, c.b) - c.r);
-	float col = fract(sin(floor(w.x / 9.0) * 12.9898) * 43758.5453);
-	float run = pow(0.5 + 0.5 * sin(w.y * 0.05 - TIME * (2.0 + 2.5 * col) + col * 40.0), 6.0);
-	float wave = pow(0.5 + 0.5 * sin(w.x * 0.012 - TIME * 0.9), 10.0);
-	c.rgb *= 1.0 + m * (0.55 * run + 0.6 * wave - 0.14);
-	c.rgb += vec3(0.05, 0.14, 0.13) * m * (run + wave);
-	COLOR = c;
-}"""
-const VEILS := ["ferrailles", "neon", "kairos"]
-
 static var kick := 0.0           # emballement (0 à 1)
 var l: Array = []
 var ph := 0.0
 var t := 0
 var glow: Node2D
-
-
-static func veil(sky: Node2D) -> void:
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = VEIL
-	for sp in sky.get_children():
-		sp.material = m
 
 
 static func make(street: Node2D, res: float) -> Vortex:

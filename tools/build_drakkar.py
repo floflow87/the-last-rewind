@@ -1,6 +1,6 @@
 """ULTRA de Lagertha et flèches du ciel de Marius : vidéos et images Higgsfield de docs/higgsfield/drakkar -> assets/fx et assets/props.
 
-Usage : python tools/build_drakkar.py   puis   godot --headless --import"""
+Usage : python tools/build_drakkar.py [eau]   puis   godot --headless --import"""
 import json, os, subprocess, tempfile
 import numpy as np
 from PIL import Image, ImageFilter
@@ -43,7 +43,39 @@ def sheet(name, fr, cols, fade=0, **meta):
     print(name, w, h, len(fr), out.size)
 
 
+def sea():
+    """la mer : 20 images qui bouclent (la fin se fond dans le début) et se raboutent de gauche à droite"""
+    n, lap, w = 20, 5, 734
+    fr = [f[158:] for f in video("mer.mp4", range(47, 47 + 2 * (n + lap), 2), 1.15)]
+    out = []
+    for i in range(n):
+        f = fr[i].copy()
+        if i < lap:                           # la boucle : les images d'après la fin se fondent dans le début
+            k = (i + 1) / (lap + 1.0)
+            f = fr[i] * k + fr[n + i] * (1 - k)
+        x = np.linspace(0, 1, 854 - w)[None, :, None]
+        g = f[:, :w].copy()
+        g[:, :854 - w] = f[:, :854 - w] * x + f[:, w:] * (1 - x)
+        y = np.arange(g.shape[0])[:, None]
+        g[..., 3] *= np.clip(0.80 + y / 400.0, 0, 1)      # un peu translucide à la surface
+        out.append(g)
+    h = out[0].shape[0]
+    im = Image.new("RGBA", (w * 4, h * 5))
+    for i, g in enumerate(out):
+        im.paste(Image.fromarray(g.clip(0, 255).astype(np.uint8), "RGBA"), (i % 4 * w, i // 4 * h))
+    im.save(os.path.join(FX, "mer.png"))
+    json.dump({"file": "mer.png", "w": w, "h": h, "cols": 4, "frames": n}, open(os.path.join(FX, "mer.json"), "w"))
+    print("mer", w, h, im.size)
+
+
+def splash():
+    sheet("gerbe", video("gerbe.mp4", [0, 2, 4, 6, 8, 10, 13, 20, 54, 57, 59, 61, 63, 65, 68, 74], 0.9), 4)
+
+
 if __name__ == "__main__":
+    import sys
+    sea(); splash()
+    if "eau" in sys.argv: sys.exit()
     probe = video("ship.mp4", range(6, 48))
     small = [np.asarray(Image.fromarray(f[..., :3].astype(np.uint8)).resize((214, 120))).astype(float) for f in probe]
     p, i = min((np.abs(small[i] - small[i + p]).mean() + np.abs(small[i + 1] - small[i + p + 1]).mean(), p, i) for p in range(14, 34) for i in range(len(small) - p - 1))[1:]

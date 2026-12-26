@@ -15,6 +15,7 @@ const DROP := 128                # elle réapparaît
 const CRASH := 152               # elle percute l'écran
 const GLASS_HOLD := 34           # l'écran fendu, avant qu'il se brise
 const BALL_R := 80.0
+const SEA_K := 0.62              # taille d'un pixel de la mer
 const SEA := 40                  # la mer monte
 const SAIL := 118                # le drakkar traverse, il s'arrête à SEA + SAIL
 const ROAR := 30                 # le dragon se dresse
@@ -45,6 +46,7 @@ var glass_t := -1
 var shards: Array = []
 var wave_x := 0.0
 var wave_k := 0.0                # hauteur de la vague (0..1)
+var jets: Array = []             # gerbes d'écume en cours
 var sea := 0.0                   # niveau de l'eau (0..1)
 var sink := 0.0
 var roar := -1.0                 # -1 il vogue, 0..1 le dragon se dresse
@@ -304,6 +306,9 @@ func _bob() -> float:
 
 
 func _drak_tick() -> void:
+	for s in jets:
+		s.a += 1
+	jets = jets.filter(func(s): return s.a < 48)
 	if G.game == null or G.game.ultra_t <= 0:
 		release()
 		queue_free()
@@ -336,6 +341,11 @@ func _drak_tick() -> void:
 		e.z_index = 42
 		e.queue_redraw()
 	get_meta("front").queue_redraw()
+
+
+## une gerbe d'écume : x (monde), y (sous la surface), largeur
+func jet(x: float, y: float, wide: float, late := 0) -> void:
+	jets.append({"x": x, "y": y, "s": wide, "a": -late})
 
 
 func wash(e: Node2D) -> void:
@@ -379,27 +389,28 @@ func _draw_sea(n: Node2D) -> void:
 		n.draw_set_transform(Vector2.ZERO)
 	if sea <= 0.0:
 		return
-	# l'eau qui couvre la rue : corps translucide, trois lignes de houle, écume
-	var top := lerpf(70.0, -4.0, sea)
-	for r in 5:
-		var y := top + r * 18.0
-		var up := PackedVector2Array()
-		var x := x0
-		while x <= x1:
-			up.append(Vector2(x, y + sin(x * 0.028 + t * 0.10 * dir + r * 2.0) * 3.2 + sin(x * 0.071 - t * 0.07 + r) * 1.6))
-			x += 12.0
-		var poly := up.duplicate()
-		poly.append(Vector2(x1, 170.0))
-		poly.append(Vector2(x0, 170.0))
-		n.draw_colored_polygon(poly, [Color(0.12, 0.50, 0.56, 0.40), Color(0.08, 0.38, 0.48, 0.45), Color(0.06, 0.28, 0.40, 0.5), Color(0.04, 0.20, 0.32, 0.5), Color(0.03, 0.14, 0.25, 0.5)][r])
-		n.draw_polyline(up, Color(0.85, 1.0, 1.0, 0.75 - r * 0.12), 2.0)
-		for q in 9:                                      # paquets d'écume emportés par le courant
-			var fx := x0 + fposmod(q * 83.0 + r * 37.0 + t * dir * (3.0 + r), G.GAME_W + 40.0)
-			n.draw_line(Vector2(fx, y + 7.0), Vector2(fx + 22.0 + (q % 3) * 9.0, y + 7.0), Color(0.9, 1.0, 1.0, 0.35), 1.5)
+	# la mer qui couvre la rue (vidéo Higgsfield) : elle court dans le sens de la vague
+	var q := meta("mer")
+	var w: float = q.w * SEA_K
+	var h: float = q.h * SEA_K
+	var top := lerpf(120.0, -8.0, 1.0 - pow(1.0 - sea, 2.0)) + sin(t * 0.06) * 2.5
+	var i: int = (t / 5) % int(q.frames)
+	for k in 4:
+		n.draw_set_transform(Vector2(x0 + (0.0 if dir > 0 else x1 - x0), top), 0.0, Vector2(dir, 1))
+		n.draw_texture_rect_region(img("fx/mer"), Rect2(fposmod(t * 1.3, w) + (k - 1) * w, 0, w, h), _cell(null, q, i))
+	n.draw_set_transform(Vector2.ZERO)
+	n.draw_rect(Rect2(x0, top + h - 1.0, x1 - x0, 200.0), Color(0.05, 0.18, 0.28))
+	# gerbes d'écume, là où l'eau frappe
+	var gm := meta("gerbe")
+	for s in jets:
+		var f: int = int(s.a) / 3
+		if s.a >= 0 and f < int(gm.frames):
+			var gh: float = s.s * gm.h / gm.w
+			n.draw_texture_rect_region(img("fx/gerbe"), Rect2(s.x - s.s * 0.5, s.y + 12.0 - gh, s.s, gh), _cell(null, gm, f), Color(1, 1, 1, minf(1.0, sea * 1.5)))
 	# pluie et embruns
-	for q in 34:
-		var rx := x0 + fposmod(q * 97.3 - t * dir * 9.0, G.GAME_W + 40.0)
-		var ry := -300.0 + fposmod(q * 61.7 + t * 17.0, 360.0)
+	for r in 34:
+		var rx := x0 + fposmod(r * 97.3 - t * dir * 9.0, G.GAME_W + 40.0)
+		var ry := -300.0 + fposmod(r * 61.7 + t * 17.0, 360.0)
 		n.draw_line(Vector2(rx, ry), Vector2(rx - dir * 7.0, ry + 17.0), Color(0.75, 0.92, 1.0, 0.32 * sea), 1.0)
 
 
@@ -587,12 +598,10 @@ static func _drakkar(g: Node2D, p: Node2D, b: int) -> void:
 	n.wave_k = clampf(c / 18.0, 0.0, 1.0) * lerpf(1.0, 0.3, clampf((c - SAIL * 0.86) / 26.0, 0.0, 1.0))
 	if c < SAIL:
 		G.shake = maxf(G.shake, 5.0)
-		if c % 4 == 0:
-			for i in 3:
-				var sp: Fx = g._fx("smoke", n.wave_x + d * randf_range(90, 200), n.gy + 12.0, randf_range(0, 60), 26)
-				sp.size = randf_range(8.0, 16.0)
-				sp.vel = Vector2(d * randf_range(1.0, 4.0), randf_range(0.5, 3.0))
-				sp.z_index = 45
+		if c % 13 == 4:                                  # l'écume jaillit devant la vague et sous l'étrave
+			n.jet(n.wave_x + d * randf_range(120, 210), randf_range(14, 40), randf_range(150, 230))
+		if c % 17 == 9 and c > 20:
+			n.jet(n.gx + d * 170.0, 44.0, randf_range(170, 210))
 	for e in ts:
 		if e.has_meta("drakkar") and e.get_meta("drakkar") == n.get_instance_id():
 			continue
@@ -600,6 +609,7 @@ static func _drakkar(g: Node2D, p: Node2D, b: int) -> void:
 			e.set_meta("drakkar", n.get_instance_id())
 			g._ultra_mark(e)
 			g.fx_sheet("hit_heavy", e.gx, e.gy + 3, 110.0, d < 0)
+			n.jet(e.gx, e.gy - n.gy + 8.0, 170.0)
 			if not e.is_boss:
 				n.wash(e)
 	# 3. elle bondit à la proue quand elle passe

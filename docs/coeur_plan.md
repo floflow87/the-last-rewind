@@ -93,4 +93,9 @@ Devis par héros : 2 images de référence (2) et 18 clips de 4 s (216), soit 21
 - `scripts/entree.gd` : la même entrée pour les dix boss (noir, projecteur et décompte 3-2-1, pose, nom, barre qui se remplit, réplique).
   Couleur, pose et réplique de chacun dans `CAST`. Une fois par partie, attaque = passer. Banc : `--sansintro`.
 - `scripts/vortex.gd` : portail du Pendule, colonnes du réacteur, cœurs d'or et écrans crevés tournent ; ils s'emballent pendant un dévoilement.
-  Le rideau d'énergie peint dans le ciel (Ferrailles, Néon, Kairos) ruisselle.
+
+## Les fonds respirent (mondes 1 à 7)
+- `scripts/souffle.gd` : nuages qui glissent, rideau d'énergie, fenêtres qui s'éteignent, lampes, feuillages, tentures, reflets ; puis par monde
+  phares et fumées (Bas-Port), circulation et panneaux (Néon), braises et soudeurs (Ferrailles), rames et tubes fatigués (Métro),
+  projecteurs et porte du coffre (Quartier Doré), pétales et oiseaux (Jardins), rampes vertes et serre (Kairos).
+- ULTRA de Lagertha : mer et gerbes d'écume en vidéo Higgsfield (`docs/higgsfield/drakkar/mer.mp4`, `gerbe.mp4`, `tools/build_drakkar.py eau`).

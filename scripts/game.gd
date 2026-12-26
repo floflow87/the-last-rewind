@@ -1141,11 +1141,11 @@ func _build_level() -> void:
 	# décor haute définition : textures en R pixels par unité de jeu, découpées en bandes
 	lvl_res = float(meta.get("res", 1))
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var plans := {}
 	for l in meta.layers:
 		var ly := _layer(l[0], meta)
 		bg.add_child(ly)
-		if l[0] == "sky" and G.world_id in Vortex.VEILS:
-			Vortex.veil(ly)              # le rideau d'énergie peint dans le ciel ruisselle
+		plans[l[0]] = ly
 		parallax.append([ly, float(l[1]), float(l[2]) if l.size() > 2 else 0.0])
 	var gr := _layer("ground", meta)
 	gr.position.y = meta.floor_y
@@ -1177,6 +1177,9 @@ func _build_level() -> void:
 		if host == st_ly:
 			lv.position.y -= st_ly.position.y
 		host.add_child(lv)
+	if G.world_id != "coeur":
+		plans["street"] = st_ly
+		Souffle.make(bg, plans, lvl_res)             # nuages, fenêtres, lampes, feuillages : les fonds peints respirent
 	var amb := Ambient.new()
 	amb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.add_child(amb)
