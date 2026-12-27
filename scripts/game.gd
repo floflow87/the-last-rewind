@@ -373,6 +373,16 @@ func _ready() -> void:
 			[246, "a"], [262, "a"], [276, "da"], [306, "a"], [320, "a"], [334, "da"], [352, "j"], [376, "a"], [390, "a"]]
 		for it in seq:
 			combo_script[it[0]] = it[1]
+	if "--airtest" in OS.get_cmdline_user_args():
+		# banc : les coups aériens, dans le vide : en plein saut, près du sol, plongée, trois à la suite
+		show_help = false
+		posing = true
+		player.gx = 300
+		player.gy = 300
+		wave_i = waves.size()
+		for it in [[10, "j"], [20, "a"], [64, "j"], [88, "a"], [120, "j"], [134, "da"], [190, "j"], [196, "a"], [206, "a"], [216, "a"], [226, "a"]]:
+			combo_script[it[0]] = it[1]
+		bench_len = 300
 	if "--trainingtest" in OS.get_cmdline_user_args():
 		# banc : au dojo, on marche vers les mannequins, combo au sol, super, puis on attend leur retour en place
 		posing = true
@@ -2519,6 +2529,8 @@ func _physics_process(_d: float) -> void:
 		_rewindtest_tick()
 	if "--holetest" in OS.get_cmdline_user_args():
 		_holetest_tick()
+	if "--airtest" in OS.get_cmdline_user_args() and frame == 254:
+		player.move_start("rising")
 	if "--reeltest" in OS.get_cmdline_user_args():
 		_reeltest_tick()
 	if "--coupstest" in OS.get_cmdline_user_args() and is_instance_valid(player):

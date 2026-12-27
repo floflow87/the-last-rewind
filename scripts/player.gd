@@ -29,6 +29,7 @@ var dodge_vy := 0.0
 var anim_name := "idle"
 var anim_t := 0            # images depuis le début de l'animation courante
 var dive_landed := false
+var land_seq: Array = []      # fin d'un coup aérien, jouée au sol si on touche terre avant de l'avoir terminé
 var air_jump_ok := true      # un double saut par envol, débloqué en touchant un ennemi en l'air
 var hit_confirm := false
 var pick_target = null       # objet en train d'être ramassé
@@ -1388,6 +1389,7 @@ func _physics_process(_d: float) -> void:
 				vz = 0.0
 				state = ST.LAND
 				timer = 4
+				land_seq = []
 				G.game.fx_dust(gx, gy)
 
 		ST.ATTACK:
@@ -1451,6 +1453,7 @@ func _physics_process(_d: float) -> void:
 			if timer <= 0:
 				state = ST.IDLE
 				dive_landed = false
+				land_seq = []
 
 		ST.GRAB:
 			_grab_tick()
@@ -1650,7 +1653,8 @@ func _update_attack() -> void:
 			move_start("jab1" if m.weapon == "bar" and weapon == "" else m.next)
 			return
 	# enchaînements aériens
-	if m.air and mframe > m.startup + m.active and gz > 6:
+	var back: int = ceili(m.recovery * Moves.AIR_BACK) if m.name == "air_kick" else 0      # la jambe (ou l'arme) revient d'abord
+	if m.air and mframe > m.startup + m.active + back and gz > 6:
 		if buf.jump > 0 and air_jump_ok and hit_confirm:
 			air_jump()
 			return
@@ -1677,6 +1681,14 @@ func _update_attack() -> void:
 			_dive_impact()
 		state = ST.LAND
 		timer = 6
+		land_seq = []
+		var sq := _air_seq(m)
+		if m.name == "air_kick" and not sq.is_empty():
+			# touché terre en plein coup : il finit quand même son geste avant de se redresser
+			var done := clampf(float(mframe - m.startup - m.active) / m.recovery, 0.0, 1.0)
+			land_seq = sq[2].slice(int(done * sq[2].size()))
+			if not land_seq.is_empty():
+				timer = LAND_TAIL + 6
 		move = null
 		G.game.fx_dust(gx, gy)
 		return
@@ -1706,6 +1718,31 @@ func _once(n: String, t: int) -> Array:
 func _over(n: String, p: float) -> Array:
 	var a: Dictionary = anims[n]
 	return [n, clampi(int(p * a.frames), 0, int(a.frames) - 1)]
+
+
+const LAND_TAIL := 9
+
+
+## Suite de poses d'un coup aérien (vide : la planche se déroule normalement)
+func _air_seq(m: Dictionary) -> Array:
+	var q: Array = Moves.AIR_SEQ.get(hero_id + ":" + m.name, [])
+	if q.is_empty() or not (anims.has("jump") and anims.has("air_attack") and anims.has("launcher")):
+		return []
+	return q
+
+
+## En l'air sans frapper : seulement les images propres de la planche de saut
+func _jump_frame() -> Array:
+	match hero_id:
+		"wu":        # jambes repliées au sommet, il les déplie pour monter et descendre (l'image 0 est un coup de pied)
+			return ["jump", 4 if absf(vz) > 3.4 else 2]
+		"nyssa":     # les premières gardent un reste de lame
+			return ["jump", 5]
+		"gravel":
+			return ["jump", 2 + (anim / 8) % 4]
+		"barbare":   # au-delà, cape et tresse sont coupées en haut de l'image
+			return ["jump", [0, 1, 2, 3, 2, 1][(anim / 4) % 6]]
+	return _loop("jump", anim)
 
 
 ## Choisit l'animation et l'image selon l'état. Les coups sont calés sur leurs phases
@@ -1740,12 +1777,14 @@ func current_frame() -> Array:
 		ST.JUMP:
 			if vault_t > VAULT_UP and vault_t <= VAULT_TOP:
 				return _once("land", 0)
-			return _loop("jump", anim)
+			return _jump_frame()
 		ST.LAND:
 			if dive_landed:
 				var nh: int = anims["superair_hit"].frames
 				return ["superair_hit", clampi(1 + int((1.0 - timer / 34.0) * (nh - 1)), 1, nh - 1)]
-			return _once("land", anim_t)
+			if not land_seq.is_empty() and timer > 6:
+				return land_seq[clampi(int(float(LAND_TAIL + 6 - timer) / LAND_TAIL * land_seq.size()), 0, land_seq.size() - 1)]
+			return _once("land", maxi(0, anim_t - (0 if land_seq.is_empty() else LAND_TAIL)))
 		ST.ATTACK:
 			if move == null:
 				return _loop("idle", anim)
@@ -1758,6 +1797,12 @@ func current_frame() -> Array:
 				return _loop("super_spin", mframe - m.startup - 1)     # la salve part de sa 1re image (1er coup de feu)
 			if m.name == "super_dive":
 				return _loop("superair_dive", mframe)
+			var sq := _air_seq(m)
+			if not sq.is_empty():
+				var ph := 0 if mframe <= m.startup else 1 if mframe <= m.startup + m.active else 2
+				var t0: int = [0, m.startup, m.startup + m.active][ph]
+				var ln: int = [m.startup, 10 if m.spike else m.active, m.recovery][ph]
+				return sq[ph][clampi(int(float(mframe - t0 - 1) / maxi(1, ln) * sq[ph].size()), 0, sq[ph].size() - 1)]
 			# héros sans ses planches (banc) : doublure avec une animation proche de Nyssa
 			var an: String = m.anim if anims.has(m.anim) else STAND_IN.get(m.anim, "atk1")
 			var a: Dictionary = anims[an]
@@ -1894,7 +1939,11 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, body_w * (0.7 + i * 0.16), Color(1.0, 0.1, 0.08, 0.085 * pulse))
 		draw_set_transform(Vector2.ZERO)
 		tint = Color(1.0, 0.82, 0.8).lerp(Color.WHITE, 0.5 - 0.5 * pulse)
-	if ultra_anim != "" and (ultra_rot != 0.0 or ultra_jet > 0.0):
+	if fr.size() > 2:
+		# coup aérien incliné : le corps bascule autour des hanches
+		var hp0 := Vector2(0, -44.0 * k)
+		draw_set_transform_matrix(Transform2D(0.0, Vector2(shake_x, -roundf(gz)) + hp0) * Transform2D(float(fr[2]) * facing, Vector2.ZERO) * Transform2D(0.0, Vector2(facing * k, k), 0.0, -hp0))
+	elif ultra_anim != "" and (ultra_rot != 0.0 or ultra_jet > 0.0):
 		# vol de l'Ultra : le corps pivote autour des hanches, les flammes partent de la plante des pieds
 		var hip := Vector2(0, -44.0 * k)
 		var body := Transform2D(0.0, Vector2(shake_x, -roundf(gz)) + hip) * Transform2D(ultra_rot * facing, Vector2.ZERO) * Transform2D(0.0, Vector2(facing * k, k), 0.0, -hip)

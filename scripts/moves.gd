@@ -38,6 +38,29 @@ static func mv(s: int, a: int, r: int, dmg: int, props: Dictionary) -> Dictionar
 	return m
 
 
+## COUPS AÉRIENS image par image : [préparation, frappe, retour], chaque pose = [planche, image, inclinaison].
+## Le geste est toujours complet : on arme, on tend, on ramène, on se replie.
+const J := "jump"
+const A := "air_attack"
+const L := "launcher"
+const AIR_SEQ := {
+	"wu:air_kick": [[[J, 2], [J, 1], [J, 0]], [[A, 8], [A, 9], [A, 9], [A, 8]], [[J, 0], [J, 1], [J, 2], [J, 3]]],
+	"wu:rising": [[[L, 1], [L, 2], [L, 3]], [[L, 7], [L, 4], [L, 5], [L, 7], [L, 9], [L, 10]], [[L, 10], [L, 11], [J, 0], [J, 1], [J, 2], [J, 3]]],
+	"nyssa:air_kick": [[[A, 0], [A, 1]], [[A, 4], [A, 2], [A, 5], [A, 9]], [[A, 3], [A, 7], [A, 8], [A, 10], [A, 0]]],
+	"gravel:air_kick": [[[J, 2], [A, 5]], [[A, 0], [A, 1], [A, 2], [A, 3]], [[A, 4], [A, 5], [J, 3], [J, 4]]],
+	"gravel:spike": [[[J, 2], [A, 5]], [[A, 1, 0.3], [A, 2, 0.5], [A, 3, 0.5]], [[A, 5, 0.2], [J, 3]]],
+	"meca:air_kick": [[[A, 0], [A, 2], [A, 3]], [[A, 4], [A, 5], [A, 6], [A, 7], [A, 9], [A, 11]], [[A, 12], [A, 13], [A, 14], [J, 0]]],
+	"barbare:air_kick": [[[A, 0], [A, 2], [A, 3]], [[A, 8], [A, 9], [A, 10], [A, 11]], [[A, 12], [A, 13], [A, 14], [A, 15], [J, 0]]],
+	"barbare:spike": [[[A, 0], [A, 2], [A, 3]], [[A, 8], [A, 10], [A, 12]], [[A, 13], [A, 15], [J, 0]]],
+	"marius:air_kick": [[[A, 0], [A, 2], [A, 3]], [[A, 4], [A, 5], [A, 6], [A, 7], [A, 9], [A, 11]], [[A, 12], [A, 12, -0.2], [A, 13, -0.4], [J, 0]]],
+	"muet:air_kick": [[[A, 0], [A, 1], [A, 1, 0.5]], [[A, 4], [A, 6], [A, 8], [A, 10]], [[A, 12], [A, 13, -0.4], [A, 0, 0.35], [J, 0]]],
+}
+
+
+## Part du retour (0 à 1) à jouer avant d'enchaîner un autre coup en l'air
+const AIR_BACK := 0.45
+
+
 static func get_move(n: String, hero := "") -> Dictionary:
 	if _data.is_empty():
 		_build()
@@ -241,8 +264,8 @@ static func _build() -> void:
 			"hitstop": 3, "shake": 2.0, "meter": 8,
 			"hb": [-6, 48, 0, 104], "anim": "launcher", "anim_phases": [3, 12]}),
 		# en l'air : PIEDS DU VENT, rafale de coups de pied qui maintient l'ennemi en l'air
-		"wu:air_kick": mv(3, 12, 8, 2, {
-			"air": true, "multihit": 6, "juggle_vz": 3.0, "launch_vx": 0.5, "launch_vz": 2.0, "air_lift": 0.9,
+		"wu:air_kick": mv(3, 12, 9, 3, {
+			"air": true, "multihit": 6, "juggle_vz": 3.4, "launch_vx": 0.5, "launch_vz": 2.0, "air_lift": 1.2,
 			"hitstun": 22, "meter": 4, "hitstop": 1,
 			"hb": [-4, 48, -10, 46], "anim": "air_attack", "anim_phases": [0, 15]}),
 		# ↓+attaque en l'air : TALON DE LA FOUDRE, coup de hache du talon, l'ennemi rebondit très haut
