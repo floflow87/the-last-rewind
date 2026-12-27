@@ -12,6 +12,7 @@ var cine_t := 0
 var cine_to := Vector2.ZERO
 var lives := 3
 var lives_lost := 0
+var ate := false              # a mangé dans cette Strate (défi « sans rien manger »)
 var spd_mul := 1.0
 
 var anims := {}            # nom -> {tex, frames, w, h, origin, fps, loop}

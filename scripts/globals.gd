@@ -284,7 +284,7 @@ func hero_taken(id: String, except_slot := -1) -> bool:
 ## Premier Égaré jouable encore libre ("" s'il n'y en a plus)
 func free_hero(except_slot := -1) -> String:
 	for id in HEROES:
-		if HEROES[id].ready and not hero_taken(id, except_slot):
+		if HEROES[id].ready and not hero_locked(id) and not hero_taken(id, except_slot):
 			return id
 	return ""
 
@@ -405,10 +405,15 @@ func load_progress() -> void:
 		freed["muet"] = true
 	for k in cf.get_section_keys("tenues") if cf.has_section("tenues") else PackedStringArray():
 		outfits[k] = int(cf.get_value("tenues", k, 0))
+		if outfits[k] == 1:                       # portée avant qu'elles ne se gagnent : elle reste acquise
+			outfits_owned[k] = true
+	for k in cf.get_section_keys("tenues_gagnees") if cf.has_section("tenues_gagnees") else PackedStringArray():
+		outfits_owned[k] = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tenue2="):            # banc : --tenue2=gravel,flic
 			for h in a.substr(9).split(","):
 				outfits[h] = 1
+				outfits_owned[h] = true
 		if a.begins_with("--bank="):              # banc : Éclats en poche (en mémoire seulement)
 			bank = int(a.substr(7))
 		elif a.begins_with("--upg="):             # banc : --upg=nyssa:2:barre:jauge
@@ -456,7 +461,49 @@ func has_outfit(id: String) -> bool:
 
 
 func outfit(id: String) -> int:
-	return 1 if int(outfits.get(id, 0)) == 1 and has_outfit(id) else 0
+	return 1 if int(outfits.get(id, 0)) == 1 and has_outfit(id) and outfit_owned(id) else 0
+
+
+# La deuxième tenue se gagne, une par Strate, en Histoire (coop comprise) :
+#   "loot" : cachée dans un objet à casser, "at" = sa place dans la Strate (il brille de temps en temps)
+#   "defi" : un défi à réussir avec cet Égaré ("vie", "combo", "temps" ou "jeun")
+const DEFI_COMBO := 30               # coups enchaînés
+const DEFI_TIME := 60 * 60 * 9       # images (60 par seconde) : 9 minutes
+const OUTFITS := {
+	"gravel": {"world": "ferrailles", "how": "loot", "at": [5400, 262]},
+	"nyssa": {"world": "jardins", "how": "loot", "at": [5830, -188]},
+	"barbare": {"world": "kairos", "how": "loot", "at": [2560, 340]},
+	"muet": {"world": "coeur", "how": "loot", "at": [8490, 264]},
+	"wu": {"world": "neon", "how": "defi", "defi": "vie", "txt": "Aucune vie perdue, aucun rembobinage"},
+	"flic": {"world": "metro", "how": "defi", "defi": "combo", "txt": "Enchaîne %d coups" % DEFI_COMBO},
+	"meca": {"world": "dore", "how": "defi", "defi": "temps", "txt": "Termine en moins de 9 minutes"},
+	"marius": {"world": "kairos", "how": "defi", "defi": "jeun", "txt": "Termine sans rien manger"},
+}
+var outfits_owned := {}              # héros -> true : elles restent, même après une nouvelle partie
+
+
+func outfit_owned(id: String) -> bool:
+	return outfits_owned.has(id) or not OUTFITS.has(id) or "--unlockall" in OS.get_cmdline_user_args()
+
+
+## Gagne la deuxième tenue de cet Égaré (vrai si on ne l'avait pas encore)
+func win_outfit(id: String) -> bool:
+	if outfits_owned.has(id):
+		return false
+	outfits_owned[id] = true
+	if demo or shots_dir != "":
+		return true
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	cf.set_value("tenues_gagnees", id, true)
+	cf.save(SAVE_PATH)
+	return true
+
+
+## Égaré encore prisonnier de sa Strate, ou caché ?
+func hero_locked(id: String) -> bool:
+	var h := Frontend.card(id)
+	return (h.has("lock") or h.get("secret", false)) and not freed.has(id) and not "--unlockall" in OS.get_cmdline_user_args()
 
 
 ## Dossier des planches du héros, dans la tenue choisie
@@ -477,6 +524,7 @@ func swap_outfit(id: String) -> void:
 	var cf := ConfigFile.new()
 	cf.load(SAVE_PATH)
 	cf.set_value("tenues", id, outfits[id])
+	cf.set_value("tenues_gagnees", id, true)
 	cf.save(SAVE_PATH)
 
 

@@ -102,6 +102,16 @@ func _draw() -> void:
 		draw_shadow(w / 26.0)
 		var sx := sin(wobble * 1.7) * wobble * 0.25
 		draw_texture_rect(tex, Rect2(roundf(-w / 2 + sx), -h, w, h), false)
+		if drop.begins_with("outfit:"):
+			# une tenue est cachée dedans : un bref scintillement, toutes les deux secondes et demie
+			var gt := Engine.get_physics_frames() % 150
+			if gt < 24:
+				var gk := sin(gt / 24.0 * PI)
+				var gc := Vector2(w * 0.18, -h * 0.72)
+				var gr := 7.0 * gk
+				draw_circle(gc, gr * 0.8, Color(1.0, 0.8, 0.4, 0.25 * gk))
+				draw_line(gc - Vector2(gr, 0), gc + Vector2(gr, 0), Color(1, 0.95, 0.8, gk), 1.0)
+				draw_line(gc - Vector2(0, gr), gc + Vector2(0, gr), Color(1, 0.95, 0.8, gk), 1.0)
 		return
 	for pc in pieces:
 		var src: Rect2 = pc.src

@@ -64,8 +64,8 @@ const CARDS := [
 		"art": "", "portrait": "res://assets/ui/meca_portrait.png", "art_h": 206.0, "lock": 4},
 	{"id": "barbare", "n": "LAGERTHA", "origin": "Une ère de magie et d'acier",
 		"style": "Hache à deux mains · brutale · charge tout droit", "stats": [["VITESSE", 2], ["PUISSANCE", 5], ["PORTÉE", 4]],
-		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 230.0, "lock": 5},
-	# Égarés cachés : ils n'apparaissent ici qu'une fois libérés (G.free_secret)
+		"art": "", "portrait": "res://assets/ui/barbare_portrait.png", "art_h": 268.0, "lock": 5},
+	# Égarés cachés : une silhouette sans nom tant qu'ils ne sont pas libérés (G.free_secret)
 	{"id": "marius", "n": "MARIUS KAIROS", "origin": "L'homme qui arrêta le Pendule",
 		"style": "Canne-pendule · longue portée · le temps joue pour lui", "stats": [["VITESSE", 3], ["PUISSANCE", 4], ["PORTÉE", 5]],
 		"art": "", "portrait": "res://assets/ui/marius_portrait.png", "art_h": 212.0, "secret": true},
@@ -73,13 +73,13 @@ const CARDS := [
 		"style": "Tarte, échelle et seau · acrobate · tombe toujours bien", "stats": [["VITESSE", 5], ["PUISSANCE", 2], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/muet_portrait.png", "art_h": 212.0, "secret": true},
 ]
-static var HEROES: Array = CARDS.slice(0, 6)        # ceux que la salle montre en ce moment
+const EMPTY := {"id": "", "n": "BOBINE VIDE", "origin": "", "style": "", "stats": [], "art": "", "portrait": "", "art_h": 200.0}
+static var HEROES: Array = CARDS + [EMPTY]          # trois lignes de trois : les huit Égarés et une bobine vide
 
 
-## Les Égarés cachés libérés entrent dans la liste
+## Les Égarés du générique : les cachés n'y sont que libérés
 static func roster() -> Array:
-	HEROES = CARDS.filter(func(h): return not h.get("secret", false) or G.freed.has(h.id) or "--unlockall" in OS.get_cmdline_user_args())
-	return HEROES
+	return CARDS.filter(func(h): return not h.get("secret", false) or G.freed.has(h.id) or "--unlockall" in OS.get_cmdline_user_args())
 
 
 static func card(id: String) -> Dictionary:
@@ -250,6 +250,9 @@ const FILMS := [
 ]
 
 
+var tex_ombre := {}          # silhouettes des Égarés verrouillés
+
+
 func _ready() -> void:
 	# Web : le navigateur coupe le son tant que le joueur n'a ni cliqué ni appuyé sur une touche.
 	# Sans geste préalable, le logo puis l'écran titre s'affichent quand même, avec « Clique ou appuie
@@ -274,7 +277,6 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	roster()
 	f_title = SystemFont.new()
 	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
 	f_txt = SystemFont.new()
@@ -291,6 +293,8 @@ func _ready() -> void:
 			if h.art != "":
 				tex_art[h.id] = G.load_texture(h.art)
 			tex_port[h.id] = G.load_texture(G.hero_portrait(h.id))
+			if _hero_locked(h):
+				tex_ombre[h.id] = G.load_texture("res://assets/ui/%s_ombre.png" % h.id)
 	for w in WORLDS:
 		if w.has("img"):
 			tex_worlds[w.id] = G.load_texture(w.img)
@@ -484,7 +488,7 @@ func _process(d: float) -> void:
 		intro_t = 0.0
 		intro_snd.stop()
 	if state in ["heroes", "to_worlds"] and sel_anim.has(HEROES[hsel].id):
-		if intro_t == 0.0 and intro_sfx.has(intro_id) and not "--perf" in OS.get_cmdline_user_args():
+		if intro_t == 0.0 and intro_sfx.has(intro_id) and not _hero_locked(HEROES[hsel]) and not "--perf" in OS.get_cmdline_user_args():
 			intro_snd.stream = intro_sfx[intro_id]
 			intro_snd.play()
 		intro_t += d
@@ -692,15 +696,17 @@ func _act(a: String) -> void:
 					hsel = (hsel + HEROES.size() - 1) % HEROES.size()
 				"right":
 					hsel = (hsel + 1) % HEROES.size()
-				"up", "down":
-					hsel = hsel + _cols() if hsel + _cols() < HEROES.size() else hsel % _cols()    # pellicule sur deux lignes
+				"up":
+					hsel = (hsel + HEROES.size() - COLS) % HEROES.size()
+				"down":
+					hsel = (hsel + COLS) % HEROES.size()
 				"back":
 					_open_menu()
 				"ok":
 					if HEROES[hsel].id == "":
 						_toast("Cet Égaré n'est pas encore tombé dans Ashes City.")
 					elif _hero_locked(HEROES[hsel]):
-						_toast("%s est verrouillé. %s pour le libérer." % [HEROES[hsel].n, _lock_hint(HEROES[hsel])])
+						_toast("Verrouillé. %s." % _lock_hint(HEROES[hsel]))
 					elif not _hero_ready(HEROES[hsel].id):
 						_toast("%s est arrivé, mais ses animations sont encore en tournage." % HEROES[hsel].n)
 					elif G.hero_taken(HEROES[hsel].id, 0):
@@ -892,7 +898,7 @@ func _cycle_hero(dev: int, dir: int) -> void:
 			continue
 		var ids: Array = []
 		for h in HEROES:
-			if h.id != "" and _hero_ready(h.id) and not G.hero_taken(h.id, si):
+			if h.id != "" and _hero_ready(h.id) and not _hero_locked(h) and not G.hero_taken(h.id, si):
 				ids.append(h.id)
 		if ids.size() <= 1:
 			_toast("J%d : aucun autre Égaré libre pour l'instant." % (si + 1))
@@ -1156,6 +1162,9 @@ func _swap_outfit() -> void:
 	if not G.has_outfit(h.id):
 		_toast("%s n'a qu'une tenue pour l'instant." % h.n)
 		return
+	if not G.outfit_owned(h.id):
+		_toast("Tenue 2 verrouillée. %s." % " : ".join(_outfit_hint(h.id)))
+		return
 	G.swap_outfit(h.id)
 	_sel_panel(h)
 	tex_port[h.id] = G.load_texture(G.hero_portrait(h.id))
@@ -1186,12 +1195,17 @@ func _draw_sel_anim(h: Dictionary, feet: Vector2) -> void:
 	var fx: float = m.get("feet_x", 0.5)     # position du héros dans la largeur de la planche (le mur est à gauche)
 	var fy: float = m.get("feet_y", 1.0)     # hauteur des pieds dans la planche (marge sous les traînées de balayage)
 	var dst := Rect2(feet.x - fw * sc * fx, feet.y - fh * sc * fy, fw * sc, fh * sc)
-	draw_texture_rect_region(m.tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
+	# Égaré verrouillé : sa silhouette seulement, posée devant une lueur
+	var tint := Color(0.035, 0.02, 0.07) if _hero_locked(h) else Color.WHITE
+	if tint != Color.WHITE:
+		for i in 8:
+			_ell(feet + Vector2(0, -h.art_h * 0.5), 88.0 - i * 9.0, h.art_h * 0.58 - i * 12.0, Color(0.42, 0.3, 0.72, 0.055))
+	draw_texture_rect_region(m.tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh), tint)
 	# fondu vers l'image suivante : la vidéo (12 i/s) paraît aussi fluide qu'à 60 i/s
 	if fi < n - 1:
 		var k: float = ft - float(fi)
 		var nx := fi + 1
-		draw_texture_rect_region(m.tex, dst, Rect2((nx % col) * fw, (nx / col) * fh, fw, fh), Color(1, 1, 1, k))
+		draw_texture_rect_region(m.tex, dst, Rect2((nx % col) * fw, (nx / col) * fh, fw, fh), Color(tint, k))
 
 
 func _vignette(k: float) -> void:
@@ -1313,7 +1327,9 @@ func _draw_title() -> void:
 
 
 # ------------------------------------------------------------------ 1b. menu principal (dessin)
-const MENU_Y := [80.0, 106.0, 127.0, 148.0, 169.0, 190.0, 227.0, 239.0, 251.0]
+const MENU_Y := [92.0, 111.0, 128.0, 145.0, 162.0, 179.0, 208.0, 220.0, 232.0]
+const MENU_ON := 18          # taille de la ligne choisie, puis des autres
+const MENU_OFF := 12
 
 
 func _draw_menu() -> void:
@@ -1354,7 +1370,7 @@ func _draw_menu() -> void:
 		var small: bool = it.get("small", false)
 		var off: bool = _menu_off(it)
 		var on := i == msel
-		var size := (12 if on else 9) if small else (27 if on else 17)
+		var size := (9 if on else 7) if small else (MENU_ON if on else MENU_OFF)
 		var col := C_TXT
 		if off:
 			col = Color(0.62, 0.58, 0.7, 0.42)
@@ -1373,7 +1389,7 @@ func _draw_menu() -> void:
 			_padlock(self, Vector2(x + wn + 9, y - size * 0.4), 0.25, Color(C_LAV_DIM, 0.8))
 			_str(f_txt, Vector2(x + wn + 15, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
 		if not off and msub in ["", "story", "coop", "options"]:
-			var hr := Rect2(0, y - (13 if small else 22), 70 + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 15 if small else 26)
+			var hr := Rect2(0, y - (9 if small else 14), 70 + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 12 if small else 17)
 			var idx := i
 			_hit(hr, func() -> void:
 				if msub != "" and msel == idx:
@@ -1399,41 +1415,41 @@ func _draw_submenu() -> void:
 	var list: Array = SUB[msub]
 	var k := 1.0 - pow(1.0 - clampf(mt / 0.18, 0.0, 1.0), 3.0)
 	var iy: float = MENU_Y[msel]
-	var x0 := 24.0 + f_title.get_string_size(MENU[msel].n, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 34.0 - 16.0 * (1.0 - k)
-	var r := Rect2(x0, iy - 40, 214, 30 + list.size() * 34)
+	var x0 := 24.0 + f_title.get_string_size(MENU[msel].n, HORIZONTAL_ALIGNMENT_LEFT, -1, MENU_ON).x + 34.0 - 16.0 * (1.0 - k)
+	var r := Rect2(x0, iy - 32, 190, 26 + list.size() * 28)
 	# panneau penché, liseré turquoise
 	var sk := 10.0
 	var pts := PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x + sk, r.position.y), Vector2(r.end.x - sk, r.end.y), Vector2(r.position.x - sk, r.end.y)])
 	draw_colored_polygon(pts, Color(0.04, 0.03, 0.09, 0.94 * k))
 	pts.append(pts[0])
 	draw_polyline(pts, Color(C_TEAL, 0.9 * k), 1.2, true)
-	draw_line(Vector2(x0 - 22, iy - 9), Vector2(x0 - 6, iy - 9), Color(C_TEAL, k), 1.2)
+	draw_line(Vector2(x0 - 22, iy - 6), Vector2(x0 - 6, iy - 6), Color(C_TEAL, k), 1.2)
 	_hit(r.grow(10), func() -> void: pass)
 	_spaced(Vector2(r.position.x + 12, r.position.y + 14), {"story": "HISTOIRE", "coop": "COOPÉRATION"}.get(msub, "INSTALLER"), 6, Color(C_TEAL, k), 1.6)
-	var y := r.position.y + 38.0
+	var y := r.position.y + 33.0
 	for i in list.size():
 		var it: Dictionary = list[i]
 		var off := _sub_off(it)
 		var on := i == ssel
 		var xx := r.position.x + 14.0 - (y - r.position.y) * 0.0
 		if on and not off:
-			draw_colored_polygon(PackedVector2Array([Vector2(xx - 6, y - 15), Vector2(r.end.x - 4, y - 15), Vector2(r.end.x - 8, y + 4), Vector2(xx - 10, y + 4)]), Color(C_TEAL, 0.22 * k))
-			draw_rect(Rect2(xx - 9, y - 15, 2, 19), Color(C_TEAL, k))
+			draw_colored_polygon(PackedVector2Array([Vector2(xx - 6, y - 12), Vector2(r.end.x - 4, y - 12), Vector2(r.end.x - 8, y + 3), Vector2(xx - 10, y + 3)]), Color(C_TEAL, 0.22 * k))
+			draw_rect(Rect2(xx - 9, y - 12, 2, 15), Color(C_TEAL, k))
 		var col: Color = Color(0.62, 0.58, 0.7, 0.45 * k) if off else (Color("ffd166", k) if on else Color(C_TXT, k))
 		var si := i
-		_hit(Rect2(xx - 10, y - 16, r.size.x - 14, 32), func() -> void:
+		_hit(Rect2(xx - 10, y - 13, r.size.x - 14, 26), func() -> void:
 			ssel = si
 			_menu_act("ok"),
 			func() -> void:
 				if not _sub_off(list[si]):
 					ssel = si)
-		_slant(Vector2(xx, y), _mlabel(it), 16, col, not off)
+		_slant(Vector2(xx, y), _mlabel(it), 11, col, not off)
 		if it.id == "online":
-			var tx := xx + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10
+			var tx := xx + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
 			_round_rect(Rect2(tx, y - 11, 38, 10), Color(G.C_ECLAT, 0.9 * k), 2)
 			_str(f_txt, Vector2(tx, y - 3.5), "BIENTÔT", 6, Color(C_INK, k), HORIZONTAL_ALIGNMENT_CENTER, 38)
 		_str(f_txt, Vector2(xx + 2, y + 11), _sub_info(it.id), 6, Color(C_LAV, (0.55 if off else 0.9) * k))
-		y += 34.0
+		y += 28.0
 
 
 ## OPTIONS : les mêmes réglages que dans le menu pause, valables ensuite en jeu
@@ -1484,7 +1500,7 @@ func _draw_options() -> void:
 		if i == ssel:
 			draw_rect(row, Color(C_TEAL, 0.18 * k))
 			draw_rect(Rect2(row.position.x, row.position.y, 2, row.size.y), Color(C_TEAL, k))
-		_str(f_txt, Vector2(x0, y), opts[i][0], 8, Color(C_TXT, k))
+		_str(f_txt, Vector2(x0, y), opts[i][0], 7, Color(C_TXT, k))
 		G.draw_opt_value(self, f_txt, x1, y, opts[i], k, C_TEAL, C_TXT, C_LAV)
 		y += 24.0
 	_str(f_txt, Vector2(x0, r.end.y - 8), "Réglages valables aussi en jeu (menu pause)", 6, Color(C_LAV, 0.8 * k))
@@ -1520,7 +1536,7 @@ func _draw_menu_confirm() -> void:
 	var q := "NOUVELLE PARTIE ?" if msub == "confirm_new" else "QUITTER LE JEU ?"
 	var n := _done_count()
 	var d := ("La Strate terminée sera effacée." if n == 1 else "Les %d Strates terminées seront effacées." % n) if msub == "confirm_new" else "À bientôt dans Ashes City."
-	_slant(r.position + Vector2(18, 27), q, 17, C_TXT)
+	_slant(r.position + Vector2(18, 25), q, 12, C_TXT)
 	_str(f_txt, r.position + Vector2(18, 43), d, 7, C_LAV)
 	_hit(Rect2(0, 0, 640, 360), func() -> void: pass)     # la fenêtre bloque les clics derrière
 	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Non", "back"]], r.position.x + 18, r.position.y + 66, 1.0)
@@ -1600,8 +1616,7 @@ func _neon_rect(r: Rect2, c: Color, w: float) -> void:
 
 
 # ------------------------------------------------------------------ 2. choix de l'Égaré (interface)
-func _cols() -> int:
-	return 3 if HEROES.size() <= 6 else 4
+const COLS := 3
 
 
 func _draw_heroes_ui(a: float) -> void:
@@ -1609,30 +1624,30 @@ func _draw_heroes_ui(a: float) -> void:
 	# panneau gauche penché, comme le menu pause
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(250, 0), Vector2(200, 360), Vector2(0, 360)]), Color(0.04, 0.03, 0.09, 0.78 * a))
 	draw_line(Vector2(250, 0), Vector2(200, 360), Color(C_TEAL, 0.8 * a), 1.2)
-	_spaced(Vector2(22, 30), "LE PALADIUM", 7, Color(C_TEAL, a), 2.0)
-	_slant(Vector2(20, 60), "CHOISIS TON", 22, Color(C_TXT, a))
-	_slant(Vector2(20, 84), "ÉGARÉ", 22, Color(C_AMBER, a))
-	# bobines : un cadre de pellicule carré par Égaré, sur deux lignes (sous le titre)
-	var cols := _cols()
-	var cell := 42.0 if cols == 3 else 37.0
-	var gap := 11.0 if cols == 3 else 9.0
+	_spaced(Vector2(22, 29), "LE PALADIUM", 6, Color(C_TEAL, a), 2.0)
+	_slant(Vector2(20, 47), "CHOISIS TON", 13, Color(C_TXT, a))
+	_slant(Vector2(24 + f_title.get_string_size("CHOISIS TON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 47), "ÉGARÉ", 13, Color(C_AMBER, a))
+	# bobines : un cadre de pellicule carré par Égaré, trois lignes de trois (sous le titre)
+	var cols := COLS
+	var cell := 43.0
+	var gap := 10.0
 	var x0 := 22.0
-	var y0 := 100.0
+	var y0 := 60.0
 	for i in HEROES.size():
 		var r := Rect2(x0 + (i % cols) * (cell + gap), y0 + (i / cols) * (cell + gap), cell, cell)
 		var selc := i == hsel
 		draw_rect(r.grow(2), Color(0.02, 0.01, 0.05, 0.9 * a))
-		for k in (5 if cols == 3 else 4):
+		for k in 5:
 			draw_rect(Rect2(r.position.x + 3 + k * 8.2, r.position.y - 1.5, 3.4, 2), Color(C_LAV_DIM, 0.6 * a))
 			draw_rect(Rect2(r.position.x + 3 + k * 8.2, r.end.y - 0.5, 3.4, 2), Color(C_LAV_DIM, 0.6 * a))
 		var inner := r.grow(-2)
 		if _hero_locked(HEROES[i]):
-			# verrouillé : portrait grisé, petit cadenas au milieu, à cheval sur le bord bas
-			draw_texture_rect(tex_port[HEROES[i].id], inner, false, Color(0.32, 0.3, 0.38, a))
-			var lc := Vector2(inner.get_center().x, r.end.y + 1)
-			draw_circle(lc + Vector2(0, -2), 7.5, Color(0.04, 0.03, 0.08, a))
-			draw_arc(lc + Vector2(0, -2), 7.5, 0, TAU, 20, Color(C_LAV_DIM, 0.9 * a), 1.0)
-			_padlock(self, lc + Vector2(0, 0.5), 0.32, Color(C_AMBER if selc else C_LAV, a))
+			# verrouillé : sa silhouette dans l'ombre, un cadenas dans le coin
+			draw_texture_rect(tex_ombre[HEROES[i].id], inner, false, Color(1, 1, 1, a))
+			var lc := inner.end - Vector2(8.5, 8.5)
+			draw_circle(lc, 7.0, Color(0.04, 0.03, 0.08, 0.9 * a))
+			draw_arc(lc, 7.0, 0, TAU, 20, Color(C_AMBER if selc else C_LAV_DIM, 0.9 * a), 1.0)
+			_padlock(self, lc + Vector2(0, 0.5), 0.3, Color(C_AMBER if selc else C_LAV, a))
 		elif HEROES[i].id != "":
 			var ok := _hero_ready(HEROES[i].id)
 			draw_texture_rect(tex_port[HEROES[i].id], inner, false, Color(1, 1, 1, a) if ok else Color(0.55, 0.5, 0.6, a))
@@ -1643,8 +1658,8 @@ func _draw_heroes_ui(a: float) -> void:
 					draw_colored_polygon(PackedVector2Array([Vector2(inner.position.x + k * 6.6 + 1, inner.end.y - 9), Vector2(inner.position.x + k * 6.6 + 4.5, inner.end.y - 9),
 						Vector2(inner.position.x + k * 6.6 + 2, inner.end.y), Vector2(inner.position.x + k * 6.6 - 1.5, inner.end.y)]), Color(C_AMBER, a))
 		else:
-			draw_rect(inner, Color(0.12, 0.09, 0.2, a))
-			_padlock(self, inner.get_center() + Vector2(0, 1), 0.8, Color(C_LAV_DIM, a))
+			draw_rect(inner, Color(0.09, 0.06, 0.16, a))
+			_str(f_title, Vector2(inner.position.x, inner.get_center().y + 7), "?", 18, Color(C_LAV_DIM, 0.8 * a), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
 		if not selc:
 			draw_rect(inner, Color(0.02, 0.01, 0.05, 0.25 * a))     # les autres bobines un peu éteintes
 		# paliers débloqués au comptoir de Marius : 1, 2 ou 3 petits éclats dans le coin haut droit
@@ -1663,7 +1678,7 @@ func _draw_heroes_ui(a: float) -> void:
 					hsel = hi)
 		if selc:
 			# sélection : un simple trait sous la bobine
-			draw_rect(Rect2(r.position.x - 2, r.end.y + 5, r.size.x + 4, 2.5), Color(C_TEAL, a))
+			draw_rect(Rect2(r.position.x - 2, r.end.y + 3.5, r.size.x + 4, 2), Color(C_TEAL, a))
 		# coop : J2…J4 marquent leur Égaré d'un cadre à leur couleur et d'une étiquette
 		for si in range(1, G.slots.size()):
 			if G.slots[si].bot or G.slots[si].hero != HEROES[i].id:
@@ -1675,35 +1690,45 @@ func _draw_heroes_ui(a: float) -> void:
 			draw_rect(tag, Color(pc, a))
 			_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), "J%d" % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
 	# fiche de l'Égaré sélectionné, sous la pellicule
-	var yn := 230.0
+	var yn := 226.0
 	if h.id != "":
-		_slant(Vector2(22, yn), h.n, 13, Color(C_TXT, a), false)
-		_str(f_txt, Vector2(22, yn + 14), h.origin, 7, Color(C_LAV, a))
-		_str(f_txt, Vector2(22, yn + 25), h.style, 7, Color(C_LAV_DIM, a))
+		var hide: bool = _hero_locked(h) and h.get("secret", false)       # Égaré caché : ni nom ni histoire
+		_slant(Vector2(22, yn), "? ? ?" if hide else h.n, 10, Color(C_TXT, a), false)
+		_str(f_txt, Vector2(22, yn + 11), "Personne ne sait qui se cache là" if hide else h.origin, 6, Color(C_LAV, a))
+		if not hide:
+			_str(f_txt, Vector2(22, yn + 20), h.style, 6, Color(C_LAV_DIM, a))
 		if _hero_locked(h):
-			_para(22, yn + 33, 168, 13, Color(0.1, 0.08, 0.18, 0.95 * a))
-			_padlock(self, Vector2(31, yn + 41), 0.3, Color(C_AMBER, a))
-			_str(f_txt, Vector2(40, yn + 43), _lock_hint(h).to_upper(), 7, Color(C_AMBER, a))
+			_para(22, yn + 28, 186, 13, Color(0.1, 0.08, 0.18, 0.95 * a))
+			_padlock(self, Vector2(31, yn + 35), 0.3, Color(C_AMBER, a))
+			_str(f_txt, Vector2(40, yn + 37), _lock_hint(h), 6, Color(C_AMBER, a))
 		elif not _hero_ready(h.id):
 			_para(22, yn + 33, 118, 13, Color(C_AMBER, a))
 			_str(f_txt, Vector2(22, yn + 43), "ANIMATIONS EN TOURNAGE", 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, 118)
 		else:
-			var y := yn + 38
+			var y := yn + 32
 			for s in h.stats:
-				_str(f_txt, Vector2(22, y), s[0], 7, Color(C_LAV, a))
+				_str(f_txt, Vector2(22, y), s[0], 6, Color(C_LAV, a))
 				for k in 5:
 					var c := C_AMBER if k < s[1] else Color(1, 1, 1, 0.14)
-					_para(82 + k * 15, y - 7, 12, 7, Color(c, a * c.a))
-				y += 10
+					_para(82 + k * 15, y - 5.5, 12, 5, Color(c, a * c.a))
+				y += 9
 			if G.has_outfit(h.id):      # deux pastilles : la tenue portée est pleine
-				_str(f_txt, Vector2(22, y + 4), "TENUE %d" % (G.outfit(h.id) + 1), 7, Color(C_LAV, a))
-				for k in 2:
-					_para(82 + k * 15, y - 3, 12, 7, Color(C_TEAL, a) if k == G.outfit(h.id) else Color(1, 1, 1, 0.14 * a))
-				_hints([["SELECT" if G.pad() >= 0 else "T", "Changer de tenue", "outfit"]], 118, y + 4, a)
+				var own: bool = G.outfit_owned(h.id)
+				_str(f_txt, Vector2(22, y + 4), "TENUE %d" % (G.outfit(h.id) + 1), 6, Color(C_LAV, a))
+				for k in (2 if own else 1):
+					_para(82 + k * 15, y - 1.5, 12, 5, Color(C_TEAL, a) if k == G.outfit(h.id) else Color(1, 1, 1, 0.14 * a))
+				if own:
+					_hints([["SELECT" if G.pad() >= 0 else "T", "Changer de tenue", "outfit"]], 118, y + 4, a)
+				else:
+					# à gagner : un cadenas, et ce qu'il faut faire
+					_padlock(self, Vector2(103, y + 0.5), 0.3, Color(C_AMBER, a))
+					var oh := _outfit_hint(h.id)
+					_str(f_txt, Vector2(112, y + 4), oh[0], 6, Color(C_AMBER, a))
+					_str(f_txt, Vector2(22, y + 14), oh[1], 6, Color(C_LAV, a))
 	else:
-		_slant(Vector2(22, yn), "BOBINE VIDE", 13, Color(C_LAV_DIM, a), false)
-		_str(f_txt, Vector2(22, yn + 14), "Aucun Égaré n'est encore arrivé ici.", 7, Color(C_LAV, a))
-		_str(f_txt, Vector2(22, yn + 25), "Une prochaine Secousse en amènera un nouveau.", 7, Color(C_LAV_DIM, a))
+		_slant(Vector2(22, yn), "BOBINE VIDE", 10, Color(C_LAV_DIM, a), false)
+		_str(f_txt, Vector2(22, yn + 11), "Aucun Égaré n'est encore arrivé ici.", 6, Color(C_LAV, a))
+		_str(f_txt, Vector2(22, yn + 20), "Une prochaine Secousse en amènera un nouveau.", 6, Color(C_LAV_DIM, a))
 	_draw_team(22, 333, a)
 	_draw_mates(Vector2(620, 44), a, true)
 	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
@@ -1711,13 +1736,13 @@ func _draw_heroes_ui(a: float) -> void:
 		_hints([[_kshop(), "Comptoir du projectionniste", "shop"], [_kfilms(), "Films", "films"]], 430, 349, a)
 	# poche d'Éclats, en haut à droite
 	_eclat_icon(Vector2(560, 24), 5.0, a)
-	_str(f_title, Vector2(570, 29), "%d ÉCLATS" % G.bank, 11, Color(C_AMBER, a))
+	_str(f_title, Vector2(570, 29), "%d ÉCLATS" % G.bank, 9, Color(C_AMBER, a))
 
 
 # ------------------------------------------------------------------ 3. choix du monde (interface autour de l'écran)
 func _draw_worlds_ui(a: float) -> void:
-	_spaced(Vector2(22, 24), "LE PROJECTEUR", 7, Color(C_TEAL, a), 2.0)
-	_slant(Vector2(20, 50), "CHOISIS TA STRATE", 20, Color(C_TXT, a))
+	_spaced(Vector2(22, 24), "LE PROJECTEUR", 6, Color(C_TEAL, a), 2.0)
+	_slant(Vector2(20, 42), "CHOISIS TA STRATE", 13, Color(C_TXT, a))
 	# l'Égaré choisi, en petit
 	draw_texture_rect(tex_port.get(G.hero, tex_port.nyssa), Rect2(586, 14, 34, 34), false, Color(1, 1, 1, a))
 	draw_rect(Rect2(586, 14, 34, 34), Color(C_TEAL, a), false, 1.0)
@@ -1778,16 +1803,17 @@ func _draw_slide() -> void:
 func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 	if h.id != "" and (_hero_locked(h) or not G.HEROES.has(h.id)):
 		_slide_static(cv)
-		var pt: Texture2D = tex_port[h.id]
+		var hide: bool = _hero_locked(h) and h.get("secret", false)
+		var pt: Texture2D = tex_ombre[h.id] if _hero_locked(h) else tex_port[h.id]
 		var pr := Rect2(SLIDE_W / 2.0 - 110, 70, 220, 220)
-		cv.draw_texture_rect(pt, pr, false, Color(0.3, 0.28, 0.36) if _hero_locked(h) else Color.WHITE)
+		cv.draw_texture_rect(pt, pr, false)
 		cv.draw_rect(pr, Color(C_LAV_DIM, 0.8), false, 3.0)
 		if _hero_locked(h):
 			cv.draw_circle(Vector2(SLIDE_W / 2.0, pr.end.y), 30, Color(0.04, 0.03, 0.08))
 			_padlock(cv, Vector2(SLIDE_W / 2.0, pr.end.y + 4), 1.3, Color(C_AMBER, 0.95))
-		_cstr(cv, f_txt, Vector2(0, 380), h.origin.to_upper(), 22, Color(C_AMBER, 0.95))
-		_cstr(cv, f_title, Vector2(0, 450), h.n, 60, C_TXT)
-		_cstr(cv, f_txt, Vector2(0, 500), _lock_hint(h) if _hero_locked(h) else "Bientôt dans Ashes City", 22, Color(C_LAV, 0.9))
+		_cstr(cv, f_txt, Vector2(0, 380), "ÉGARÉ INCONNU" if hide else h.origin.to_upper(), 20, Color(C_AMBER, 0.95))
+		_cstr(cv, f_title, Vector2(0, 438), "? ? ?" if hide else h.n, 42, C_TXT)
+		_cstr(cv, f_txt, Vector2(0, 482), _lock_hint(h) if _hero_locked(h) else "Bientôt dans Ashes City", 22, Color(C_LAV, 0.9))
 		return
 	if h.id == "":
 		_slide_static(cv)
@@ -1802,7 +1828,7 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 		cv.draw_texture_rect(bt, Rect2(Vector2(-(bz.x - SLIDE_W) * 0.2, 0), bz), false)
 		_band(cv, 400)
 		_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
-		_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+		_cstr(cv, f_title, Vector2(0, 506), h.n, 44, C_TXT)
 		return
 	if h.id == "gravel":
 		_slide_jungle(cv, h)
@@ -1836,7 +1862,7 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 		cv.draw_colored_polygon(pts, dn[1])
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
-	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+	_cstr(cv, f_title, Vector2(0, 506), h.n, 44, C_TXT)
 
 
 ## Égaré sans bannière peinte : ses couleurs, et l'Égaré en pied tiré de sa planche
@@ -1859,7 +1885,7 @@ func _slide_plain(cv: Node2D, h: Dictionary) -> void:
 	cv.draw_texture_rect_region(tx, Rect2(Vector2(SLIDE_W * 0.5 - src.size.x * k * 0.5, 404 - src.size.y * k), src.size * k), src)
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
-	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+	_cstr(cv, f_title, Vector2(0, 506), h.n, 44, C_TXT)
 
 
 ## L'époque du maître Wu : un tournoi clandestin dans un entrepôt de Hong Kong, 1974
@@ -1898,7 +1924,7 @@ func _slide_dojo(cv: Node2D, h: Dictionary) -> void:
 	cv.draw_rect(Rect2(722, 286, 10, 60), Color("e8b04a"))
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE", 22, Color(C_AMBER, 0.95))
-	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+	_cstr(cv, f_title, Vector2(0, 506), h.n, 44, C_TXT)
 
 
 ## L'époque du Sergent Gravel : jungle de 1985, brume chaude, hélicoptère au loin
@@ -1935,7 +1961,7 @@ func _slide_jungle(cv: Node2D, h: Dictionary) -> void:
 			cv.draw_line(tip, tip + Vector2(cos(ang) * 90, sin(ang) * 30 + 30), Color("142812"), 8.0)
 	_band(cv, 400)
 	_cstr(cv, f_txt, Vector2(0, 452), "ÉPOQUE D'ORIGINE · JUNGLE 1985", 22, Color(C_AMBER, 0.95))
-	_cstr(cv, f_title, Vector2(0, 520), h.n, 64, C_TXT)
+	_cstr(cv, f_title, Vector2(0, 506), h.n, 44, C_TXT)
 
 
 func _slide_world(cv: Node2D, i: int) -> void:
@@ -1954,7 +1980,7 @@ func _slide_world(cv: Node2D, i: int) -> void:
 		_padlock(cv, Vector2(SLIDE_W / 2.0, 214), 3.2, Color(C_AMBER, 0.95))
 		_band(cv, 380)
 		_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  VERROUILLÉE" % (i + 1), 22, Color(C_LAV, 0.95))
-		_cstr(cv, f_title, Vector2(0, 502), w.n, 64 if w.n.length() < 16 else 50, Color(0.62, 0.6, 0.66))
+		_cstr(cv, f_title, Vector2(0, 502), w.n, 44 if w.n.length() < 16 else 38, Color(0.62, 0.6, 0.66))
 		_cstr(cv, f_txt, Vector2(0, 540), "Termine %s pour la projeter." % _prev_name(i), 20, Color(C_LAV, 0.9))
 		return
 	if tex_worlds.has(w.id):
@@ -1966,7 +1992,7 @@ func _slide_world(cv: Node2D, i: int) -> void:
 		_slide_palette(cv, w)
 	_band(cv, 380)
 	_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  %s" % [i + 1, w.era], 22, Color(w.pal[0].lerp(C_TXT, 0.3), 1.0))
-	_cstr(cv, f_title, Vector2(0, 502), w.n, 64 if w.n.length() < 16 else 50, C_TXT)
+	_cstr(cv, f_title, Vector2(0, 502), w.n, 44 if w.n.length() < 16 else 38, C_TXT)
 	_cstr(cv, f_txt, Vector2(0, 540), "Faction : " + w.faction, 20, Color(C_LAV, 0.9))
 	if G.world_done(w.id):
 		_stamp(cv, Vector2(600, 80), "TERMINÉE", C_TEAL)
@@ -2191,7 +2217,7 @@ func _booth_frame(title: String, sub: String) -> Rect2:
 	_round_rect(r.grow(1.5), Color(C_AMBER, 0.55), 5)
 	_round_rect(r, Color(0.05, 0.035, 0.1, 0.97), 4)
 	_spaced(Vector2(r.position.x + 16, r.position.y + 18), "LE PALADIUM · GUICHET", 6, C_TEAL, 2.0)
-	_slant(Vector2(r.position.x + 14, r.position.y + 44), title, 22, C_AMBER)
+	_slant(Vector2(r.position.x + 14, r.position.y + 41), title, 14, C_AMBER)
 	_str(f_txt, Vector2(r.position.x + 16, r.position.y + 58), sub, 7, C_LAV)
 	_eclat_icon(Vector2(r.end.x - 70, r.position.y + 16), 4.5)
 	_str(f_title, Vector2(r.end.x - 62, r.position.y + 21), "%d" % G.bank, 11, Color(C_AMBER).lerp(Color.WHITE, buy_flash / 0.6))
@@ -2222,11 +2248,11 @@ func _tree_frame(h: Dictionary) -> Rect2:
 		_draw_hero_still(h, feet)
 	var u := G.upgrade(h.id)
 	_spaced(Vector2(18, 24), "LE PALADIUM · CABINE", 6, C_TEAL, 2.0)
-	_slant(Vector2(16, 50), h.n, 18, C_TXT)
-	_str(f_txt, Vector2(18, 64), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else G.RANKS[u.rang - 1][0].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV)
+	_slant(Vector2(16, 44), h.n, 12, C_TXT)
+	_str(f_txt, Vector2(18, 57), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else G.RANKS[u.rang - 1][0].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV)
 	# le tableau (zone sombre encadrée de laiton dans l'image)
 	var r := Rect2(212, 52, 392, 252)
-	_slant(Vector2(r.position.x + 12, r.position.y + 22), "LE PROJECTIONNISTE", 16, C_AMBER)
+	_slant(Vector2(r.position.x + 12, r.position.y + 20), "LE PROJECTIONNISTE", 11, C_AMBER)
 	_eclat_icon(Vector2(r.end.x - 56, r.position.y + 14), 4.5)
 	_str(f_title, Vector2(r.end.x - 48, r.position.y + 19), "%d" % G.bank, 12, Color(C_AMBER).lerp(Color.WHITE, buy_flash / 0.6))
 	return r
@@ -2636,10 +2662,24 @@ func _draw_film() -> void:
 
 
 func _hero_locked(h: Dictionary) -> bool:
-	return h.has("lock") and not G.freed.has(h.id) and not ("--unlockall" in OS.get_cmdline_user_args())
+	return h.id != "" and G.hero_locked(h.id)
+
+
+## Comment gagner la deuxième tenue : [la Strate, ce qu'il faut y faire]
+func _outfit_hint(id: String) -> Array:
+	var d: Dictionary = G.OUTFITS[id]
+	var i := WORLDS.map(func(w): return w.id).find(d.world)
+	var where: String = "Strate %d" % (i + 1) if not _unlocked(i) else WORLDS[i].n
+	if d.how == "loot":
+		return [where, "Cachée dans un objet à casser qui scintille"]
+	return [where, "Défi : " + d.txt.left(1).to_lower() + d.txt.substr(1)]
 
 
 func _lock_hint(h: Dictionary) -> String:
+	if h.id == "marius":
+		return "Choisis l'autre fin, au bout du Cœur"
+	if h.id == "muet":
+		return "Retrouve les sept bobines cachées"
 	return "Termine la Strate %d · %s" % [h.lock + 1, WORLDS[h.lock].n]
 
 
@@ -2872,6 +2912,43 @@ func _bench() -> void:
 		if _bt > 6.4:
 			get_tree().quit()
 		return
+	if "--frontmenus" in OS.get_cmdline_user_args():
+		# banc : tous les menus, une image chacun ; avec --shots=
+		_bt += get_process_delta_time()
+		var todo := ["menu", "story", "options", "confirm_new"] + range(HEROES.size()) + ["worlds", "worlds_lock", "shop", "films", "quit"]
+		var n := int(_bt / 0.8)
+		var w = todo[mini(n, todo.size() - 1)]
+		if not _done_steps.has(n):
+			_done_steps[n] = true
+			booth = ""
+			zk = 1.0
+			if w is int:
+				_enter("heroes")
+				hsel = w
+			elif w in ["worlds", "worlds_lock"]:
+				_enter("worlds")
+				wsel = 0 if w == "worlds" else WORLDS.size() - 1
+				slide_x = wsel
+			elif w in ["shop", "films"]:
+				_enter("heroes")
+				hsel = 0
+				_open_booth(w)
+			elif w == "quit":
+				get_tree().quit()
+			else:
+				_open_menu()
+				msub = "" if w == "menu" else w
+				msel = 6 if w == "options" else 0
+		if fmod(_bt, 0.8) > 0.6 and not _done_steps.has("s%d" % n):
+			_done_steps["s%d" % n] = true
+			if w is int and w == 3:
+				_act("ok")
+			if w is int and w == 0:
+				_act("outfit")
+		if fmod(_bt, 0.8) > 0.7 and not _done_steps.has("p%d" % n) and G.shots_dir != "":
+			_done_steps["p%d" % n] = true
+			get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [G.shots_dir, n, w])
+		return
 	if "--frontheros" in OS.get_cmdline_user_args():
 		# banc : chaque Égaré à l'écran de choix ; avec --unlockall --shots=
 		_bt += get_process_delta_time()
@@ -2879,7 +2956,7 @@ func _bench() -> void:
 			_enter("heroes")
 			zk = 1.0
 		var n := int(_bt / 1.6)
-		if n >= HEROES.size():
+		if n > HEROES.size():
 			get_tree().quit()
 			return
 		if hsel != n:

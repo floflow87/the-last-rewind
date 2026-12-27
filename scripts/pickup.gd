@@ -16,7 +16,13 @@ var uses := 8                # barre de fer : coups restants
 var placed := false          # posé dans le niveau (pas lâché) : il attend plus loin, hors de l'écran
 
 
+var hero := ""               # tenue : l'Égaré qui la portera
+
+
 func setup(k: String, x: float, y: float) -> void:
+	if k.begins_with("outfit:"):
+		hero = k.trim_prefix("outfit:")
+		k = "outfit"
 	kind = k
 	gx = x
 	gy = clampf(y, G.band(x, y).x + 2, G.band(x, y).y - 2)
@@ -25,9 +31,11 @@ func setup(k: String, x: float, y: float) -> void:
 		vz = randf_range(3.0, 5.0)
 		vx = randf_range(-1.2, 1.2)
 		life = 60 * 12
-	if k == "reel":
+	if k in ["reel", "outfit"]:
 		vz = 4.0
 		vx = randf_range(-0.6, 0.6)
+	if k == "outfit":
+		_tex[k] = G.load_texture("res://assets/ui/%s_t2_portrait.png" % hero)
 	if not _tex.has(k):
 		# images Higgsfield, 3 fois plus détaillées que leur taille à l'écran
 		_tex[k] = G.load_texture("res://assets/props/%s_hd.png" % k)
@@ -49,6 +57,12 @@ func collect(p) -> void:
 		G.game.fx_text(gx, gy, 24, "À voir au Paladium", Color("cbc2f7"))
 		queue_free()
 		return
+	if kind == "outfit":
+		Audio.cue("hero_ok", -1.0, 0.0)
+		G.win_outfit(hero)
+		G.game.outfit_won(hero)
+		queue_free()
+		return
 	if kind == "eclat":
 		Audio.cue("eclat", -2.0, 0.08)
 		G.shards += 1
@@ -60,6 +74,7 @@ func collect(p) -> void:
 		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_ECLAT)
 	else:
 		Audio.cue("food", -1.0)
+		p.ate = true
 		p.hp = mini(p.hp_max, p.hp + HEAL[kind])
 		G.game.fx_text(gx, gy, 30, "+%d" % HEAL[kind], Color(0.4, 1, 0.5))
 	queue_free()
@@ -78,6 +93,10 @@ func _physics_process(_d: float) -> void:
 			vx = 0.0
 	if gz > 0:
 		gx = clampf(gx, G.arena_l + 8, G.arena_r - 8)   # projeté : il retombe dans l'écran
+	elif kind == "outfit":
+		if gx < G.arena_l + 20.0:         # on ne perd pas une tenue : elle suit le bord de l'écran
+			gx = G.arena_l + 20.0
+			gy = clampf(gy, G.band(gx, gy).x + 2, G.band(gx, gy).y - 2)
 	elif not placed:
 		gx = minf(gx, G.arena_r - 8)
 		if gx < G.arena_l - 16:
@@ -108,6 +127,16 @@ func _draw() -> void:
 		draw_texture_rect(rt, Rect2(c - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false)
 		if (t / 6) % 12 == 0:
 			draw_line(c + Vector2(-7, -6), c + Vector2(-3, -6), Color(1, 1, 1, 0.9))
+		return
+	if kind == "outfit":
+		# la tenue sur une vignette de pellicule qui flotte dans un halo ambré
+		var oc := Vector2(0, -20.0 - gz + bob * 1.5)
+		for i in 3:
+			draw_circle(oc, 26.0 - i * 5.0 + sin(t * 0.1) * 1.5, Color(G.C_ECLAT, 0.13))
+		var orr := Rect2(oc - Vector2(13, 13), Vector2(26, 26))
+		draw_rect(orr.grow(2.5), Color("0b0816"))
+		draw_texture_rect(_tex["outfit"], orr, false)
+		draw_rect(orr.grow(1.0), G.C_ECLAT, false, 1.2)
 		return
 	var tex: Texture2D = _tex[kind]
 	var sz := tex.get_size() / (8.0 if kind == "chicken" else 3.0)   # le burger (ex-poulet) est 8 fois plus fin (19 px de large)

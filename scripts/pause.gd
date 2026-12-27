@@ -499,7 +499,7 @@ func _draw_left() -> void:
 	draw_line(Vector2(240, 0), Vector2(180, H), C_TEAL, 3.0)
 	draw_line(Vector2(246, 0), Vector2(186, H), Color(C_TEAL, 0.35), 1.0)
 	# titre + contexte
-	_slant(Vector2(26, 64), "PAUSE", 50, G.C_LUEUR)
+	_slant(Vector2(26, 60), "PAUSE", 32, G.C_LUEUR)
 	var g = G.game
 	var ctx := "LES FERRAILLES · VAGUE %d/%d · %s" % [mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
 	_spaced(Vector2(28, 80), ctx, 5, C_TXT, 0.9)
@@ -567,7 +567,7 @@ func _draw_confirm() -> void:
 	draw_rect(r, Color(0.05, 0.04, 0.09, 0.98))
 	draw_rect(Rect2(r.position.x, r.position.y, 3, r.size.y), G.C_DANGER)
 	draw_rect(r, Color(G.C_DANGER, 0.6), false, 1.0)
-	_slant(r.position + Vector2(18, 27), q, 17, C_TXT)
+	_slant(r.position + Vector2(18, 25), q, 12, C_TXT)
 	_str(f_txt, r.position + Vector2(18, 43), "La partie en cours sera perdue." if confirm_of == "quit" else "La progression de ce niveau sera perdue.", 7, C_LAV)
 	_hit(Rect2(0, 0, G.GAME_W, G.GAME_H), func() -> void: pass)      # la fenêtre bloque les clics derrière
 	_combo_left(r.position + Vector2(18, 64), _ok_key(), "Oui")
@@ -592,7 +592,7 @@ func _draw_panel_head(r: Rect2, over: String, title: String) -> void:
 	draw_rect(pr.grow(1.5), C_TEAL)
 	draw_texture_rect(portrait, pr, false)
 	_spaced(Vector2(pr.end.x + 9, pr.position.y + 9), over, 5, C_TEAL, 1.3)
-	_slant(Vector2(pr.end.x + 9, pr.end.y - 1), title, 19, C_TXT, false)
+	_slant(Vector2(pr.end.x + 9, pr.end.y - 3), title, 13, C_TXT, false)
 
 
 func _draw_moves() -> void:

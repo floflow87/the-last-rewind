@@ -108,6 +108,7 @@ func _draw() -> void:
 			_draw_go(Vector2(gx - 40, 172), true)
 	elif g.go_timer > 0 and not g.finished and (g.go_timer / 15) % 2 == 0:
 		_draw_go(Vector2(G.GAME_W - 128, G.GAME_H / 2.0 - 6))
+	_draw_defis(g)
 	if g.game_over:
 		_draw_game_over()
 	if g.show_help and not (g.pause_menu != null and g.pause_menu.open):
@@ -589,7 +590,7 @@ func _draw_victory() -> void:
 	var col: int = vic.cols
 	draw_texture_rect_region(vic_tex, dst, Rect2((fi % col) * fw, (fi / col) * fh, fw, fh))
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(20 + slide, 36)))
-	_str(f_title, Vector2(6, 0), G.hero_data().name, 22, Color.WHITE, 2)
+	_str(f_title, Vector2(6, 0), G.hero_data().name, 15, Color.WHITE, 2)
 	draw_set_transform(Vector2.ZERO)
 	if t < 12:
 		return
@@ -599,8 +600,8 @@ func _draw_victory() -> void:
 		if Frontend.WORLDS[wi].id == G.world_id:
 			wt = "MONDE %d · %s" % [wi + 1, Frontend.WORLDS[wi].n]
 	_str(f_num, Vector2(345, 28), wt, 7, G.C_STATIQUE, 0)
-	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(300, 64)))
-	_str(f_title, Vector2(8, 0), "ZONE NETTOYÉE !", 34, Color("ffd166"), 2)
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(330, 58)))
+	_str(f_title, Vector2(8, 0), "ZONE NETTOYÉE !", 22, Color("ffd166"), 2)
 	draw_set_transform(Vector2.ZERO)
 	# décompte ligne par ligne, chiffres qui défilent
 	var x0 := 335.0
@@ -673,8 +674,14 @@ func _draw_victory() -> void:
 	if rk[0] == "S":
 		bx = _badge(bx, 268, "RANG S", G.C_STATIQUE)
 	_badge(bx, 268, "+%d ÉCLATS" % G.shards, G.C_ECLAT)
-	if not g.freed_hero.is_empty() and t > tt + 62:
-		_draw_freed(g.freed_hero, t - tt - 62)
+	# cartes gagnées : l'Égaré libéré, puis les nouvelles tenues, l'une après l'autre
+	var won: Array = [] if g.freed_hero.is_empty() else [[g.freed_hero, ""]]
+	for oid in g.outfits_new:
+		won.append([Frontend.card(oid), oid])
+	if not won.is_empty() and t > tt + 62:
+		var wi := (t - tt - 62) / 170
+		var wk := wi % won.size()
+		_draw_freed(won[wk][0], (t - tt - 62) % 170 if won.size() > 1 else t - tt - 62, won[wk][1])
 	draw_string(ThemeDB.fallback_font, Vector2(x0, 300), "Prochaine Strate :", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("cfc3e6"))
 	_str(f_title, Vector2(x0 + 78, 300), _next_world_name(), 9, G.C_NEON, 0)
 	if t > TALLY_END:
@@ -682,9 +689,64 @@ func _draw_victory() -> void:
 		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Générique de fin" if G.world_id == G.LAST_WORLD and G.mode == "story" else "Retour au Paladium")
 
 
+## Défi de tenue : l'annonce au départ, puis un rappel discret en bas à droite ; et le bandeau « tenue gagnée »
+func _draw_defis(g) -> void:
+	if g.ultra_t > 0 or g.super_frame > 0 or g.game_over:
+		return
+	var W := float(G.GAME_W)
+	var y := float(G.GAME_H) - 10.0
+	for f in g.defis:
+		var d: Dictionary = G.OUTFITS[f.hero]
+		var nm: String = Frontend.card(f.hero).n
+		if f.st == "gagne" or (f.st == "rate" and f.t > 240):
+			continue
+		var txt: String = "DÉFI · " + d.txt
+		var col := G.C_ECLAT
+		if f.st == "rate":
+			txt = "DÉFI MANQUÉ · " + d.txt
+			col = G.C_DANGER
+		elif d.defi == "temps":
+			txt += " · reste " + _clock(G.DEFI_TIME - G.time_frames)
+		elif d.defi == "combo":
+			txt += " · record %d" % G.best_combo
+		var w := f_num.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 14.0
+		_para(W - w - 8.0, y - 9.0, w, 12, Color(0.04, 0.03, 0.08, 0.72))
+		_para(W - w - 8.0, y - 9.0, 3, 12, col)
+		_str(f_num, Vector2(W - w, y), txt, 6, C_TXT if f.st == "on" else col, 0)
+		y -= 15.0
+		if f.st == "on" and f.t < 260 and not Entree.on():
+			var a := clampf(f.t / 15.0, 0, 1) * clampf((260 - f.t) / 20.0, 0, 1)
+			_outfit_banner("DÉFI DE TENUE · " + nm, d.txt, _t2_tex(f.hero), a, true)
+	if g.outfit_t > 0 and not g.outfits_new.is_empty() and not Entree.on():
+		var id: String = g.outfits_new[-1]
+		var a2 := clampf((210 - g.outfit_t) / 8.0, 0, 1) * clampf(g.outfit_t / 20.0, 0, 1)
+		_outfit_banner("NOUVELLE TENUE !", "%s · à enfiler au Paladium" % Frontend.card(id).n, _t2_tex(id), a2, false)
+
+
+## Portrait de la deuxième tenue, gardé en mémoire (sinon libéré avant l'affichage)
+func _t2_tex(id: String) -> Texture2D:
+	var k := "res://assets/ui/%s_t2_portrait.png" % id
+	if not _freed_tex.has(k):
+		_freed_tex[k] = load(k)
+	return _freed_tex[k]
+
+
+func _outfit_banner(title: String, sub: String, tx: Texture2D, a: float, hidden: bool) -> void:
+	var w := maxf(f_title.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, f_num.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x) + 62.0
+	var r := Rect2((G.GAME_W - w) * 0.5, 66, w, 38)
+	_para(r.position.x, r.position.y, r.size.x, r.size.y, Color(G.C_NUIT, 0.9 * a))
+	_para(r.position.x, r.position.y, 4, r.size.y, Color(G.C_ECLAT, a))
+	var pr := Rect2(r.position.x + 11, r.position.y + 5, 28, 28)
+	# en jeu pour la gagner : la tenue reste dans l'ombre
+	draw_texture_rect(tx, pr, false, Color(0.5, 0.45, 0.62, a) if hidden else Color(1, 1, 1, a))
+	draw_rect(pr, Color(G.C_ECLAT, a), false, 1.0)
+	_str(f_title, Vector2(pr.end.x + 9, r.position.y + 18), title, 12, Color(G.C_ECLAT, a), 0)
+	_str(f_num, Vector2(pr.end.x + 9, r.position.y + 30), sub, 7, Color(C_TXT, a), 0)
+
+
 ## Carte « Égaré libéré » : le nouveau héros jouable gagné en terminant la Strate pour la première fois.
 ## Elle tombe sous le rang avec un éclair blanc, son portrait sort du gris comme au choix des héros.
-var _freed_tex: Texture2D = null
+var _freed_tex: Dictionary = {}
 
 ## Nom de la Strate qui suit celle qu'on vient de jouer
 func _next_world_name() -> String:
@@ -694,9 +756,10 @@ func _next_world_name() -> String:
 	return Frontend.WORLDS[0].n
 
 
-func _draw_freed(h: Dictionary, t: int) -> void:
-	if _freed_tex == null:
-		_freed_tex = load(h.portrait)
+func _draw_freed(h: Dictionary, t: int, outfit := "") -> void:
+	var fk: String = "res://assets/ui/%s_t2_portrait.png" % outfit if outfit != "" else str(h.portrait)
+	if not _freed_tex.has(fk):
+		_freed_tex[fk] = load(fk)
 	var k := clampf(t / 14.0, 0, 1)
 	var pop := 1.0 + 0.25 * (1.0 - k) * (1.0 - k)
 	var c := Vector2(590, 246)
@@ -713,9 +776,9 @@ func _draw_freed(h: Dictionary, t: int) -> void:
 	_para(r.position.x, r.position.y, r.size.x, r.size.y, Color(G.C_NUIT, 0.94))
 	var pr := Rect2(r.position.x + 12, r.position.y + 14, r.size.x - 24, r.size.x - 24)
 	var gray := clampf((t - 16) / 24.0, 0, 1)        # le portrait passe du grisé verrouillé aux couleurs
-	draw_texture_rect(_freed_tex, pr, false, Color(0.32, 0.3, 0.38).lerp(Color.WHITE, gray))
+	draw_texture_rect(_freed_tex[fk], pr, false, Color(0.32, 0.3, 0.38).lerp(Color.WHITE, gray))
 	draw_rect(pr, G.C_ECLAT, false, 1.5)
-	_str(f_num, Vector2(r.position.x, r.position.y + 10), "ÉGARÉ LIBÉRÉ !", 6, G.C_ECLAT, 0, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_str(f_num, Vector2(r.position.x, r.position.y + 10), "ÉGARÉ LIBÉRÉ !" if outfit == "" else "NOUVELLE TENUE !", 6, G.C_ECLAT, 0, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	_str(f_title, Vector2(r.position.x, r.end.y - 9), h.n, 9, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# éclair à l'arrivée
 	if t < 8:

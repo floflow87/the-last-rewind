@@ -90,6 +90,10 @@ var game_over := false
 var combo_script: Dictionary = {}    # banc de test : image -> touches pressées
 var victory_t := 0                   # images écoulées sur l'écran de victoire
 var freed_hero := {}                 # Égaré libéré par cette Strate (affiché sur l'écran de victoire)
+var outfits_new: Array = []          # deuxièmes tenues gagnées pendant cette partie (cartes de l'écran de victoire)
+var outfit_t := 0                    # bandeau « tenue gagnée » en cours de partie
+var defis: Array = []                # défis de tenue en cours : {hero, p, st: "on" / "rate" / "gagne", t}
+var from_checkpoint := false         # partie reprise en route : les défis sur toute la Strate ne comptent pas
 # REMBOBINAGE : au coup fatal, si on a assez d'Éclats en poche, le temps recule de 5 s (une fois par Strate)
 const REWIND_LEN := 66               # images de l'effet VHS
 var rewind_snaps: Array = []         # une photo du combat toutes les 5 images, les 5 dernières secondes
@@ -192,6 +196,11 @@ func _ready() -> void:
 		var o := Prop.new()
 		# la bobine cachée de la Strate (une seule fois : déjà retrouvée, la caisse est vide)
 		o.setup(pr[2], "" if pr[3] == "reel" and (G.reels.has(G.world_id) or G.mode != "story") else pr[3])
+		for oh in G.OUTFITS:         # une deuxième tenue cachée dans cet objet, tant qu'on ne l'a pas
+			var od: Dictionary = G.OUTFITS[oh]
+			if od.world == G.world_id and od.how == "loot" and G.mode == "story" and not G.outfit_owned(oh) \
+					and int(pr[0]) == od.at[0] and int(pr[1]) == od.at[1]:
+				o.drop = "outfit:" + oh
 		o.gx = pr[0]
 		o.gy = pr[1]
 		world.add_child(o)
@@ -242,6 +251,7 @@ func _ready() -> void:
 	G.init_slots()
 	for i in G.slots.size():
 		spawn_player(i, 110 - i * 14, 300 - 16 + ((i * 22) % 48))
+	_defis_start()
 	Engine.time_scale = 0.25 if G.slow else 1.0   # le ralenti choisi dans Options vaut aussi au lancement
 	player = players[0]
 	if "--rush" in OS.get_cmdline_user_args():
@@ -283,6 +293,7 @@ func _ready() -> void:
 	var starts: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return a.begins_with("--startx=")).map(func(a): return float(a.substr(9)))
 	if starts.is_empty() and G.checkpoint.get("world", "") == G.world_id and G.mode == "story":
 		starts.append(float(G.checkpoint.x))       # long monde : on repart du point de reprise
+		from_checkpoint = true
 	for sx: float in starts:
 		if true:
 			# banc : la partie commence à cette abscisse (vagues déjà passées sautées), ex. --demo --startx=2300 pour l'atelier
@@ -678,6 +689,59 @@ func _ready() -> void:
 			world.add_child(e)
 			e.sync_node()
 			x += 90 if k.begins_with("brute") else 72
+
+
+# ------------------------------------------------------------------ défis des deuxièmes tenues (G.OUTFITS)
+func _defis_start() -> void:
+	if training or G.mode != "story":
+		return
+	for p in players:
+		var d: Dictionary = G.OUTFITS.get(p.hero_id, {})
+		if d.get("how", "") == "defi" and d.world == G.world_id and not G.outfit_owned(p.hero_id) and (not p.bot or G.demo):
+			# reprise en route : seul l'enchaînement se juge encore
+			defis.append({"hero": p.hero_id, "p": p, "st": "rate" if from_checkpoint and d.defi != "combo" else "on", "t": 0})
+
+
+func _defis_tick() -> void:
+	for f in defis:
+		f.t += 1
+		if f.st != "on":
+			continue
+		var lost := false
+		match G.OUTFITS[f.hero].defi:
+			"vie":
+				lost = f.p.lives_lost > 0 or f.p.lives <= 0 or rewind_used
+			"temps":
+				lost = G.time_frames >= G.DEFI_TIME
+			"jeun":
+				lost = f.p.ate
+			"combo":
+				if G.combo >= G.DEFI_COMBO:
+					_defi_won(f)
+		if lost:
+			f.st = "rate"
+			f.t = 0
+
+
+## Fin de la Strate : les défis encore tenus sont gagnés
+func _defis_end() -> void:
+	for f in defis:
+		if f.st == "on" and G.OUTFITS[f.hero].defi != "combo":
+			_defi_won(f)
+
+
+func _defi_won(f: Dictionary) -> void:
+	f.st = "gagne"
+	f.t = 0
+	if G.win_outfit(f.hero):
+		outfit_won(f.hero)
+
+
+## Une deuxième tenue vient d'être trouvée ou gagnée : bandeau tout de suite, carte à l'écran de victoire
+func outfit_won(id: String) -> void:
+	outfits_new.append(id)
+	outfit_t = 210
+	print("[tenue] %s f=%d" % [id, frame])
 
 
 ## Retour au cinéma-refuge (choix de l'Égaré et des Strates), sans repasser par le logo
@@ -2335,6 +2399,46 @@ func _rewind_tick() -> void:
 		fx_text(rewind_by.gx, rewind_by.gy, 86, "-%d ÉCLATS" % G.REWIND_COST, G.C_ECLAT)
 
 
+## Banc --tenuetest : annonce du défi, tenue cachée (objet cassé, tenue ramassée), puis écran de victoire
+func _tenuetest_tick() -> void:
+	if frame == 1:
+		wave_i = waves.size()
+		bench_len = 5000
+		player.bot = false
+		for f in defis:
+			print("[tenuetest] défi %s : %s" % [f.hero, f.st])
+	for pr in get_tree().get_nodes_in_group("props"):
+		if pr.drop.begins_with("outfit:"):
+			if frame == 5:
+				print("[tenuetest] cachée en %d,%d : %s %s" % [pr.gx, pr.gy, pr.kind, pr.drop])
+				player.gx = pr.gx - 40
+				player.gy = pr.gy + 4
+				cam_x = pr.gx - 300
+			if frame == 180:
+				pr._break(1)
+	if frame == 250:
+		for pk in get_tree().get_nodes_in_group("pickups"):
+			if pk.kind == "outfit":
+				print("[tenuetest] au sol en %d,%d z=%d ; joueur %d,%d" % [pk.gx, pk.gy, pk.gz, player.gx, player.gy])
+				pk.collect(player)
+	if frame == 300 and "--rate" in OS.get_cmdline_user_args():
+		player.ate = true
+		player.lives_lost = 1
+		G.time_frames = G.DEFI_TIME
+	if frame == 280 and not "--rate" in OS.get_cmdline_user_args():
+		G.combo = G.DEFI_COMBO
+		G.combo_timer = 60
+	if frame == 380:
+		finished = true
+		_defis_end()
+		victory_t = 300
+		print("[tenuetest] gagnées=%s défis=%s" % [G.outfits_owned.keys(), defis.map(func(f): return f.hero + ":" + f.st)])
+	if G.shots_dir != "" and frame in [60, 175, 235, 300, 330, 560]:
+		get_viewport().get_texture().get_image().save_png("%s/t%03d.png" % [G.shots_dir, frame])
+	if frame == 562:
+		get_tree().quit()
+
+
 ## Banc : une caisse contient la bobine des Ferrailles ; on la casse, la bobine tombe, on la ramasse
 func _reeltest_tick() -> void:
 	if frame == 1:
@@ -2689,6 +2793,7 @@ func _physics_process(_d: float) -> void:
 			G.tokens = G.max_tokens
 			if wave_i >= waves.size():
 				finished = true
+				_defis_end()
 				if not G.demo and G.mode == "story":
 					if not G.world_done(G.world_id):
 						for h in Frontend.HEROES:       # première victoire ici : un Égaré est peut-être libéré
@@ -2747,8 +2852,12 @@ func _physics_process(_d: float) -> void:
 		focus_t += 1
 		if focus_t > 120 or not is_instance_valid(focus):
 			focus = null
+	if "--tenuetest" in OS.get_cmdline_user_args():
+		_tenuetest_tick()
+	outfit_t = maxi(0, outfit_t - 1)
 	if not finished and not game_over:
 		G.time_frames += 1
+		_defis_tick()
 	if victory():
 		victory_t += 1
 		if victory_t == 1:
