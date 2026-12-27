@@ -188,6 +188,33 @@ HALO = {("flic", "super_spin")}
 BAD = {"b2": set(range(11, 19)) | set(range(56, 71)), "w2 run": set(range(95, 98))}
 
 
+def lining(im, leg=128):
+    """Sheira : pas de cape derrière les jambes. La vidéo d'entrée a inventé une doublure bordeaux sombre sous la jupette : on l'ôte, avec son liseré"""
+    a = np.asarray(im).copy(); r, g, b, al = (a[..., k].astype(int) for k in range(4)); H0 = a.shape[0]
+    v = (al > 60) & (r > 34) & (r < 135) & (g < 0.3 * r) & (b > 0.34 * r) & (b < 0.85 * r)
+    v = ndimage.binary_opening(v, iterations=2); lab, m = ndimage.label(v)
+    if not m: return im
+    z = np.bincount(lab.ravel()); z[0] = 0
+    v = np.isin(lab, [k for k in range(1, m + 1) if z[k] > 60])
+    ys = np.where(al > 128)[0]; v &= np.arange(H0)[:, None] > ys.max() - leg      # jamais le voile ni le haut
+    v = ndimage.binary_closing(v, iterations=3) & ndimage.binary_dilation(v, iterations=3) & (r < 150)
+    dark = (np.maximum(np.maximum(r, g), b) < 120) & (g < 90)
+    v = ndimage.binary_propagation(v, mask=v | (ndimage.binary_dilation(v, iterations=3) & (dark | (al < 200))))
+    a[v] = 0
+    lab, m = ndimage.label(a[..., 3] > 60); z = np.bincount(lab.ravel()); z[0] = 0
+    a[(z < 40)[lab] & ndimage.binary_dilation(v, iterations=6)] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+def sand(im):
+    """Sheira, glissade : la poussière translucide a bu le fond vert ; on lui rend son beige"""
+    a = np.asarray(im).astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]; v = a[..., :3].max(-1)
+    k = (np.arange(a.shape[1])[None] < a.shape[1] * 0.42) & (v > 60) & ((g > r * 0.92) | ((b > g * 1.05) & (r > g * 1.02)))
+    k = ndimage.gaussian_filter(ndimage.binary_dilation(ndimage.binary_opening(k, iterations=1), iterations=2).astype(np.float32), 1)[..., None].clip(0, 1); k = np.minimum(1, k * 1.8)
+    a[..., :3] = a[..., :3] * (1 - k) + np.stack([v, v * 0.80, v * 0.64], -1) * k
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
+
+
 def halo(im, hero, n, w, h, cw, ch):
     """dôme électrique : translucide, donc abîmé par le fond vert. On garde le corps de la vidéo et on remet le dôme d'origine autour"""
     a, tex = load(hero, n)
@@ -270,6 +297,16 @@ def one(job):
             pink = np.clip((np.minimum(r, b) - g - 25) / 50, 0, 1) * (r > b * 0.95)
             t = np.dstack([g, r * 0.8, r * 0.78]); a[..., :3] = a[..., :3] * (1 - pink[..., None]) + t * pink[..., None]
             im[i] = Image.fromarray(a.astype(np.uint8), "RGBA")
+    if (hero, n) == ("nyssa", "select"): im = [lining(c) for c in im]
+    if (hero, n) == ("nyssa", "bar_swing2"): im = [lining(c, 150) for c in im]
+    if (hero, n) == ("nyssa", "super_spin"):      # la vidéo a gardé les cheveux violets
+        for i, c in enumerate(im):
+            a = np.asarray(c).astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]; yy, xx = np.indices(r.shape)
+            near = ((xx - r.shape[1] / 2) / (r.shape[1] * 0.17)) ** 2 + ((yy - r.shape[0] * 0.36) / (r.shape[0] * 0.24)) ** 2 < 1
+            k = np.clip((np.minimum(r, b) - g - 12) / 18, 0, 1) * near * (b > r * 0.72) * (r > 42); L = (r + b) * 0.2
+            a[..., :3] = a[..., :3] * (1 - k[..., None]) + np.dstack([L * 0.9, L * 0.95, L * 1.15]) * k[..., None]
+            im[i] = Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
+    if (hero, n) == ("nyssa", "slide"): im = [sand(c) for c in im]
     if hero == "flic" and n in ("victory", "super_charge"):      # reste violet de l'ancien détourage, entre les jambes
         for i, c in enumerate(im):
             q3 = np.asarray(c).copy(); r, g, b = (q3[..., j].astype(int) for j in range(3))

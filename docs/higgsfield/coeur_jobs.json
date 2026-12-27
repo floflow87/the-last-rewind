@@ -217,5 +217,15 @@
   "facade": "76b314ff-242a-4bf9-a813-23d68730ec62",
   "engrenage": "f59e17c3-9db0-429d-8d8d-b47afc67933e",
   "credits_videos": 672
+ },
+ "tenue2_sheira_v2": {
+  "reference": "51166c6c-db56-444d-b906-0658bb76095f",
+  "dos": "cddcdcd6-4689-4990-9206-86fb65cb22c6",
+  "portrait": "47408d5e-776b-4cfc-b4aa-e85823f39246",
+  "n1": "cb0e53fe-1b72-433c-ab3f-d706b1b51e0c",
+  "n2": "95cbb633-ae38-46d5-ae68-1448b950dc95",
+  "n3": "56e7e64f-af76-4d0b-aec7-de969c9c9a53",
+  "n4 (sans cape)": "7f03dfdf-cab7-4239-8439-928ed9a004d1",
+  "suite": "tools/build_tenues.py nyssa ... n1 n2 n3 n4 puis tools/sheira_retouche.py"
  }
 }
