@@ -2932,5 +2932,5 @@ func _physics_process(_d: float) -> void:
 				print("[demo] fin du tronçon f=%d x=%d vague=%d ko=%d" % [frame, player.gx, wave_i, kos])
 				get_tree().quit()
 		if frame >= (70000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
-			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d" % [frame, wave_i, waves.size(), kos, G.best_combo])
+			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d défis=%s" % [frame, wave_i, waves.size(), kos, G.best_combo, defis.map(func(f): return "%s:%s vies perdues %d" % [f.hero, f.st, f.p.lives_lost])])
 			get_tree().quit()
