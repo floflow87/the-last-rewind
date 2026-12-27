@@ -308,6 +308,9 @@ func _ready() -> void:
 						if sx < 2700.0:
 							break
 			cam_x = clampf(sx - G.GAME_W * 0.4, 0, G.level_w - G.GAME_W)
+	for ca in OS.get_cmdline_user_args():
+		if ca.begins_with("--chrono="):      # banc : secondes déjà écoulées dans la Strate (avec --startx)
+			G.time_frames = int(ca.substr(9)) * 60
 	if "--gameover" in OS.get_cmdline_user_args():
 		# banc de test de l'écran de fin de partie
 		show_help = false
@@ -2931,6 +2934,6 @@ func _physics_process(_d: float) -> void:
 			if a.begins_with("--stopx=") and player.gx > float(a.substr(8)) and not locked:
 				print("[demo] fin du tronçon f=%d x=%d vague=%d ko=%d" % [frame, player.gx, wave_i, kos])
 				get_tree().quit()
-		if frame >= (70000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty()):
+		if frame >= (70000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty() and victory_t >= (480 if "--film" in OS.get_cmdline_user_args() else 0)):
 			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d défis=%s" % [frame, wave_i, waves.size(), kos, G.best_combo, defis.map(func(f): return "%s:%s vies perdues %d" % [f.hero, f.st, f.p.lives_lost])])
 			get_tree().quit()
