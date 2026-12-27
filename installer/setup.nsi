@@ -4,7 +4,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.3.1"
+  !define VERSION "0.3.2"
 !endif
 !define APP "The Last Rewind"
 !define EXE "TheLastRewind.exe"
