@@ -14,7 +14,7 @@ const OUT_FADE := 0.8        # fondu au noir final
 
 var player: VideoStreamPlayer
 var overlay: Control
-var f_hud := SystemFont.new()   # même police que le HUD
+var f_hud := Txt.bold()   # même police que le HUD
 var hint_left := HINT_SHOW
 var hint_a := 0.0
 var out_t := -1.0               # >= 0 : fondu au noir en cours
@@ -25,8 +25,6 @@ var bench_i := 0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	f_hud.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_hud.font_weight = 700
 	Audio.stop_music(0.4)
 	var bg := ColorRect.new()
 	bg.color = Color.BLACK
@@ -91,11 +89,11 @@ func _draw_overlay() -> void:
 	var sz := overlay.size
 	if hint_a > 0.0:
 		var fs := 8
-		var w := f_hud.get_string_size(HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := Txt.size(f_hud, HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p := Vector2(sz.x - w - 14, sz.y - 12)
 		var a := hint_a * hint_a * (3.0 - 2.0 * hint_a)   # adouci
-		overlay.draw_string(f_hud, p + Vector2(0, 1), HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.6 * a))
-		overlay.draw_string(f_hud, p, HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9 * a))
+		Txt.draw(overlay, f_hud, p + Vector2(0, 1), HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.6 * a))
+		Txt.draw(overlay, f_hud, p, HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9 * a))
 	if out_t >= 0.0:
 		overlay.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, clampf(out_t / OUT_FADE, 0.0, 1.0)))
 

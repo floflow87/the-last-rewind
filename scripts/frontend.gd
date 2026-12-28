@@ -73,8 +73,8 @@ const CARDS := [
 		"style": "Tarte, échelle et seau · acrobate · tombe toujours bien", "stats": [["VITESSE", 5], ["PUISSANCE", 2], ["PORTÉE", 4]],
 		"art": "", "portrait": "res://assets/ui/muet_portrait.png", "art_h": 212.0, "secret": true},
 ]
-const EMPTY := {"id": "", "n": "BOBINE VIDE", "origin": "", "style": "", "stats": [], "art": "", "portrait": "", "art_h": 200.0}
-static var HEROES: Array = CARDS + [EMPTY]          # trois lignes de trois : les huit Égarés et une bobine vide
+const EMPTY := {"id": "", "n": "AU HASARD", "origin": "", "style": "", "stats": [], "art": "", "portrait": "", "art_h": 200.0}
+static var HEROES: Array = CARDS + [EMPTY]          # trois lignes de trois : les huit Égarés et la case « au hasard »
 
 
 ## Les Égarés du générique : les cachés n'y sont que libérés
@@ -107,15 +107,13 @@ const MENU := [
 	{"id": "coop", "n": "COOP"},
 	{"id": "arcade", "n": "ARCADE", "unlock": true},      # "unlock" : ouvert quand l'histoire est terminée
 	{"id": "rush", "n": "BOSS RUSH", "unlock": true},
-	{"id": "duel", "n": "DUEL", "off": true},
 	{"id": "training", "n": "DOJO"},                      # l'entraînement : mannequins, vie et super illimitées
-	{"id": "extra", "n": "BONUS", "small": true, "off": true},
 	{"id": "options", "n": "OPTIONS", "small": true},
 	{"id": "quit", "n": "QUITTER", "small": true},
 ]
 const SUB := {
 	"story": [{"id": "resume", "n": "REPRENDRE"}, {"id": "new", "n": "NOUVELLE PARTIE"}],
-	"coop": [{"id": "local", "n": "LOCAL"}, {"id": "online", "n": "EN LIGNE", "off": true}],
+	"diff": [{"id": "d0", "n": "FACILE"}, {"id": "d1", "n": "NORMAL"}, {"id": "d2", "n": "DIFFICILE"}, {"id": "d3", "n": "LÉGENDE"}],
 	"install": [{"id": "pwa", "n": "APPLICATION WEB"}, {"id": "setup", "n": "WINDOWS (SETUP.EXE)"}],
 }
 const ITCH_URL := "https://floflow87.itch.io/the-last-rewind"     # page itch.io : installateur Windows (setup.exe)
@@ -146,12 +144,12 @@ var drag_from := -1.0
 var stick_lock := false
 var dust: Array = []
 
-var f_title: SystemFont
-var f_txt: SystemFont
+var f_title: Font
+var f_txt: Font
 var tex_bg: Texture2D
 var tex_logo: Texture2D
 var tex_title: Texture2D
-var f_osd: SystemFont
+var f_osd: Font
 var tex_art: Dictionary = {}
 var tex_port: Dictionary = {}
 var tex_worlds: Dictionary = {}
@@ -262,7 +260,7 @@ func _ready() -> void:
 		Audio.music("theme", 0.8)      # accueil et Paladium
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		var keep := a == "--gate" or a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=") or a.begins_with("--tenue2=")
+		var keep := a == "--gate" or a.begins_with("--shots=") or a.begins_with("--step=") or a.begins_with("--front") or a.begins_with("--lang=") or a == "--gros" or a == "--locmiss" or a.begins_with("--unlock") or a.begins_with("--fakepad") or a.begins_with("--hero") or a.begins_with("--bank=") or a.begins_with("--reels=") or a.begins_with("--upg=") or a.begins_with("--tenue2=")
 		if a.begins_with("--") and not keep:
 			# bancs de test du jeu : on file directement dans la partie
 			set_process(false)
@@ -276,18 +274,16 @@ func _ready() -> void:
 				G.done_worlds[id] = true    # en mémoire seulement (test), rien n'est sauvegardé
 	get_tree().paused = false
 	Engine.time_scale = 1.0
+	G.game = null
+	G.slow = false            # outils du dojo : ils ne sortent pas du dojo
+	G.debug = false
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	f_title = SystemFont.new()
-	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
-	f_txt = SystemFont.new()
-	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_txt.font_weight = 600
+	f_title = Txt.title()
+	f_txt = Txt.body()
 	tex_bg = G.load_texture("res://assets/ui/paladium.png")
 	tex_logo = G.load_texture("res://assets/ui/volta_logo.png")
 	tex_title = G.load_texture("res://assets/ui/title_bg.png")
-	f_osd = SystemFont.new()
-	f_osd.font_names = PackedStringArray(["Consolas", "Lucida Console", "Courier New"])
-	f_osd.font_weight = 700
+	f_osd = Txt.mono()
 	for h in HEROES:
 		if h.id != "":
 			if h.art != "":
@@ -309,7 +305,7 @@ func _ready() -> void:
 	# Marius : images 1024 px réduites une fois au chargement (dessinées en petit, sans scintillement)
 	tex_marius_face = _shrunk("res://assets/ui/marius_avatar.png", 256)
 	tex_marius_full = _shrunk("res://assets/ui/marius_full.png", 400)
-	for id in ["charge", "barre", "dsaut", "jauge", "ultra"]:
+	for id in ["charge", "barre", "dsaut", "rembo", "jauge", "ultra"]:
 		var ip := "res://assets/ui/skills/%s.png" % id
 		if ResourceLoader.exists(ip):
 			tex_skill[id] = _shrunk(ip, 96)
@@ -704,7 +700,7 @@ func _act(a: String) -> void:
 					_open_menu()
 				"ok":
 					if HEROES[hsel].id == "":
-						_toast("Cet Égaré n'est pas encore tombé dans Ashes City.")
+						_random_hero()
 					elif _hero_locked(HEROES[hsel]):
 						_toast("Verrouillé. %s." % _lock_hint(HEROES[hsel]))
 					elif not _hero_ready(HEROES[hsel].id):
@@ -772,7 +768,7 @@ func _done_count() -> int:
 
 
 func _sub_off(it: Dictionary) -> bool:
-	return it.get("off", false) or (it.id == "resume" and _done_count() == 0) or (it.id == "pwa" and not install_ready)
+	return it.get("off", false) or (it.id == "d3" and G.diff_max() < 3) or (it.id == "resume" and _done_count() == 0) or (it.id == "pwa" and not install_ready)
 
 
 func _step(list: Array, i: int, dir: int, off: Callable) -> int:
@@ -793,8 +789,7 @@ func _menu_act(a: String) -> void:
 				G.reset_progress()
 				wsel = 0
 				slide_x = 0.0
-				_to_paladium(false)
-				G.intro_pending = true
+				_ask_diff()
 			"back":
 				msub = "story" if msub == "confirm_new" else ""
 				mt = 1.0
@@ -822,8 +817,7 @@ func _menu_act(a: String) -> void:
 			"ok":
 				var it: Dictionary = list[ssel]
 				if _sub_off(it):
-					_toast({"online": "Le jeu en ligne arrive bientôt. En attendant : coop locale, jusqu'à 4 joueurs.",
-						"pwa": "Ce navigateur ne propose pas l'application web (essaie Chrome ou Edge), ou elle est déjà installée."}.get(it.id, "Aucune partie à reprendre."))
+					_toast({"pwa": "Ce navigateur ne propose pas l'application web (essaie Chrome ou Edge), ou elle est déjà installée."}.get(it.id, "Aucune partie à reprendre."))
 				elif it.id == "pwa":
 					_install()
 					msub = ""
@@ -837,10 +831,13 @@ func _menu_act(a: String) -> void:
 					if _done_count() > 0:
 						msub = "confirm_new"
 					else:
-						_to_paladium(false)
-						G.intro_pending = true
-				elif it.id == "local":
-					_to_paladium(true)
+						_ask_diff()
+				elif msub == "diff":
+					G.diff = int(str(it.id).substr(1))
+					G.save_options()
+					Lecons.forget()          # nouvelle partie : les leçons reprennent au début
+					_to_paladium(false)
+					G.intro_pending = true
 		return
 	match a:
 		"up": msel = _step(MENU, msel, -1, _menu_off)
@@ -854,6 +851,9 @@ func _menu_act(a: String) -> void:
 				msub = it.id
 				mt = 0.0
 				ssel = _step(SUB[it.id], -1, 1, _sub_off)
+			elif it.id == "coop" and a == "ok":
+				G.mode = "story"
+				_to_paladium(true)
 			elif it.id in ["arcade", "rush", "training"] and a == "ok" and not _menu_off(it):
 				G.mode = it.id
 				_to_paladium(false)
@@ -867,6 +867,13 @@ func _menu_act(a: String) -> void:
 				ssel = _step(SUB["install"], -1, 1, _sub_off)
 			elif it.id == "quit" and a == "ok":
 				msub = "confirm_quit"
+
+
+## Nouvelle partie : on choisit d'abord la difficulté
+func _ask_diff() -> void:
+	msub = "diff"
+	mt = 0.0
+	ssel = mini(G.diff, G.diff_max())
 
 
 ## Vers le Paladium : solo (HISTOIRE) ou coop locale (les autres manettes / le clavier peuvent rejoindre)
@@ -885,10 +892,21 @@ func _to_paladium(coop: bool) -> void:
 			if G.HEROES[id].ready:
 				n += 1
 		if n < 2:
-			_toast("Coop locale : il faut un 2e Égaré jouable (chacun le sien). Walker arrive bientôt.")
+			_toast("Coop locale : il faut un 2e Égaré jouable (chacun le sien).")
 		else:
 			_toast("Coop locale : une autre manette appuie sur %s pour rejoindre" % ("OPTIONS" if G.pad_ps() else "START"))
 		G.intro_pending = true      # coop aussi : la cinématique d'ouverture avant l'Arène 01
+
+
+## Case « au hasard » : la pellicule s'arrête sur un Égaré libre et jouable ; on valide s'il convient
+func _random_hero() -> void:
+	var l := []
+	for i in HEROES.size():
+		var id: String = HEROES[i].id
+		if id != "" and _hero_ready(id) and not _hero_locked(HEROES[i]) and not G.hero_taken(id, 0):
+			l.append(i)
+	if not l.is_empty():
+		hsel = l.pick_random()
 
 
 ## Coop : J2…J4 changent d'Égaré avec ← → sur leur manette, seulement parmi ceux qui sont libres et jouables
@@ -1049,7 +1067,7 @@ func _shrunk(path: String, h: int) -> Texture2D:
 func _draw_toast() -> void:
 	if toast_t > 0.0:
 		var a := minf(1.0, toast_t * 3.0)
-		var w := f_txt.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 24
+		var w := Txt.size(f_txt, toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 24
 		var cx := 451.0 if booth in ["shop", "films"] and state == "heroes" else 320.0     # au-dessus du guichet
 		var ty := 6.0 if booth in ["shop", "films"] and state == "heroes" else 300.0
 		_round_rect(Rect2(cx - w / 2, ty, w, 18), Color(0.05, 0.03, 0.1, 0.9 * a), 4)
@@ -1298,8 +1316,8 @@ func _draw_title() -> void:
 	var pa := clampf((t - 1.6) / 0.4, 0.0, 1.0) * (0.55 + 0.45 * sin(clock * 3.2))
 	var k: String = G.btn("ok") if G.pad() >= 0 else "Entrée"
 	var label := "Clique ou appuie sur une touche" if sound_locked else "Appuie pour commencer"
-	var kw := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
-	var lw := f_txt.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var kw := maxf(13.0, Txt.size(f_txt, k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+	var lw := Txt.size(f_txt, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	_hints([[k, label]], 320 - (kw + 5 + lw) / 2, 336, pa)
 	# affichage du magnétoscope, en haut à gauche
 	var osd := "REW" if rew > 0.0 else "PLAY"
@@ -1312,12 +1330,12 @@ func _draw_title() -> void:
 				G.draw_tri(self, Vector2(29, 22) + o, -1, 4.0, sh[1])
 			else:
 				G.draw_tri(self, Vector2(23, 22) + o, 1, 4.0, sh[1])
-			draw_string(f_osd, Vector2(36, 26) + o, osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, sh[1])
+			Txt.draw(self, f_osd, Vector2(36, 26) + o, osd, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, sh[1])
 	var secs := maxf(0.0, t - 1.0)
 	var tc := "00:%02d:%02d" % [int(secs / 60.0) % 60, int(secs) % 60] if rew == 0.0 else "--:--:--"
-	draw_string(f_osd, Vector2(19, 41), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, 0.6))
-	draw_string(f_osd, Vector2(18, 40), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.92, 0.95, 1.0, 0.85))
-	draw_string(f_osd, Vector2(560, 26), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.85))
+	Txt.draw(self, f_osd, Vector2(19, 41), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, 0.6))
+	Txt.draw(self, f_osd, Vector2(18, 40), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.92, 0.95, 1.0, 0.85))
+	Txt.draw(self, f_osd, Vector2(560, 26), "SP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.95, 1.0, 0.85))
 	# lignes de balayage
 	for y in range(0, 360, 3):
 		draw_line(Vector2(0, y), Vector2(640, y), Color(0, 0, 0, 0.08), 1.0)
@@ -1327,7 +1345,7 @@ func _draw_title() -> void:
 
 
 # ------------------------------------------------------------------ 1b. menu principal (dessin)
-const MENU_Y := [92.0, 111.0, 128.0, 145.0, 162.0, 179.0, 208.0, 220.0, 232.0]
+const MENU_Y := [96.0, 117.0, 136.0, 155.0, 174.0, 206.0, 220.0]
 const MENU_ON := 18          # taille de la ligne choisie, puis des autres
 const MENU_OFF := 12
 
@@ -1362,7 +1380,7 @@ func _draw_menu() -> void:
 	_base = Transform2D.IDENTITY
 	draw_set_transform(Vector2.ZERO)
 	# ---- la liste
-	if msub in ["story", "coop", "options"]:
+	if msub in ["story", "diff", "options"]:
 		_hit(Rect2(0, 0, 640, 360), func() -> void: msub = "")     # clic à côté : referme le sous-menu
 	for i in MENU.size():
 		var it: Dictionary = MENU[i]
@@ -1384,12 +1402,12 @@ func _draw_menu() -> void:
 				_slant(Vector2(x, y) + Vector2(cos(ang), sin(ang)) * 3.0, _mlabel(it), size, Color(1.0, 0.55, 0.1, 0.06 * pulse), false)
 			draw_colored_polygon(PackedVector2Array([Vector2(8, y - size * 0.72), Vector2(13, y - size * 0.72), Vector2(11, y), Vector2(6, y)]), C_TEAL)
 		_slant(Vector2(x, y), _mlabel(it), size, col, not off)
-		if off and it.get("unlock", false):
-			var wn := f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
+		if off and it.get("unlock", false) and msub == "":
+			var wn := Txt.size(f_title, _mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 1.0
 			_padlock(self, Vector2(x + wn + 9, y - size * 0.4), 0.25, Color(C_LAV_DIM, 0.8))
 			_str(f_txt, Vector2(x + wn + 15, y - 2), "TERMINE L'HISTOIRE", 6, Color(C_LAV_DIM, 0.85))
-		if not off and msub in ["", "story", "coop", "options"]:
-			var hr := Rect2(0, y - (9 if small else 14), 70 + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 12 if small else 17)
+		if not off and msub in ["", "story", "diff", "options"]:
+			var hr := Rect2(0, y - (9 if small else 14), 70 + Txt.size(f_title, _mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, 12 if small else 17)
 			var idx := i
 			_hit(hr, func() -> void:
 				if msub != "" and msel == idx:
@@ -1401,7 +1419,7 @@ func _draw_menu() -> void:
 					if msub == "":
 						msel = idx)
 	# ---- sous-menu
-	if msub in ["story", "coop", "install"]:
+	if msub in ["story", "diff", "install"]:
 		_draw_submenu()
 	elif msub == "options":
 		_draw_options()
@@ -1415,7 +1433,7 @@ func _draw_submenu() -> void:
 	var list: Array = SUB[msub]
 	var k := 1.0 - pow(1.0 - clampf(mt / 0.18, 0.0, 1.0), 3.0)
 	var iy: float = MENU_Y[msel]
-	var x0 := 24.0 + f_title.get_string_size(MENU[msel].n, HORIZONTAL_ALIGNMENT_LEFT, -1, MENU_ON).x + 34.0 - 16.0 * (1.0 - k)
+	var x0 := 24.0 + Txt.size(f_title, MENU[msel].n, HORIZONTAL_ALIGNMENT_LEFT, -1, MENU_ON).x + 34.0 - 16.0 * (1.0 - k)
 	var r := Rect2(x0, iy - 32, 190, 26 + list.size() * 28)
 	# panneau penché, liseré turquoise
 	var sk := 10.0
@@ -1425,7 +1443,7 @@ func _draw_submenu() -> void:
 	draw_polyline(pts, Color(C_TEAL, 0.9 * k), 1.2, true)
 	draw_line(Vector2(x0 - 22, iy - 6), Vector2(x0 - 6, iy - 6), Color(C_TEAL, k), 1.2)
 	_hit(r.grow(10), func() -> void: pass)
-	_spaced(Vector2(r.position.x + 12, r.position.y + 14), {"story": "HISTOIRE", "coop": "COOPÉRATION"}.get(msub, "INSTALLER"), 6, Color(C_TEAL, k), 1.6)
+	_spaced(Vector2(r.position.x + 12, r.position.y + 14), {"story": "HISTOIRE", "diff": "DIFFICULTÉ"}.get(msub, "INSTALLER"), 6, Color(C_TEAL, k), 1.6)
 	var y := r.position.y + 33.0
 	for i in list.size():
 		var it: Dictionary = list[i]
@@ -1444,42 +1462,26 @@ func _draw_submenu() -> void:
 				if not _sub_off(list[si]):
 					ssel = si)
 		_slant(Vector2(xx, y), _mlabel(it), 11, col, not off)
-		if it.id == "online":
-			var tx := xx + f_title.get_string_size(_mlabel(it), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
-			_round_rect(Rect2(tx, y - 11, 38, 10), Color(G.C_ECLAT, 0.9 * k), 2)
-			_str(f_txt, Vector2(tx, y - 3.5), "BIENTÔT", 6, Color(C_INK, k), HORIZONTAL_ALIGNMENT_CENTER, 38)
 		_str(f_txt, Vector2(xx + 2, y + 11), _sub_info(it.id), 6, Color(C_LAV, (0.55 if off else 0.9) * k))
 		y += 28.0
 
 
 ## OPTIONS : les mêmes réglages que dans le menu pause, valables ensuite en jeu
 func _options() -> Array:
-	var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	return [
-		["Plein écran", fs],
-		["Aide des touches à l'écran", G.show_help],
-		["Ralenti ×0,25 (entraînement)", G.slow],
-		["Afficher les zones de coups", G.debug],
-	] + G.opt_extra_rows()
+	return G.opt_rows()
 
 
 func _toggle_option(i: int) -> void:
-	if G.opt_activate(_options()[i]):
-		return
-	match i:
-		0:
-			var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
-		1: G.show_help = not G.show_help
-		2: G.slow = not G.slow
-		3: G.debug = not G.debug
+	G.opt_activate(_options()[i])
 
 
 func _draw_options() -> void:
 	var opts := _options()
 	var k := 1.0 - pow(1.0 - clampf(mt / 0.18, 0.0, 1.0), 3.0)
 	var iy: float = MENU_Y[msel]
-	var r := Rect2(150.0 - 16.0 * (1.0 - k), iy - 150.0, 250, 44 + opts.size() * 24 + 18)
+	var step := minf(24.0, 236.0 / opts.size())
+	var rh := 44 + opts.size() * step + 14
+	var r := Rect2(150.0 - 16.0 * (1.0 - k), clampf(iy - 150.0, 12.0, 340.0 - rh), 258, rh)
 	var sk := 10.0
 	var pts := PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x + sk, r.position.y), Vector2(r.end.x - sk, r.end.y), Vector2(r.position.x - sk, r.end.y)])
 	draw_colored_polygon(pts, Color(0.04, 0.03, 0.09, 0.94 * k))
@@ -1502,7 +1504,7 @@ func _draw_options() -> void:
 			draw_rect(Rect2(row.position.x, row.position.y, 2, row.size.y), Color(C_TEAL, k))
 		_str(f_txt, Vector2(x0, y), opts[i][0], 7, Color(C_TXT, k))
 		G.draw_opt_value(self, f_txt, x1, y, opts[i], k, C_TEAL, C_TXT, C_LAV)
-		y += 24.0
+		y += step
 	_str(f_txt, Vector2(x0, r.end.y - 8), "Réglages valables aussi en jeu (menu pause)", 6, Color(C_LAV, 0.8 * k))
 
 
@@ -1519,11 +1521,8 @@ func _sub_info(id: String) -> String:
 			return "%d Strate%s terminée%s · suite : %s" % [n, "s" if n > 1 else "", "s" if n > 1 else "", WORLDS[_first_unfinished()].n]
 		"new":
 			return "Repart des Ferrailles, progression effacée" if _done_count() > 0 else "Commence aux Ferrailles, en 2049"
-		"local":
-			var pads := Input.get_connected_joypads().size()
-			return "2 à 4 joueurs · %d manette%s branchée%s" % [pads, "s" if pads > 1 else "", "s" if pads > 1 else ""]
-		"online":
-			return "Rejoindre ou héberger une partie"
+		"d0", "d1", "d2", "d3":
+			return "Termine l'histoire pour l'ouvrir" if _sub_off({"id": id}) else G.DIFF_TXT[int(id.substr(1))]
 	return ""
 
 
@@ -1539,7 +1538,7 @@ func _draw_menu_confirm() -> void:
 	_slant(r.position + Vector2(18, 25), q, 12, C_TXT)
 	_str(f_txt, r.position + Vector2(18, 43), d, 7, C_LAV)
 	_hit(Rect2(0, 0, 640, 360), func() -> void: pass)     # la fenêtre bloque les clics derrière
-	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Non", "back"]], r.position.x + 18, r.position.y + 66, 1.0)
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui", "ok", true], [G.btn("back") if G.pad() >= 0 else "Échap", "Non", "back", true]], r.position.x + 18, r.position.y + 66, 1.0)
 
 
 ## Logo THE LAST REWIND centré sur c (écran titre ; réduit dans le menu via _base)
@@ -1548,7 +1547,7 @@ func _draw_logo(c: Vector2, ta: float, rew: float) -> void:
 	_spaced_c(c + Vector2(0, -50), "THE  LAST", 14, Color(C_TXT, 0.92 * ta), 6.0)
 	var big := 76
 	var word := "REWIND"
-	var w := f_title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+	var w := Txt.size(f_title, word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
 	var p := c + Vector2(-w / 2 - 8, 18) + shake
 	# lueur néon violette
 	for i in 10:
@@ -1626,7 +1625,7 @@ func _draw_heroes_ui(a: float) -> void:
 	draw_line(Vector2(250, 0), Vector2(200, 360), Color(C_TEAL, 0.8 * a), 1.2)
 	_spaced(Vector2(22, 29), "LE PALADIUM", 6, Color(C_TEAL, a), 2.0)
 	_slant(Vector2(20, 47), "CHOISIS TON", 13, Color(C_TXT, a))
-	_slant(Vector2(24 + f_title.get_string_size("CHOISIS TON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 47), "ÉGARÉ", 13, Color(C_AMBER, a))
+	_slant(Vector2(24 + Txt.size(f_title, "CHOISIS TON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 47), "ÉGARÉ", 13, Color(C_AMBER, a))
 	# bobines : un cadre de pellicule carré par Égaré, trois lignes de trois (sous le titre)
 	var cols := COLS
 	var cell := 43.0
@@ -1726,9 +1725,9 @@ func _draw_heroes_ui(a: float) -> void:
 					_str(f_txt, Vector2(112, y + 4), oh[0], 6, Color(C_AMBER, a))
 					_str(f_txt, Vector2(22, y + 14), oh[1], 6, Color(C_LAV, a))
 	else:
-		_slant(Vector2(22, yn), "BOBINE VIDE", 10, Color(C_LAV_DIM, a), false)
-		_str(f_txt, Vector2(22, yn + 11), "Aucun Égaré n'est encore arrivé ici.", 6, Color(C_LAV, a))
-		_str(f_txt, Vector2(22, yn + 20), "Une prochaine Secousse en amènera un nouveau.", 6, Color(C_LAV_DIM, a))
+		_slant(Vector2(22, yn), "AU HASARD", 10, Color(C_LAV_DIM, a), false)
+		_str(f_txt, Vector2(22, yn + 11), "La bobine tourne et s'arrête sur l'un d'eux.", 6, Color(C_LAV, a))
+		_str(f_txt, Vector2(22, yn + 20), "Seuls les Égarés libérés sont dans la bobine.", 6, Color(C_LAV_DIM, a))
 	_draw_team(22, 333, a)
 	_draw_mates(Vector2(620, 44), a, true)
 	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
@@ -1818,7 +1817,7 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 	if h.id == "":
 		_slide_static(cv)
 		_cstr(cv, f_title, Vector2(0, 300), "?", 150, Color(C_LAV, 0.5))
-		_cstr(cv, f_txt, Vector2(0, 380), "BOBINE VIDE", 28, Color(C_LAV, 0.8))
+		_cstr(cv, f_txt, Vector2(0, 380), "AU HASARD", 28, Color(C_LAV, 0.8))
 		return
 	if tex_banner.has(h.id):
 		# bannière peinte de son époque d'origine : le héros est dans le tiers gauche, on cadre à gauche
@@ -1993,7 +1992,10 @@ func _slide_world(cv: Node2D, i: int) -> void:
 	_band(cv, 380)
 	_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  %s" % [i + 1, w.era], 22, Color(w.pal[0].lerp(C_TXT, 0.3), 1.0))
 	_cstr(cv, f_title, Vector2(0, 502), w.n, 44 if w.n.length() < 16 else 38, C_TXT)
-	_cstr(cv, f_txt, Vector2(0, 540), "Faction : " + w.faction, 20, Color(C_LAV, 0.9))
+	_cstr(cv, f_txt, Vector2(0, 540), Txt.t("Faction : ") + Txt.t(w.faction), 20, Color(C_LAV, 0.9))
+	var rec: int = G.record(w.id)
+	if rec > 0:         # meilleur score de la Strate, à la difficulté choisie
+		_cstr(cv, f_txt, Vector2(0, 566), Txt.t("Record (%s) : %d") % [Txt.t(G.DIFFS[G.diff]).to_lower(), rec], 18, Color(C_AMBER, 0.9))
 	if G.world_done(w.id):
 		_stamp(cv, Vector2(600, 80), "TERMINÉE", C_TEAL)
 	elif not w.get("ready", false):
@@ -2055,15 +2057,15 @@ func _band(cv: Node2D, y: float) -> void:
 
 func _stamp(cv: Node2D, p: Vector2, s: String, c: Color) -> void:
 	cv.draw_set_transform(p, -0.18)
-	var w := f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 30
+	var w := Txt.size(f_title, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 30
 	cv.draw_rect(Rect2(-w / 2, -26, w, 46), Color(c, 0.9), false, 4.0)
-	cv.draw_string(f_title, Vector2(-w / 2, 12), s, HORIZONTAL_ALIGNMENT_CENTER, w, 34, c)
+	Txt.draw(cv, f_title, Vector2(-w / 2, 12), s, HORIZONTAL_ALIGNMENT_CENTER, w, 34, c)
 	cv.draw_set_transform(Vector2.ZERO)
 
 
 func _cstr(cv: Node2D, f: Font, p: Vector2, s: String, size: int, c: Color) -> void:
-	cv.draw_string(f, Vector2(0, p.y + 2), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, Color(0, 0, 0, 0.6 * c.a))
-	cv.draw_string(f, Vector2(0, p.y), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, c)
+	Txt.draw(cv, f, Vector2(0, p.y + 2), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, Color(0, 0, 0, 0.6 * c.a))
+	Txt.draw(cv, f, Vector2(0, p.y), s, HORIZONTAL_ALIGNMENT_CENTER, SLIDE_W, size, c)
 
 
 ## Égaré pas encore libéré : il faut d'abord terminer sa Strate
@@ -2074,13 +2076,14 @@ const SHOP_ROWS := [
 	["charge", "COUP CHARGÉ", "Maintiens l'attaque puis relâche : le sort de ton Égaré.", 0, -1],
 	["barre", "BARRE DE FER", "Commence chaque Strate une barre de fer en main.", 0, 1],
 	["rang", "SURVIVANT", "Deuxième rang de la pellicule.", 1, 0],
+	["rembo", "REMBOBINAGE", "Une barre d'énergie et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.", 1, -1],
 	["dsaut", "DOUBLE SAUT", "Saute une seconde fois en plein vol.", 1, 1],
 	["rang", "AFFRANCHI", "Dernier rang de la pellicule.", 2, 0],
 	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie pleines.", 2, -1],
 	["ultra", "ULTRA", "L2 + R2 avec les 3 jauges pleines : l'attaque ultime de ton Égaré.", 2, 1],
 ]
 const TIER_NAMES := [["PALIER I", "LES BASES"], ["PALIER II", "LA MOBILITÉ"], ["PALIER III", "LA PUISSANCE"]]
-const SKILL_NAMES := {"charge": "Coup chargé", "barre": "Barre de fer", "dsaut": "Double saut", "jauge": "Jauges pleines", "ultra": "Ultra"}
+const SKILL_NAMES := {"charge": "Coup chargé", "barre": "Barre de fer", "dsaut": "Double saut", "rembo": "Rembobinage", "jauge": "Jauges pleines", "ultra": "Ultra"}
 
 
 ## case de l'arbre au palier t, colonne c (la plus proche si la colonne n'existe pas à ce palier)
@@ -2387,7 +2390,7 @@ func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
 	_spaced(Vector2(x, r.position.y + 16), "%s · %s" % [["PALIER I", "PALIER II", "PALIER III"][t], "RANG" if rang else "COMPÉTENCE"], 5, C_LAV_DIM, 1.5)
 	var nm: String = SHOP_ROWS[i][1]
 	var fs := 20
-	while fs > 11 and f_title.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 6:
+	while fs > 11 and Txt.size(f_title, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 6:
 		fs -= 1
 	_slant(Vector2(x, r.position.y + 40), nm, fs, C_TEAL)
 	var toks := [[SHOP_ROWS[i][2], false]]
@@ -2435,8 +2438,8 @@ func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
 			_str(mono, Vector2(x + 12, by + 5), "%d" % price, 13, C_AMBER if ok else Color("e0606a"))
 			var k := G.btn("ok")
 			var lab := "Débloquer"
-			var lw := f_bold().get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-			var kw := maxf(12.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 6)
+			var lw := Txt.size(f_bold(), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+			var kw := maxf(12.0, Txt.size(f_txt, k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 6)
 			var bx := r.end.x - 8 - lw - 4 - kw
 			_round_rect(Rect2(bx, by - 6, kw, 12), C_TXT, 6)
 			if not G.draw_glyph(self, Vector2(bx + kw / 2, by), k, 3.4, C_INK):
@@ -2461,33 +2464,29 @@ func _rich(p: Vector2, w: float, toks: Array, size: int, c: Color, lh: float) ->
 				var word: String = words[wi] + (" " if wi < words.size() - 1 else "")
 				if word == "":
 					continue
-				var ww := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-				if x > 0.0 and x + ww - (f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x if word.ends_with(" ") else 0.0) > w:
+				var ww := Txt.size(f, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+				if x > 0.0 and x + ww - (Txt.size(f, " ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x if word.ends_with(" ") else 0.0) > w:
 					x = 0.0
 					y += lh
 					if word.strip_edges() == "":
 						continue
-				draw_string(f, p + Vector2(x, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+				Txt.draw(self, f, p + Vector2(x, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 				x += ww
 
 
-var _f_bold: SystemFont
-var _f_mono: SystemFont
+var _f_bold: Font
+var _f_mono: Font
 
 
-func f_bold() -> SystemFont:
+func f_bold() -> Font:
 	if _f_bold == null:
-		_f_bold = SystemFont.new()
-		_f_bold.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-		_f_bold.font_weight = 800
+		_f_bold = Txt.heavy()
 	return _f_bold
 
 
-func _mono() -> SystemFont:
+func _mono() -> Font:
 	if _f_mono == null:
-		_f_mono = SystemFont.new()
-		_f_mono.font_names = PackedStringArray(["Consolas", "Lucida Console", "Courier New"])
-		_f_mono.font_weight = 400
+		_f_mono = Txt.mono()
 	return _f_mono
 
 
@@ -2607,7 +2606,7 @@ func _draw_film_subs(f: Dictionary) -> void:
 		if t < tg[0] or t > tg[1]:
 			continue
 		var ta := clampf(minf(t - tg[0], tg[1] - t) / 0.3, 0.0, 1.0)
-		var tw := f_title.get_string_size(tg[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var tw := Txt.size(f_title, tg[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		draw_rect(Rect2(320 - tw * 0.5 - 10, 28, tw + 20, 16), Color(0.02, 0.01, 0.05, 0.85 * ta))
 		draw_rect(Rect2(320 - tw * 0.5 - 10, 43, tw + 20, 1), Color(C_AMBER, ta))
 		_str(f_title, Vector2(0, 39), tg[2], 8, Color(C_AMBER, ta), HORIZONTAL_ALIGNMENT_CENTER, 640)
@@ -2619,7 +2618,7 @@ func _draw_film_subs(f: Dictionary) -> void:
 		var y := 320.0 - (lines.size() - 1) * 17.0
 		var w := 0.0
 		for l in lines:
-			w = maxf(w, f_txt.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+			w = maxf(w, Txt.size(f_txt, l, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 		draw_rect(Rect2(320 - w * 0.5 - 12, y - 15, w + 24, lines.size() * 17.0 + 5), Color(0.02, 0.01, 0.05, 0.85 * a))
 		for i in lines.size():
 			_str(f_txt, Vector2(0, y + i * 17.0), lines[i], 13, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 640)
@@ -2704,7 +2703,7 @@ func _padlock(cv: CanvasItem, c: Vector2, s: float, col: Color) -> void:
 
 # ------------------------------------------------------------------ outils de dessin (même style que le menu pause)
 func _str(f: Font, p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
-	draw_string(f, p, s, align, w, size, c)
+	Txt.draw(self, f, p, s, align, w, size, c)
 
 
 var _base := Transform2D.IDENTITY     # repère courant (le logo du menu est dessiné réduit)
@@ -2712,35 +2711,39 @@ var _base := Transform2D.IDENTITY     # repère courant (le logo du menu est des
 
 ## Titre centré dans une largeur w : gras (passe doublée), italique (penché) et ombré
 func _bold_italic(p: Vector2, w: float, s: String, size: int, c: Color) -> void:
-	var tw := f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var tw := Txt.size(f_title, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var o := p + Vector2((w - tw) * 0.5 - size * 0.1, 0)
 	draw_set_transform_matrix(_base * Transform2D(0.0, Vector2.ONE, 0.21, o))
-	draw_string(f_title, Vector2(1.6, 1.6), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, 0.9 * c.a))
-	draw_string(f_title, Vector2(2.1, 1.9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, 0.5 * c.a))
-	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
-	draw_string(f_title, Vector2(0.45, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	Txt.draw(self, f_title, Vector2(1.6, 1.6), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, 0.9 * c.a))
+	Txt.draw(self, f_title, Vector2(2.1, 1.9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, 0.5 * c.a))
+	Txt.draw(self, f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	Txt.draw(self, f_title, Vector2(0.45, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 	draw_set_transform_matrix(_base)
 
 
 func _slant(p: Vector2, s: String, size: int, c: Color, shadow := true) -> void:
 	draw_set_transform_matrix(_base * Transform2D(0.0, Vector2.ONE, 0.21, p))
 	if shadow:
-		draw_string(f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, c.a))
-	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+		Txt.draw(self, f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_INK, c.a))
+	Txt.draw(self, f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 	draw_set_transform_matrix(_base)
 
 
 func _spaced(p: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
+	s = Txt.t(s)
+	if size < Txt.MIN_SIZE:
+		gap *= 0.55            # lettres agrandies à la taille lisible : on resserre l'espacement
 	var x := p.x
 	for ch in s:
-		draw_string(f_txt, Vector2(x, p.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
-		x += f_txt.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+		Txt.draw(self, f_txt, Vector2(x, p.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+		x += Txt.size(f_txt, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
 
 
 func _spaced_c(center: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
+	s = Txt.t(s)
 	var w := 0.0
 	for ch in s:
-		w += f_txt.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+		w += Txt.size(f_txt, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
 	_spaced(Vector2(center.x - (w - gap) / 2, center.y), s, size, c, gap)
 
 
@@ -2766,18 +2769,18 @@ func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
 
 func _hints(items: Array, x: float, y: float, a: float) -> void:
 	# pas de légendes évidentes (valider / retour / se déplacer) : seuls les raccourcis propres à l'écran restent
-	items = items.filter(func(it): return not (it.size() > 2 and it[2] in ["ok", "back", "right"]))
+	items = items.filter(func(it): return not (it.size() == 3 and it[2] in ["ok", "back", "right"]))
 	for it in items:
 		var k: String = it[0]
-		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+		var w := maxf(13.0, Txt.size(f_txt, k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
 		if it.size() > 2 and a > 0.5:
 			var act: String = it[2]
-			_hit(Rect2(x - 3, y - 12, w + 10 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, 17), func() -> void: _act(act))
+			_hit(Rect2(x - 3, y - 12, w + 10 + Txt.size(f_txt, it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, 17), func() -> void: _act(act))
 		_round_rect(Rect2(x, y - 9, w, 12), Color(C_TXT, a), 6)
 		if not G.draw_glyph(self, Vector2(x + w / 2, y - 3), k, 3.4, Color(C_INK, a)):
 			_str(f_txt, Vector2(x, y - 0.5), k, 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, w)
 		_str(f_txt, Vector2(x + w + 5, y), it[1], 7, Color(C_TXT, a))
-		x += w + 5 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 14
+		x += w + 5 + Txt.size(f_txt, it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 14
 
 
 # ------------------------------------------------------------------ banc de test (--fronttest) : touches simulées + captures
@@ -2831,11 +2834,11 @@ func _bench() -> void:
 	if "--frontopts" in OS.get_cmdline_user_args():
 		# banc : Options du menu principal (2 crans vers le bas), on active l'aide et le ralenti
 		_bt += get_process_delta_time()
-		var steps := [[0.2, "go"], [0.6, "toopts"], [0.8, "ok"], [1.2, "shot", "o1_options"], [1.3, "down"], [1.4, "ok"],
-			[1.5, "down"], [1.6, "ok"], [1.9, "shot", "o2_actives"],
+		var steps := [[0.2, "go"], [0.6, "toopts"], [0.8, "ok"], [1.2, "shot", "o1_options"], [1.3, "down"], [1.4, "right"],
+			[1.5, "down"], [1.6, "right"], [1.9, "shot", "o2_actives"],
 			# son : musique -2 crans, effets coupés, puis vérification de la version (tout est remis en place à la fin)
-			[2.0, "down"], [2.05, "down"], [2.15, "left"], [2.2, "left"], [2.25, "down"], [2.3, "ok"],
-			[2.35, "down"], [2.4, "ok"], [4.5, "shot", "o4_son_version"],
+			[2.05, "down"], [2.15, "left"], [2.2, "left"], [2.25, "down"], [2.3, "ok"],
+			[2.32, "up"], [2.34, "up"], [2.36, "up"], [2.38, "up"], [2.39, "up"], [2.4, "ok"], [4.5, "shot", "o4_son_version"],
 						[4.9, "back"], [5.1, "shot", "o3_ferme"]]
 		for i in steps.size():
 			var st: Array = steps[i]
@@ -2858,7 +2861,7 @@ func _bench() -> void:
 			get_tree().quit()
 		return
 	if "--frontcoop" in OS.get_cmdline_user_args():
-		# banc : deux manettes simulées, la n°0 lance la partie (COOP > LOCAL), la n°1 rejoint puis change d'Égaré
+		# banc : deux manettes simulées, la n°0 lance la partie (COOP), la n°1 rejoint puis change d'Égaré
 		_bt += get_process_delta_time()
 		var steps := [[0.3, 0, JOY_BUTTON_A], [0.9, 0, JOY_BUTTON_A], [1.6, 0, JOY_BUTTON_A], [2.4, 0, JOY_BUTTON_DPAD_DOWN],
 			[2.7, 0, JOY_BUTTON_A], [3.1, 0, JOY_BUTTON_DPAD_DOWN], [3.4, 1, JOY_BUTTON_A], [3.6, -2, 0],
@@ -2872,8 +2875,8 @@ func _bench() -> void:
 					msub = ""
 					if "--frontcoopsouris" in OS.get_cmdline_user_args():
 						G.slots[0].dev = G.DEV_ANY      # écran titre passé à la souris
-					_to_paladium(true)       # COOP > LOCAL
-					print("[coopbanc] COOP > LOCAL : joueurs=%s" % str(G.slots))
+					_to_paladium(true)       # COOP
+					print("[coopbanc] COOP : joueurs=%s" % str(G.slots))
 					continue
 				if st[1] < 0:
 					if G.shots_dir != "":
@@ -2892,10 +2895,9 @@ func _bench() -> void:
 		return
 	if "--frontmenu" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
-		var steps := [[0.2, "go", ""], [1.0, "shot", "m1_menu"], [1.1, "down", ""], [1.3, "shot", "m2_coop_choisi"], [1.4, "ok", ""], [1.8, "shot", "m3_coop"],
-			[1.9, "back", ""], [2.0, "up", ""], [2.1, "ok", ""], [2.5, "shot", "m4_histoire"], [2.6, "down", ""], [2.7, "ok", ""], [3.0, "shot", "m5_confirm"],
+		var steps := [[0.2, "go", ""], [1.0, "shot", "m1_menu"], [1.1, "down", ""], [1.3, "shot", "m2_coop_choisi"], [2.0, "up", ""], [2.1, "ok", ""], [2.5, "shot", "m4_histoire"], [2.6, "down", ""], [2.7, "ok", ""], [3.0, "shot", "m5_confirm"],
 			[3.1, "back", ""], [3.2, "back", ""], [3.3, "down", ""], [3.4, "down", ""], [3.6, "shot", "m6_options"], [3.7, "up", ""],
-			[3.9, "ok", ""], [4.1, "ok", ""], [5.2, "shot", "m7_paladium_coop"], [5.3, "back", ""], [6.2, "shot", "m8_retour_menu"]]
+			[3.9, "ok", ""], [5.2, "shot", "m7_paladium_coop"], [5.3, "back", ""], [6.2, "shot", "m8_retour_menu"]]
 		for i in steps.size():
 			var st: Array = steps[i]
 			if _bt >= st[0] and not _done_steps.has(i):
@@ -2915,7 +2917,7 @@ func _bench() -> void:
 	if "--frontmenus" in OS.get_cmdline_user_args():
 		# banc : tous les menus, une image chacun ; avec --shots=
 		_bt += get_process_delta_time()
-		var todo := ["menu", "story", "options", "confirm_new"] + range(HEROES.size()) + ["worlds", "worlds_lock", "shop", "films", "quit"]
+		var todo := ["menu", "story", "diff", "options", "confirm_new"] + range(HEROES.size()) + ["worlds", "worlds_lock", "shop", "films", "quit"]
 		var n := int(_bt / 0.8)
 		var w = todo[mini(n, todo.size() - 1)]
 		if not _done_steps.has(n):
@@ -2938,7 +2940,7 @@ func _bench() -> void:
 			else:
 				_open_menu()
 				msub = "" if w == "menu" else w
-				msel = 6 if w == "options" else 0
+				msel = MENU.map(func(m): return m.id).find("options") if w == "options" else 0
 		if fmod(_bt, 0.8) > 0.6 and not _done_steps.has("s%d" % n):
 			_done_steps["s%d" % n] = true
 			if w is int and w == 3:

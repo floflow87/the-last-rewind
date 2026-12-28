@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="The Last Rewind"
-config/description="The Last Rewind : The Lost of Ashes City - beat'em up (Nyssa des Sables, Monde 1 : les Ferrailles)"
+config/description="The Last Rewind : The Lost of Ashes City - beat'em up en 16-bit : huit Strates, huit Égarés, un film à rembobiner"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://icon.png"

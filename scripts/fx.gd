@@ -280,16 +280,16 @@ func _draw() -> void:
 				draw_line(c + d * r * 0.4, c + d * r, sc, 3.0 if big else 2.0)
 		"text":
 			var a := minf(1.0, life / 15.0)
-			var f := ThemeDB.fallback_font
+			var f := Txt.body()
 			if G.flip < 0.0:
 				draw_set_transform(Vector2(0, c.y * 2.0), 0.0, Vector2(1, -1))      # écran renversé : le texte reste lisible
 			if big:
 				# annonce grave (vie perdue) : grande, claire et cernée de noir
-				draw_string_outline(f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, 6 if fs > 15 else 4, Color(0.05, 0.02, 0.04, a))
-				draw_string(f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, Color(col.lightened(0.25), a))
+				Txt.outline(self, f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, 6 if fs > 15 else 4, Color(0.05, 0.02, 0.04, a))
+				Txt.draw(self, f, c + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, Color(col.lightened(0.25), a))
 				return
-			draw_string(f, c + Vector2(-129, 1), txt, HORIZONTAL_ALIGNMENT_CENTER, 260, 10, Color(0, 0, 0, a))
-			draw_string(f, c + Vector2(-130, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 260, 10, Color(col, a))
+			Txt.draw(self, f, c + Vector2(-129, 1), txt, HORIZONTAL_ALIGNMENT_CENTER, 260, 10, Color(0, 0, 0, a))
+			Txt.draw(self, f, c + Vector2(-130, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 260, 10, Color(col, a))
 		"splash":
 			_draw_splash(t)
 		"dust":

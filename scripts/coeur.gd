@@ -829,10 +829,10 @@ func _draw_pend(w: Dictionary) -> void:
 
 
 func _txt(o: CanvasItem, c: Vector2, s: String, sz: int, col: Color, w := 520.0) -> void:
-	var f := ThemeDB.fallback_font
+	var f := Txt.body()
 	o.draw_set_transform(c, 0.0, Vector2(1.0, G.flip))
-	o.draw_string_outline(f, Vector2(-w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_CENTER, w, sz, 5, Color(0.03, 0.02, 0.03, col.a))
-	o.draw_string(f, Vector2(-w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_CENTER, w, sz, col)
+	Txt.outline(o, f, Vector2(-w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_CENTER, w, sz, 5, Color(0.03, 0.02, 0.03, col.a))
+	Txt.draw(o, f, Vector2(-w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_CENTER, w, sz, col)
 	o.draw_set_transform(Vector2.ZERO)
 
 

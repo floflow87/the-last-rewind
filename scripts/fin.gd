@@ -15,7 +15,7 @@ static var now: Fin = null       # film en cours : la pause ne s'ouvre pas par-d
 var film: Dictionary
 var vid: VideoStreamPlayer
 var over: Control
-var f_txt := SystemFont.new()
+var f_txt := Txt.bold()
 var in_t := 0.0
 var out_t := -1.0
 var hint := HINT_SHOW
@@ -37,8 +37,6 @@ func _ready() -> void:
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	film = Frontend.FILMS[Frontend.FILMS.map(func(f): return f.id).find(ID)]
-	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_txt.font_weight = 700
 	vid = VideoStreamPlayer.new()
 	vid.bus = "Musique"
 	vid.expand = true
@@ -103,10 +101,10 @@ func _draw_over() -> void:
 	for tg in film.get("tags", []):
 		var a := _fade(t, tg[0], tg[1], 0.3)
 		if a > 0.0:
-			var w := f_txt.get_string_size(tg[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+			var w := Txt.size(f_txt, tg[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 			over.draw_rect(Rect2(sz.x * 0.5 - w * 0.5 - 10, 14, w + 20, 17), Color(0.02, 0.01, 0.05, 0.85 * a))
 			over.draw_rect(Rect2(sz.x * 0.5 - w * 0.5 - 10, 30, w + 20, 1), Color(AMBER, a))
-			over.draw_string(f_txt, Vector2(0, 26), tg[2], HORIZONTAL_ALIGNMENT_CENTER, sz.x, 9, Color(AMBER, a))
+			Txt.draw(over, f_txt, Vector2(0, 26), tg[2], HORIZONTAL_ALIGNMENT_CENTER, sz.x, 9, Color(AMBER, a))
 	for sb in film.subs:
 		var a := _fade(t, sb[0], sb[1], 0.2)
 		if a <= 0.0:
@@ -115,13 +113,13 @@ func _draw_over() -> void:
 		var y := sz.y - 24.0 - (ls.size() - 1) * 18.0
 		var w := 0.0
 		for l in ls:
-			w = maxf(w, f_txt.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+			w = maxf(w, Txt.size(f_txt, l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 		over.draw_rect(Rect2(sz.x * 0.5 - w * 0.5 - 12, y - 16, w + 24, ls.size() * 18.0 + 5), Color(0.02, 0.01, 0.05, 0.85 * a))
 		for i in ls.size():
-			over.draw_string(f_txt, Vector2(0, y + i * 18.0), ls[i], HORIZONTAL_ALIGNMENT_CENTER, sz.x, 14, Color(1, 1, 1, a))
+			Txt.draw(over, f_txt, Vector2(0, y + i * 18.0), ls[i], HORIZONTAL_ALIGNMENT_CENTER, sz.x, 14, Color(1, 1, 1, a))
 	var ha := clampf(hint / 0.4, 0.0, 1.0)
 	if ha > 0.0 and out_t < 0.0:
-		over.draw_string(f_txt, Vector2(0, 14), "%s pour passer" % (G.btn("start") if G.pad() >= 0 else "Échap"), HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 8, Color(1, 1, 1, 0.85 * ha))
+		Txt.draw(over, f_txt, Vector2(0, 14), "%s pour passer" % (G.btn("start") if G.pad() >= 0 else "Échap"), HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 8, Color(1, 1, 1, 0.85 * ha))
 	var k := maxf(1.0 - in_t / 0.6, clampf(out_t / FADE, 0.0, 1.0))
 	if k > 0.0:
 		over.draw_rect(Rect2(Vector2.ZERO, sz), Color(INK, k))

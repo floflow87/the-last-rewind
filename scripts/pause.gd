@@ -27,18 +27,15 @@ var toast := ""
 var toast_t := 0.0
 var t := 0.0               # temps depuis l'ouverture (petite animation d'entrée)
 var stick_lock := false
-var f_title: SystemFont
-var f_txt: SystemFont
+var f_title: Font
+var f_txt: Font
 var portrait: Texture2D
 
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	f_title = SystemFont.new()
-	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
-	f_txt = SystemFont.new()
-	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_txt.font_weight = 600
+	f_title = Txt.title()
+	f_txt = Txt.body()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	portrait = G.load_texture(G.hero_portrait())
 
@@ -329,14 +326,7 @@ func _confirm_input(a: String) -> void:
 
 
 func _options() -> Array:
-	var g = G.game
-	var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	return [
-		["Plein écran", fs],
-		["Aide des touches à l'écran", g.show_help],
-		["Ralenti ×0,25 (entraînement)", Engine.time_scale < 1.0],
-		["Afficher les zones de coups", G.debug],
-	] + G.opt_extra_rows()
+	return G.opt_rows()
 
 
 func _options_input(a: String) -> void:
@@ -347,20 +337,7 @@ func _options_input(a: String) -> void:
 		"back", "start": view = "menu"
 		"left": G.opt_step(_options()[opt_sel], -1)
 		"right": G.opt_step(_options()[opt_sel], 1)
-		"ok":
-			if G.opt_activate(_options()[opt_sel]):
-				return
-			match opt_sel:
-				0:
-					var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
-				1:
-					G.game.show_help = not G.game.show_help
-					G.show_help = G.game.show_help
-				2:
-					Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else 0.25
-					G.slow = Engine.time_scale < 1.0
-				3: G.debug = not G.debug
+		"ok": G.opt_activate(_options()[opt_sel])
 
 
 func _toast(s: String) -> void:
@@ -370,24 +347,27 @@ func _toast(s: String) -> void:
 
 # ------------------------------------------------------------------ outils de dessin
 func _str(f: Font, p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
-	draw_string(f, p, s, align, w, size, c)
+	Txt.draw(self, f, p, s, align, w, size, c)
 
 
 ## Texte penché (titres façon affiche)
 func _slant(p: Vector2, s: String, size: int, c: Color, shadow := true) -> void:
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
 	if shadow:
-		draw_string(f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, C_INK)
-	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+		Txt.draw(self, f_title, Vector2(1.5, 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, C_INK)
+	Txt.draw(self, f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 	draw_set_transform(Vector2.ZERO)
 
 
 ## Texte espacé (petits sur-titres)
 func _spaced(p: Vector2, s: String, size: int, c: Color, gap := 1.2) -> void:
+	s = Txt.t(s)
+	if size < Txt.MIN_SIZE:
+		gap *= 0.55            # lettres agrandies à la taille lisible : on resserre l'espacement
 	var x := p.x
 	for ch in s:
-		draw_string(f_txt, Vector2(x, p.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
-		x += f_txt.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+		Txt.draw(self, f_txt, Vector2(x, p.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+		x += Txt.size(f_txt, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
 
 
 func _round_rect(r: Rect2, c: Color, rad := 2.5) -> void:
@@ -400,7 +380,7 @@ func _round_rect(r: Rect2, c: Color, rad := 2.5) -> void:
 
 ## Touche : petite capsule crème (ambre pour les supers). Renvoie la largeur occupée.
 func _key_w(s: String) -> float:
-	return maxf(13.0, f_txt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 7.0)
+	return maxf(13.0, Txt.size(f_txt, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 7.0)
 
 
 func _key(x: float, y: float, s: String, c: Color) -> void:
@@ -417,7 +397,7 @@ func _combo(right: float, y: float, parts: Array, c: Color) -> void:
 	var total := 0.0
 	for p in parts:
 		var s: String = p
-		var w := _key_w(s.substr(2)) if s.begins_with("k:") else f_txt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x
+		var w := _key_w(s.substr(2)) if s.begins_with("k:") else Txt.size(f_txt, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x
 		widths.append(w)
 		total += w + 3.0
 	var x := right - total + 3.0
@@ -456,6 +436,9 @@ func _moves() -> Array:
 	var out := []
 	for i in mini(keys.size(), n.size()):
 		out.append([n[i], keys[i], i == 10 or i == 11])
+	out.insert(8, ["Parade", [_k("dodge"), "vers lui, quand il frappe"], false])
+	if G.has_skill(G.hero, "rembo"):
+		out.append(["Rembobinage", [_k("rewind"), "1 barre"], true])
 	return out
 
 
@@ -487,9 +470,19 @@ func _draw() -> void:
 		_draw_confirm()
 	if toast_t > 0.0:
 		var a := clampf(toast_t / 0.3, 0.0, 1.0)
-		var tw := f_txt.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 20
+		var tw := Txt.size(f_txt, toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 20
 		_round_rect(Rect2(W / 2 - tw / 2 + 60, 8, tw, 16), Color(C_TEAL, 0.95 * a), 3)
 		_str(f_txt, Vector2(W / 2 - tw / 2 + 60, 19), toast, 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tw)
+
+
+## Nom de la Strate en cours
+func _place() -> String:
+	if G.game.training:
+		return "DOJO"
+	for w in Frontend.WORLDS:
+		if w.id == G.world_id:
+			return String(w.n).to_upper()
+	return ""
 
 
 func _draw_left() -> void:
@@ -501,7 +494,7 @@ func _draw_left() -> void:
 	# titre + contexte
 	_slant(Vector2(26, 60), "PAUSE", 32, G.C_LUEUR)
 	var g = G.game
-	var ctx := "LES FERRAILLES · VAGUE %d/%d · %s" % [mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
+	var ctx := "%s · VAGUE %d/%d · %s" % [_place(), mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
 	_spaced(Vector2(28, 80), ctx, 5, C_TXT, 0.9)
 	# choix
 	var y := 112.0
@@ -526,7 +519,7 @@ func _draw_left() -> void:
 		else:
 			_slant(Vector2(30, y - 1), s, 11, C_LAV_DIM if soon else C_LAV)
 		if soon:
-			var tx := 30.0 + f_title.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + (10.0 if i == sel else 4.0)
+			var tx := 30.0 + Txt.size(f_title, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + (10.0 if i == sel else 4.0)
 			_round_rect(Rect2(tx, y - 11, 36, 9), Color(G.C_ECLAT, 0.9), 2)
 			_str(f_txt, Vector2(tx, y - 4.5), "BIENTÔT", 5, C_INK, HORIZONTAL_ALIGNMENT_CENTER, 36)
 		y += 22.0
@@ -617,8 +610,7 @@ func _draw_moves() -> void:
 		_hit(Rect2(x0 - 4, y - 4, 190, 16), func() -> void: _moves_input("ok"))
 		_str(f_txt, Vector2(x1 - 120, y + 6), "Gauche / droite : changer d'onglet", 6, Color(C_TEAL, pulse), HORIZONTAL_ALIGNMENT_RIGHT, 120)
 		return
-	var note := "Les touches s'adaptent à la manette branchée." if _pad() else "Avec une manette branchée, les touches de la manette s'affichent."
-	_str(f_txt, Vector2(x0, y + 4), note + " Les supers coûtent une barre d'Éclats.", 5, C_LAV_DIM)
+	_str(f_txt, Vector2(x0, y + 4), "Les supers coûtent une barre d'énergie.", 5, C_LAV_DIM)
 
 
 ## Onglets CLAVIER / MANETTE, en haut à droite du panneau
@@ -626,7 +618,7 @@ func _draw_tabs(r: Rect2) -> void:
 	var names := ["CLAVIER", "MANETTE"]
 	var x := r.end.x - 14.0
 	for i in [1, 0]:
-		var w := f_txt.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
+		var w := Txt.size(f_txt, names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
 		x -= w
 		var tr := Rect2(x, r.position.y + 18, w, 15)
 		var ti: int = i
@@ -696,6 +688,7 @@ func _draw_options() -> void:
 	var x1 := r.end.x - 14
 	var y := r.position.y + 72.0
 	var opts := _options()
+	var step := minf(24.0, 214.0 / opts.size())
 	for i in opts.size():
 		var oi := i
 		_hit(Rect2(x0 - 6, y - 12, x1 - x0 + 12, 18), func() -> void:
@@ -707,7 +700,7 @@ func _draw_options() -> void:
 			draw_rect(Rect2(x0 - 6, y - 12, 2, 18), C_TEAL)
 		_str(f_txt, Vector2(x0, y), opts[i][0], 8, C_TXT)
 		G.draw_opt_value(self, f_txt, x1, y, opts[i], 1.0, C_TEAL, C_TXT, C_LAV_DIM)
-		y += 24.0
+		y += step
 	_str(f_txt, Vector2(x0, r.end.y - 14), "%s pour changer · %s pour revenir au menu" % [_ok_key(), _back_key()], 6, C_LAV_DIM)
 
 
@@ -726,10 +719,10 @@ func _draw_hints() -> void:
 	var items := [[_ok_key(), "Valider", "ok"], [_back_key(), "Retour", "back"], [G.btn_for("start", "ps") if _pad() else G.btn("start"), "Reprendre", "start"]]
 	for it in items:
 		var k: String = it[0]
-		var w := maxf(13.0, f_txt.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
+		var w := maxf(13.0, Txt.size(f_txt, k, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 8)
 		var ha: String = it[2]
 		if view != "confirm":
-			_hit(Rect2(x - 3, y - 12, w + 10 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, 17), func() -> void:
+			_hit(Rect2(x - 3, y - 12, w + 10 + Txt.size(f_txt, it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, 17), func() -> void:
 				if ha == "start":
 					close_menu()
 				else:
@@ -738,7 +731,7 @@ func _draw_hints() -> void:
 		if not G.draw_glyph(self, Vector2(x + w / 2, y - 3), k, 3.4, C_INK):
 			_str(f_txt, Vector2(x, y - 0.5), k, 6, C_INK, HORIZONTAL_ALIGNMENT_CENTER, w)
 		_str(f_txt, Vector2(x + w + 5, y), it[1], 7, C_TXT)
-		x += w + 5 + f_txt.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
+		x += w + 5 + Txt.size(f_txt, it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 16
 
 
 func _clock(frames: int) -> String:

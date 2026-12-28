@@ -543,7 +543,7 @@ func _draw() -> void:
 		for i in 3:
 			var an := anim * 0.12 + i * TAU / 3
 			var sp := Vector2(cos(an) * 16, -body_h - 8 + sin(an) * 4)
-			draw_string(ThemeDB.fallback_font, sp + Vector2(-4, 4), "*", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, G.C_LUEUR)
+			Txt.draw(self, Txt.body(), sp + Vector2(-4, 4), "*", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, G.C_LUEUR)
 	draw_debug_boxes()
 
 

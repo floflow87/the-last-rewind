@@ -480,6 +480,23 @@ func _sparks(p: Vector2) -> void:
 		G.game.fx_spark(p.x + randf_range(-16, 16), p.y, randf_range(0, 24), i == 0)
 
 
+## Le temps recule : le héros sort du vide sans perdre de vie
+func rescue(p: Player) -> void:
+	falls = falls.filter(func(fa): return not (is_instance_valid(fa.f) and fa.f == p))
+	if not p.fall_on and not p.has_meta("falling"):
+		return
+	var mat := p.material as ShaderMaterial
+	mat.set_shader_parameter("hole", Vector4(0.0, 100000.0, 1.0, 0.0))
+	mat.set_shader_parameter("side", Vector2(-100000.0, 100000.0))
+	p.fall_on = false
+	p.rotation = 0.0
+	p.scale = Vector2.ONE
+	p.modulate = Color.WHITE
+	for k in ["falling", "pit_x", "gap"]:
+		if p.has_meta(k):
+			p.remove_meta(k)
+
+
 ## Fin de la chute : l'ennemi ne remonte pas, le héros perd une vie
 func _land(fa: Dictionary) -> void:
 	var f: Fighter = fa.f

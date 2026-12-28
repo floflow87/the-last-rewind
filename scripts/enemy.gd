@@ -926,6 +926,9 @@ func _physics_process(_d: float) -> void:
 					vx = facing * 2.0   # petit pas en avant sur le coup
 			if move_is_active() and not (move.name in ["e_throw", "e_pickup", "e_chook", "e_net", "e_burst", "e_cards", "e_fan", "e_snipe", "e_flask", "e_heal", "e_missiles", "e_bomb", "e_laser", "e_duel", "e_beam", "e_wind", "e_dial", "e_film"]):
 				attack_check()
+				if move == null:           # paré : son coup est cassé net
+					sync_node()
+					return
 			if mframe >= move_total():
 				var done: String = move.name
 				move = null
@@ -2982,7 +2985,7 @@ func _draw() -> void:
 		draw_polyline(outer, Color(1, 1, 1, 0.95 * p.smear), 2.0)
 	# télégraphe : l'ennemi prévient avant de frapper
 	if p.tele and (mframe % 6) < 3:
-		draw_string(ThemeDB.fallback_font, Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
+		Txt.draw(self, Txt.body(), Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
 	draw_debug_boxes()
 
 ## Banc de test des poses : marche 96 images, coup complet, sonné 24 images, en boucle
@@ -3149,7 +3152,7 @@ func _draw_frames() -> void:
 		draw_line(c - Vector2(16.0 * g, 0), c + Vector2(16.0 * g, 0), Color(1, 1, 1, g), 2.0)
 		draw_line(c - Vector2(0, 16.0 * g), c + Vector2(0, 16.0 * g), Color(1, 1, 1, g), 2.0)
 	if state == ST.ATTACK and move != null and mframe <= move.startup and (mframe % 6) < 3:
-		draw_string(ThemeDB.fallback_font, Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
+		Txt.draw(self, Txt.body(), Vector2(-20, -gz - body_h - 16), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, G.C_DANGER)
 	draw_debug_boxes()
 
 

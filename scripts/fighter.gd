@@ -237,7 +237,22 @@ func attack_check(m: Dictionary = move) -> int:
 	var hb := move_hitbox(m)
 	var hits := 0
 	for t in targets():
-		if not is_instance_valid(t) or not can_hit(t, hb, m):
+		if not is_instance_valid(t):
+			continue
+		if team == 1 and t is Player and t.parry_open(self) and not hit_list.has(t):
+			# parade : on regarde si le coup l'aurait touché là d'où il est parti
+			var x0: float = t.gx
+			var inv: int = t.invuln
+			t.gx = t.parry_x
+			t.invuln = 0
+			var caught := can_hit(t, hb, m)
+			t.gx = x0
+			t.invuln = inv
+			if caught:
+				hit_list.append(t)
+				t.parry(self)
+				return 0
+		if not can_hit(t, hb, m):
 			continue
 		hit_list.append(t)
 		t.take_hit(self, m)
@@ -621,7 +636,7 @@ func draw_debug_boxes() -> void:
 	var s: String = names[state]
 	if state == ST.ATTACK and move != null:
 		s = "%s %d" % [move.name, mframe]
-	draw_string(ThemeDB.fallback_font, Vector2(-30, -gz - body_h - 26), s, HORIZONTAL_ALIGNMENT_CENTER, 60, 8)
+	Txt.draw(self, Txt.body(), Vector2(-30, -gz - body_h - 26), s, HORIZONTAL_ALIGNMENT_CENTER, 60, 8)
 
 
 ## Héros dont on lit la table de coups (vide : pas un joueur)

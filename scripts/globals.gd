@@ -377,6 +377,7 @@ func _ready() -> void:
 			fake_pad = a.substr(10)
 		elif a.begins_with("--step="):
 			shot_step = int(a.substr(7))
+	load_options()
 
 
 # ------------------------------------------------------------------ progression (mondes terminés)
@@ -440,11 +441,13 @@ const SKILLS := {
 	"charge": {"rang": 1, "prix": 50},
 	"barre": {"rang": 1, "prix": PRICE_BAR},
 	"dsaut": {"rang": 2, "prix": 90},
+	"rembo": {"rang": 2, "prix": 120},
 	"jauge": {"rang": 3, "prix": PRICE_GAUGE},
 	"ultra": {"rang": 3, "prix": 250},     # palier 3, au bout de l'arbre : L2 + R2 avec les 3 jauges pleines
 }
 const ULTRA_READY := true      # L2 + R2 (clavier L + I), 3 jauges pleines
-const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate)
+const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate, compétence « rembo »)
+const REWIND_CD := 480         # rembobinage en plein combat : une barre, puis 8 s d'attente
 var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
 var freed := {}                # Égarés libérés : ils le restent, même après une nouvelle partie
@@ -690,15 +693,15 @@ func reset_progress() -> void:
 # Clavier : chaque action a une liste de touches (la première est celle qu'on affiche).
 # Manette : un bouton par action ; le déplacement (stick L / croix) et la course (R2) restent fixes.
 const BINDS_PATH := "user://controles.cfg"
-const BIND_KEYS := ["left", "right", "up", "down", "atk", "jump", "super", "dodge", "taunt", "pick"]
-const BIND_PAD := ["atk", "jump", "super", "dodge", "taunt", "pick"]
+const BIND_KEYS := ["left", "right", "up", "down", "atk", "jump", "super", "dodge", "taunt", "pick", "rewind"]
+const BIND_PAD := ["atk", "jump", "super", "dodge", "taunt", "pick", "rewind"]
 const BIND_NAMES := {"left": "Gauche", "right": "Droite", "up": "Haut (vers le fond)", "down": "Bas (vers l'écran)",
-	"atk": "Attaque", "jump": "Saut", "super": "Super", "dodge": "Roulade d'esquive", "taunt": "Provocation", "pick": "Ramasser"}
+	"atk": "Attaque", "jump": "Saut", "super": "Super", "dodge": "Roulade d'esquive", "taunt": "Provocation", "pick": "Ramasser", "rewind": "Rembobiner"}
 const DEF_KEYS := {"left": [KEY_LEFT, KEY_Q, KEY_A], "right": [KEY_RIGHT, KEY_D], "up": [KEY_UP, KEY_Z, KEY_W],
 	"down": [KEY_DOWN, KEY_S], "atk": [KEY_J], "jump": [KEY_K, KEY_SPACE], "super": [KEY_L], "dodge": [KEY_I, KEY_SHIFT],
-	"taunt": [KEY_U], "pick": [KEY_ENTER, KEY_KP_ENTER]}
+	"taunt": [KEY_U], "pick": [KEY_ENTER, KEY_KP_ENTER], "rewind": [KEY_R]}
 const DEF_PAD := {"atk": JOY_BUTTON_X, "jump": JOY_BUTTON_A, "super": JOY_BUTTON_Y, "dodge": JOY_BUTTON_B,
-	"taunt": JOY_BUTTON_LEFT_SHOULDER, "pick": JOY_BUTTON_RIGHT_SHOULDER}
+	"taunt": JOY_BUTTON_LEFT_SHOULDER, "pick": JOY_BUTTON_RIGHT_SHOULDER, "rewind": JOY_BUTTON_RIGHT_STICK}
 var keys: Dictionary = {}
 var padb: Dictionary = {}
 
@@ -1097,24 +1100,112 @@ func update_label() -> String:
 	match update_state:
 		"check": return "Vérification…"
 		"ok": return "À jour"
-		"new": return "%s disponible : %s" % [update_latest, "recharger" if OS.has_feature("web") else "télécharger"]
+		"new": return Txt.t("%s disponible : %s") % [update_latest, Txt.t("recharger") if OS.has_feature("web") else Txt.t("télécharger")]
 		"err": return "Hors ligne, réessayer"
 	return "Vérifier"
 
 
+# ------------------------------------------------------------------ réglages du joueur (options.cfg)
+const OPT_PATH := "user://options.cfg"
+const DIFFS := ["FACILE", "NORMAL", "DIFFICILE", "LÉGENDE"]
+# dégâts reçus, vie des ennemis, attaquants en même temps, vies en plus, fenêtre de parade (images)
+const DIFF := [
+	{"dmg": 0.6, "hp": 0.85, "tok": -1, "lives": 2, "parry": 14},
+	{"dmg": 1.0, "hp": 1.0, "tok": 0, "lives": 0, "parry": 10},
+	{"dmg": 1.35, "hp": 1.2, "tok": 1, "lives": 0, "parry": 8},
+	{"dmg": 1.75, "hp": 1.4, "tok": 2, "lives": -1, "parry": 6},
+]
+const DIFF_TXT := ["Coups plus légers, deux vies de plus", "L'expérience prévue", "Ils frappent plus fort et à plusieurs", "Une vie de moins, aucune pitié"]
+var diff := 1                  # rang dans DIFFS
+var opt := {"rumble": true, "shake": true, "flash": true, "big": false, "tips": true}
+
+
+func load_options() -> void:
+	var cf := ConfigFile.new()
+	cf.load(OPT_PATH)
+	for k in opt:
+		opt[k] = bool(cf.get_value("reglages", k, opt[k]))
+	diff = clampi(int(cf.get_value("reglages", "difficulte", 1)), 0, DIFFS.size() - 1)
+	var l := str(cf.get_value("reglages", "langue", "fr" if OS.get_locale_language() == "fr" else "en"))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lang="):
+			l = a.substr(7)
+		elif a.begins_with("--diff="):
+			diff = int(a.substr(7))
+		elif a == "--gros":
+			opt.big = true
+		elif a == "--locmiss":
+			Txt.track = true
+	Txt.big = opt.big
+	Txt.set_lang(l if l in ["fr", "en"] else "en")
+
+
+func save_options() -> void:
+	if demo or shots_dir != "":
+		return
+	var cf := ConfigFile.new()
+	for k in opt:
+		cf.set_value("reglages", k, opt[k])
+	cf.set_value("reglages", "difficulte", diff)
+	cf.set_value("reglages", "langue", Txt.lang)
+	cf.save(OPT_PATH)
+
+
+func dif(k: String) -> float:
+	return float(DIFF[diff][k])
+
+
+## LÉGENDE s'ouvre quand l'histoire est terminée
+func diff_max() -> int:
+	return 3 if reels.has(LAST_WORLD) or "--unlockall" in OS.get_cmdline_user_args() else 2
+
+
+func step_diff(d: int) -> void:
+	diff = posmod(diff + d, diff_max() + 1)
+	save_options()
+	if game != null:
+		game._coop_scale(false)          # en pleine partie : les coups changent tout de suite
+
+
+## Vibration de la manette d'un joueur (ou de toutes si who est nul)
+func rumble(who, weak: float, strong: float, secs: float) -> void:
+	if not opt.rumble or demo:
+		return
+	for p in (game.players if who == null and game != null else [who]):
+		if not is_instance_valid(p) or p.get("dev") == null or p.bot:
+			continue
+		var id: int = p.dev if p.dev >= 0 else (pad() if p.dev == DEV_ANY else (free_pad(0) if p.pidx == 0 else -1))
+		if id >= 0 and fake_pad == "":
+			Input.start_joy_vibration(id, clampf(weak, 0, 1), clampf(strong, 0, 1), secs)
+
+
 # ------------------------------------------------------------------ lignes d'options partagées (accueil et pause)
-## [libellé, valeur, genre] : "mus" / "sfx" = son (interrupteur + jauge), "ver" = version
-func opt_extra_rows() -> Array:
-	return [
+## [libellé, valeur, genre, clé] : "tog" = interrupteur, "cyc" = choix gauche / droite, "mus" / "sfx" = son, "ver" = version
+func opt_rows() -> Array:
+	var r := [
+		["Langue", {"fr": "FRANÇAIS", "en": "ENGLISH"}.get(Txt.lang, Txt.lang), "cyc", "lang"],
+		["Difficulté", DIFFS[diff], "cyc", "diff"],
 		["Musique", music_on, "mus"],
 		["Effets sonores", sfx_on, "sfx"],
-		["Version %s" % GAME_VERSION, false, "ver"],
+		["Vibrations", opt.rumble, "tog", "rumble"],
+		["Secousses de l'écran", opt.shake, "tog", "shake"],
+		["Flashs lumineux", opt.flash, "tog", "flash"],
+		["Textes agrandis", opt.big, "tog", "big"],
+		["Leçons en jeu", opt.tips, "tog", "tips"],
+		["Aide des touches à l'écran", show_help, "tog", "help"],
 	]
+	if not OS.has_feature("web"):
+		r.push_front(["Plein écran", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, "tog", "full"])
+	if game != null and game.training:       # outils du dojo
+		r.append(["Ralenti ×0,25", slow, "tog", "slow"])
+		r.append(["Afficher les zones de coups", debug, "tog", "debug"])
+	elif game == null and not OS.has_feature("steam"):       # sur Steam, c'est Steam qui met à jour
+		r.append([Txt.t("Version %s") % GAME_VERSION, false, "ver"])
+	return r
 
 
-## Valider sur une ligne partagée : renvoie false si ce n'en est pas une
-func opt_activate(row: Array) -> bool:
-	match row[2] if row.size() > 2 else "":
+func opt_activate(row: Array) -> void:
+	match row[2]:
 		"mus": audio_toggle(true)
 		"sfx": audio_toggle(false)
 		"ver":
@@ -1122,15 +1213,39 @@ func opt_activate(row: Array) -> bool:
 				apply_update()
 			else:
 				check_update()
-		_: return false
-	return true
+		"cyc": opt_step(row, 1)
+		"tog":
+			match row[3]:
+				"full": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if row[1] else DisplayServer.WINDOW_MODE_FULLSCREEN)
+				"help":
+					show_help = not show_help
+					if game != null:
+						game.show_help = show_help
+				"slow":
+					slow = not slow
+					Engine.time_scale = 0.25 if slow else 1.0
+				"debug": debug = not debug
+				_:
+					opt[row[3]] = not opt[row[3]]
+					Txt.big = opt.big
+					if row[3] == "tips" and opt.tips:
+						Lecons.forget()            # rallumées : on les reprend depuis le début
+					if row[3] == "rumble" and opt.rumble and pad() >= 0 and fake_pad == "":
+						Input.start_joy_vibration(pad(), 0.4, 0.7, 0.25)     # on la sent tout de suite
+			save_options()
 
 
-## gauche / droite sur une ligne de son : renvoie false si la ligne n'a pas de jauge
+## gauche / droite sur une ligne : renvoie false si la ligne n'a rien à régler ainsi
 func opt_step(row: Array, d: int) -> bool:
-	match row[2] if row.size() > 2 else "":
+	match row[2]:
 		"mus": audio_step(true, d)
 		"sfx": audio_step(false, d)
+		"cyc":
+			if row[3] == "lang":
+				Txt.set_lang("en" if Txt.lang == "fr" else "fr")
+				save_options()
+			else:
+				step_diff(d)
 		_: return false
 	return true
 
@@ -1140,7 +1255,14 @@ func draw_opt_value(ci: CanvasItem, f: Font, x1: float, y: float, row: Array, k:
 	var kind: String = row[2] if row.size() > 2 else ""
 	if kind == "ver":
 		var c := Color(1.0, 0.72, 0.29, k) if update_state == "new" else Color(dim, k)
-		ci.draw_string(f, Vector2(x1 - 150, y), update_label(), HORIZONTAL_ALIGNMENT_RIGHT, 150, 7, c)
+		Txt.draw(ci, f, Vector2(x1 - 150, y), update_label(), HORIZONTAL_ALIGNMENT_RIGHT, 150, 7, c)
+		return
+	if kind == "cyc":
+		var v := str(row[1])
+		var vw := maxf(62.0, Txt.size(f, v, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 8.0)
+		Txt.draw(ci, f, Vector2(x1 - 9 - vw, y), v, HORIZONTAL_ALIGNMENT_CENTER, vw, 7, Color(1.0, 0.82, 0.4, k))
+		draw_tri(ci, Vector2(x1 - 13 - vw, y - 3), -1, 3.0, Color(teal, k))
+		draw_tri(ci, Vector2(x1 - 4, y - 3), 1, 3.0, Color(teal, k))
 		return
 	var on: bool = row[1]
 	var sw := Rect2(x1 - 24, y - 9, 24, 11)
@@ -1173,3 +1295,21 @@ func pidx_of(who) -> int:
 	if who != null and is_instance_valid(who) and who.get("pidx") != null and who.team == 0:
 		return clampi(who.pidx, 0, 3)
 	return -1
+
+
+# ------------------------------------------------------------------ records : un par Strate et par difficulté (NORMAL garde l'ancienne clé)
+var records := {}
+
+
+func record_key(w: String) -> String:
+	return w if diff == 1 else "%s@%d" % [w, diff]
+
+
+func record(w: String) -> int:
+	if records.is_empty():
+		records["_"] = 0
+		var cf := ConfigFile.new()
+		if cf.load("user://ashes_city.cfg") == OK and cf.has_section("records"):
+			for k in cf.get_section_keys("records"):
+				records[k] = int(cf.get_value("records", k, 0))
+	return int(records.get(record_key(w), 0))

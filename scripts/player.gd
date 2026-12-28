@@ -69,7 +69,7 @@ const GRAB_DIST := 27.0
 # entrées
 var in_x := 0
 var in_y := 0
-var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0, "grab": 0, "ultra": 0}
+var buf := {"attack": 0, "jump": 0, "super": 0, "taunt": 0, "dodge": 0, "pick": 0, "grab": 0, "ultra": 0, "rewind": 0}
 var prev_held := {}
 var tap_dir := 0
 var tap_timer := 0
@@ -98,7 +98,7 @@ func _ready() -> void:
 	# améliorations achetées chez Marius (pas au dojo ni en démo)
 	if not G.demo and not ("--training" in OS.get_cmdline_user_args()) and G.mode != "training":
 		var u := G.upgrade(hero_id)
-		lives = 3 + int(G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)
+		lives = 3 + int(G.dif("lives")) + int(G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)
 		if pidx == 0:
 			G.lives = lives
 		if u.jauge:
@@ -130,7 +130,7 @@ func _held() -> Dictionary:
 	if G.game != null and G.game.combo_script.size() > 0 and pidx == 0:
 		# banc de test : touches scriptées (a = attaque, j = saut, d = bas), tenues 3 images
 		var h0 := {"left": false, "right": false, "up": false, "down": false, "attack": false,
-			"jump": false, "super": false, "taunt": false, "dodge": false, "run": false, "grab": false}
+			"jump": false, "super": false, "taunt": false, "dodge": false, "run": false, "grab": false, "rewind": false}
 		for f0 in G.game.combo_script:
 			if G.game.frame >= f0 and G.game.frame < f0 + 3:
 				var k: String = G.game.combo_script[f0]
@@ -145,9 +145,10 @@ func _held() -> Dictionary:
 				h0.taunt = "t" in k
 				h0.grab = "g" in k
 				h0.pick = "p" in k
+				h0.rewind = "w" in k
 		return h0
 	var h := {"left": false, "right": false, "up": false, "down": false, "attack": false,
-		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false, "grab": false}
+		"jump": false, "super": false, "taunt": false, "dodge": false, "pick": false, "run": false, "grab": false, "rewind": false}
 	var pid := dev if dev >= 0 else (G.pad() if dev == G.DEV_ANY else -1)
 	if pidx == 0 and not bot and dev != G.DEV_ANY:
 		# J1 n'est jamais privé d'une commande : il garde le clavier et la première manette libre
@@ -156,7 +157,7 @@ func _held() -> Dictionary:
 			pid = G.free_pad(0)
 		if dev == G.DEV_KEYS or G.dev_free_for(G.DEV_KEYS, 0):
 			# son clavier (le sien, ou personne d'autre ne l'a pris)
-			for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump"]:
+			for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump", "rewind"]:
 				h[a] = G.key_held(a)
 			h.attack = G.key_held("atk")
 			h.ultra = h.super and h.dodge
@@ -164,7 +165,7 @@ func _held() -> Dictionary:
 	if dev != G.DEV_ANY and dev != G.DEV_KEYS:
 		return _pad_held(h, pid)
 	# touches personnalisables (pause > liste des coups > clavier)
-	for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump"]:
+	for a in ["left", "right", "up", "down", "super", "taunt", "dodge", "pick", "jump", "rewind"]:
 		h[a] = G.key_held(a)
 	h.attack = G.key_held("atk")
 	h.ultra = h.super and h.dodge          # clavier : super + roulade ensemble (L + I)
@@ -187,6 +188,7 @@ func _pad_held(h: Dictionary, pid: int) -> Dictionary:
 		h.taunt = h.taunt or G.pad_held(pid, "taunt")
 		h.dodge = h.dodge or G.pad_held(pid, "dodge")
 		h.pick = h.pick or G.pad_held(pid, "pick")
+		h.rewind = h.rewind or G.pad_held(pid, "rewind")
 		h.run = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_LEFT) > 0.5      # L2 : courir
 		h.grab = Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > 0.5    # R2 : saisir l'ennemi à portée
 		h.ultra = h.get("ultra", false) or (h.run and h.grab)              # L2 + R2 : ULTRA (3 jauges pleines)
@@ -295,6 +297,19 @@ func _demo_held() -> Dictionary:
 				h.right = e.gx > gx and facing < 0
 				h.left = e.gx < gx and facing > 0
 				h.super = d < 84.0 and d > 60.0
+	if "--parade" in OS.get_cmdline_user_args():       # banc : il roule vers l'attaquant juste avant le coup
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.state == ST.ATTACK and e.move != null and e.mframe in range(e.move.startup - 3, e.move.startup) and absf(e.gx - gx) < 90.0 and absf(e.gy - gy) < 14.0:
+				h.attack = false
+				h.jump = false
+				h.super = false
+				h.right = e.gx > gx
+				h.left = e.gx <= gx
+				h.dodge = demo_frame % 2 == 0
+				break
+	if "--rembo" in OS.get_cmdline_user_args() and hp < hp_max - 20 and demo_frame % 30 == 0:       # banc : il rembobine dès qu'il peut
+		meter = maxi(meter, G.METER_BAR)
+		h["rewind"] = true
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
 	if G.game.kairos != null:
@@ -379,9 +394,54 @@ func buf_age(k: String) -> int:
 
 
 # ------------------------------------------------------------------ actions
+## PARADE : rouler VERS l'ennemi à l'instant où il frappe. Le coup rebondit, il est sonné, et l'énergie remonte.
+var parries := 0
+var parry_x := 0.0           # départ de la roulade
+var parry_d := 0             # sens de la roulade si elle est dirigée par le joueur (0 : roulade de recul)
+
+func parry_open(att: Fighter) -> bool:
+	return state == ST.DODGE and parry_d != 0 and 22 - timer <= int(G.dif("parry")) and signf(att.gx - parry_x) == float(parry_d)
+
+
+func parry(att: Fighter) -> void:
+	parries += 1
+	state = ST.IDLE
+	timer = 0
+	vx = 0.0
+	dodge_vy = 0.0
+	dodge_cd = 0
+	parry_d = 0
+	facing = 1 if att.gx > parry_x else -1
+	if (att.gx - gx) * facing < 26.0:
+		gx = att.gx - facing * 34.0      # la roulade l'avait emporté trop loin : il reste devant lui
+	invuln = 26
+	meter = mini(G.METER_MAX, meter + G.METER_BAR / 2)
+	hitstop = 9
+	var boss: bool = att.get("is_boss") == true
+	if boss:
+		att.hitstop = 26                 # un boss encaisse le contretemps, son attaque continue
+	else:
+		att.token_release()
+		att.move = null
+		att.state = ST.HITSTUN
+		att.stun = 55
+		att.vx = facing * 1.6
+		att.hitstop = 9
+	G.super_flash = maxi(G.super_flash, 5)
+	G.shake = maxf(G.shake, 3.0)
+	G.game.fx_spark(gx + facing * 22.0, gy + 1, 46.0, true)
+	G.game.fx_text(gx, gy, 92, "PARADE !", G.C_ECLAT, false, 26)
+	Audio.cue("clash", 1.0, 0.03)
+	G.rumble(self, 0.3, 0.9, 0.16)
+	if "--parade" in OS.get_cmdline_user_args():
+		print("[parade] n=%d contre %s f=%d" % [parries, att.get("kind"), G.game.frame])
+
+
 func start_dodge() -> void:
 	buf.dodge = 0
 	var d := in_x if in_x != 0 else -facing
+	parry_x = gx
+	parry_d = in_x
 	state = ST.DODGE
 	timer = 22
 	invuln = 20
@@ -1477,7 +1537,7 @@ func _physics_process(_d: float) -> void:
 					buf.attack = 0
 					buf.jump = 0
 					buf.dodge = 0
-				elif buf.attack > 0 and G.game.can_rewind():
+				elif buf.attack > 0 and G.game.can_rewind(self):
 					buf.attack = 0
 					rewind_offer = 0
 					if G.game.try_rewind(self):
@@ -2005,11 +2065,11 @@ func _draw_tag() -> void:
 	pts.append(pts[0])
 	draw_polyline(pts, Color(c, 0.85), 1.5, true)
 	var y := -body_h * 1.22 - roundf(gz) - 8.0
-	var f := ThemeDB.fallback_font
+	var f := Txt.body()
 	var s := "J%d" % (pidx + 1)
 	draw_colored_polygon(PackedVector2Array([Vector2(-11, y - 11), Vector2(11, y - 11), Vector2(11, y), Vector2(4, y), Vector2(0, y + 5),
 		Vector2(-4, y), Vector2(-11, y)]), c)
-	draw_string(f, Vector2(-12, y - 2), s, HORIZONTAL_ALIGNMENT_CENTER, 24, 10, Color("0b0816"))
+	Txt.draw(self, f, Vector2(-12, y - 2), s, HORIZONTAL_ALIGNMENT_CENTER, 24, 10, Color("0b0816"))
 
 
 # ------------------------------------------------------------------ coop : le check

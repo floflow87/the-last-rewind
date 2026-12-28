@@ -28,8 +28,8 @@ var clock := 0.0
 var out_t := -1.0
 var speed := 1.0
 var hint := 4.0
-var f_txt := SystemFont.new()
-var f_big := SystemFont.new()
+var f_txt := Txt.body()
+var f_big := Txt.bold()
 var pics := {}                 # affiches et planches, chargées un plan à l'avance
 var _shot_t := 0.0
 
@@ -37,10 +37,6 @@ var _shot_t := 0.0
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	f_txt.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_txt.font_weight = 600
-	f_big.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_big.font_weight = 700
 	Audio.music("theme", 0.6)
 	shots.append({"kind": "titre", "len": 5.0, "bg": "res://assets/ui/title_bg.png"})
 	for h in Frontend.roster():
@@ -137,7 +133,7 @@ func _draw() -> void:
 			draw_rect(Rect2(fposmod(k * 20.0 - clock * 14.0 * speed, 680.0) - 24.0, y + 9.0, 9, 8), Color(0.2, 0.15, 0.24))
 	if hint > 0.0 and out_t < 0.0:
 		var ha := clampf(hint / 0.5, 0.0, 1.0)
-		draw_string(f_txt, Vector2(0, 328), "%s accélérer   ·   %s passer" % [G.btn("ok"), G.btn("start") if G.pad() >= 0 else "Échap"], HORIZONTAL_ALIGNMENT_RIGHT, 628, 7, Color(TXT, 0.7 * ha))
+		Txt.draw(self, f_txt, Vector2(0, 328), "%s accélérer   ·   %s passer" % [G.btn("ok"), G.btn("start") if G.pad() >= 0 else "Échap"], HORIZONTAL_ALIGNMENT_RIGHT, 628, 7, Color(TXT, 0.7 * ha))
 	if out_t >= 0.0:
 		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, clampf(out_t / 0.8, 0.0, 1.0)))
 
@@ -187,13 +183,13 @@ func _card(s: Dictionary, a: float) -> void:
 	var in_x := (1.0 - slide) * (-30.0 if right else 30.0)
 	var ta := a * clampf((u - 0.3) / 0.4, 0.0, 1.0)
 	var top := "LES ÉGARÉS" if hero else str(s.e)
-	draw_string(f_txt, Vector2(tx + in_x, 128), top, HORIZONTAL_ALIGNMENT_LEFT, 300, 9, Color(TEAL, ta))
+	Txt.draw(self, f_txt, Vector2(tx + in_x, 128), top, HORIZONTAL_ALIGNMENT_LEFT, 300, 9, Color(TEAL, ta))
 	if not hero:
 		_big(Vector2(tx + in_x, 156), s.w, 22, Color(TXT, ta), HORIZONTAL_ALIGNMENT_LEFT, 300)
 	var y := 164.0 if hero else 206.0
 	draw_rect(Rect2(tx + in_x, y - (28.0 if hero else 22.0), 46.0 * clampf((u - 0.5) / 0.5, 0.0, 1.0), 2), Color(AMBER, ta))
 	_big(Vector2(tx + in_x, y), s.n, 26 if hero else 18, Color(AMBER, ta), HORIZONTAL_ALIGNMENT_LEFT, 300)
-	draw_string(f_txt, Vector2(tx + in_x, y + 18), s.s, HORIZONTAL_ALIGNMENT_LEFT, 300, 10 if hero else 8, Color(TXT, 0.85 * ta))
+	Txt.draw(self, f_txt, Vector2(tx + in_x, y + 18), s.s, HORIZONTAL_ALIGNMENT_LEFT, 300, 10 if hero else 8, Color(TXT, 0.85 * ta))
 
 
 func _text(s: Dictionary, a: float) -> void:
@@ -239,17 +235,17 @@ func _frame(an: Dictionary, k: int, tint: Color) -> void:
 
 
 func _line(t: String, y: float, fs: int, c: Color) -> void:
-	draw_string_outline(f_txt, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, 640, fs, 4, Color(0.02, 0.01, 0.04, 0.7 * c.a))
-	draw_string(f_txt, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, 640, fs, c)
+	Txt.outline(self, f_txt, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, 640, fs, 4, Color(0.02, 0.01, 0.04, 0.7 * c.a))
+	Txt.draw(self, f_txt, Vector2(0, y), t, HORIZONTAL_ALIGNMENT_CENTER, 640, fs, c)
 
 
 ## Titre penché, comme dans les menus ; réduit s'il ne tient pas
 func _big(p: Vector2, t: String, fs: int, c: Color, al: HorizontalAlignment, w: float) -> void:
-	while fs > 10 and f_big.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0:
+	while fs > 10 and Txt.size(f_big, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 8.0:
 		fs -= 1
 	draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-0.2, 1), p))
-	draw_string_outline(f_big, Vector2.ZERO, t, al, w, fs, 5, Color(0.02, 0.01, 0.04, 0.8 * c.a))
-	draw_string(f_big, Vector2.ZERO, t, al, w, fs, c)
+	Txt.outline(self, f_big, Vector2.ZERO, t, al, w, fs, 5, Color(0.02, 0.01, 0.04, 0.8 * c.a))
+	Txt.draw(self, f_big, Vector2.ZERO, t, al, w, fs, c)
 	draw_set_transform(Vector2.ZERO)
 
 

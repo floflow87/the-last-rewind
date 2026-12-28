@@ -107,8 +107,13 @@ var super_frame := 0      # super de Bu : cadre de cinéma sur tout l'écran tan
 var super_frame_in := 0   # images écoulées depuis l'ouverture du cadre (les bandes glissent depuis les bords)
 var ultra_len := 0
 var ultra_by: Node2D = null
+var shake_was := 0.0
 var rewind_used := false
 var rewind_by: Player = null
+var rewind_on := false     # celui en cours est le rembobinage de combat
+var rewind_len := REWIND_LEN
+var rewind_cd := 0
+var rewinds := 0           # rembobinages de combat dans cette Strate
 
 
 func _ready() -> void:
@@ -252,6 +257,9 @@ func _ready() -> void:
 	for i in G.slots.size():
 		spawn_player(i, 110 - i * 14, 300 - 16 + ((i * 22) % 48))
 	_defis_start()
+	_coop_scale(false)          # difficulté : valable dès le premier ennemi
+	if Lecons.wanted(self):
+		add_child(Lecons.new())
 	Engine.time_scale = 0.25 if G.slow else 1.0   # le ralenti choisi dans Options vaut aussi au lancement
 	player = players[0]
 	if "--rush" in OS.get_cmdline_user_args():
@@ -713,7 +721,7 @@ func _defis_tick() -> void:
 		var lost := false
 		match G.OUTFITS[f.hero].defi:
 			"vie":
-				lost = f.p.lives_lost > 0 or f.p.lives <= 0 or rewind_used
+				lost = f.p.lives_lost > 0 or f.p.lives <= 0 or rewind_used or rewinds > 0
 			"temps":
 				lost = G.time_frames >= G.DEFI_TIME
 			"jeun":
@@ -1331,12 +1339,12 @@ func _coop_n() -> int:
 	return alive_players().size()
 
 
-func _coop_scale() -> void:
+func _coop_scale(new_wave := true) -> void:
 	var n := _coop_n()
-	G.max_tokens = G.MAX_TOKENS + (n - 1) + (1 if G.mode == "arcade" else 0)
+	G.max_tokens = maxi(1, G.MAX_TOKENS + (n - 1) + (1 if G.mode == "arcade" else 0) + int(G.dif("tok")))
 	G.tokens = G.max_tokens
-	G.foe_dmg = (1.0 + 0.12 * (n - 1)) * (1.2 if G.mode == "arcade" else 1.0)
-	if n <= 1:
+	G.foe_dmg = (1.0 + 0.12 * (n - 1)) * (1.2 if G.mode == "arcade" else 1.0) * G.dif("dmg")
+	if n <= 1 or not new_wave:
 		return
 	var pool: Array = spawn_queue.filter(func(k): return not (k in BOSSES))
 	var extra := roundi(pool.size() * 0.5 * (n - 1))
@@ -1376,8 +1384,8 @@ func spawn_enemy(k: String, trap: Variant = null) -> void:
 	var e: Enemy = Boss.new() if k == "boss" else Enemy.new()
 	e.setup(k)
 	var n := _coop_n()
-	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0)
-	if hp_k > 1.0:
+	var hp_k := (1.0 + 0.35 * (n - 1)) * (1.25 if G.mode == "arcade" else 1.0) * G.dif("hp")
+	if hp_k != 1.0:
 		e.hp = roundi(e.hp * hp_k)
 		e.hp_max = e.hp
 	e.gx = x
@@ -1638,7 +1646,7 @@ func _input(ev: InputEvent) -> void:
 
 # ------------------------------------------------------------------ rembobinage
 func _rewind_snap() -> void:
-	var s := {"p": [], "e": []}
+	var s := {"p": [], "e": [], "k": [locked, wave_i, lift != null and lift.riding, ride != null and ride.rolling()], "y": _rewind_y()}
 	for p in players:
 		s.p.append([p, p.gx, p.gy, p.hp, p.meter])
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -1649,22 +1657,111 @@ func _rewind_snap() -> void:
 		rewind_snaps.pop_front()
 
 
-## Le rembobinage est-il possible ? (une fois par Strate, assez d'Éclats, assez d'images en mémoire)
-func can_rewind() -> bool:
-	return not (rewind_used or training or G.demo or rewind_snaps.size() < 12 or G.bank < G.REWIND_COST or rewind_t > 0)
+## Hauteur du monte-charge en marche : les photos suivent sa plateforme
+func _rewind_y() -> float:
+	return float(lift.reg.top) if lift != null and lift.riding else 0.0
+
+
+## Le rembobinage est-il possible ? (compétence acquise, une fois par Strate, assez d'Éclats, assez d'images en mémoire)
+func can_rewind(p: Player) -> bool:
+	return G.has_skill(p.hero_id, "rembo") and not (rewind_used or training or G.demo or rewind_snaps.size() < 12 or G.bank < G.REWIND_COST or rewind_t > 0)
 
 
 ## Le joueur a accepté de rembobiner (dernière vie, coup fatal) : vrai si le temps recule à la place
 func try_rewind(p: Player) -> bool:
-	if not can_rewind():
+	if not can_rewind(p):
 		return false
 	G.spend_shards(G.REWIND_COST)
 	rewind_used = true
 	rewind_by = p
+	rewind_on = false
+	rewind_len = REWIND_LEN
 	rewind_t = REWIND_LEN
 	world.process_mode = Node.PROCESS_MODE_DISABLED     # tout se fige, puis recule
 	G.shake = 0.0
 	return true
+
+
+## REMBOBINAGE EN PLEIN COMBAT (compétence du palier II) : une barre d'énergie, trois secondes en arrière.
+## Les héros reprennent leur place et la vie perdue ; les ennemis reculent mais gardent leurs blessures ; les boss se figent.
+func _rewind_input() -> void:
+	rewind_cd = maxi(0, rewind_cd - 1)
+	if rewind_cd == 1:
+		Audio.cue("tick", -8.0)
+	for p in players:
+		if p.buf.rewind <= 0:
+			continue
+		p.buf.rewind = 0
+		if finished or game_over or Entree.on() or p.state == G.ST.DEAD or p.lives <= 0 or p.cine != "" or not G.has_skill(p.hero_id, "rembo"):
+			continue
+		if kairos is Coeur and kairos.talking():
+			continue
+		var n := 0           # photos prises dans la même situation (arène, monte-charge, rame)
+		var key = rewind_snaps[-1].k if not rewind_snaps.is_empty() else null
+		while n < mini(36, rewind_snaps.size()) and rewind_snaps[-1 - n].k == key:
+			n += 1
+		if p.meter < G.METER_BAR and not training:
+			fx_text(p.gx, p.gy, 86, "IL FAUT 1 BARRE", G.C_LUEUR)
+		elif rewind_cd > 0 or n < 8:
+			fx_text(p.gx, p.gy, 86, "LA BANDE RECHARGE", G.C_LUEUR)
+		else:
+			p.meter = maxi(0, p.meter - G.METER_BAR)
+			rewind_snaps = rewind_snaps.slice(rewind_snaps.size() - n)
+			rewind_on = true
+			rewinds += 1
+			rewind_by = p
+			rewind_cd = G.REWIND_CD if not training else 60
+			rewind_len = 40
+			rewind_t = rewind_len
+			for q in players:
+				if q.state != G.ST.DEAD:
+					q.release_grab()
+					if street != null:
+						street.rescue(q)
+			world.process_mode = Node.PROCESS_MODE_DISABLED
+			G.shake = 0.0
+			Audio.cue("tick", 2.0, 0.0)
+			Audio.cue("slide", -4.0, 0.0)
+			G.rumble(p, 0.5, 0.3, 0.5)
+			if "--rembo" in OS.get_cmdline_user_args():
+				print("[rembo] n=%d f=%d pv=%d photos=%d" % [rewinds, frame, p.hp, n])
+			return
+
+
+func _rewind_foe(e) -> bool:
+	return is_instance_valid(e) and not e.is_boss and e.hp > 0 and e.state in [G.ST.IDLE, G.ST.WALK, G.ST.ATTACK, G.ST.HITSTUN, G.ST.AIRBORNE, G.ST.KNOCKDOWN] \
+		and not (e.entering or e.riding or e.fall_on or e.lurk != "" or e.spec != "" or e.hop_t > 0 or e.tele_t > 0 or e.emerge_t > 0 or e.cell_t > 0 or e.dropping or e.puppet or e.kind in Enemy.HOVER)
+
+
+## Fin du rembobinage actif : on reprend trois secondes plus tôt, avec la vie d'avant et ce que l'on sait maintenant
+func _rewind_land(s: Dictionary) -> void:
+	for r in s.p:
+		var p: Player = r[0]
+		if not is_instance_valid(p) or p.state == G.ST.DEAD or p.lives <= 0:
+			continue
+		p.hp = maxi(p.hp, r[3])
+		p.state = G.ST.IDLE
+		p.move = null
+		p.vz = 0.0
+		p.vx = 0.0
+		p.gz = 0.0
+		p.timer = 0
+		p.hitstop = 0
+		p.invuln = 50
+		for k in p.buf:
+			p.buf[k] = 0
+	for r in s.e:
+		var e = r[0]
+		if _rewind_foe(e):
+			e.token_release()
+			e.state = G.ST.IDLE
+			e.move = null
+			e.vz = 0.0
+			e.vx = 0.0
+			e.gz = 0.0
+			e.hitstop = 0
+			e.attack_cd = maxi(e.attack_cd, 30)
+	fx_text(rewind_by.gx, rewind_by.gy, 90, "ON LA REFAIT", G.C_STATIQUE)
 
 
 ## Un pied posé en (x, y) est-il dans une flaque ?
@@ -1685,7 +1782,12 @@ func in_water(x: float, y: float) -> bool:
 ## Place la caméra en cam_x (tremblement, parallaxe, premier plan)
 func _apply_cam() -> void:
 	var s := Vector2.ZERO
-	if G.shake > 0:
+	if G.shake > shake_was + 0.6:          # un choc : la manette le sent aussi
+		G.rumble(null, minf(1.0, G.shake * 0.05), minf(1.0, G.shake * 0.09), 0.08 + minf(0.35, G.shake * 0.03))
+	shake_was = G.shake
+	if G.shake > 0 and not G.opt.shake:
+		G.shake = maxf(0, G.shake - 0.5)
+	elif G.shake > 0:
 		s = Vector2(randf_range(-G.shake, G.shake), randf_range(-G.shake, G.shake) * 0.6)
 		G.shake = maxf(0, G.shake - 0.5)
 	cam.position = Vector2(roundf(cam_x + s.x), roundf(cam_y + s.y))
@@ -2361,18 +2463,24 @@ func _rewind_tick() -> void:
 	rewind_t -= 1
 	var n := rewind_snaps.size()
 	# on remonte les photos de plus en plus vite, de la plus récente à la plus ancienne
-	var k := 1.0 - float(rewind_t) / REWIND_LEN
+	var k := 1.0 - float(rewind_t) / rewind_len
 	var idx := clampi(int(round((n - 1) * (1.0 - k * k * (3.0 - 2.0 * k)))), 0, n - 1)
 	var s: Dictionary = rewind_snaps[idx]
+	var dy: float = _rewind_y() - s.y if s.y != 0.0 and _rewind_y() != 0.0 else 0.0
 	for r in s.p + s.e:
 		var f = r[0]
-		if is_instance_valid(f):
+		if is_instance_valid(f) and (not rewind_on or (_rewind_foe(f) if f is Enemy else f.state != G.ST.DEAD)):
 			f.gx = r[1]
-			f.gy = r[2]
+			f.gy = r[2] + dy
 			f.gz = 0.0
 			f.position = Vector2(roundf(f.gx), roundf(f.gy))
 			f.queue_redraw()
 	if rewind_t > 0:
+		return
+	if rewind_on:
+		_rewind_land(s)
+		rewind_snaps.clear()
+		world.process_mode = Node.PROCESS_MODE_INHERIT
 		return
 	# fin : on repart de la plus ancienne photo
 	for r in s.p:
@@ -2527,13 +2635,10 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo):
 		return
 	match ev.keycode:
-		KEY_F1: G.debug = not G.debug
-		KEY_F2:
+		KEY_F1 when training: G.debug = not G.debug
+		KEY_F2 when training:
 			Engine.time_scale = 0.25 if Engine.time_scale == 1.0 else 1.0
 			G.slow = Engine.time_scale < 1.0
-		KEY_R:
-			Engine.time_scale = 1.0
-			get_tree().reload_current_scene()
 		KEY_ESCAPE:
 			# en jeu, Échap ouvre le menu pause (voir pause.gd) ; sur les écrans de fin, il quitte
 			if victory() or game_over:
@@ -2683,7 +2788,8 @@ func _physics_process(_d: float) -> void:
 		if posing and G.shots_dir != "" and frame % 3 == 0:
 			get_viewport().get_texture().get_image().save_png("%s/p%05d.png" % [G.shots_dir, frame])
 		return
-	if frame % 5 == 0 and not finished and not training:
+	_rewind_input()
+	if frame % 5 == 0 and not finished:
 		_rewind_snap()
 	if G.combo_timer > 0:
 		G.combo_timer -= 1
@@ -2880,7 +2986,7 @@ func _physics_process(_d: float) -> void:
 		get_tree().reload_current_scene()
 		return
 	# pendant un super : le décor s'assombrit, les personnages ressortent
-	var dark := 0.55 * G.super_flash / 14.0
+	var dark := (0.55 if G.opt.flash else 0.3) * G.super_flash / 14.0
 	bg.modulate = Color(1 - dark, 1 - dark, 1 - dark * 0.7)
 	hud.queue_redraw()
 

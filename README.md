@@ -15,6 +15,7 @@ les **Éclats** de Résonance qu'on y ramasse sont la monnaie de la ville.
 | Les Ferrailles | 2049 | Les Rats de Ferraille |
 | Néon-Boulevard | années 80 | La Meute Chromée |
 | Le Bas-Port | années 50 | La Marée Noire |
+| Le Métro | New York, 1983 | Les Rois du Tunnel |
 | Les Jardins Suspendus | Antiquité parallèle | Les Fils de l'Arène |
 | Le Quartier Doré | années 30 | La Maison Valcroze |
 | La Cité Kairos | 2080 | Le Consortium Kairos |
@@ -50,6 +51,8 @@ Une **nouvelle partie** en Histoire s'ouvre sur la cinématique d'intro (`assets
 | Saisir | contre l'ennemi | R2 / RT |
 | **Ultra** (3 jauges pleines, compétence achetée) | L + I | L2 + R2 / LT + RT |
 | Courir | double appui avant | double appui avant |
+| **Parade** : rouler vers l'ennemi quand il frappe | direction + I | direction + ○ / B |
+| **Rembobinage** (1 jauge, compétence achetée) | R | R3 / RS |
 | Pause | Échap | Options / Start |
 
 Saut puis attaque : coups aériens ; ↓ + attaque en l'air : plongée ; ↓ + attaque au sol : relève un ennemi à terre.

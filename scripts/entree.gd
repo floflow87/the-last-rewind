@@ -219,7 +219,7 @@ func _draw() -> void:
 				draw_colored_polygon(pts, Color(col.darkened(0.7), 0.42))
 			var n := str(clampi(3 - int((t - 34.0) / LEADER), 1, 3))
 			for q in [-1, 1]:                              # le chiffre de part et d'autre de sa silhouette
-				draw_string(f, o + Vector2(q * r * 0.68 - 20.0, -r * 0.36), n, HORIZONTAL_ALIGNMENT_CENTER, 40, 24, Color(ink, 0.9))
+				Txt.draw(self, f, o + Vector2(q * r * 0.68 - 20.0, -r * 0.36), n, HORIZONTAL_ALIGNMENT_CENTER, 40, 24, Color(ink, 0.9))
 		for q in [0.72, 0.97]:
 			draw_arc(o, r * q, 0, TAU, 48, Color(ink, 0.7 * k), 2.0)
 		draw_line(o - Vector2(r, 0), o + Vector2(r, 0), Color(ink, 0.45 * k), 1.0)
@@ -233,8 +233,8 @@ func _draw() -> void:
 	if ta <= 0.0:
 		return
 	var sub := title[1] if title.size() > 1 else ""
-	var nw := f.get_string_size(title[0], HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
-	var wide := maxf(nw, f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x) * 0.5 + 18.0
+	var nw := Txt.size(f, title[0], HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
+	var wide := maxf(nw, Txt.size(f, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x) * 0.5 + 18.0
 	var side := -1.0 if e.gx - cx > G.GAME_W * 0.5 else 1.0
 	var m := Vector2(e.gx + side * 158.0, cy + 190.0 + (262.0 - 190.0) / zoom_k())
 	var w := wide * smoothstep(REVEAL + 12.0, REVEAL + 44.0, t)
@@ -242,16 +242,16 @@ func _draw() -> void:
 	for y in [-17.0, 15.0]:
 		draw_line(Vector2(m.x - w, m.y + y), Vector2(m.x + w, m.y + y), Color(col.lerp(Color(1.0, 0.72, 0.3), 0.4), ta), 1.0)
 	var at0 := m + Vector2(-wide, 1.0)
-	draw_string_outline(f, at0, title[0], HORIZONTAL_ALIGNMENT_CENTER, wide * 2.0, FS, 4, Color(0.05, 0.02, 0.03, ta))
-	draw_string(f, at0, title[0], HORIZONTAL_ALIGNMENT_CENTER, wide * 2.0, FS, Color(col.lightened(0.25), ta))
-	draw_string(f, at0 + Vector2(0, 10.0), sub, HORIZONTAL_ALIGNMENT_CENTER, wide * 2.0, 7, Color(0.80, 0.96, 0.96, ta))
+	Txt.outline(self, f, at0, title[0], HORIZONTAL_ALIGNMENT_CENTER, wide * 2.0, FS, 4, Color(0.05, 0.02, 0.03, ta))
+	Txt.draw(self, f, at0, title[0], HORIZONTAL_ALIGNMENT_CENTER, wide * 2.0, FS, Color(col.lightened(0.25), ta))
+	Txt.draw(self, f, at0 + Vector2(0, 10.0), sub, HORIZONTAL_ALIGNMENT_CENTER, wide * 2.0, 7, Color(0.80, 0.96, 0.96, ta))
 
 
 ## Police du nom : lettres espacées, comme un générique
 static func _face() -> FontVariation:
 	if _font == null:
 		_font = FontVariation.new()
-		_font.base_font = ThemeDB.fallback_font
+		_font.base_font = Txt.body()
 		_font.spacing_glyph = 2
 	return _font
 

@@ -16,8 +16,8 @@ const SEGS := 10
 const TALLY_STEP := 28        # images entre deux lignes du décompte
 const TALLY_END := 40 + TALLY_STEP * 8 + 60
 
-var f_title: SystemFont       # titres : police condensée façon Anton
-var f_num: SystemFont         # chiffres et textes : police normale (pas de pixel)
+var f_title: Font       # titres : police condensée façon Anton
+var f_num: Font         # chiffres et textes : police normale (pas de pixel)
 var ghosts := {}              # par joueur : vie fantôme (dégâts récents en blanc), clignotement des vies
 var save_best := 0
 var new_record := false
@@ -28,11 +28,8 @@ var portrait: Texture2D
 
 
 func _init() -> void:
-	f_title = SystemFont.new()
-	f_title.font_names = PackedStringArray(["Anton", "Impact", "Haettenschweiler", "Arial Black"])
-	f_num = SystemFont.new()
-	f_num.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Arial"])
-	f_num.font_weight = 700
+	f_title = Txt.title()
+	f_num = Txt.bold()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # images HD (avatar, vidéo de victoire) lissées
 	portrait = G.load_texture(G.hero_portrait())
 	# vidéo de victoire propre au héros (planche détourée), celle de Nyssa par défaut
@@ -41,9 +38,7 @@ func _init() -> void:
 		vdir = "res://assets/characters/nyssa/"
 	vic = G.load_json(vdir + "victory_panel.json")
 	vic_tex = G.load_texture(vdir + vic.file)
-	var cf := ConfigFile.new()
-	if cf.load("user://ashes_city.cfg") == OK:
-		save_best = cf.get_value("records", G.world_id, 0)
+	save_best = G.record(G.world_id)
 
 
 func _physics_process(_d: float) -> void:
@@ -77,8 +72,8 @@ func _para(x: float, y: float, w: float, h: float, c: Color) -> void:
 
 func _str(f: Font, p: Vector2, t: String, size: int, c: Color, shadow := 1, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	if shadow > 0:
-		draw_string(f, p + Vector2(shadow, shadow), t, align, w, size, Color(C_INK, c.a))
-	draw_string(f, p, t, align, w, size, c)
+		Txt.draw(self, f, p + Vector2(shadow, shadow), t, align, w, size, Color(C_INK, c.a))
+	Txt.draw(self, f, p, t, align, w, size, c)
 
 
 func _blink(period: int) -> bool:
@@ -117,8 +112,8 @@ func _draw() -> void:
 		_draw_ultra(g)
 	elif g.super_frame > 0:
 		_draw_super_frame(g)
-	if Engine.time_scale < 1.0:
-		_str(ThemeDB.fallback_font, Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
+	if G.slow:
+		_str(Txt.body(), Vector2(G.GAME_W - 90, 82), "RALENTI x0.25", 8, G.C_STATIQUE)
 	if g.rewind_t > 0:
 		_draw_rewind(g.rewind_t)
 	for p in g.get_tree().get_nodes_in_group("players"):
@@ -134,13 +129,14 @@ func _draw_rewind_offer(p) -> void:
 	var y := G.GAME_H * 0.5 - 30.0
 	var el: int = p.REWIND_OFFER - p.rewind_offer
 	var a := clampf(el / 10.0, 0, 1)
-	var ok: bool = G.game.can_rewind()
+	var ok: bool = G.game.can_rewind(p)
+	var known: bool = G.has_skill(p.hero_id, "rembo")
 	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(0.03, 0.02, 0.06, 0.82 * a))
 	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(G.C_ECLAT, 0.7 * a), false, 1.0)
 	_str(f_title, Vector2(0, y), "PLUS DE VIES" if not ok else "REMBOBINER ?", 20, Color(G.C_ECLAT, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
 	var why := "Remonter 5 secondes pour %d Éclats (une fois par Strate)" % G.REWIND_COST
 	if not ok:
-		why = "Rembobinage déjà utilisé dans cette Strate" if G.game.rewind_used else "Rembobinage : %d Éclats requis (tu en as %d)" % [G.REWIND_COST, G.bank]
+		why = "Rembobinage : une compétence à débloquer chez Marius" if not known else "Rembobinage déjà utilisé dans cette Strate" if G.game.rewind_used else "Rembobinage : %d Éclats requis (tu en as %d)" % [G.REWIND_COST, G.bank]
 	_str(f_num, Vector2(0, y + 14), why, 7, Color(1, 1, 1, 0.85 * a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
 	# les choix s'allument quand on peut y répondre
 	var b := a * (1.0 if el >= p.OFFER_ARM else 0.4)
@@ -151,7 +147,8 @@ func _draw_rewind_offer(p) -> void:
 
 
 func _draw_rewind(rt: int) -> void:
-	var k: float = 1.0 - float(rt) / 66.0
+	var act: bool = G.game.rewind_on
+	var k: float = 1.0 - float(rt) / float(G.game.rewind_len)
 	var W := float(G.GAME_W)
 	var H := float(G.GAME_H)
 	var a := minf(1.0, minf(k * 6.0, float(rt) / 8.0))
@@ -173,8 +170,10 @@ func _draw_rewind(rt: int) -> void:
 		var x := p.x + i * 11
 		draw_colored_polygon(PackedVector2Array([Vector2(x, p.y - 7), Vector2(x, p.y + 7), Vector2(x - 11, p.y)]), Color(C_TXT, a if blink else a * 0.6))
 	_str(f_title, p + Vector2(18, 7), "REMBOBINAGE", 16, Color(C_TXT, a), 2)
-	var secs: float = 5.0 * (1.0 - k)
+	var secs: float = (3.0 if act else 5.0) * (1.0 - k)
 	_str(f_num, Vector2(W - 120, H - 22), "-00:00:0%d:%02d" % [int(secs), int(fmod(secs, 1.0) * 30)], 9, Color(C_TXT, a), 1)
+	if act:
+		return
 	_shard_icon(Vector2(W - 120, 22), 5)
 	_str(f_num, Vector2(W - 110, 26), "-%d ÉCLATS" % G.REWIND_COST, 9, Color(G.C_ECLAT, a), 1)
 
@@ -262,6 +261,13 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 	if tk > 0.0:
 		var tc := Color(0.72, 0.55, 1.0, 0.55) if tk < 1.0 else Color(0.8, 0.62, 1.0, 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008))
 		_para(o.x + 38, o.y + 29.5, 49 * tk, 1.6, tc)
+	# 4c · rembobinage : la double flèche s'allume quand la bande est prête
+	if G.has_skill(p.hero_id, "rembo"):
+		var rk: float = 1.0 - float(G.game.rewind_cd) / G.REWIND_CD
+		var ready_: bool = rk >= 1.0 and p.meter >= G.METER_BAR
+		var rc := Color(G.C_STATIQUE, 1.0 if ready_ else 0.3 + 0.25 * rk)
+		for i in 2:
+			G.draw_tri(self, Vector2(o.x + 152 + i * 5.5, o.y + 27), -1, 3.2, rc)
 	# 4b · Éclats en poche (à dépenser chez Marius ou pour rembobiner), qui pulse à chaque Éclat ramassé
 	if not G.game.training:
 		var pulse := clampf(1.0 - (Time.get_ticks_msec() - _bank_t) / 300.0, 0, 1)
@@ -383,8 +389,8 @@ func _draw_combo() -> void:
 	var size := int(32 * pop)
 	var right := G.GAME_W - 15.0
 	var num := str(G.combo)
-	var nw := f_title.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var hw := f_title.get_string_size("HITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var nw := Txt.size(f_title, num, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var hw := Txt.size(f_title, "HITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	var x0 := right - hw - 3 - nw
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(0, 75 + dy)))
 	_str(f_title, Vector2(x0 - 4, 0), num, size, Color("ffd166"), 2)
@@ -489,17 +495,16 @@ func _draw_help() -> void:
 	var y0 := G.GAME_H - 12 - lines.size() * 11
 	draw_rect(Rect2(6, y0 - 10, 420, lines.size() * 11 + 12), Color(0, 0, 0, 0.6))
 	for j in lines.size():
-		draw_string(_sym_font(), Vector2(10, y0 + j * 11), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+		Txt.draw(self, _sym_font(), Vector2(10, y0 + j * 11), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
 
 
-var _symf: SystemFont
+var _symf: Font
 
 
 ## Police de l'aide : sait afficher ✕ ○ □ △
 func _sym_font() -> Font:
 	if _symf == null:
-		_symf = SystemFont.new()
-		_symf.font_names = PackedStringArray(["Segoe UI", "Segoe UI Symbol", "Arial"])
+		_symf = Txt.body()
 	return _symf
 
 
@@ -564,7 +569,8 @@ func _set_record(total: int) -> void:
 	if new_record and not G.demo and not ("--victory" in OS.get_cmdline_user_args()):
 		var cf := ConfigFile.new()
 		cf.load("user://ashes_city.cfg")
-		cf.set_value("records", G.world_id, total)
+		cf.set_value("records", G.record_key(G.world_id), total)
+		G.records[G.record_key(G.world_id)] = total
 		cf.save("user://ashes_city.cfg")
 
 
@@ -646,8 +652,8 @@ func _draw_victory() -> void:
 		var k := clampf((t - t0) / 18.0, 0, 1)
 		var y := 98.0 + i * 19
 		var lab: String = tally[i][0]
-		draw_string(ThemeDB.fallback_font, Vector2(x0, y), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fl, C_TXT)
-		var lw := ThemeDB.fallback_font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fl).x
+		Txt.draw(self, Txt.body(), Vector2(x0, y), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fl, C_TXT)
+		var lw := Txt.size(Txt.body(), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fl).x
 		var dx := x0 + lw + 5
 		while dx < cols_x[0] - cw + 12.0:
 			draw_rect(Rect2(dx, y - 2, 1, 1), Color(C_TXT, 0.35))
@@ -681,7 +687,7 @@ func _draw_victory() -> void:
 	draw_circle(c, r, Color(0.04, 0.03, 0.08, 0.85))
 	draw_arc(c, r, 0, TAU, 40, Color("ffd166"), 3.0)
 	draw_set_transform(c, -0.14 * kr, Vector2.ONE * (2.0 - kr))
-	var lw2 := f_title.get_string_size(rk[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
+	var lw2 := Txt.size(f_title, rk[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
 	_str(f_title, Vector2(-lw2 / 2, 19), rk[0], 52, Color("ffd166"), 2)
 	draw_set_transform(Vector2.ZERO)
 	for i in 3:
@@ -703,7 +709,7 @@ func _draw_victory() -> void:
 		var wi := (t - tt - 62) / 170
 		var wk := wi % won.size()
 		_draw_freed(won[wk][0], (t - tt - 62) % 170 if won.size() > 1 else t - tt - 62, won[wk][1])
-	draw_string(ThemeDB.fallback_font, Vector2(x0, 300), "Prochaine Strate :", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("cfc3e6"))
+	Txt.draw(self, Txt.body(), Vector2(x0, 300), "Prochaine Strate :", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("cfc3e6"))
 	_str(f_title, Vector2(x0 + 78, 300), _next_world_name(), 9, G.C_NEON, 0)
 	if t > TALLY_END:
 		_button(Vector2(x0, 330), G.btn("ok") if G.pad() >= 0 else "J", "Rejouer le niveau")
@@ -730,7 +736,7 @@ func _draw_defis(g) -> void:
 			txt += " · reste " + _clock(G.DEFI_TIME - G.time_frames)
 		elif d.defi == "combo":
 			txt += " · record %d" % G.best_combo
-		var w := f_num.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 14.0
+		var w := Txt.size(f_num, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 14.0
 		_para(W - w - 8.0, y - 9.0, w, 12, Color(0.04, 0.03, 0.08, 0.72))
 		_para(W - w - 8.0, y - 9.0, 3, 12, col)
 		_str(f_num, Vector2(W - w, y), txt, 6, C_TXT if f.st == "on" else col, 0)
@@ -753,7 +759,7 @@ func _t2_tex(id: String) -> Texture2D:
 
 
 func _outfit_banner(title: String, sub: String, tx: Texture2D, a: float, hidden: bool) -> void:
-	var w := maxf(f_title.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, f_num.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x) + 62.0
+	var w := maxf(Txt.size(f_title, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, Txt.size(f_num, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x) + 62.0
 	var r := Rect2((G.GAME_W - w) * 0.5, 66, w, 38)
 	_para(r.position.x, r.position.y, r.size.x, r.size.y, Color(G.C_NUIT, 0.9 * a))
 	_para(r.position.x, r.position.y, 4, r.size.y, Color(G.C_ECLAT, a))
@@ -802,23 +808,23 @@ func _draw_freed(h: Dictionary, t: int, outfit := "") -> void:
 	_str(f_num, Vector2(r.position.x, r.position.y + 10), "ÉGARÉ LIBÉRÉ !" if outfit == "" else "NOUVELLE TENUE !", 6, G.C_ECLAT, 0, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	_str(f_title, Vector2(r.position.x, r.end.y - 9), h.n, 9, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# éclair à l'arrivée
-	if t < 8:
+	if t < 8 and G.opt.flash:
 		draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(1, 1, 1, 0.35 * (1.0 - t / 8.0)))
 
 
 func _badge(x: float, y: float, txt: String, c: Color) -> float:
-	var w := f_title.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 14
+	var w := Txt.size(f_title, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 14
 	_para(x, y - 11, w, 14, c)
-	draw_string(f_title, Vector2(x + 8, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, G.C_NUIT)
+	Txt.draw(self, f_title, Vector2(x + 8, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, G.C_NUIT)
 	return x + w + 6
 
 
 func _button(p: Vector2, key: String, label: String) -> void:
-	var kw := maxf(14, ThemeDB.fallback_font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 8)
+	var kw := maxf(14, Txt.size(Txt.body(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 8)
 	draw_rect(Rect2(p.x, p.y - 10, kw, 14), C_TXT)
 	if not G.draw_glyph(self, Vector2(p.x + kw / 2, p.y - 3), key, 4.0, G.C_NUIT):
-		draw_string(ThemeDB.fallback_font, Vector2(p.x, p.y), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 7, G.C_NUIT)
-	draw_string(ThemeDB.fallback_font, Vector2(p.x + kw + 5, p.y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, C_TXT)
+		Txt.draw(self, Txt.body(), Vector2(p.x, p.y), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 7, G.C_NUIT)
+	Txt.draw(self, Txt.body(), Vector2(p.x + kw + 5, p.y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, C_TXT)
 
 
 func _star(c: Vector2, r: float, col: Color) -> void:
@@ -844,7 +850,7 @@ func _draw_go(p: Vector2, up := false) -> void:
 	_go_word(p + Vector2(-ab, 0), word, big, Color(0.2, 0.95, 0.95, 0.6), sk)
 	_go_word(p + Vector2(ab, 0), word, big, Color(1.0, 0.2, 0.75, 0.6), sk)
 	_go_word(p, word, big, Color(0.965, 0.718, 0.29), sk)
-	var w := f_title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+	var w := Txt.size(f_title, word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
 	# double flèche « avance rapide » après le mot
 	var x0 := p.x + w + 10.0
 	if up:
@@ -860,7 +866,7 @@ func _draw_go(p: Vector2, up := false) -> void:
 
 func _go_word(p: Vector2, s: String, size: int, c: Color, sk: Transform2D) -> void:
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, 0.21, p))
-	draw_string(f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	Txt.draw(self, f_title, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 

@@ -19,7 +19,7 @@ const HIT := 11
 const REW := 46                  # le temps repart en arrière
 const SNAP := 26
 static var _tex := {}
-static var _font: SystemFont = null
+static var _font: Font = null
 static var _cv: CanvasLayer = null
 static var _dial: Caches = null
 static var _clones: Array = []
@@ -419,12 +419,13 @@ static func _draw_card(c: Node2D) -> void:
 		c.draw_circle(q, 7.0, Color(0.03, 0.03, 0.03, o))
 		c.draw_arc(q, 7.0, 0, TAU, 20, w, 1.5)
 	if _font == null:
-		_font = SystemFont.new()
-		_font.font_names = PackedStringArray(["Georgia", "Times New Roman", "DejaVu Serif", "Liberation Serif"])
-		_font.font_italic = true
+		var fv := FontVariation.new()         # penchée, comme un intertitre
+		fv.base_font = Txt.body()
+		fv.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)
+		_font = fv
 	var f := _font
-	c.draw_string(f, Vector2(104, 174), "« Attention au décor ! »", HORIZONTAL_ALIGNMENT_CENTER, 432, 26, w)
-	c.draw_string(f, Vector2(104, 212), "Personne ne l'entendit.", HORIZONTAL_ALIGNMENT_CENTER, 432, 14, Color(w, 0.8 * o))
+	Txt.draw(c, f, Vector2(104, 174), "« Attention au décor ! »", HORIZONTAL_ALIGNMENT_CENTER, 432, 26, w)
+	Txt.draw(c, f, Vector2(104, 212), "Personne ne l'entendit.", HORIZONTAL_ALIGNMENT_CENTER, 432, 14, Color(w, 0.8 * o))
 
 
 static func close() -> void:

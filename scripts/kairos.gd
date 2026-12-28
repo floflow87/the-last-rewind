@@ -601,6 +601,6 @@ func _draw_over() -> void:
 	# faille : un éclair vert balayé de statique
 	if flash > 0.0:
 		var r := Rect2(cx - 10.0, G.game.cam_y - 10.0, G.GAME_W + 20.0, G.GAME_H + 20.0)
-		o.draw_rect(r, Color(0.8, 1.0, 0.85, flash * 0.55))
+		o.draw_rect(r, Color(0.8, 1.0, 0.85, flash * (0.55 if G.opt.flash else 0.12)))
 		for i in 26:
-			o.draw_rect(Rect2(cx, G.game.cam_y + randf() * G.GAME_H, G.GAME_W, randf_range(1.0, 6.0)), Color(GREEN, flash * 0.4))
+			o.draw_rect(Rect2(cx, G.game.cam_y + randf() * G.GAME_H, G.GAME_W, randf_range(1.0, 6.0)), Color(GREEN, flash * (0.4 if G.opt.flash else 0.1)))
