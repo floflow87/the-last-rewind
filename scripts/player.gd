@@ -280,9 +280,6 @@ func _demo_held() -> Dictionary:
 			5:
 				h.jump = o == 2
 				h.super = o == 20
-	if G.demo_mul > 1.0 and best.kind == "rider":      # la moto fonce : il saute à son approche et frappe en l'air, comme un joueur
-		h.jump = gz <= 0.0 and absf(dx) < 120.0 and f % 2 == 0
-		h.attack = gz > 0.0 and absf(dx) < 80.0 and f % 6 < 2
 	if G.demo_mul > 1.0:            # banc --costaud : il court vers les ennemis et garde ses ULTRA pour les groupes
 		if absf(dx) > 130.0:
 			h.run = true
@@ -290,6 +287,14 @@ func _demo_held() -> Dictionary:
 		if meter >= G.METER_MAX and (near.size() >= 4 or near.any(func(e): return e.is_boss) or not near.is_empty() and f % 900 < 200) and gz <= 0.0 and G.game.ultra_t <= 0:
 			h["ultra"] = f % 4 < 2
 			h.attack = false
+		for e in get_tree().get_nodes_in_group("enemies"):      # moto lancée : il l'attend de face et la cueille au coup spécial
+			var d: float = (gx - e.gx) * e.facing
+			if e.kind == "rider" and e.riding and e.ride_phase == 1 and d > 0.0 and d < 170.0 and absf(e.gy - gy) < 30.0:
+				for k in ["left", "right", "up", "down", "run", "attack", "jump", "super"]:
+					h[k] = false
+				h.right = e.gx > gx and facing < 0
+				h.left = e.gx < gx and facing > 0
+				h.super = d < 84.0 and d > 60.0
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
 	if G.game.kairos != null:
@@ -1496,6 +1501,8 @@ func _physics_process(_d: float) -> void:
 			elif timer <= 0:
 				lives -= 1
 				lives_lost += 1
+				if G.demo:
+					print("[vie] f=%d vague=%d x=%d y=%d pv=%d etat=%s" % [G.game.frame, G.game.wave_i, gx, gy, hp, ST.keys()[state]])
 				if pidx == 0:
 					G.lives = lives
 				G.lives_lost += 1
