@@ -1700,7 +1700,9 @@ func _update_attack() -> void:
 		move = null
 		G.game.fx_dust(gx, gy)
 		return
-	if mframe >= move_total():
+	# COMBO MORTEL : après une relance parfaite, bouger ou frapper abrège la fin du geste
+	var early: bool = quick and not m.air and not m.is_super and mframe >= m.startup + m.active + 8 and (in_x != 0 or buf.attack > 0 or buf.jump > 0)
+	if mframe >= move_total() or early:
 		# placage : le corps a avancé dans la planche, la position le rejoint (pas de retour en arrière)
 		if m.name == "dash_slide" and anims.has(m.anim) and anims[m.anim].has("root_end"):
 			gx = clampf(gx + facing * float(anims[m.anim].root_end) * vis_scale, G.arena_l + 12, G.arena_r - 12)

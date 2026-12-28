@@ -192,10 +192,10 @@ func _draw_training() -> void:
 	var pad := G.pad() >= 0
 	var a := G.btn("atk") if pad else "J"
 	var j := G.btn("jump") if pad else "K"
-	_para(8, G.GAME_H - 40.0, 330, 22, Color(0.04, 0.03, 0.08, 0.82))
+	_para(8, G.GAME_H - 40.0, 400, 22, Color(0.04, 0.03, 0.08, 0.82))
 	_para(8, G.GAME_H - 40.0, 3, 22, Color("ffd166"))
-	_str(f_num, Vector2(17, G.GAME_H - 31.0), "COMBO MORTEL · %s, %s lanceur, ↓+%s en l'air piqué, ↓+%s au sol faucheuse, %s…" % [a, j, a, a, j], 7, Color("ffd166"), 1)
-	_str(f_num, Vector2(17, G.GAME_H - 21.5), "Jamais deux fois le même. L'anneau doré au sol donne le moment de relancer.", 6, C_TXT, 1)
+	_str(f_num, Vector2(17, G.GAME_H - 31.0), "COMBO MORTEL · %s lanceur · ↓+%s piqué (en l'air) ou faucheuse (au sol) · course+%s charge" % [j, a, a], 7, Color("ffd166"), 1)
+	_str(f_num, Vector2(17, G.GAME_H - 21.5), "%s ×4 coup final · %s super. Varie : trois autres avant de reprendre la même. Anneau doré = relance !" % [a, G.btn("super") if pad else "L"], 6, C_TXT, 1)
 	_str(f_num, Vector2(0, G.GAME_H - 6), "Vie et super illimitées · Pause pour quitter le dojo", 6, Color(C_TXT, 0.7), 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 
 
@@ -378,6 +378,7 @@ func _draw_level_info() -> void:
 func _draw_combo() -> void:
 	if G.combo < 2:
 		return
+	var dy: float = _coop_dy() + (20.0 if G.game.training else 0.0)      # au dojo, sous le bandeau
 	var pop := 1.0 + 0.3 * clampf((G.combo_timer - (G.COMBO_WINDOW - 8)) / 8.0, 0.0, 1.0)
 	var size := int(32 * pop)
 	var right := G.GAME_W - 15.0
@@ -385,7 +386,7 @@ func _draw_combo() -> void:
 	var nw := f_title.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var hw := f_title.get_string_size("HITS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	var x0 := right - hw - 3 - nw
-	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(0, 75 + _coop_dy())))
+	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(0, 75 + dy)))
 	_str(f_title, Vector2(x0 - 4, 0), num, size, Color("ffd166"), 2)
 	_str(f_title, Vector2(right - hw - 2, 0), "HITS", 11, C_TXT, 1)
 	draw_set_transform(Vector2.ZERO)
@@ -397,10 +398,23 @@ func _draw_combo() -> void:
 	elif G.combo >= 10:
 		msg = "BIEN JOUÉ !"
 	if msg != "":
-		_str(f_title, Vector2(right - 150, 87 + _coop_dy()), msg, 8, G.C_NEON, 1, HORIZONTAL_ALIGNMENT_RIGHT, 150)
-	draw_rect(Rect2(right - 55, 91 + _coop_dy(), 55, 2), Color(0, 0, 0, 0.6))
+		_str(f_title, Vector2(right - 150, 87 + dy), msg, 8, G.C_NEON, 1, HORIZONTAL_ALIGNMENT_RIGHT, 150)
+	draw_rect(Rect2(right - 55, 91 + dy, 55, 2), Color(0, 0, 0, 0.6))
 	var k := clampf(float(G.combo_timer) / G.COMBO_WINDOW, 0, 1)
-	draw_rect(Rect2(right - 55, 91 + _coop_dy(), 55 * k, 2), C_TXT)
+	draw_rect(Rect2(right - 55, 91 + dy, 55 * k, 2), C_TXT)
+	# COMBO MORTEL : les relances encore disponibles (en or) et celles qui doivent attendre (éteintes)
+	var f: Enemy = G.game.focus if is_instance_valid(G.game.focus) else null
+	if f != null and not f.is_boss and f.hp > 0 and (f.gz > 0.5 or f.state == G.ST.KNOCKDOWN) and (f.perfects > 0 or G.game.training):
+		var y := 99.0 + dy
+		_para(right - 72, y, 76, 65, Color(0.04, 0.03, 0.08, 0.82))
+		_para(right + 2, y, 2, 65, Color("ffd166"))
+		y += 10.0
+		for n in Fighter.RELANCES:
+			var used: bool = n in f.recent
+			if not used:
+				draw_rect(Rect2(right - 66, y - 5, 4, 4), Color("ffd166"))
+			_str(f_num, Vector2(right - 58, y), Fighter.RELANCES[n], 7, Color(C_TXT, 0.35) if used else Color("ffd166"), 1)
+			y += 10.0
 
 
 # ------------------------------------------------------------------ barre de boss
@@ -458,7 +472,7 @@ func _draw_help() -> void:
 		"J attaque (x4 = combo)   K saut   J+K lanceur   K pendant le combo = lanceur",
 		"En l'air : J (jusqu'à 3x)   L super (sol / air)   U provocation (+1 super)",
 		"I ou Maj : roulade   ·   Entrée sur un objet au sol : le ramasser",
-		"COMBO MORTEL : J > K (lanceur) > ↓+J en l'air (piqué) > ↓+J au sol (faucheuse) > K ... au ras du sol, jamais 2x le même",
+		"COMBO MORTEL : K lanceur, ↓+J piqué / faucheuse, course+J charge, J J J J coup final, L super : varie, au ras du sol",
 		"F1 hitbox   F2 ralenti   R recommencer   Échap pause",
 	]
 	if G.pad() >= 0:
@@ -470,7 +484,7 @@ func _draw_help() -> void:
 			"%s attaque (x4 = combo)   %s saut   %s+%s lanceur" % [a, j, a, j],
 			"En l'air : %s (jusqu'à 3x)   %s super (sol / air)   %s provocation (+1 super)" % [a, G.btn("super"), G.btn("taunt")],
 			"%s : roulade   ·   %s sur un objet au sol : le ramasser   ·   %s : pause" % [G.btn("dodge"), G.btn("pick"), G.btn("start")],
-			"COMBO MORTEL : %s > %s (lanceur) > ↓+%s en l'air (piqué) > ↓+%s au sol (faucheuse) > %s ..." % [a, j, a, a, j],
+			"COMBO MORTEL : %s lanceur, ↓+%s piqué / faucheuse, course+%s charge, %s ×4 coup final, %s super" % [j, a, a, a, G.btn("super")],
 		]
 	var y0 := G.GAME_H - 12 - lines.size() * 11
 	draw_rect(Rect2(6, y0 - 10, 420, lines.size() * 11 + 12), Color(0, 0, 0, 0.6))

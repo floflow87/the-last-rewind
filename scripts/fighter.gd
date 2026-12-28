@@ -30,6 +30,10 @@ var invuln := 0
 var juggles := 0
 # COMBO MORTEL (ennemis ordinaires) : voir _link()
 var relance := ""            # dernière relance reçue
+var quick := false              # sa dernière relance était parfaite : il récupère plus vite
+var streak := 0              # sa plus longue suite de parfaits depuis qu'il a quitté le sol
+var faults := 0              # relances ratées depuis qu'il a quitté le sol : chacune coûte plus cher
+var recent: Array = []       # les dernières relances : aucune ne resert avant trois autres
 var relance_f := -999
 var perfects := 0            # relances parfaites d'affilée depuis qu'il a quitté le sol
 var otg_n := 0               # ramassages au sol ratés depuis le début du combo
@@ -124,6 +128,7 @@ func move_start(n: String) -> void:
 	if m.move_vz != 0.0:
 		vz = m.move_vz
 		gz = max(gz, 0.5)
+	quick = false
 	if m.meter_cost > 0:
 		meter -= m.meter_cost
 	if m.invuln > 0:
@@ -181,9 +186,15 @@ func can_hit(t: Fighter, hb: Array, m: Dictionary) -> bool:
 		return false
 	if t.state == ST.GETUP:
 		return false
-	if t.state == ST.KNOCKDOWN and (not m.otg or t.otg_n >= 3):      # ramassé trois fois de travers : il se relève
+	var fresh: bool = t.state == ST.KNOCKDOWN and t.perfects > 0 and t.timer >= 38 - PERFECT_DOWN and m.get("name", "") in RELANCES and t._mortal(self)
+	if t.state == ST.KNOCKDOWN and not fresh and (not m.otg or t.otg_n >= 3):      # ramassé trois fois de travers : il se relève
 		return false
 	var hu := t.hurtbox()
+	if fresh:
+		hu[3] += 36.0               # tout juste tombé : le lanceur l'attrape encore en montant
+	if m.get("name", "") == "dash_slide" and t.gz > 0.5 and t._mortal(self):
+		hu[0] -= 14.0               # la charge passe vite dessous : un peu de largeur pour cueillir un ennemi en l'air
+		hu[1] += 14.0
 	if hu[1] < hb[0] or hu[0] > hb[1]:
 		return false
 	if hu[3] < hb[2] or hu[2] > hb[3]:
@@ -306,20 +317,34 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		juggles = maxi(0, juggles - 4) if perfect else juggles + 1
 		var pop: float = m.juggle_vz if m.juggle_vz > 0 else max(m.launch_vz, 2.5)
 		pop *= max(0.55, 1.0 - juggles * 0.05)
+		var held := false            # il reste à portée au lieu d'être repoussé
+		if perfect:
+			pop = maxf(pop, 6.2)
+		elif _mortal(att) and String(m.get("name", "")).begins_with("jab") and juggles <= 8:
+			held = true
+			pop = maxf(pop, 3.4)      # une série au sol peut le porter jusqu'au coup final
 		vz = pop
-		vx = dir * (0.5 if perfect else max(m.launch_vx, 0.8))      # parfait : il reste au-dessus du héros
+		held = held or perfect or (_mortal(att) and chain_ok and m.get("name", "") == "super_spin" and relance == "super_spin")
+		vx = dir * (0.5 if held else max(m.launch_vx, 0.8))      # parfait : il reste au-dessus du héros
+		if perfect and m.name == "dash_slide":
+			vz = 7.2 if gz < 32.0 else 5.0            # la charge l'emporte avec elle, assez haut pour qu'elle se relève à temps
+			vx = dir * 1.6
 		gz = max(gz, 0.5)
 		state = ST.AIRBORNE
 	elif state == ST.KNOCKDOWN:
 		# coup sur un adversaire au sol (OTG) : il est relevé de force et renvoyé en l'air
 		vz = m.otg_vz if m.otg_vz > 0 else 3.0
 		if perfect:
+			vz = maxf(vz, 6.2)
 			juggles = maxi(0, juggles - 4)
 			otg_n = 0
 		elif _mortal(att):
 			vz *= maxf(0.45, 1.0 - otg_n * 0.25)      # ramassé trop tard : de moins en moins haut
 			otg_n += 1
 		vx = dir * (0.4 if m.otg_vz > 0 else 1.0)
+		if perfect and m.name == "dash_slide":
+			vz = 7.2
+			vx = dir * 1.6
 		gz = 0.5
 		juggles += 1 if m.otg_vz > 0 else 2
 		state = ST.AIRBORNE
@@ -341,11 +366,13 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	on_hurt()
 
 
-## COMBO MORTEL : un ennemi ordinaire peut être tenu en l'air jusqu'à sa mort, à condition d'enchaîner les trois
-## relances sans jamais répéter la même : lanceur, faucheuse, piqué. Lanceur et faucheuse doivent le cueillir au ras
-## du sol, pendant sa chute. Une relance parfaite lui rend toute sa hauteur ; répétée ou mal placée, il s'alourdit et tombe.
-const RELANCES := ["rising", "scoop", "spike"]
-const PERFECT_Z := 34.0        # hauteur sous laquelle il faut le cueillir
+## COMBO MORTEL : un ennemi ordinaire peut être tenu en l'air jusqu'à sa mort, à condition de VARIER et de tomber juste.
+## Six relances ; une relance ne resert qu'après trois autres. Lanceur, faucheuse et charge doivent le cueillir au ras du sol,
+## pendant sa chute ; piqué, coup final et super prolongent une relance bien placée. Entre deux, les coups simples (J au sol
+## ou en l'air) sont libres. Une relance parfaite lui rend toute sa hauteur ; répétée ou mal placée, il s'alourdit et tombe.
+const RELANCES := {"rising": "LANCEUR", "spike": "PIQUÉ", "scoop": "FAUCHEUSE", "dash_slide": "CHARGE", "finisher": "COUP FINAL", "super_spin": "SUPER"}
+const REST := 3                # nombre d'autres relances à placer avant de pouvoir reprendre la même
+const PERFECT_Z := 40.0        # hauteur sous laquelle il faut le cueillir
 const PERFECT_DOWN := 8        # ou : images après avoir touché le sol
 
 func _mortal(att: Fighter) -> bool:
@@ -359,23 +386,40 @@ func _link(att: Fighter, m: Dictionary, in_air: bool) -> bool:
 		return false
 	var f: int = G.game.frame
 	if n == relance and f - relance_f < 30:
-		return false            # même coup qui touche plusieurs fois
-	var same := n == relance
+		relance_f = f           # même coup qui touche plusieurs fois : la charge et le coup final gardent leur effet
+		return in_air and chain_ok and n in ["dash_slide", "finisher"]
+	var same := n in recent
 	relance = n
 	relance_f = f
 	if not in_air and state != ST.KNOCKDOWN:
 		chain_ok = true
+		recent = [n]
+		faults = 0
+		streak = 0
 		return false            # il quitte le sol : le combo commence
-	var good := not same and (chain_ok if n == "spike" else (vz < 0.0 and gz <= PERFECT_Z if in_air else timer >= 38 - PERFECT_DOWN))
+	recent.append(n)
+	if recent.size() > REST:
+		recent.pop_front()
+	var timed: bool = chain_ok if n in ["spike", "finisher", "super_spin"] else (vz < 5.0 and gz <= PERFECT_Z if in_air else timer >= 38 - PERFECT_DOWN)
+	var good := timed and not same
 	spike_ok = good
 	chain_ok = good
 	if not good:
-		juggles += 4            # répétée, trop haut ou trop tard : il s'alourdit
+		# répétée, trop haut ou trop tard : il s'alourdit, de plus en plus si la série était déjà longue
+		if streak >= 3:
+			faults += 1
+			juggles += 6 * faults
+		elif n in ["rising", "scoop", "spike"]:
+			juggles += 4
+		if perfects > 1:
+			G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 24.0, "DÉJÀ VU" if same else ("TROP TÔT" if in_air else "TROP TARD"), Color(1.0, 0.45, 0.35))
 		perfects = 0
 		return false
+	att.quick = true
 	perfects += 1
+	streak = maxi(streak, perfects)
 	if perfects > 1:
-		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 24.0, "PARFAIT ×%d" % perfects, Color(1.0, 0.85, 0.35))
+		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 24.0, "%s ×%d" % [RELANCES[n], perfects], Color(1.0, 0.85, 0.35))
 	if hp <= 0 and perfects >= 4 and not has_meta("mortel"):
 		set_meta("mortel", true)
 		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 42.0, "COMBO MORTEL !", Color(1.0, 0.35, 0.3))
@@ -406,7 +450,9 @@ func token_release() -> void:
 func air_physics() -> bool:
 	gx += vx
 	gz += vz
-	vz -= G.grav * minf(1.6, 1.0 + juggles * 0.03)   # la gravité augmente doucement avec les jongles
+	# un super bien placé dans un combo le laisse flotter, le temps que le héros se relève
+	var hang: bool = team == 1 and relance == "super_spin" and chain_ok and perfects > 0 and G.game.frame - relance_f < 100
+	vz -= G.grav * minf(1.6, 1.0 + juggles * 0.03) * (0.36 if hang else 1.0)   # la gravité augmente doucement avec les jongles
 	if team == 1 and G.game != null and G.game.training:
 		# dojo : un anneau doré au sol dit quand relancer (lanceur ou faucheuse)
 		var z7 := gz + vz * 7.0 - G.grav * 24.5
