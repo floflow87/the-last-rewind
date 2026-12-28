@@ -109,3 +109,4 @@ static func outline(ci: CanvasItem, f: Font, p: Vector2, s: String, al: int, w: 
 static func _note(s: String) -> void:
 	if not _made.has(s) and not miss.has(s):
 		miss[s] = true
+		print("[loc] ", s.c_escape())

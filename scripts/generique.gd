@@ -45,9 +45,9 @@ func _ready() -> void:
 	for w in Frontend.WORLDS.size():
 		var wd: Dictionary = Frontend.WORLDS[w]
 		var b: String = BOSSES[wd.id]
-		var t: PackedStringArray = str(Enemy.VARIANTS[b].name).split(" - ")
+		var t: PackedStringArray = Txt.t(str(Enemy.VARIANTS[b].name)).split(" - ")
 		shots.append({"kind": "strate", "len": 4.4, "bg": wd.img, "who": FOES + b + "/", "id": b, "anim": "idle",
-			"n": t[0], "s": t[1] if t.size() > 1 else "", "w": wd.n, "e": "STRATE %d · %s" % [w + 1, wd.era]})
+			"n": Txt.t(t[0]), "s": Txt.t(t[1]) if t.size() > 1 else "", "w": wd.n, "e": Txt.t("STRATE %d · %s") % [w + 1, Txt.t(wd.era)]})
 	shots.append({"kind": "texte", "len": 23.5, "bg": "res://assets/ui/paladium.png"})
 	shots.append({"kind": "mot", "len": 7.0, "bg": ""})
 	i = shots.size() - 2 if "--suite" in OS.get_cmdline_user_args() else 0
@@ -133,7 +133,7 @@ func _draw() -> void:
 			draw_rect(Rect2(fposmod(k * 20.0 - clock * 14.0 * speed, 680.0) - 24.0, y + 9.0, 9, 8), Color(0.2, 0.15, 0.24))
 	if hint > 0.0 and out_t < 0.0:
 		var ha := clampf(hint / 0.5, 0.0, 1.0)
-		Txt.draw(self, f_txt, Vector2(0, 328), "%s accélérer   ·   %s passer" % [G.btn("ok"), G.btn("start") if G.pad() >= 0 else "Échap"], HORIZONTAL_ALIGNMENT_RIGHT, 628, 7, Color(TXT, 0.7 * ha))
+		Txt.draw(self, f_txt, Vector2(0, 328), Txt.t("%s accélérer   ·   %s passer") % [G.btn("ok"), G.btn("start") if G.pad() >= 0 else Txt.t("Échap")], HORIZONTAL_ALIGNMENT_RIGHT, 628, 7, Color(TXT, 0.7 * ha))
 	if out_t >= 0.0:
 		draw_rect(Rect2(0, 0, 640, 360), Color(0, 0, 0, clampf(out_t / 0.8, 0.0, 1.0)))
 

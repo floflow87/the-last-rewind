@@ -7,6 +7,17 @@ extends Control
 
 const VIDEO := "res://assets/video/intro_story.ogv"
 const NEXT := "res://scenes/main.tscn"
+# SOUS-TITRES : ceux de la vidéo sont gravés en français ; on repeint la bande noire et on les écrit dans la langue du joueur
+const SUBS := [
+	[0.55, 5.05, "2049. Le consortium Kairos veut dompter le temps."], [5.55, 10.05, "Une nuit, à 03:11:59, quelqu'un abaisse le levier."],
+	[11.35, 15.85, "Le temps se déchire. Des époques entières s'écrasent sur la ville."], [16.35, 20.65, "Un mur de statique se dresse : plus personne ne quitte Ashes City."],
+	[21.35, 25.45, "Vingt ans plus tard, les gangs de toutes les époques ont pris la ville."], [25.75, 29.05, "Et tout là-haut, quelqu'un tire les ficelles…"],
+	[29.35, 32.5, "Le consortium Kairos : il dirige les malfrats et amasse les Éclats de temps."],
+	[33.55, 38.25, "Loin de là, au Paladium, un vieux cinéma oublié, un projecteur se rallume tout seul…"], [38.75, 43.65, "… et recrache un soldat de 1985 : le Sergent Walker."],
+	[44.55, 49.45, "Puis d'autres héros, arrachés à leur époque, débarquent à leur tour."], [49.95, 54.65, "Sheira, Kade-Cop, Maître Bu, Mary Poppistons et Lagertha."],
+	[55.55, 60.25, "Six étrangers. Aucun ne fait confiance aux autres."], [60.75, 65.65, "Jusqu'à ce que les Rats de Ferraille enfoncent la porte…"],
+	[77.95, 83.25, "Marius, le projectionniste : « Ces Éclats… ils peuvent tout rembobiner. »"], [83.75, 87.45, "« Mais pour ça, il faudra traverser chaque Strate de la ville. »"],
+	[88.15, 91.45, "Strate 01 : les Ferrailles."]]
 const HINT := "Échap pour passer"
 const HINT_SHOW := 3.0       # durée d'affichage de l'indication
 const HINT_FADE := 0.35      # fondu d'entrée / de sortie de l'indication
@@ -87,6 +98,13 @@ func _process(d: float) -> void:
 
 func _draw_overlay() -> void:
 	var sz := overlay.size
+	if player.is_playing():
+		overlay.draw_rect(Rect2(0, sz.y * 0.8735, sz.x, sz.y * 0.1265 + 1.0), Color.BLACK)      # le sous-titre gravé disparaît
+		var vt := player.stream_position
+		for sb in SUBS:
+			if vt >= sb[0] and vt <= sb[1]:
+				var sa := clampf(minf(vt - sb[0], sb[1] - vt) / 0.25, 0.0, 1.0)
+				Txt.draw(overlay, f_hud, Vector2(20, sz.y * 0.945), sb[2], HORIZONTAL_ALIGNMENT_CENTER, sz.x - 40, 11, Color(1, 1, 1, sa))
 	if hint_a > 0.0:
 		var fs := 8
 		var w := Txt.size(f_hud, HINT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

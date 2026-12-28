@@ -109,7 +109,7 @@ func _draw_over() -> void:
 		var a := _fade(t, sb[0], sb[1], 0.2)
 		if a <= 0.0:
 			continue
-		var ls: PackedStringArray = str(sb[2]).split("\n")
+		var ls: PackedStringArray = Txt.t(str(sb[2])).split("\n")
 		var y := sz.y - 24.0 - (ls.size() - 1) * 18.0
 		var w := 0.0
 		for l in ls:
@@ -119,7 +119,7 @@ func _draw_over() -> void:
 			Txt.draw(over, f_txt, Vector2(0, y + i * 18.0), ls[i], HORIZONTAL_ALIGNMENT_CENTER, sz.x, 14, Color(1, 1, 1, a))
 	var ha := clampf(hint / 0.4, 0.0, 1.0)
 	if ha > 0.0 and out_t < 0.0:
-		Txt.draw(over, f_txt, Vector2(0, 14), "%s pour passer" % (G.btn("start") if G.pad() >= 0 else "Échap"), HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 8, Color(1, 1, 1, 0.85 * ha))
+		Txt.draw(over, f_txt, Vector2(0, 14), Txt.t("%s pour passer") % (G.btn("start") if G.pad() >= 0 else Txt.t("Échap")), HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 8, Color(1, 1, 1, 0.85 * ha))
 	var k := maxf(1.0 - in_t / 0.6, clampf(out_t / FADE, 0.0, 1.0))
 	if k > 0.0:
 		over.draw_rect(Rect2(Vector2.ZERO, sz), Color(INK, k))

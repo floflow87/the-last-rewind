@@ -535,7 +535,7 @@ func _input(ev: InputEvent) -> void:
 			if G.dev_free(d) and pad_press:
 				var i := G.join(d)
 				if i >= 0:
-					_toast("J%d rejoint l'équipe avec %s !" % [i + 1, G.hero_data(G.slots[i].hero).name])
+					_toast(Txt.t("J%d rejoint l'équipe avec %s !") % [i + 1, Txt.t(G.hero_data(G.slots[i].hero).name)])
 				elif G.join_error == "hero":
 					_toast("Aucun Égaré libre : chaque joueur doit avoir le sien.")
 			elif not G.dev_free(d) and a in ["left", "right"] and state == "heroes":
@@ -702,11 +702,11 @@ func _act(a: String) -> void:
 					if HEROES[hsel].id == "":
 						_random_hero()
 					elif _hero_locked(HEROES[hsel]):
-						_toast("Verrouillé. %s." % _lock_hint(HEROES[hsel]))
+						_toast(Txt.t("Verrouillé. %s.") % Txt.t(_lock_hint(HEROES[hsel])))
 					elif not _hero_ready(HEROES[hsel].id):
-						_toast("%s est arrivé, mais ses animations sont encore en tournage." % HEROES[hsel].n)
+						_toast(Txt.t("%s est arrivé, mais ses animations sont encore en tournage.") % Txt.t(HEROES[hsel].n))
 					elif G.hero_taken(HEROES[hsel].id, 0):
-						_toast("%s est déjà pris par un autre joueur." % HEROES[hsel].n)
+						_toast(Txt.t("%s est déjà pris par un autre joueur.") % Txt.t(HEROES[hsel].n))
 					else:
 						G.hero = HEROES[hsel].id
 						Audio.cue("hero_ok", -2.0, 0.0)      # perso choisi
@@ -726,9 +726,9 @@ func _act(a: String) -> void:
 				"ok":
 					var w: Dictionary = WORLDS[wsel]
 					if not _unlocked(wsel):
-						_toast("Strate verrouillée : termine d'abord %s." % _prev_name(wsel))
+						_toast(Txt.t("Strate verrouillée : termine d'abord %s.") % Txt.t(_prev_name(wsel)))
 					elif not w.get("ready", false):
-						_toast("%s est encore en tournage. Bientôt sur l'écran !" % w.n)
+						_toast(Txt.t("%s est encore en tournage. Bientôt sur l'écran !") % Txt.t(w.n))
 					else:
 						G.world_id = w.id
 						_enter("launch")
@@ -894,7 +894,7 @@ func _to_paladium(coop: bool) -> void:
 		if n < 2:
 			_toast("Coop locale : il faut un 2e Égaré jouable (chacun le sien).")
 		else:
-			_toast("Coop locale : une autre manette appuie sur %s pour rejoindre" % ("OPTIONS" if G.pad_ps() else "START"))
+			_toast(Txt.t("Coop locale : une autre manette appuie sur %s pour rejoindre") % ("OPTIONS" if G.pad_ps() else "START"))
 		G.intro_pending = true      # coop aussi : la cinématique d'ouverture avant l'Arène 01
 
 
@@ -919,11 +919,11 @@ func _cycle_hero(dev: int, dir: int) -> void:
 			if h.id != "" and _hero_ready(h.id) and not _hero_locked(h) and not G.hero_taken(h.id, si):
 				ids.append(h.id)
 		if ids.size() <= 1:
-			_toast("J%d : aucun autre Égaré libre pour l'instant." % (si + 1))
+			_toast(Txt.t("J%d : aucun autre Égaré libre pour l'instant.") % (si + 1))
 			return
 		var k := ids.find(G.slots[si].hero)
 		G.slots[si].hero = ids[(k + dir + ids.size()) % ids.size()]
-		_toast("J%d joue %s" % [si + 1, G.hero_data(G.slots[si].hero).name])
+		_toast(Txt.t("J%d joue %s") % [si + 1, Txt.t(G.hero_data(G.slots[si].hero).name)])
 
 
 func _hero_ready(id: String) -> bool:
@@ -1029,6 +1029,7 @@ func _marius(s: String, dur := 3.6) -> void:
 func _draw_marius_box(r: Rect2, txt: String, age: float, a: float) -> void:
 	if a <= 0.01 or txt == "":
 		return
+	txt = Txt.t(txt)
 	var sz := r.size.y + 8.0                        # le buste dépasse un peu de la boîte, en haut comme en bas
 	var box := Rect2(r.position.x + sz * 0.72, r.position.y, r.size.x - sz * 0.72, r.size.y)
 	_round_rect(box, Color(0.05, 0.03, 0.1, 0.92 * a), 4)
@@ -1046,7 +1047,7 @@ func _draw_marius_box(r: Rect2, txt: String, age: float, a: float) -> void:
 	var x := r.position.x + sz + 4.0
 	var w := r.end.x - x - 6
 	_spaced(Vector2(x, r.position.y + 12), "MARIUS · LE PROJECTIONNISTE", 6, Color(C_AMBER, a), 1.1)
-	draw_multiline_string(f_txt, Vector2(x, r.position.y + 24), txt.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, w, 8, 4, Color(C_TXT, a))
+	draw_multiline_string(f_txt, Vector2(x, r.position.y + 24), txt.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, w, Txt.fs(8), 4, Color(C_TXT, a))
 
 
 func _shrunk(path: String, h: int) -> Texture2D:
@@ -1178,10 +1179,10 @@ func _swap_outfit() -> void:
 	if h.id == "" or _hero_locked(h):
 		return
 	if not G.has_outfit(h.id):
-		_toast("%s n'a qu'une tenue pour l'instant." % h.n)
+		_toast(Txt.t("%s n'a qu'une tenue pour l'instant.") % Txt.t(h.n))
 		return
 	if not G.outfit_owned(h.id):
-		_toast("Tenue 2 verrouillée. %s." % " : ".join(_outfit_hint(h.id)))
+		_toast(Txt.t("Tenue 2 verrouillée. %s.") % Txt.t(" : ").join(_outfit_hint(h.id).map(func(o): return Txt.t(o))))
 		return
 	G.swap_outfit(h.id)
 	_sel_panel(h)
@@ -1423,8 +1424,8 @@ func _draw_menu() -> void:
 		_draw_submenu()
 	elif msub == "options":
 		_draw_options()
-	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 24, 336, 1.0)
-	_spaced(Vector2(24, 300), "MODE HISTOIRE · STRATES %d/%d" % [_done_count(), WORLDS.size()], 5, Color(C_TEAL, 0.8), 1.4)
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Retour", "back"]], 24, 336, 1.0)
+	_spaced(Vector2(24, 300), Txt.t("MODE HISTOIRE · STRATES %d/%d") % [_done_count(), WORLDS.size()], 5, Color(C_TEAL, 0.8), 1.4)
 	if msub in ["confirm_new", "confirm_quit"]:
 		_draw_menu_confirm()
 
@@ -1518,7 +1519,7 @@ func _sub_info(id: String) -> String:
 			var n := _done_count()
 			if n == 0:
 				return "Aucune partie en cours"
-			return "%d Strate%s terminée%s · suite : %s" % [n, "s" if n > 1 else "", "s" if n > 1 else "", WORLDS[_first_unfinished()].n]
+			return Txt.t("%d Strate terminée · suite : %s" if n == 1 else "%d Strates terminées · suite : %s") % [n, Txt.t(WORLDS[_first_unfinished()].n)]
 		"new":
 			return "Repart des Ferrailles, progression effacée" if _done_count() > 0 else "Commence aux Ferrailles, en 2049"
 		"d0", "d1", "d2", "d3":
@@ -1534,11 +1535,11 @@ func _draw_menu_confirm() -> void:
 	draw_rect(r, Color(G.C_DANGER, 0.6), false, 1.0)
 	var q := "NOUVELLE PARTIE ?" if msub == "confirm_new" else "QUITTER LE JEU ?"
 	var n := _done_count()
-	var d := ("La Strate terminée sera effacée." if n == 1 else "Les %d Strates terminées seront effacées." % n) if msub == "confirm_new" else "À bientôt dans Ashes City."
+	var d := ("La Strate terminée sera effacée." if n == 1 else Txt.t("Les %d Strates terminées seront effacées.") % n) if msub == "confirm_new" else "À bientôt dans Ashes City."
 	_slant(r.position + Vector2(18, 25), q, 12, C_TXT)
 	_str(f_txt, r.position + Vector2(18, 43), d, 7, C_LAV)
 	_hit(Rect2(0, 0, 640, 360), func() -> void: pass)     # la fenêtre bloque les clics derrière
-	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui", "ok", true], [G.btn("back") if G.pad() >= 0 else "Échap", "Non", "back", true]], r.position.x + 18, r.position.y + 66, 1.0)
+	_hints([[G.btn("ok") if G.pad() >= 0 else "Entrée", "Oui", "ok", true], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Non", "back", true]], r.position.x + 18, r.position.y + 66, 1.0)
 
 
 ## Logo THE LAST REWIND centré sur c (écran titre ; réduit dans le menu via _base)
@@ -1577,10 +1578,10 @@ func _draw_team(x: float, y: float, a: float) -> void:
 		var c: Color = G.PLAYER_COLORS[i]
 		if i < G.slots.size():
 			_round_rect(r, Color(c, a), 2)
-			_str(f_txt, Vector2(r.position.x, r.end.y - 2.5), "J%d" % (i + 1), 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			_str(f_txt, Vector2(r.position.x, r.end.y - 2.5), Txt.t("J%d") % (i + 1), 7, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		else:
 			draw_rect(r, Color(c, 0.35 * a), false, 1.0)
-			_str(f_txt, Vector2(r.position.x, r.end.y - 2.5), "J%d" % (i + 1), 7, Color(c, 0.4 * a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			_str(f_txt, Vector2(r.position.x, r.end.y - 2.5), Txt.t("J%d") % (i + 1), 7, Color(c, 0.4 * a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var d := G.free_dev()
 	if d >= 0:
 		_str(f_txt, Vector2(x + 34 + 4 * 24 + 4, y - 7.5), "Autre manette : OPTIONS pour rejoindre" if G.pad_ps() else "Autre manette : START pour rejoindre", 6, Color(C_LAV, a * (0.6 + 0.4 * sin(clock * 3.0))))
@@ -1600,9 +1601,9 @@ func _draw_mates(top_right: Vector2, a: float, hint: bool) -> void:
 		draw_rect(pr, Color(pc, a), false, 1.6)
 		var tag := Rect2(pr.position.x - 1, pr.position.y - 5, 15, 9)
 		draw_rect(tag, Color(pc, a))
-		_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), "J%d" % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
+		_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), Txt.t("J%d") % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
 		_str(f_txt, Vector2(pr.position.x - 118, y + 16), G.hero_data(hid).name, 8, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
-		var sub := "J%d  ←  →  changer" % (si + 1) if hint else "J%d" % (si + 1)
+		var sub := Txt.t("J%d  ←  →  changer") % (si + 1) if hint else Txt.t("J%d") % (si + 1)
 		_str(f_txt, Vector2(pr.position.x - 118, y + 27), sub, 7, Color(pc, a), HORIZONTAL_ALIGNMENT_RIGHT, 110)
 		y += 42
 
@@ -1687,7 +1688,7 @@ func _draw_heroes_ui(a: float) -> void:
 			draw_rect(rr, Color(pc, a), false, 1.6)
 			var tag := Rect2(rr.position.x - 1, rr.position.y - 5, 15, 9)
 			draw_rect(tag, Color(pc, a))
-			_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), "J%d" % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
+			_str(f_txt, Vector2(tag.position.x, tag.end.y - 2), Txt.t("J%d") % (si + 1), 6, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x)
 	# fiche de l'Égaré sélectionné, sous la pellicule
 	var yn := 226.0
 	if h.id != "":
@@ -1713,7 +1714,7 @@ func _draw_heroes_ui(a: float) -> void:
 				y += 9
 			if G.has_outfit(h.id):      # deux pastilles : la tenue portée est pleine
 				var own: bool = G.outfit_owned(h.id)
-				_str(f_txt, Vector2(22, y + 4), "TENUE %d" % (G.outfit(h.id) + 1), 6, Color(C_LAV, a))
+				_str(f_txt, Vector2(22, y + 4), Txt.t("TENUE %d") % (G.outfit(h.id) + 1), 6, Color(C_LAV, a))
 				for k in (2 if own else 1):
 					_para(82 + k * 15, y - 1.5, 12, 5, Color(C_TEAL, a) if k == G.outfit(h.id) else Color(1, 1, 1, 0.14 * a))
 				if own:
@@ -1730,12 +1731,12 @@ func _draw_heroes_ui(a: float) -> void:
 		_str(f_txt, Vector2(22, yn + 20), "Seuls les Égarés libérés sont dans la bobine.", 6, Color(C_LAV_DIM, a))
 	_draw_team(22, 333, a)
 	_draw_mates(Vector2(620, 44), a, true)
-	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 12, 349, a)
+	_hints([["← → ↑ ↓", "Choisir", "right"], [G.btn("ok"), "Valider", "ok"], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Retour", "back"]], 12, 349, a)
 	if booth == "":
 		_hints([[_kshop(), "Comptoir du projectionniste", "shop"], [_kfilms(), "Films", "films"]], 430, 349, a)
 	# poche d'Éclats, en haut à droite
 	_eclat_icon(Vector2(560, 24), 5.0, a)
-	_str(f_title, Vector2(570, 29), "%d ÉCLATS" % G.bank, 9, Color(C_AMBER, a))
+	_str(f_title, Vector2(570, 29), Txt.t("%d ÉCLATS") % G.bank, 9, Color(C_AMBER, a))
 
 
 # ------------------------------------------------------------------ 3. choix du monde (interface autour de l'écran)
@@ -1769,7 +1770,7 @@ func _draw_worlds_ui(a: float) -> void:
 			_padlock(self, p, 0.3, Color(C_LAV_DIM if i != wsel else C_TXT, a))
 		if i == wsel:
 			draw_arc(p, 6.0, 0, TAU, 20, Color(C_TEAL, a), 1.0)
-	_hints([["← →" if G.pad() < 0 else "L1 R1", "Changer de bobine"], [G.btn("ok"), "Lancer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Retour", "back"]], 186, 346, a)
+	_hints([["← →" if G.pad() < 0 else "L1 R1", "Changer de bobine"], [G.btn("ok"), "Lancer", "ok"], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Retour", "back"]], 186, 346, a)
 
 
 func _arrow(p: Vector2, dir: float, c: Color) -> void:
@@ -1810,7 +1811,7 @@ func _slide_hero(cv: Node2D, h: Dictionary) -> void:
 		if _hero_locked(h):
 			cv.draw_circle(Vector2(SLIDE_W / 2.0, pr.end.y), 30, Color(0.04, 0.03, 0.08))
 			_padlock(cv, Vector2(SLIDE_W / 2.0, pr.end.y + 4), 1.3, Color(C_AMBER, 0.95))
-		_cstr(cv, f_txt, Vector2(0, 380), "ÉGARÉ INCONNU" if hide else h.origin.to_upper(), 20, Color(C_AMBER, 0.95))
+		_cstr(cv, f_txt, Vector2(0, 380), "ÉGARÉ INCONNU" if hide else Txt.t(h.origin).to_upper(), 20, Color(C_AMBER, 0.95))
 		_cstr(cv, f_title, Vector2(0, 438), "? ? ?" if hide else h.n, 42, C_TXT)
 		_cstr(cv, f_txt, Vector2(0, 482), _lock_hint(h) if _hero_locked(h) else "Bientôt dans Ashes City", 22, Color(C_LAV, 0.9))
 		return
@@ -1978,9 +1979,9 @@ func _slide_world(cv: Node2D, i: int) -> void:
 		cv.draw_circle(Vector2(SLIDE_W / 2.0, 200), 74, Color(0.04, 0.03, 0.08, 0.85))
 		_padlock(cv, Vector2(SLIDE_W / 2.0, 214), 3.2, Color(C_AMBER, 0.95))
 		_band(cv, 380)
-		_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  VERROUILLÉE" % (i + 1), 22, Color(C_LAV, 0.95))
+		_cstr(cv, f_txt, Vector2(0, 430), Txt.t("STRATE %d  ·  VERROUILLÉE") % (i + 1), 22, Color(C_LAV, 0.95))
 		_cstr(cv, f_title, Vector2(0, 502), w.n, 44 if w.n.length() < 16 else 38, Color(0.62, 0.6, 0.66))
-		_cstr(cv, f_txt, Vector2(0, 540), "Termine %s pour la projeter." % _prev_name(i), 20, Color(C_LAV, 0.9))
+		_cstr(cv, f_txt, Vector2(0, 540), Txt.t("Termine %s pour la projeter.") % Txt.t(_prev_name(i)), 20, Color(C_LAV, 0.9))
 		return
 	if tex_worlds.has(w.id):
 		var tx: Texture2D = tex_worlds[w.id]
@@ -1990,7 +1991,7 @@ func _slide_world(cv: Node2D, i: int) -> void:
 	else:
 		_slide_palette(cv, w)
 	_band(cv, 380)
-	_cstr(cv, f_txt, Vector2(0, 430), "STRATE %d  ·  %s" % [i + 1, w.era], 22, Color(w.pal[0].lerp(C_TXT, 0.3), 1.0))
+	_cstr(cv, f_txt, Vector2(0, 430), Txt.t("STRATE %d  ·  %s") % [i + 1, Txt.t(w.era)], 22, Color(w.pal[0].lerp(C_TXT, 0.3), 1.0))
 	_cstr(cv, f_title, Vector2(0, 502), w.n, 44 if w.n.length() < 16 else 38, C_TXT)
 	_cstr(cv, f_txt, Vector2(0, 540), Txt.t("Faction : ") + Txt.t(w.faction), 20, Color(C_LAV, 0.9))
 	var rec: int = G.record(w.id)
@@ -2166,7 +2167,7 @@ func _booth_act(a: String) -> void:
 						film_t = 0.0
 						_film_play()
 					else:
-						_toast("Celle-là, Marius la garde pour toi. Termine l'histoire." if FILMS[bsel].id == G.LAST_WORLD else "Ce film-là n'existe que si le Pendule s'arrête." if FILMS[bsel].id == Fin.ID else "Bobine perdue dans %s. Fouille les caisses et les barils." % _world_name(FILMS[bsel].id))
+						_toast("Celle-là, Marius la garde pour toi. Termine l'histoire." if FILMS[bsel].id == G.LAST_WORLD else "Ce film-là n'existe que si le Pendule s'arrête." if FILMS[bsel].id == Fin.ID else Txt.t("Bobine perdue dans %s. Fouille les caisses et les barils.") % _world_name(FILMS[bsel].id))
 		"film":
 			match a:
 				"ok", "right":
@@ -2205,13 +2206,13 @@ func _buy(i: int) -> void:
 	elif st == "bientot":
 		_marius("Je prépare encore cette bobine-là. Bientôt !")
 	elif st == "verrou":
-		_marius("Je veux d'abord te voir %s." % G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0])
+		_marius(Txt.t("Je veux d'abord te voir %s.") % Txt.t(G.RANKS[SHOP_ROWS[i][3] if SHOP_ROWS[i][0] != "rang" else G.upgrade(h.id).rang][0]))
 	elif G.bank < _shop_price(i):
-		_toast("Pas assez d'Éclats : il en manque %d." % (_shop_price(i) - G.bank))
+		_toast(Txt.t("Pas assez d'Éclats : il en manque %d.") % (_shop_price(i) - G.bank))
 	elif G.buy(h.id, SHOP_ROWS[i][0]):
 		buy_flash = 0.6
 		Audio.cue("item_ok", -2.0, 0.0)          # compétence validée chez le projectionniste
-		_toast("%s : %s !" % [h.n, SHOP_ROWS[i][1]])
+		_toast(Txt.t("%s : %s !") % [Txt.t(h.n), Txt.t(SHOP_ROWS[i][1])])
 
 
 func _booth_frame(title: String, sub: String) -> Rect2:
@@ -2252,7 +2253,7 @@ func _tree_frame(h: Dictionary) -> Rect2:
 	var u := G.upgrade(h.id)
 	_spaced(Vector2(18, 24), "LE PALADIUM · CABINE", 6, C_TEAL, 2.0)
 	_slant(Vector2(16, 44), h.n, 12, C_TXT)
-	_str(f_txt, Vector2(18, 57), "Rang : %s · %d vies par Strate" % ["aucun" if u.rang == 0 else G.RANKS[u.rang - 1][0].capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV)
+	_str(f_txt, Vector2(18, 57), Txt.t("Rang : %s · %d vies par Strate") % [Txt.t("aucun") if u.rang == 0 else Txt.t(G.RANKS[u.rang - 1][0]).capitalize(), 3 + (G.RANKS[u.rang - 1][1] if u.rang > 0 else 0)], 7, C_LAV)
 	# le tableau (zone sombre encadrée de laiton dans l'image)
 	var r := Rect2(212, 52, 392, 252)
 	_slant(Vector2(r.position.x + 12, r.position.y + 20), "LE PROJECTIONNISTE", 11, C_AMBER)
@@ -2337,7 +2338,7 @@ func _draw_tree(h: Dictionary, frame: Rect2) -> void:
 				_round_rect(c, Color(C_AMBER, 0.35 * buy_flash / 0.6), 3)
 			var nc := C_TXT if sel or st == "acquis" else (C_LAV if st == "ouvert" else C_LAV_DIM)
 			_bold_italic(Vector2(c.position.x, c.get_center().y + 1), c.size.x, SHOP_ROWS[i][1], 11, nc)
-			var sub := "ACQUIS" if st == "acquis" else "%d · +1 vie" % _shop_price(i)
+			var sub := "ACQUIS" if st == "acquis" else Txt.t("%d · +1 vie") % _shop_price(i)
 			_str(mono, Vector2(c.position.x, c.end.y - 6), sub, 6, C_TEAL if st == "acquis" else (Color(C_AMBER, 0.95) if sel else C_LAV_DIM), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
 		else:
 			var ctr := c.get_center()
@@ -2387,7 +2388,7 @@ func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
 	var mono := _mono()
 	var x := r.position.x + 11
 	var w := r.size.x - 20
-	_spaced(Vector2(x, r.position.y + 16), "%s · %s" % [["PALIER I", "PALIER II", "PALIER III"][t], "RANG" if rang else "COMPÉTENCE"], 5, C_LAV_DIM, 1.5)
+	_spaced(Vector2(x, r.position.y + 16), "%s · %s" % [Txt.t(["PALIER I", "PALIER II", "PALIER III"][t]), Txt.t("RANG" if rang else "COMPÉTENCE")], 5, C_LAV_DIM, 1.5)
 	var nm: String = SHOP_ROWS[i][1]
 	var fs := 20
 	while fs > 11 and Txt.size(f_title, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 6:
@@ -2396,19 +2397,19 @@ func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
 	var toks := [[SHOP_ROWS[i][2], false]]
 	if rang:
 		var lives: int = G.RANKS[t][1]
-		toks.append(["\n+%d vie%s à chaque Strate." % [lives, "s" if lives > 1 else ""], true])
+		toks.append(["\n" + Txt.t("+%d vie à chaque Strate." if lives == 1 else "+%d vies à chaque Strate.") % lives, true])
 		var opened := []
 		for j in SHOP_ROWS.size():
 			if SHOP_ROWS[j][3] == t and SHOP_ROWS[j][0] != "rang":
 				opened.append(SKILL_NAMES[SHOP_ROWS[j][0]])
 		if not opened.is_empty():
-			toks.append(["\n\nDébloque ", false])
+			toks.append(["\n\n" + Txt.t("Débloque "), false])
 			for k in opened.size():
 				toks.append([opened[k], true])
 				toks.append([" et " if k == opened.size() - 2 else (", " if k < opened.size() - 2 else "."), false])
 	else:
-		toks.append(["\n\nDemande le rang ", false])
-		toks.append([G.RANKS[t][0].capitalize(), true])
+		toks.append(["\n\n" + Txt.t("Demande le rang "), false])
+		toks.append([Txt.t(G.RANKS[t][0]).capitalize(), true])
 		toks.append([".", false])
 	_rich(Vector2(x, r.position.y + 56), w, toks, 7, C_TXT, 10.0)
 	# progression de l'arbre de cet Égaré
@@ -2416,7 +2417,7 @@ func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
 	for j in SHOP_ROWS.size():
 		if _shop_state(h.id, j) == "acquis":
 			got += 1
-	_spaced(Vector2(x, r.end.y - 45), "PROGRESSION %d / %d" % [got, SHOP_ROWS.size()], 5, C_LAV_DIM, 1.5)
+	_spaced(Vector2(x, r.end.y - 45), Txt.t("PROGRESSION %d / %d") % [got, SHOP_ROWS.size()], 5, C_LAV_DIM, 1.5)
 	_round_rect(Rect2(x, r.end.y - 39, w, 3), Color(0.2, 0.17, 0.3), 1.5)
 	if got > 0:
 		_round_rect(Rect2(x, r.end.y - 39, w * got / SHOP_ROWS.size(), 3), C_TEAL, 1.5)
@@ -2429,8 +2430,8 @@ func _draw_tree_card(h: Dictionary, r: Rect2) -> void:
 			_str(f_title, Vector2(x, by + 4), "BIENTÔT", 11, Color("e0607e"))
 		"verrou":
 			_padlock(self, Vector2(x + 4, by + 1), 0.3, C_LAV_DIM)
-			var need: String = G.RANKS[t if not rang else maxi(0, t - 1)][0].capitalize()
-			_str(f_txt, Vector2(x + 12, by + 3), "%s requis" % need, 7, C_LAV_DIM)
+			var need: String = Txt.t(G.RANKS[t if not rang else maxi(0, t - 1)][0]).capitalize()
+			_str(f_txt, Vector2(x + 12, by + 3), Txt.t("%s requis") % need, 7, C_LAV_DIM)
 		_:
 			var price := _shop_price(i)
 			var ok := G.bank >= price
@@ -2454,7 +2455,7 @@ func _rich(p: Vector2, w: float, toks: Array, size: int, c: Color, lh: float) ->
 	var y := 0.0
 	for tk in toks:
 		var f: Font = f_bold() if tk[1] else f_txt
-		var parts: PackedStringArray = (tk[0] as String).split("\n")
+		var parts: PackedStringArray = Txt.t(tk[0]).split("\n")
 		for pi in parts.size():
 			if pi > 0:
 				x = 0.0
@@ -2526,7 +2527,7 @@ func _draw_booth() -> void:
 	for f in FILMS:
 		if G.reels.has(f.id):
 			found += 1
-	_str(f_txt, Vector2(r.end.x - 116, r.position.y + 76), "%d / %d BOBINES" % [found, FILMS.size()], 7, C_TEAL, HORIZONTAL_ALIGNMENT_RIGHT, 100)
+	_str(f_txt, Vector2(r.end.x - 116, r.position.y + 76), Txt.t("%d / %d BOBINES") % [found, FILMS.size()], 7, C_TEAL, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	for i in FILMS.size():
 		var f: Dictionary = FILMS[i]
 		var got: bool = G.reels.has(f.id)
@@ -2541,20 +2542,20 @@ func _draw_booth() -> void:
 		for k in 5:
 			draw_circle(c + Vector2.from_angle(k * TAU / 5 + clock * (1.5 if sel and got else 0.0)) * 4.6, 1.8, Color(0.05, 0.035, 0.1))
 		draw_circle(c, 1.4, Color(0.05, 0.035, 0.1))
-		_str(f_txt, Vector2(row.position.x + 30, row.position.y + 8), "BOBINE %d" % (i + 1), 6, C_LAV_DIM)
+		_str(f_txt, Vector2(row.position.x + 30, row.position.y + 8), Txt.t("BOBINE %d") % (i + 1), 6, C_LAV_DIM)
 		_str(f_title, Vector2(row.position.x + 30, row.position.y + 17.5), f.n if got else "? ? ?", 9, C_TXT if got else C_LAV_DIM)
 		if got:
 			_str(f_title, Vector2(row.end.x - 98, row.position.y + 16), "PROJETER", 8, C_AMBER if sel else C_LAV, HORIZONTAL_ALIGNMENT_RIGHT, 80)
 			G.draw_tri(self, Vector2(row.end.x - 11, row.position.y + 13), 1, 3.0, C_AMBER if sel else C_LAV)
 		else:
-			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Se débloque à la fin de l'histoire" if f.id == G.LAST_WORLD else "Se gagne en arrêtant le Pendule" if f.id == Fin.ID else "Perdue dans " + _world_name(f.id), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+			_str(f_txt, Vector2(row.end.x - 150, row.position.y + 15), "Se débloque à la fin de l'histoire" if f.id == G.LAST_WORLD else "Se gagne en arrêtant le Pendule" if f.id == Fin.ID else Txt.t("Perdue dans ") + Txt.t(_world_name(f.id)), 6, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 		var ri := i
 		_hit(row, func() -> void:
 			if bsel == ri:
 				_booth_act("ok")
 			else:
 				bsel = ri)
-	_hints([[G.btn("ok"), "Projeter", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Fermer", "back"], [_kshop(), "Comptoir", "shop"]], r.position.x + 14, r.end.y - 9, 1.0)
+	_hints([[G.btn("ok"), "Projeter", "ok"], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Fermer", "back"], [_kshop(), "Comptoir", "shop"]], r.position.x + 14, r.end.y - 9, 1.0)
 
 
 ## Projection d'une bobine : intertitres de cinéma muet, pellicule qui sautille, grain et rayures
@@ -2614,7 +2615,7 @@ func _draw_film_subs(f: Dictionary) -> void:
 		if t < sb[0] or t > sb[1]:
 			continue
 		var a := clampf(minf(t - sb[0], sb[1] - t) / 0.2, 0.0, 1.0)
-		var lines: PackedStringArray = str(sb[2]).split("\n")
+		var lines: PackedStringArray = Txt.t(str(sb[2])).split("\n")
 		var y := 320.0 - (lines.size() - 1) * 17.0
 		var w := 0.0
 		for l in lines:
@@ -2628,8 +2629,8 @@ func _draw_film() -> void:
 	var f: Dictionary = FILMS[film_i]
 	if film_card < 0:
 		# le film passe sur l'écran du Paladium (voir _film_play) : ici, seulement le titre et les touches
-		_spaced_c(Vector2(320, 16), "BOBINE %d · %s" % [film_i + 1, f.n], 7, Color(C_AMBER, clampf(film_t / 0.5, 0, 1)), 2.0)
-		_hints([[G.btn("ok"), "Passer", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Quitter la salle", "back"]], 240, 340, 1.0)
+		_spaced_c(Vector2(320, 16), Txt.t("BOBINE %d · %s") % [film_i + 1, Txt.t(f.n)], 7, Color(C_AMBER, clampf(film_t / 0.5, 0, 1)), 2.0)
+		_hints([[G.btn("ok"), "Passer", "ok"], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Quitter la salle", "back"]], 240, 340, 1.0)
 		_draw_film_subs(f)
 		return
 	var flick := 0.9 + 0.1 * sin(clock * 37.0) * sin(clock * 13.0)
@@ -2643,8 +2644,8 @@ func _draw_film() -> void:
 	draw_rect(fr.grow(-5), Color(C_TXT, 0.45 * a), false, 1.0)
 	for cnr in [fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]:
 		draw_circle(cnr, 3.0, Color(C_TXT, 0.75 * a))
-	_spaced_c(Vector2(320, fr.position.y + 26) + jump, "BOBINE %d · %s" % [film_i + 1, f.n], 7, Color(C_AMBER, a), 2.0)
-	var lines: PackedStringArray = f.cards[film_card].split("\n")
+	_spaced_c(Vector2(320, fr.position.y + 26) + jump, Txt.t("BOBINE %d · %s") % [film_i + 1, Txt.t(f.n)], 7, Color(C_AMBER, a), 2.0)
+	var lines: PackedStringArray = Txt.t(f.cards[film_card]).split("\n")
 	var y0 := 182.0 - lines.size() * 12.0
 	for i in lines.size():
 		_str(f_txt, Vector2(60, y0 + i * 24) + jump, lines[i], 14, Color(C_TXT, a), HORIZONTAL_ALIGNMENT_CENTER, 520)
@@ -2657,7 +2658,7 @@ func _draw_film() -> void:
 		var sx := rng.randf() * 640
 		draw_line(Vector2(sx, 0), Vector2(sx + rng.randf_range(-3, 3), 360), Color(1, 1, 1, 0.08), 1.0)
 	_str(f_txt, Vector2(0, fr.end.y - 12) + jump, "%d / %d" % [film_card + 1, f.cards.size()], 7, Color(C_LAV_DIM, a), HORIZONTAL_ALIGNMENT_CENTER, 640)
-	_hints([[G.btn("ok"), "Suite", "ok"], [G.btn("back") if G.pad() >= 0 else "Échap", "Quitter la salle", "back"]], 240, 340, 1.0)
+	_hints([[G.btn("ok"), "Suite", "ok"], [G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Quitter la salle", "back"]], 240, 340, 1.0)
 
 
 func _hero_locked(h: Dictionary) -> bool:
@@ -2668,10 +2669,11 @@ func _hero_locked(h: Dictionary) -> bool:
 func _outfit_hint(id: String) -> Array:
 	var d: Dictionary = G.OUTFITS[id]
 	var i := WORLDS.map(func(w): return w.id).find(d.world)
-	var where: String = "Strate %d" % (i + 1) if not _unlocked(i) else WORLDS[i].n
+	var where: String = Txt.t("Strate %d") % (i + 1) if not _unlocked(i) else Txt.t(WORLDS[i].n)
 	if d.how == "loot":
 		return [where, "Cachée dans un objet à casser qui scintille"]
-	return [where, "Défi : " + d.txt.left(1).to_lower() + d.txt.substr(1)]
+	var dt: String = Txt.t(d.txt)
+	return [where, Txt.t("Défi : ") + dt.left(1).to_lower() + dt.substr(1)]
 
 
 func _lock_hint(h: Dictionary) -> String:
@@ -2679,7 +2681,7 @@ func _lock_hint(h: Dictionary) -> String:
 		return "Choisis l'autre fin, au bout du Cœur"
 	if h.id == "muet":
 		return "Retrouve les sept bobines cachées"
-	return "Termine la Strate %d · %s" % [h.lock + 1, WORLDS[h.lock].n]
+	return Txt.t("Termine la Strate %d · %s") % [h.lock + 1, Txt.t(WORLDS[h.lock].n)]
 
 
 var _lock_tex: Texture2D = null

@@ -55,6 +55,8 @@ Une **nouvelle partie** en Histoire s'ouvre sur la cinématique d'intro (`assets
 | **Rembobinage** (1 jauge, compétence achetée) | R | R3 / RS |
 | Pause | Échap | Options / Start |
 
+Langues : français et anglais (Options > Langue). Les textes anglais sont dans `assets/i18n/en.json` : la clé est la phrase française exacte du code ; `--locmiss` affiche dans la console les textes sans traduction.
+
 Saut puis attaque : coups aériens ; ↓ + attaque en l'air : plongée ; ↓ + attaque au sol : relève un ennemi à terre.
 Après une touche en l'air, saut = relance du jongle.
 

@@ -50,7 +50,7 @@ static func start(who: Enemy) -> bool:
 	var n := Entree.new()
 	n.e = who
 	n.c = CAST[who.kind]
-	n.title = who.display_name.split(" - ")
+	n.title = Txt.t(who.display_name).split(" - ")
 	n.z_index = 3
 	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var mid := 0.0

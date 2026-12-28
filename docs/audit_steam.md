@@ -3,7 +3,12 @@
 Méthode : relecture du code, capture de tous les menus, films de jeu des 8 Strates, parties complètes jouées par le robot, comparaison avec Streets of Rage 4, Shredder's Revenge, Absolum et Marvel Cosmic Invasion.
 Limites : personne n'a joué à la main pour cet audit (ressenti, équilibrage et coop réelle à confirmer), le son n'a pas été écouté, aucune mesure sur Steam Deck.
 
-## Verdict
+## Avancement depuis l'audit
+Fait : anglais complet (P0-2, sous-titres d'intro compris), difficulté (P0-3), polices livrées (P0-4), taille des textes et option « Textes agrandis » (P0-5), leçons en jeu (P0-6), menus sans entrées mortes (P0-7), `company_name` (P0-8 en partie), options de confort et vibrations (P0-11), rembobinage actif à débloquer dans l'arbre (P1-1), parade (P1-2).
+Reste : musique (P0-1), version Steam (P0-8), droits (P0-9), déclaration IA (P0-10), P1-3 à P1-8, page de vente.
+Correction : les records existaient déjà, contrairement à ce que disait P1-7 ; ils sont maintenant affichés par difficulté sur l'écran des Strates.
+
+## Verdict (au moment de l'audit)
 - Techniquement publiable : exécutable Windows, sauvegarde, manettes, touches modifiables.
 - Commercialement non : musique, langue, difficulté, police, prise en main et page de vente manquent.
 
@@ -29,7 +34,7 @@ Limites : personne n'a joué à la main pour cet audit (ressenti, équilibrage e
 4. **Récit** : très fort à l'intro et au Cœur, peu présent entre les deux ; l'essentiel est dans des bobines cachées.
 5. **Lisibilité** : personnages sombres sur décors très détaillés (Quartier Doré, Cœur) ; combats collés au bord de l'écran.
 6. **Coop en ligne** : absente, présente chez les trois concurrents récents. À défaut, Remote Play Together et une mention claire.
-7. **Rejouabilité** : rangs S/A déjà là, mais aucun record conservé ni classement, pas de défi du jour.
+7. **Rejouabilité** : rangs S/A déjà là, records conservés mais pas de classement, pas de défi du jour.
 8. **Voix** : une seule banque de cris, masculine, utilisée aussi pour presque toutes les ennemies.
 
 ## P2 : finitions

@@ -524,7 +524,7 @@ func _gauge_spec() -> void:
 			if p.gz < 60.0 and p.invuln <= 0:
 				p.vx = signf(p.gx - e.gx) * 7.0
 	if e.spec_t == (94 if turn else 24):
-		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 140, "%s · %s" % [["", "II", "III"][act - 1], NAMES[act - 1]], EMBER, true)
+		G.game.fx_text(G.game.cam_x + 320.0, e.gy, 140, "%s · %s" % [["", "II", "III"][act - 1], Txt.t(NAMES[act - 1])], EMBER, true)
 	e.hp = maxi(1, roundi(e.hp_max * clampf((e.spec_t - 20) / (last - 40.0), 0.0, 1.0)))
 	if e.spec_t == last - 40:
 		var b := _band()

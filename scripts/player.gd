@@ -2066,7 +2066,7 @@ func _draw_tag() -> void:
 	draw_polyline(pts, Color(c, 0.85), 1.5, true)
 	var y := -body_h * 1.22 - roundf(gz) - 8.0
 	var f := Txt.body()
-	var s := "J%d" % (pidx + 1)
+	var s := Txt.t("J%d") % (pidx + 1)
 	draw_colored_polygon(PackedVector2Array([Vector2(-11, y - 11), Vector2(11, y - 11), Vector2(11, y), Vector2(4, y), Vector2(0, y + 5),
 		Vector2(-4, y), Vector2(-11, y)]), c)
 	Txt.draw(self, f, Vector2(-12, y - 2), s, HORIZONTAL_ALIGNMENT_CENTER, 24, 10, Color("0b0816"))

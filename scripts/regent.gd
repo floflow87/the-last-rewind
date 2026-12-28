@@ -866,7 +866,7 @@ func _relay_tick() -> void:
 	var n := _alive().size()
 	if n < int(get_meta("left", 3)):
 		set_meta("left", n)
-		G.game.fx_text(e.gx, e.gy - 4, 96, "RELAIS : %d" % n if n > 0 else "PLUS DE REMBOBINAGE !", GREEN, n == 0)
+		G.game.fx_text(e.gx, e.gy - 4, 96, Txt.t("RELAIS : %d") % n if n > 0 else "PLUS DE REMBOBINAGE !", GREEN, n == 0)
 
 
 # ------------------------------------------------------------------ elle rembobine sa mort

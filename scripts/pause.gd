@@ -223,7 +223,7 @@ func _remap_input(a: String) -> void:
 		"ok":
 			if _remap_rows()[rsel] == "reset":
 				G.reset_binds(tab == 1)
-				_toast("Touches %s par défaut rétablies" % ("de la manette" if tab == 1 else "du clavier"))
+				_toast(Txt.t("Touches %s par défaut rétablies") % Txt.t("de la manette" if tab == 1 else "du clavier"))
 			else:
 				capture = true
 				t_cap = 0.0
@@ -287,14 +287,14 @@ func _capture_input(ev: InputEvent) -> void:
 		if tab == 0:
 			G.set_key(act, ev.keycode)
 			capture = false
-			_toast("%s : %s" % [G.BIND_NAMES[act], G.key_name(ev.keycode)])
+			_toast(Txt.t("%s : %s") % [Txt.t(G.BIND_NAMES[act]), G.key_name(ev.keycode)])
 	elif ev is InputEventJoypadButton and ev.pressed:
 		if ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_GUIDE]:
 			capture = false
 		elif tab == 1:
 			G.set_pad(act, ev.button_index)
 			capture = false
-			_toast("%s : %s" % [G.BIND_NAMES[act], G.pad_name(ev.button_index, _ps())])
+			_toast(Txt.t("%s : %s") % [Txt.t(G.BIND_NAMES[act]), G.pad_name(ev.button_index, _ps())])
 
 
 ## La liste des coups montre toujours une manette PS5 (✕ ○ □ △, L1 R1, R2), quelle que soit la manette branchée
@@ -481,7 +481,7 @@ func _place() -> String:
 		return "DOJO"
 	for w in Frontend.WORLDS:
 		if w.id == G.world_id:
-			return String(w.n).to_upper()
+			return Txt.t(w.n).to_upper()
 	return ""
 
 
@@ -494,7 +494,7 @@ func _draw_left() -> void:
 	# titre + contexte
 	_slant(Vector2(26, 60), "PAUSE", 32, G.C_LUEUR)
 	var g = G.game
-	var ctx := "%s · VAGUE %d/%d · %s" % [_place(), mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
+	var ctx := Txt.t("%s · VAGUE %d/%d · %s") % [_place(), mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
 	_spaced(Vector2(28, 80), ctx, 5, C_TXT, 0.9)
 	# choix
 	var y := 112.0
@@ -532,13 +532,13 @@ func _draw_left() -> void:
 			draw_rect(rr.grow(1.5), col)
 			draw_texture_rect(portrait, rr, false)
 			var sl: Dictionary = G.slots[k]
-			var who: String = "Clavier" if sl.dev == G.DEV_KEYS else ("Ordi" if sl.bot else ("Manette" if sl.dev >= 0 else G.hero_data(sl.hero).name.capitalize()))
+			var who: String = "Clavier" if sl.dev == G.DEV_KEYS else ("Ordi" if sl.bot else ("Manette" if sl.dev >= 0 else Txt.t(G.hero_data(sl.hero).name).capitalize()))
 			_str(f_txt, Vector2(rr.position.x - 4, rr.end.y + 8), who, 5, col, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x + 8)
 		else:
 			draw_rect(rr, Color(0.16, 0.13, 0.27, 0.8))
 			_dashed(rr, Color(C_LAV_DIM, 0.8))
-			_str(f_txt, Vector2(rr.position.x, rr.position.y + 17), "J%d" % (k + 1), 7, C_LAV_DIM, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
-	_str(f_txt, Vector2(28, 318), "Mis en pause par J%d" % (by + 1), 5, C_LAV_DIM)
+			_str(f_txt, Vector2(rr.position.x, rr.position.y + 17), Txt.t("J%d") % (k + 1), 7, C_LAV_DIM, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+	_str(f_txt, Vector2(28, 318), Txt.t("Mis en pause par J%d") % (by + 1), 5, C_LAV_DIM)
 
 
 func _dashed(r: Rect2, c: Color) -> void:
@@ -606,7 +606,7 @@ func _draw_moves() -> void:
 		y += step
 	if view == "moves":
 		var pulse := 0.75 + 0.25 * sin(t * 5.0)
-		_combo_left(Vector2(x0, y + 8), _ok_key(), "Personnaliser les touches %s" % ("de la manette" if tab == 1 else "du clavier"))
+		_combo_left(Vector2(x0, y + 8), _ok_key(), Txt.t("Personnaliser les touches %s") % Txt.t("de la manette" if tab == 1 else "du clavier"))
 		_hit(Rect2(x0 - 4, y - 4, 190, 16), func() -> void: _moves_input("ok"))
 		_str(f_txt, Vector2(x1 - 120, y + 6), "Gauche / droite : changer d'onglet", 6, Color(C_TEAL, pulse), HORIZONTAL_ALIGNMENT_RIGHT, 120)
 		return
@@ -663,7 +663,7 @@ func _draw_remap() -> void:
 			_str(f_txt, Vector2(x0, y), G.BIND_NAMES[act], 7, C_TXT)
 			if capture and i == rsel:
 				var blink := 0.5 + 0.5 * sin(t * 9.0)
-				_str(f_txt, Vector2(x1 - 160, y), "Appuie sur %s…" % ("un bouton" if tab == 1 else "une touche"), 7, Color(C_AMBER, blink), HORIZONTAL_ALIGNMENT_RIGHT, 160)
+				_str(f_txt, Vector2(x1 - 160, y), Txt.t("Appuie sur %s…") % Txt.t("un bouton" if tab == 1 else "une touche"), 7, Color(C_AMBER, blink), HORIZONTAL_ALIGNMENT_RIGHT, 160)
 			else:
 				var lab := G.btn_for(act, _kind())
 				_key(x1 - _key_w(lab), y + 1, lab, C_KEY)
@@ -671,13 +671,13 @@ func _draw_remap() -> void:
 					var alt := ""
 					for k in G.keys[act].slice(1):
 						alt += ("  " if alt != "" else "") + G.key_name(k)
-					_str(f_txt, Vector2(x1 - _key_w(lab) - 84, y - 1), "aussi : " + alt, 5, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 78)
+					_str(f_txt, Vector2(x1 - _key_w(lab) - 84, y - 1), Txt.t("aussi : ") + alt, 5, C_LAV_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 78)
 		draw_line(Vector2(x0, y + 4), Vector2(x1, y + 4), Color(1, 1, 1, 0.06), 1.0)
 		y += step
-	var fixed := "Déplacement : stick gauche et croix · Courir : %s (fixes)" % ("R2" if _ps() else "RT") if tab == 1 \
+	var fixed := Txt.t("Déplacement : stick gauche et croix · Courir : %s (fixes)") % ("R2" if _ps() else "RT") if tab == 1 \
 		else "Courir : double appui vers l'avant · les menus gardent Entrée / Échap"
 	_str(f_txt, Vector2(x0, y + 2), fixed, 5, C_LAV_DIM)
-	var how := "Échap ou clic droit pour annuler" if capture else "%s pour changer · gauche / droite : onglet · %s pour revenir" % [_ok_key(), _back_key()]
+	var how := "Échap ou clic droit pour annuler" if capture else Txt.t("%s pour changer · gauche / droite : onglet · %s pour revenir") % [_ok_key(), _back_key()]
 	_str(f_txt, Vector2(x0, r.end.y - 10), how, 6, C_LAV_DIM)
 
 
@@ -701,7 +701,7 @@ func _draw_options() -> void:
 		_str(f_txt, Vector2(x0, y), opts[i][0], 8, C_TXT)
 		G.draw_opt_value(self, f_txt, x1, y, opts[i], 1.0, C_TEAL, C_TXT, C_LAV_DIM)
 		y += step
-	_str(f_txt, Vector2(x0, r.end.y - 14), "%s pour changer · %s pour revenir au menu" % [_ok_key(), _back_key()], 6, C_LAV_DIM)
+	_str(f_txt, Vector2(x0, r.end.y - 14), Txt.t("%s pour changer · %s pour revenir au menu") % [_ok_key(), _back_key()], 6, C_LAV_DIM)
 
 
 func _ok_key() -> String:

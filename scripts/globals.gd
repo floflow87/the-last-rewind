@@ -478,7 +478,7 @@ const OUTFITS := {
 	"barbare": {"world": "kairos", "how": "loot", "at": [2560, 340]},
 	"muet": {"world": "coeur", "how": "loot", "at": [8490, 264]},
 	"wu": {"world": "neon", "how": "defi", "defi": "vie", "txt": "Aucune vie perdue, aucun rembobinage"},
-	"flic": {"world": "metro", "how": "defi", "defi": "combo", "txt": "Enchaîne %d coups" % DEFI_COMBO},
+	"flic": {"world": "metro", "how": "defi", "defi": "combo", "txt": "Enchaîne 30 coups"},
 	"meca": {"world": "dore", "how": "defi", "defi": "temps", "txt": "Termine en moins de 9 minutes"},
 	"marius": {"world": "kairos", "how": "defi", "defi": "jeun", "txt": "Termine sans rien manger"},
 }
@@ -810,14 +810,14 @@ func key_name(code: int) -> String:
 		KEY_RIGHT: return "→"
 		KEY_UP: return "↑"
 		KEY_DOWN: return "↓"
-		KEY_ENTER, KEY_KP_ENTER: return "Entrée"
-		KEY_SPACE: return "Espace"
-		KEY_SHIFT: return "Maj"
+		KEY_ENTER, KEY_KP_ENTER: return Txt.t("Entrée")
+		KEY_SPACE: return Txt.t("Espace")
+		KEY_SHIFT: return Txt.t("Maj")
 		KEY_CTRL: return "Ctrl"
 		KEY_ALT: return "Alt"
 		KEY_TAB: return "Tab"
-		KEY_BACKSPACE: return "Retour"
-		KEY_ESCAPE: return "Échap"
+		KEY_BACKSPACE: return Txt.t("Retour arr.")
+		KEY_ESCAPE: return Txt.t("Échap")
 	return OS.get_keycode_string(code)
 
 
@@ -827,7 +827,7 @@ func pad_name(b: int, ps: bool) -> String:
 		JOY_BUTTON_RIGHT_STICK: ["R3", "RS"], JOY_BUTTON_BACK: ["Créer", "Vue"], JOY_BUTTON_TOUCHPAD: ["Pavé", "Pavé"],
 		JOY_BUTTON_DPAD_UP: ["Haut", "Haut"], JOY_BUTTON_DPAD_DOWN: ["Bas", "Bas"], JOY_BUTTON_DPAD_LEFT: ["Gauche", "Gauche"],
 		JOY_BUTTON_DPAD_RIGHT: ["Droite", "Droite"]}
-	return t[b][0 if ps else 1] if t.has(b) else "B%d" % b
+	return Txt.t(t[b][0 if ps else 1]) if t.has(b) else "B%d" % b
 
 
 ## Libellé d'une action pour un périphérique donné : "keys", "ps" ou "xbox" (onglets de la liste des coups)
@@ -835,7 +835,7 @@ func btn_for(action: String, kind: String) -> String:
 	if kind == "keys":
 		if keys.has(action):
 			return key_name(keys[action][0])
-		return KEYS.get(action, "?")
+		return Txt.t(KEYS.get(action, "?"))
 	if padb.has(action):
 		return pad_name(padb[action], kind == "ps")
 	return (PAD_PS if kind == "ps" else PAD_XBOX).get(action, "?")

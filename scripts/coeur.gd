@@ -861,7 +861,7 @@ func _draw_over() -> void:
 			o.draw_rect(r, Color(0.0, 0.0, 0.03, 0.62 * k))
 	if card_t > 0 and card != "":
 		var a := clampf(card_t / 20.0, 0.0, 1.0)
-		var l := card.split("\n")
+		var l := Txt.t(card).split("\n")
 		var hh := 26.0 + 17.0 * l.size()
 		if G.game.players.size() > 1:            # à plusieurs, sous les barres de vie
 			c.y += 40.0

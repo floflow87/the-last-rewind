@@ -1631,7 +1631,7 @@ func try_join(ev: InputEvent) -> bool:
 		return false
 	var p := spawn_player(i, cam_x + 50, 300)
 	p.invuln = 90
-	fx_text(p.gx, p.gy, 90, "J%d REJOINT !" % (i + 1), G.PLAYER_COLORS[i])
+	fx_text(p.gx, p.gy, 90, Txt.t("J%d REJOINT !") % (i + 1), G.PLAYER_COLORS[i])
 	get_viewport().set_input_as_handled()
 	return true
 
@@ -2507,7 +2507,7 @@ func _rewind_tick() -> void:
 	rewind_snaps.clear()
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	if is_instance_valid(rewind_by):
-		fx_text(rewind_by.gx, rewind_by.gy, 86, "-%d ÉCLATS" % G.REWIND_COST, G.C_ECLAT)
+		fx_text(rewind_by.gx, rewind_by.gy, 86, Txt.t("-%d ÉCLATS") % G.REWIND_COST, G.C_ECLAT)
 
 
 ## Banc --tenuetest : annonce du défi, tenue cachée (objet cassé, tenue ramassée), puis écran de victoire

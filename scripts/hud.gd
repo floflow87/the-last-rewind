@@ -134,15 +134,15 @@ func _draw_rewind_offer(p) -> void:
 	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(0.03, 0.02, 0.06, 0.82 * a))
 	draw_rect(Rect2(W * 0.5 - 150, y - 22, 300, 70), Color(G.C_ECLAT, 0.7 * a), false, 1.0)
 	_str(f_title, Vector2(0, y), "PLUS DE VIES" if not ok else "REMBOBINER ?", 20, Color(G.C_ECLAT, a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
-	var why := "Remonter 5 secondes pour %d Éclats (une fois par Strate)" % G.REWIND_COST
+	var why := Txt.t("Remonter 5 secondes pour %d Éclats (une fois par Strate)") % G.REWIND_COST
 	if not ok:
-		why = "Rembobinage : une compétence à débloquer chez Marius" if not known else "Rembobinage déjà utilisé dans cette Strate" if G.game.rewind_used else "Rembobinage : %d Éclats requis (tu en as %d)" % [G.REWIND_COST, G.bank]
+		why = "Rembobinage : une compétence à débloquer chez Marius" if not known else "Rembobinage déjà utilisé dans cette Strate" if G.game.rewind_used else Txt.t("Rembobinage : %d Éclats requis (tu en as %d)") % [G.REWIND_COST, G.bank]
 	_str(f_num, Vector2(0, y + 14), why, 7, Color(1, 1, 1, 0.85 * a), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
 	# les choix s'allument quand on peut y répondre
 	var b := a * (1.0 if el >= p.OFFER_ARM else 0.4)
-	var choices := "%s  Terminer la partie" % G.btn("jump")
+	var choices := Txt.t("%s  Terminer la partie") % G.btn("jump")
 	if ok:
-		choices = "%s  Rembobiner        " % G.btn("atk") + choices
+		choices = Txt.t("%s  Rembobiner        ") % G.btn("atk") + choices
 	_str(f_num, Vector2(0, y + 32), choices, 8, Color(1, 1, 1, b), 1, HORIZONTAL_ALIGNMENT_CENTER, W)
 
 
@@ -175,7 +175,7 @@ func _draw_rewind(rt: int) -> void:
 	if act:
 		return
 	_shard_icon(Vector2(W - 120, 22), 5)
-	_str(f_num, Vector2(W - 110, 26), "-%d ÉCLATS" % G.REWIND_COST, 9, Color(G.C_ECLAT, a), 1)
+	_str(f_num, Vector2(W - 110, 26), Txt.t("-%d ÉCLATS") % G.REWIND_COST, 9, Color(G.C_ECLAT, a), 1)
 
 
 ## Entraînement : bandeau du dojo, dégâts du dernier combo, meilleur combo de la séance
@@ -186,15 +186,15 @@ func _draw_training() -> void:
 	_para(x, y, 160, 44, Color(0.04, 0.03, 0.08, 0.82))
 	_para(x, y, 3, 44, G.C_STATIQUE)
 	_str(f_title, Vector2(x + 9, y + 13), "ENTRAÎNEMENT · DOJO", 9, Color("ffd166"), 1)
-	_str(f_num, Vector2(x + 9, y + 26), "Dégâts du combo  %d" % g.train_dmg, 7, C_TXT, 1)
-	_str(f_num, Vector2(x + 9, y + 37), "Meilleur combo  %d" % g.train_best, 7, C_TXT, 1)
+	_str(f_num, Vector2(x + 9, y + 26), Txt.t("Dégâts du combo  %d") % g.train_dmg, 7, C_TXT, 1)
+	_str(f_num, Vector2(x + 9, y + 37), Txt.t("Meilleur combo  %d") % g.train_best, 7, C_TXT, 1)
 	var pad := G.pad() >= 0
 	var a := G.btn("atk") if pad else "J"
 	var j := G.btn("jump") if pad else "K"
 	_para(8, G.GAME_H - 40.0, 400, 22, Color(0.04, 0.03, 0.08, 0.82))
 	_para(8, G.GAME_H - 40.0, 3, 22, Color("ffd166"))
-	_str(f_num, Vector2(17, G.GAME_H - 31.0), "COMBO MORTEL · %s lanceur · ↓+%s piqué (en l'air) ou faucheuse (au sol) · course+%s charge" % [j, a, a], 7, Color("ffd166"), 1)
-	_str(f_num, Vector2(17, G.GAME_H - 21.5), "%s ×4 coup final · %s super. Varie : trois autres avant de reprendre la même. Anneau doré = relance !" % [a, G.btn("super") if pad else "L"], 6, C_TXT, 1)
+	_str(f_num, Vector2(17, G.GAME_H - 31.0), Txt.t("COMBO MORTEL · %s lanceur · ↓+%s piqué (en l'air) ou faucheuse (au sol) · course+%s charge") % [j, a, a], 7, Color("ffd166"), 1)
+	_str(f_num, Vector2(17, G.GAME_H - 21.5), Txt.t("%s ×4 coup final · %s super. Varie : trois autres avant de reprendre la même. Anneau doré = relance !") % [a, G.btn("super") if pad else "L"], 6, C_TXT, 1)
 	_str(f_num, Vector2(0, G.GAME_H - 6), "Vie et super illimitées · Pause pour quitter le dojo", 6, Color(C_TXT, 0.7), 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 
 
@@ -225,7 +225,7 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 	draw_texture_rect(port, pr, false, Color(1, 0.75, 0.75) if hurt else Color.WHITE)
 	draw_rect(pr, C_INK, false, 1.0)
 	# 2 · nom
-	_str(f_title, o + Vector2(38, 10), ("J%d · " % (p.pidx + 1) if coop else "") + G.hero_data(p.hero_id).name, 9, col, 0)
+	_str(f_title, o + Vector2(38, 10), (Txt.t("J%d · ") % (p.pidx + 1) if coop else "") + Txt.t(G.hero_data(p.hero_id).name), 9, col, 0)
 	# 5 · score
 	# score de chaque joueur en coop (individuel), score de l'équipe en solo
 	if coop or p.pidx == 0:
@@ -342,9 +342,9 @@ func _draw_invite() -> void:
 	var a := 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.005)
 	_para(o.x, o.y, 120, 22, Color(0.04, 0.03, 0.08, 0.6))
 	_para(o.x, o.y, 3, 22, Color(G.PLAYER_COLORS[i], a))
-	_str(f_title, o + Vector2(8, 10), "J%d" % (i + 1), 9, Color(G.PLAYER_COLORS[i], a), 0)
+	_str(f_title, o + Vector2(8, 10), Txt.t("J%d") % (i + 1), 9, Color(G.PLAYER_COLORS[i], a), 0)
 	var k := "Entrée" if d == G.DEV_KEYS else ("OPTIONS" if G.pad_ps() else "START")
-	_str(f_txt_small(), o + Vector2(26, 9.5), "Appuie sur %s pour rejoindre" % k, 6, Color(C_TXT, a), 0)
+	_str(f_txt_small(), o + Vector2(26, 9.5), Txt.t("Appuie sur %s pour rejoindre") % k, 6, Color(C_TXT, a), 0)
 
 
 func f_txt_small() -> Font:
@@ -376,7 +376,7 @@ func _clock(frames: int) -> String:
 
 func _draw_level_info() -> void:
 	var g = G.game
-	var t := "LES FERRAILLES · %s · VAGUE %d/%d · %s" % [g.zone_name(), mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
+	var t := Txt.t("%s · VAGUE %d/%d · %s") % [g.zone_name(), mini(g.wave_i + 1, g.waves.size()), g.waves.size(), _clock(G.time_frames)]
 	_str(f_num, Vector2(0, 50 + _coop_dy()), t, 7, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 
 
@@ -459,17 +459,17 @@ func _draw_boss() -> void:
 func _draw_game_over() -> void:
 	draw_rect(Rect2(0, 0, G.GAME_W, G.GAME_H), Color(0.07, 0.05, 0.13, 0.7))
 	_str(f_title, Vector2(0, 170), "GAME OVER", 44, G.C_DANGER, 2, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
-	_str(f_num, Vector2(0, 196), "%s  ·  %s recommencer  ·  %s Paladium" % [_score_line(), G.btn("ok"), G.btn("back") if G.pad() >= 0 else "Échap"], 8, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
+	_str(f_num, Vector2(0, 196), Txt.t("%s  ·  %s recommencer  ·  %s Paladium") % [_score_line(), G.btn("ok"), G.btn("back") if G.pad() >= 0 else Txt.t("Échap")], 8, C_TXT, 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 
 
 ## Fin de partie : le score de chacun en coop, celui de l'équipe en solo
 func _score_line() -> String:
 	if G.game.players.size() <= 1:
-		return "Score %d" % G.score
+		return Txt.t("Score %d") % G.score
 	var parts := []
 	for p in G.game.players:
-		parts.append("J%d %d" % [p.pidx + 1, G.pscore[p.pidx]])
-	return "Score " + "  ·  ".join(parts)
+		parts.append(Txt.t("J%d") % (p.pidx + 1) + " %d" % G.pscore[p.pidx])
+	return Txt.t("Score ") + "  ·  ".join(parts)
 
 
 func _draw_help() -> void:
@@ -486,11 +486,11 @@ func _draw_help() -> void:
 		var a := G.btn("atk")
 		var j := G.btn("jump")
 		lines = [
-			"DÉPLACER : %s / croix   ·   %s maintenu = courir" % [G.btn("move"), G.btn("run")],
-			"%s attaque (x4 = combo)   %s saut   %s+%s lanceur" % [a, j, a, j],
-			"En l'air : %s (jusqu'à 3x)   %s super (sol / air)   %s provocation (+1 super)" % [a, G.btn("super"), G.btn("taunt")],
-			"%s : roulade   ·   %s sur un objet au sol : le ramasser   ·   %s : pause" % [G.btn("dodge"), G.btn("pick"), G.btn("start")],
-			"COMBO MORTEL : %s lanceur, ↓+%s piqué / faucheuse, course+%s charge, %s ×4 coup final, %s super" % [j, a, a, a, G.btn("super")],
+			Txt.t("DÉPLACER : %s / croix   ·   %s maintenu = courir") % [G.btn("move"), G.btn("run")],
+			Txt.t("%s attaque (x4 = combo)   %s saut   %s+%s lanceur") % [a, j, a, j],
+			Txt.t("En l'air : %s (jusqu'à 3x)   %s super (sol / air)   %s provocation (+1 super)") % [a, G.btn("super"), G.btn("taunt")],
+			Txt.t("%s : roulade   ·   %s sur un objet au sol : le ramasser   ·   %s : pause") % [G.btn("dodge"), G.btn("pick"), G.btn("start")],
+			Txt.t("COMBO MORTEL : %s lanceur, ↓+%s piqué / faucheuse, course+%s charge, %s ×4 coup final, %s super") % [j, a, a, a, G.btn("super")],
 		]
 	var y0 := G.GAME_H - 12 - lines.size() * 11
 	draw_rect(Rect2(6, y0 - 10, 420, lines.size() * 11 + 12), Color(0, 0, 0, 0.6))
@@ -515,12 +515,12 @@ func _build_tally() -> void:
 	var life := int(round(100.0 * maxf(0, p.hp) / p.hp_max))
 	tally = [
 		["Score du niveau", G.score],
-		["Ennemis vaincus %d" % G.game.kos, G.game.kos * 50],
-		["Éclats récoltés %d" % G.shards, G.shards * 10],
-		["Temps %s" % _clock(G.time_frames), maxi(0, 12000 - secs * 20)],
-		["Meilleur combo %d" % G.best_combo, G.best_combo * 100],
-		["Vie restante %d %%" % life, life * 50],
-		["Aucune vie perdue" if G.lives_lost == 0 else "Vies perdues %d" % G.lives_lost, 5000 if G.lives_lost == 0 else 0],
+		[Txt.t("Ennemis vaincus %d") % G.game.kos, G.game.kos * 50],
+		[Txt.t("Éclats récoltés %d") % G.shards, G.shards * 10],
+		[Txt.t("Temps %s") % _clock(G.time_frames), maxi(0, 12000 - secs * 20)],
+		[Txt.t("Meilleur combo %d") % G.best_combo, G.best_combo * 100],
+		[Txt.t("Vie restante %d %%") % life, life * 50],
+		["Aucune vie perdue" if G.lives_lost == 0 else Txt.t("Vies perdues %d") % G.lives_lost, 5000 if G.lives_lost == 0 else 0],
 	]
 	if G.game.players.size() > 1:
 		# coop : une colonne de points par joueur ; temps et meilleur combo sont des primes d'équipe, comptées à chacun
@@ -531,8 +531,8 @@ func _build_tally() -> void:
 			["Score", col.call(func(pl): return G.pscore[pl.pidx])],
 			["Ennemis vaincus", col.call(func(pl): return G.pkos[pl.pidx] * 50)],
 			["Éclats récoltés", col.call(func(pl): return G.pshards[pl.pidx] * 10)],
-			["Temps %s" % _clock(G.time_frames), col.call(func(_pl): return maxi(0, 12000 - secs * 20))],
-			["Meilleur combo %d" % G.best_combo, col.call(func(_pl): return G.best_combo * 100)],
+			[Txt.t("Temps %s") % _clock(G.time_frames), col.call(func(_pl): return maxi(0, 12000 - secs * 20))],
+			[Txt.t("Meilleur combo %d") % G.best_combo, col.call(func(_pl): return G.best_combo * 100)],
 			["Vie restante", col.call(func(pl): return int(round(100.0 * maxf(0, pl.hp) / pl.hp_max)) * 50)],
 			["Aucune vie perdue", col.call(func(pl): return 5000 if pl.lives_lost == 0 else 0)],
 		]
@@ -625,7 +625,7 @@ func _draw_victory() -> void:
 	var wt := "MONDE 1 · LES FERRAILLES"
 	for wi in Frontend.WORLDS.size():
 		if Frontend.WORLDS[wi].id == G.world_id:
-			wt = "MONDE %d · %s" % [wi + 1, Frontend.WORLDS[wi].n]
+			wt = Txt.t("MONDE %d · %s") % [wi + 1, Txt.t(Frontend.WORLDS[wi].n)]
 	_str(f_num, Vector2(345, 28), wt, 7, G.C_STATIQUE, 0)
 	draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE, -0.17, Vector2(330, 58)))
 	_str(f_title, Vector2(8, 0), "ZONE NETTOYÉE !", 22, Color("ffd166"), 2)
@@ -644,7 +644,7 @@ func _draw_victory() -> void:
 		# en-têtes des colonnes : J1 · SHEIRA, J2 · WALKER, à la couleur de chaque joueur
 		for c in tally_heads.size():
 			var pc: Color = G.PLAYER_COLORS[int(tally_heads[c][0]) % G.PLAYER_COLORS.size()]
-			_str(f_num, Vector2(cols_x[c] - cw + 2, 86), ("J%d · %s" % [int(tally_heads[c][0]) + 1, tally_heads[c][1]]) if not crowd else "J%d" % (int(tally_heads[c][0]) + 1), 6, pc, 0, HORIZONTAL_ALIGNMENT_RIGHT, cw - 2)
+			_str(f_num, Vector2(cols_x[c] - cw + 2, 86), ("J%d · %s" % [int(tally_heads[c][0]) + 1, tally_heads[c][1]]) if not crowd else Txt.t("J%d") % (int(tally_heads[c][0]) + 1), 6, pc, 0, HORIZONTAL_ALIGNMENT_RIGHT, cw - 2)
 	for i in tally.size() - 1:
 		var t0 := 40 + i * TALLY_STEP
 		if t < t0:
@@ -700,7 +700,7 @@ func _draw_victory() -> void:
 		bx = _badge(bx, 268, "NOUVEAU RECORD !", G.C_NEON)
 	if rk[0] == "S":
 		bx = _badge(bx, 268, "RANG S", G.C_STATIQUE)
-	_badge(bx, 268, "+%d ÉCLATS" % G.shards, G.C_ECLAT)
+	_badge(bx, 268, Txt.t("+%d ÉCLATS") % G.shards, G.C_ECLAT)
 	# cartes gagnées : l'Égaré libéré, puis les nouvelles tenues, l'une après l'autre
 	var won: Array = [] if g.freed_hero.is_empty() else [[g.freed_hero, ""]]
 	for oid in g.outfits_new:
@@ -713,7 +713,7 @@ func _draw_victory() -> void:
 	_str(f_title, Vector2(x0 + 78, 300), _next_world_name(), 9, G.C_NEON, 0)
 	if t > TALLY_END:
 		_button(Vector2(x0, 330), G.btn("ok") if G.pad() >= 0 else "J", "Rejouer le niveau")
-		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else "Échap", "Générique de fin" if G.world_id == G.LAST_WORLD and G.mode == "story" else "Retour au Paladium")
+		_button(Vector2(x0 + 120, 330), G.btn("back") if G.pad() >= 0 else Txt.t("Échap"), "Générique de fin" if G.world_id == G.LAST_WORLD and G.mode == "story" else "Retour au Paladium")
 
 
 ## Défi de tenue : l'annonce au départ, puis un rappel discret en bas à droite ; et le bandeau « tenue gagnée »
@@ -727,15 +727,15 @@ func _draw_defis(g) -> void:
 		var nm: String = Frontend.card(f.hero).n
 		if f.st == "gagne" or (f.st == "rate" and f.t > 240):
 			continue
-		var txt: String = "DÉFI · " + d.txt
+		var txt: String = Txt.t("DÉFI · ") + Txt.t(d.txt)
 		var col := G.C_ECLAT
 		if f.st == "rate":
-			txt = "DÉFI MANQUÉ · " + d.txt
+			txt = Txt.t("DÉFI MANQUÉ · ") + Txt.t(d.txt)
 			col = G.C_DANGER
 		elif d.defi == "temps":
-			txt += " · reste " + _clock(G.DEFI_TIME - G.time_frames)
+			txt += Txt.t(" · reste ") + _clock(G.DEFI_TIME - G.time_frames)
 		elif d.defi == "combo":
-			txt += " · record %d" % G.best_combo
+			txt += Txt.t(" · record %d") % G.best_combo
 		var w := Txt.size(f_num, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 14.0
 		_para(W - w - 8.0, y - 9.0, w, 12, Color(0.04, 0.03, 0.08, 0.72))
 		_para(W - w - 8.0, y - 9.0, 3, 12, col)
@@ -743,11 +743,11 @@ func _draw_defis(g) -> void:
 		y -= 15.0
 		if f.st == "on" and f.t < 260 and not Entree.on():
 			var a := clampf(f.t / 15.0, 0, 1) * clampf((260 - f.t) / 20.0, 0, 1)
-			_outfit_banner("DÉFI DE TENUE · " + nm, d.txt, _t2_tex(f.hero), a, true)
+			_outfit_banner(Txt.t("DÉFI DE TENUE · ") + Txt.t(nm), d.txt, _t2_tex(f.hero), a, true)
 	if g.outfit_t > 0 and not g.outfits_new.is_empty() and not Entree.on():
 		var id: String = g.outfits_new[-1]
 		var a2 := clampf((210 - g.outfit_t) / 8.0, 0, 1) * clampf(g.outfit_t / 20.0, 0, 1)
-		_outfit_banner("NOUVELLE TENUE !", "%s · à enfiler au Paladium" % Frontend.card(id).n, _t2_tex(id), a2, false)
+		_outfit_banner("NOUVELLE TENUE !", Txt.t("%s · à enfiler au Paladium") % Txt.t(Frontend.card(id).n), _t2_tex(id), a2, false)
 
 
 ## Portrait de la deuxième tenue, gardé en mémoire (sinon libéré avant l'affichage)

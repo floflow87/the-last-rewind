@@ -434,7 +434,7 @@ func _link(att: Fighter, m: Dictionary, in_air: bool) -> bool:
 	perfects += 1
 	streak = maxi(streak, perfects)
 	if perfects > 1:
-		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 24.0, "%s ×%d" % [RELANCES[n], perfects], Color(1.0, 0.85, 0.35))
+		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 24.0, "%s ×%d" % [Txt.t(RELANCES[n]), perfects], Color(1.0, 0.85, 0.35))
 	if hp <= 0 and perfects >= 4 and not has_meta("mortel"):
 		set_meta("mortel", true)
 		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 42.0, "COMBO MORTEL !", Color(1.0, 0.35, 0.3))
