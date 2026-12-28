@@ -28,6 +28,13 @@ var stun := 0
 var timer := 0
 var invuln := 0
 var juggles := 0
+# COMBO MORTEL (ennemis ordinaires) : voir _link()
+var relance := ""            # dernière relance reçue
+var relance_f := -999
+var perfects := 0            # relances parfaites d'affilée depuis qu'il a quitté le sol
+var otg_n := 0               # ramassages au sol ratés depuis le début du combo
+var spike_ok := true
+var chain_ok := true          # la dernière relance au sol était bien placée : le piqué rendra sa hauteur
 var bounced := false
 var has_token := false
 var meter := 0
@@ -165,11 +172,16 @@ func hurtbox() -> Array:
 func can_hit(t: Fighter, hb: Array, m: Dictionary) -> bool:
 	if t.state == ST.DEAD or t.invuln > 0 or hit_list.has(t):
 		return false
-	if absf(t.gy - gy) > G.DEPTH_TOL + m.depth_bonus:
+	var tol: float = G.DEPTH_TOL + m.depth_bonus
+	if m.get("name", "") in RELANCES and t._mortal(self):
+		if t.hp <= 0:
+			return false            # il est mort : on le laisse retomber
+		tol += 10.0                 # ↓+J fait glisser d'un cran : les relances pardonnent la profondeur, pas le moment
+	if absf(t.gy - gy) > tol:
 		return false
 	if t.state == ST.GETUP:
 		return false
-	if t.state == ST.KNOCKDOWN and not m.otg:
+	if t.state == ST.KNOCKDOWN and (not m.otg or t.otg_n >= 3):      # ramassé trois fois de travers : il se relève
 		return false
 	var hu := t.hurtbox()
 	if hu[1] < hb[0] or hu[0] > hb[1]:
@@ -256,7 +268,7 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	# dégressivité des dégâts sur les longs combos (les jongles restent possibles, pas les KO express)
 	var dmg: int = m.dmg
 	if att.team == 0 and team == 1 and not m.get("super_hit", false):
-		dmg = maxi(1, roundi(dmg * maxf(0.35, 1.0 - G.combo * 0.02)))
+		dmg = maxi(1, roundi(dmg * maxf(0.8 if perfects > 0 and m.get("name", "") in RELANCES else 0.35, 1.0 - G.combo * 0.02)))      # (les relances parfaites gardent leur force)
 	elif att.team == 1 and team == 0:
 		dmg = roundi(dmg * G.foe_dmg)
 	if G.demo_mul > 1.0:                 # banc --costaud=N : le robot va au bout du niveau
@@ -281,6 +293,7 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		meter = min(G.METER_MAX, meter + 2)
 
 	var in_air := gz > 0.5 or state == ST.AIRBORNE or state == ST.JUMP
+	var perfect := _link(att, m, in_air)
 	if m.spike and hp > 0:
 		# PIQUÉ : écrasé vers le sol, rebondira haut (voir air_physics)
 		vz = -9.0
@@ -290,16 +303,22 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		state = ST.AIRBORNE
 	elif in_air:
 		# JONGLE : chaque coup en l'air relance, de moins en moins haut
-		juggles += 1
+		juggles = maxi(0, juggles - 4) if perfect else juggles + 1
 		var pop: float = m.juggle_vz if m.juggle_vz > 0 else max(m.launch_vz, 2.5)
 		pop *= max(0.55, 1.0 - juggles * 0.05)
 		vz = pop
-		vx = dir * max(m.launch_vx, 0.8)
+		vx = dir * (0.5 if perfect else max(m.launch_vx, 0.8))      # parfait : il reste au-dessus du héros
 		gz = max(gz, 0.5)
 		state = ST.AIRBORNE
 	elif state == ST.KNOCKDOWN:
 		# coup sur un adversaire au sol (OTG) : il est relevé de force et renvoyé en l'air
 		vz = m.otg_vz if m.otg_vz > 0 else 3.0
+		if perfect:
+			juggles = maxi(0, juggles - 4)
+			otg_n = 0
+		elif _mortal(att):
+			vz *= maxf(0.45, 1.0 - otg_n * 0.25)      # ramassé trop tard : de moins en moins haut
+			otg_n += 1
 		vx = dir * (0.4 if m.otg_vz > 0 else 1.0)
 		gz = 0.5
 		juggles += 1 if m.otg_vz > 0 else 2
@@ -307,6 +326,8 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 	elif m.launch_vz > 0 or hp <= 0:
 		# PROJECTION
 		juggles = 0
+		perfects = 0
+		otg_n = 0
 		bounced = false
 		vz = max(m.launch_vz, 4.0)
 		vx = dir * max(m.launch_vx, 2.0)
@@ -318,6 +339,47 @@ func take_hit(att: Fighter, m: Dictionary) -> void:
 		stun = m.hitstun
 		vx = dir * m.kb
 	on_hurt()
+
+
+## COMBO MORTEL : un ennemi ordinaire peut être tenu en l'air jusqu'à sa mort, à condition d'enchaîner les trois
+## relances sans jamais répéter la même : lanceur, faucheuse, piqué. Lanceur et faucheuse doivent le cueillir au ras
+## du sol, pendant sa chute. Une relance parfaite lui rend toute sa hauteur ; répétée ou mal placée, il s'alourdit et tombe.
+const RELANCES := ["rising", "scoop", "spike"]
+const PERFECT_Z := 34.0        # hauteur sous laquelle il faut le cueillir
+const PERFECT_DOWN := 8        # ou : images après avoir touché le sol
+
+func _mortal(att: Fighter) -> bool:
+	return team == 1 and att != null and att.team == 0 and not get("is_boss")
+
+
+## La relance reçue est-elle parfaite ?
+func _link(att: Fighter, m: Dictionary, in_air: bool) -> bool:
+	var n: String = m.get("name", "")
+	if not n in RELANCES or not _mortal(att):
+		return false
+	var f: int = G.game.frame
+	if n == relance and f - relance_f < 30:
+		return false            # même coup qui touche plusieurs fois
+	var same := n == relance
+	relance = n
+	relance_f = f
+	if not in_air and state != ST.KNOCKDOWN:
+		chain_ok = true
+		return false            # il quitte le sol : le combo commence
+	var good := not same and (chain_ok if n == "spike" else (vz < 0.0 and gz <= PERFECT_Z if in_air else timer >= 38 - PERFECT_DOWN))
+	spike_ok = good
+	chain_ok = good
+	if not good:
+		juggles += 4            # répétée, trop haut ou trop tard : il s'alourdit
+		perfects = 0
+		return false
+	perfects += 1
+	if perfects > 1:
+		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 24.0, "PARFAIT ×%d" % perfects, Color(1.0, 0.85, 0.35))
+	if hp <= 0 and perfects >= 4 and not has_meta("mortel"):
+		set_meta("mortel", true)
+		G.game.fx_text(gx, gy + 2, maxf(gz, att.gz) + body_h + 42.0, "COMBO MORTEL !", Color(1.0, 0.35, 0.3))
+	return true
 
 
 func on_hurt() -> void:
@@ -345,6 +407,13 @@ func air_physics() -> bool:
 	gx += vx
 	gz += vz
 	vz -= G.grav * minf(1.6, 1.0 + juggles * 0.03)   # la gravité augmente doucement avec les jongles
+	if team == 1 and G.game != null and G.game.training:
+		# dojo : un anneau doré au sol dit quand relancer (lanceur ou faucheuse)
+		var z7 := gz + vz * 7.0 - G.grav * 24.5
+		if vz < 0.0 and z7 <= PERFECT_Z - 8.0 and z7 - vz > PERFECT_Z - 8.0:
+			var cue: Fx = G.game._fx("ring", gx, gy, 0, 12)
+			cue.size = 34
+			cue.col = Color(1.0, 0.85, 0.35, 0.95)
 
 	# rebond sur les bords de l'arène (à la Streets of Rage 4)
 	if (gx < G.arena_l + 10 and vx < -2.5) or (gx > G.arena_r - 10 and vx > 2.5):
@@ -357,11 +426,12 @@ func air_physics() -> bool:
 		if spiked:
 			# REBOND DE PIQUÉ : l'ennemi repart en l'air, prêt à être rattrapé
 			spiked = false
-			vz = 6.4
+			vz = 6.4 if spike_ok else 3.6      # deux piqués de suite : il ne rebondit presque plus
 			vx *= 0.3
 			gz = 0.5
 			bounced = true
-			juggles = maxi(0, juggles - 3)
+			if spike_ok:
+				juggles = maxi(0, juggles - 3)
 			G.shake = max(G.shake, 4.0)
 			G.game.fx_dust(gx - 10, gy)
 			G.game.fx_dust(gx + 10, gy)
@@ -379,7 +449,8 @@ func air_physics() -> bool:
 		vz = 0.0
 		vx = 0.0
 		bounced = false
-		juggles = 0
+		if team == 0:
+			juggles = 0
 		G.game.fx_dust(gx, gy)
 		if hp <= 0:
 			state = ST.DEAD

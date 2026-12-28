@@ -189,6 +189,13 @@ func _draw_training() -> void:
 	_str(f_title, Vector2(x + 9, y + 13), "ENTRAÎNEMENT · DOJO", 9, Color("ffd166"), 1)
 	_str(f_num, Vector2(x + 9, y + 26), "Dégâts du combo  %d" % g.train_dmg, 7, C_TXT, 1)
 	_str(f_num, Vector2(x + 9, y + 37), "Meilleur combo  %d" % g.train_best, 7, C_TXT, 1)
+	var pad := G.pad() >= 0
+	var a := G.btn("atk") if pad else "J"
+	var j := G.btn("jump") if pad else "K"
+	_para(8, G.GAME_H - 40.0, 330, 22, Color(0.04, 0.03, 0.08, 0.82))
+	_para(8, G.GAME_H - 40.0, 3, 22, Color("ffd166"))
+	_str(f_num, Vector2(17, G.GAME_H - 31.0), "COMBO MORTEL · %s, %s lanceur, ↓+%s en l'air piqué, ↓+%s au sol faucheuse, %s…" % [a, j, a, a, j], 7, Color("ffd166"), 1)
+	_str(f_num, Vector2(17, G.GAME_H - 21.5), "Jamais deux fois le même. L'anneau doré au sol donne le moment de relancer.", 6, C_TXT, 1)
 	_str(f_num, Vector2(0, G.GAME_H - 6), "Vie et super illimitées · Pause pour quitter le dojo", 6, Color(C_TXT, 0.7), 1, HORIZONTAL_ALIGNMENT_CENTER, G.GAME_W)
 
 
@@ -451,7 +458,7 @@ func _draw_help() -> void:
 		"J attaque (x4 = combo)   K saut   J+K lanceur   K pendant le combo = lanceur",
 		"En l'air : J (jusqu'à 3x)   L super (sol / air)   U provocation (+1 super)",
 		"I ou Maj : roulade   ·   Entrée sur un objet au sol : le ramasser",
-		"JONGLE : J J J > K (lanceur) > J J > K (rebond) > J J > ↓+J (piqué) > J J > ↓+J (faucheuse) > K ...",
+		"COMBO MORTEL : J > K (lanceur) > ↓+J en l'air (piqué) > ↓+J au sol (faucheuse) > K ... au ras du sol, jamais 2x le même",
 		"F1 hitbox   F2 ralenti   R recommencer   Échap pause",
 	]
 	if G.pad() >= 0:
@@ -463,7 +470,7 @@ func _draw_help() -> void:
 			"%s attaque (x4 = combo)   %s saut   %s+%s lanceur" % [a, j, a, j],
 			"En l'air : %s (jusqu'à 3x)   %s super (sol / air)   %s provocation (+1 super)" % [a, G.btn("super"), G.btn("taunt")],
 			"%s : roulade   ·   %s sur un objet au sol : le ramasser   ·   %s : pause" % [G.btn("dodge"), G.btn("pick"), G.btn("start")],
-			"JONGLE : %s %s %s > %s (lanceur) > %s %s > %s (rebond) > %s %s > ↓+%s (piqué) ..." % [a, a, a, j, a, a, j, a, a, a],
+			"COMBO MORTEL : %s > %s (lanceur) > ↓+%s en l'air (piqué) > ↓+%s au sol (faucheuse) > %s ..." % [a, j, a, a, j],
 		]
 	var y0 := G.GAME_H - 12 - lines.size() * 11
 	draw_rect(Rect2(6, y0 - 10, 420, lines.size() * 11 + 12), Color(0, 0, 0, 0.6))
