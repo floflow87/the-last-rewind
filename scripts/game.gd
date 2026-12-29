@@ -341,9 +341,9 @@ func _ready() -> void:
 		G.score = 31240
 		G.pscore = [17900, 12840, 0, 0]
 		G.pkos = [24, 17, 0, 0]
-		G.pshards = [14, 9, 0, 0]
+		G.pshards = [66, 45, 0, 0]
 		G.best_combo = 46
-		G.shards = 23
+		G.shards = 111
 		G.time_frames = 60 * 251
 		player.hp = 92
 		kos = 41
@@ -1682,7 +1682,7 @@ func try_rewind(p: Player) -> bool:
 	return true
 
 
-## REMBOBINAGE EN PLEIN COMBAT (compétence du palier III) : les 3 jauges d'énergie, trois secondes en arrière.
+## REMBOBINAGE EN PLEIN COMBAT (compétence du palier III) : 2 jauges d'énergie, trois secondes en arrière.
 ## Les héros reprennent leur place et la vie perdue ; les ennemis reculent mais gardent leurs blessures ; les boss se figent.
 func _rewind_input() -> void:
 	rewind_cd = maxi(0, rewind_cd - 1)
@@ -1700,12 +1700,12 @@ func _rewind_input() -> void:
 		var key = rewind_snaps[-1].k if not rewind_snaps.is_empty() else null
 		while n < mini(36, rewind_snaps.size()) and rewind_snaps[-1 - n].k == key:
 			n += 1
-		if p.meter < G.METER_MAX and not training:
-			fx_text(p.gx, p.gy, 86, "IL FAUT 3 JAUGES", G.C_LUEUR)
+		if p.meter < G.METER_BAR * G.REWIND_BARS and not training:
+			fx_text(p.gx, p.gy, 86, "IL FAUT 2 JAUGES", G.C_LUEUR)
 		elif rewind_cd > 0 or n < 8:
 			fx_text(p.gx, p.gy, 86, "LA BANDE RECHARGE", G.C_LUEUR)
 		else:
-			p.meter = maxi(0, p.meter - G.METER_MAX)
+			p.meter = maxi(0, p.meter - G.METER_BAR * G.REWIND_BARS)
 			rewind_snaps = rewind_snaps.slice(rewind_snaps.size() - n)
 			rewind_on = true
 			rewinds += 1
@@ -1724,7 +1724,7 @@ func _rewind_input() -> void:
 			Audio.cue("slide", -4.0, 0.0)
 			G.rumble(p, 0.5, 0.3, 0.5)
 			if "--rembo" in OS.get_cmdline_user_args():
-				print("[rembo] n=%d f=%d pv=%d photos=%d" % [rewinds, frame, p.hp, n])
+				print("[rembo] n=%d f=%d pv=%d photos=%d jauge=%d" % [rewinds, frame, p.hp, n, p.meter])
 			return
 
 
@@ -2903,6 +2903,7 @@ func _physics_process(_d: float) -> void:
 			if wave_i >= waves.size():
 				finished = true
 				_defis_end()
+				G.add_shards(G.STRATE_PRIME)
 				if not G.demo and G.mode == "story":
 					if not G.world_done(G.world_id):
 						for h in Frontend.HEROES:       # première victoire ici : un Égaré est peut-être libéré
@@ -3035,11 +3036,11 @@ func _physics_process(_d: float) -> void:
 		if G.shots_dir != "" and frame % G.shot_step == 0:
 			get_viewport().get_texture().get_image().save_png("%s/f%05d.png" % [G.shots_dir, frame])
 		if frame % 120 == 0:
-			print("[demo] f=%d x=%d vague=%d ennemis=%d combo=%d meilleur=%d ko=%d pv=%d jauge=%d vies=%d y=%d z=%d etat=%d cam=%d %s" % [frame, player.gx, wave_i, get_tree().get_nodes_in_group("enemies").size(), G.combo, G.best_combo, kos, player.hp, player.meter, player.lives, player.gy, player.gz, player.state, cam_x, get_tree().get_nodes_in_group("enemies").map(func(e): return "%s:%d(%d,%d,%d e%d)" % [e.kind, e.hp, e.gx, e.gy, e.gz, e.state])])
+			print("[demo] f=%d x=%d vague=%d ennemis=%d combo=%d meilleur=%d ko=%d eclats=%d pv=%d jauge=%d vies=%d y=%d z=%d etat=%d cam=%d %s" % [frame, player.gx, wave_i, get_tree().get_nodes_in_group("enemies").size(), G.combo, G.best_combo, kos, G.shards, player.hp, player.meter, player.lives, player.gy, player.gz, player.state, cam_x, get_tree().get_nodes_in_group("enemies").map(func(e): return "%s:%d(%d,%d,%d e%d)" % [e.kind, e.hp, e.gx, e.gy, e.gz, e.state])])
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--stopx=") and player.gx > float(a.substr(8)) and not locked:
 				print("[demo] fin du tronçon f=%d x=%d vague=%d ko=%d" % [frame, player.gx, wave_i, kos])
 				get_tree().quit()
 		if frame >= (70000 if G.demo_mul > 1.0 else 4200) or (finished and get_tree().get_nodes_in_group("enemies").is_empty() and victory_t >= (480 if "--film" in OS.get_cmdline_user_args() else 0)):
-			print("[demo] fin f=%d vagues=%d/%d ko=%d meilleur_combo=%d défis=%s" % [frame, wave_i, waves.size(), kos, G.best_combo, defis.map(func(f): return "%s:%s vies perdues %d" % [f.hero, f.st, f.p.lives_lost])])
+			print("[demo] fin f=%d eclats=%d vagues=%d/%d ko=%d meilleur_combo=%d défis=%s" % [frame, G.shards, wave_i, waves.size(), kos, G.best_combo, defis.map(func(f): return "%s:%s vies perdues %d" % [f.hero, f.st, f.p.lives_lost])])
 			get_tree().quit()

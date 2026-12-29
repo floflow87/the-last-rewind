@@ -4,7 +4,7 @@ Méthode : relecture du code, capture de tous les menus, films de jeu des 8 Stra
 Limites : personne n'a joué à la main pour cet audit (ressenti, équilibrage et coop réelle à confirmer), le son n'a pas été écouté, aucune mesure sur Steam Deck.
 
 ## Avancement depuis l'audit
-Fait : anglais complet (P0-2, sous-titres d'intro compris), difficulté (P0-3), polices livrées (P0-4), taille des textes et option « Textes agrandis » (P0-5), leçons en jeu (P0-6), menus sans entrées mortes (P0-7), `company_name` (P0-8 en partie), options de confort et vibrations (P0-11), rembobinage actif à débloquer au palier 3 de l'arbre, 3 jauges (P1-1), parade (P1-2).
+Fait : anglais complet (P0-2, sous-titres d'intro compris), difficulté (P0-3), polices livrées (P0-4), taille des textes et option « Textes agrandis » (P0-5), leçons en jeu (P0-6), menus sans entrées mortes (P0-7), `company_name` (P0-8 en partie), options de confort et vibrations (P0-11), rembobinage actif à débloquer au palier 3 de l'arbre, 2 jauges (P1-1), parade (P1-2).
 Reste : musique (P0-1), version Steam (P0-8), droits (P0-9), déclaration IA (P0-10), P1-3 à P1-8, page de vente.
 Correction : les records existaient déjà, contrairement à ce que disait P1-7 ; ils sont maintenant affichés par difficulté sur l'écran des Strates.
 

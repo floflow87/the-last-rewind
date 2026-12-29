@@ -86,7 +86,7 @@ func _ripe(k: String) -> bool:
 		"frapper", "lancer", "rouler", "parer", "saisir": return _near()
 		"sauter": return _near()
 		"super": return p.meter >= G.METER_BAR and _near()
-		"rembo": return G.has_skill(p.hero_id, "rembo") and p.meter >= G.METER_MAX and p.hp < p.hp_max * 0.7
+		"rembo": return G.has_skill(p.hero_id, "rembo") and p.meter >= G.METER_BAR * G.REWIND_BARS and p.hp < p.hp_max * 0.7
 		"ultra": return G.has_skill(p.hero_id, "ultra") and p.meter >= G.METER_MAX and _near()
 	return false
 
@@ -155,7 +155,7 @@ func _keys() -> Array:
 		"parer": return [["→", "+", G.btn("dodge")], Txt.t("Roule VERS l'ennemi quand il frappe : c'est une parade")]
 		"super": return [[G.btn("super")], Txt.t("Une barre d'énergie pleine : lâche ton super")]
 		"saisir": return [[G.btn("grab")], Txt.t("Tout près d'un ennemi : saisis-le")] if pad else [["→"], Txt.t("Reste collé contre lui : tu le saisis")]
-		"rembo": return [[G.btn("rewind")], Txt.t("Trois jauges pleines : rembobine, tu reprends ta place et ta vie")]
+		"rembo": return [[G.btn("rewind")], Txt.t("Deux jauges pleines : rembobine, tu reprends ta place et ta vie")]
 		"ultra": return [[G.btn("run"), "+", G.btn("grab")] if pad else [G.btn("super"), "+", G.btn("dodge")], Txt.t("Trois barres pleines : ton ULTRA")]
 	return [[], ""]
 

@@ -52,7 +52,7 @@ Une **nouvelle partie** en Histoire s'ouvre sur la cinématique d'intro (`assets
 | **Ultra** (3 jauges pleines, compétence achetée) | L + I | L2 + R2 / LT + RT |
 | Courir | double appui avant | double appui avant |
 | **Parade** : rouler vers l'ennemi quand il frappe | direction + I | direction + ○ / B |
-| **Rembobinage** (3 jauges pleines, compétence achetée) | R | R3 / RS |
+| **Rembobinage** (2 jauges, compétence achetée) | R | R3 / RS |
 | Pause | Échap | Options / Start |
 
 Langues : français et anglais (Options > Langue). Les textes anglais sont dans `assets/i18n/en.json` : la clé est la phrase française exacte du code ; `--locmiss` affiche dans la console les textes sans traduction.
@@ -62,18 +62,18 @@ Après une touche en l'air, saut = relance du jongle.
 
 ## Progression
 
-- **Éclats** : ramassés en Strate, gardés d'une partie à l'autre.
+- **Éclats** : lâchés par les ennemis, ils viennent d'eux-mêmes vers le héros ; chaque Strate finie ajoute une prime de 30. Une histoire suffit à compléter un arbre (1 170 Éclats).
 - **Comptoir du projectionniste** (M / △ au choix du héros) : un arbre de compétences par Égaré, en trois paliers, en plein écran dans sa cabine.
 
   | Palier | Rang (vies en plus) | Compétences |
   |---|---|---|
   | 1 | Égaré (+1) | Coup chargé, Barre de fer |
   | 2 | Survivant (+2) | Double saut, Jauges pleines |
-  | 3 | Affranchi (+3) | Rembobinage (150 Éclats, 3 jauges), Ultra (L2 + R2, 3 jauges) |
+  | 3 | Affranchi (+3) | Rembobinage (150 Éclats, 2 jauges), Ultra (L2 + R2, 3 jauges) |
 
 - **Ultras** : tout se fige, bandes de cinéma ; l'Égaré appelle son renfort, la caméra recule vers le bord d'où il débarque (trois cavalières des sables ; pour Walker, retour au début de la Strate où un commando lance trois missiles depuis son camion ; disciples de Maître Bu), puis l'Égaré enchaîne sa propre séquence et tous les ennemis à l'écran tombent (un boss perd un quart de sa vie).
   Sheira : Tempête des Mille Dunes · Walker : Frappe d'artillerie · Maître Bu : le Coup du Vide.
-- **Rembobinage** (compétence du palier 3) : en combat, vide les 3 jauges et remonte 3 secondes, 8 secondes d'attente ; au coup fatal de la dernière vie, 30 Éclats rembobinent la bande de 5 secondes (une fois par Strate).
+- **Rembobinage** (compétence du palier 3) : en combat, vide 2 jauges et remonte 3 secondes, 8 secondes d'attente ; au coup fatal de la dernière vie, 30 Éclats rembobinent la bande de 5 secondes (une fois par Strate).
 - **Bobines** : une bobine de film cachée par Strate, projetée au Paladium (F / □).
 - Une nouvelle partie remet tout à zéro, sauf les films retrouvés.
 

@@ -2080,7 +2080,7 @@ const SHOP_ROWS := [
 	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie pleines.", 1, -1],
 	["dsaut", "DOUBLE SAUT", "Saute une seconde fois en plein vol.", 1, 1],
 	["rang", "AFFRANCHI", "Dernier rang de la pellicule.", 2, 0],
-	["rembo", "REMBOBINAGE", "Tes 3 jauges pleines et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.", 2, -1],
+	["rembo", "REMBOBINAGE", "2 jauges d'énergie et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.", 2, -1],
 	["ultra", "ULTRA", "L2 + R2 avec les 3 jauges pleines : l'attaque ultime de ton Égaré.", 2, 1],
 ]
 const TIER_NAMES := [["PALIER I", "LES BASES"], ["PALIER II", "L'ÉLAN"], ["PALIER III", "LA PUISSANCE"]]

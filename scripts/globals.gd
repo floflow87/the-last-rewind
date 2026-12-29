@@ -141,6 +141,9 @@ var pshards := [0, 0, 0, 0]    # coop : Éclats ramassés par chaque joueur
 var lives := 3                  # essais restants (affichés ×3 dans le cadre)
 var lives_lost := 0
 var shards := 0                 # Éclats ramassés
+# Un arbre complet coûte 1 170 Éclats : une histoire (environ 480 K.-O.) doit y suffire avec un seul héros
+const ECLAT_VAL := 3            # ce que vaut un Éclat ramassé
+const STRATE_PRIME := 30        # prime de fin de Strate
 var time_frames := 0
 var game: Node = null          # le contrôleur de jeu (pour créer des effets)
 
@@ -442,12 +445,13 @@ const SKILLS := {
 	"barre": {"rang": 1, "prix": PRICE_BAR},
 	"dsaut": {"rang": 2, "prix": 90},
 	"jauge": {"rang": 2, "prix": PRICE_GAUGE},
-	"rembo": {"rang": 3, "prix": 150},     # palier 3 (660 Éclats rangs compris) : vide les 3 jauges (à choisir contre l'ULTRA)
+	"rembo": {"rang": 3, "prix": 150},     # palier 3 (660 Éclats rangs compris) : vide 2 jauges
 	"ultra": {"rang": 3, "prix": 250},     # palier 3, au bout de l'arbre : L2 + R2 avec les 3 jauges pleines
 }
 const ULTRA_READY := true      # L2 + R2 (clavier L + I), 3 jauges pleines
 const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate, compétence « rembo »)
-const REWIND_CD := 480         # rembobinage en plein combat : les 3 jauges, puis 8 s d'attente
+const REWIND_BARS := 2         # jauges d'énergie que vide le rembobinage en plein combat
+const REWIND_CD := 480         # puis 8 s d'attente
 var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
 var freed := {}                # Égarés libérés : ils le restent, même après une nouvelle partie

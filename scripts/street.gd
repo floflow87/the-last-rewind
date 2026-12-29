@@ -512,7 +512,10 @@ func _land(fa: Dictionary) -> void:
 	f.hitstop = 0
 	var c: Vector2 = fa.c
 	if f is Enemy:
-		# un ennemi qui tombe ne remonte pas : KO compté, mais rien ne tombe de ses poches
+		# un ennemi qui tombe ne remonte pas : KO compté, et son Éclat ressort du trou vers le héros
+		var pk := Pickup.new()
+		pk.setup("eclat", c.x, c.y)
+		G.game.world.add_child(pk)
 		G.game.kos += 1
 		if G.pidx_of(f.last_hitter) >= 0:
 			G.pkos[G.pidx_of(f.last_hitter)] += 1

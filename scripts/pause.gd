@@ -438,7 +438,7 @@ func _moves() -> Array:
 		out.append([n[i], keys[i], i == 10 or i == 11])
 	out.insert(8, ["Parade", [_k("dodge"), "vers lui, quand il frappe"], false])
 	if G.has_skill(G.hero, "rembo"):
-		out.append(["Rembobinage", [_k("rewind"), "3 jauges"], true])
+		out.append(["Rembobinage", [_k("rewind"), "2 jauges"], true])
 	return out
 
 

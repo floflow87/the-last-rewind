@@ -264,7 +264,7 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 	# 4c · rembobinage : la double flèche s'allume quand la bande est prête
 	if G.has_skill(p.hero_id, "rembo"):
 		var rk: float = 1.0 - float(G.game.rewind_cd) / G.REWIND_CD
-		var ready_: bool = rk >= 1.0 and p.meter >= G.METER_MAX
+		var ready_: bool = rk >= 1.0 and p.meter >= G.METER_BAR * G.REWIND_BARS
 		var rc := Color(G.C_STATIQUE, 1.0 if ready_ else 0.3 + 0.25 * rk)
 		for i in 2:
 			G.draw_tri(self, Vector2(o.x + 152 + i * 5.5, o.y + 27), -1, 3.2, rc)
@@ -516,7 +516,7 @@ func _build_tally() -> void:
 	tally = [
 		["Score du niveau", G.score],
 		[Txt.t("Ennemis vaincus %d") % G.game.kos, G.game.kos * 50],
-		[Txt.t("Éclats récoltés %d") % G.shards, G.shards * 10],
+		[Txt.t("Éclats récoltés %d") % G.shards, G.shards / G.ECLAT_VAL * 10],
 		[Txt.t("Temps %s") % _clock(G.time_frames), maxi(0, 12000 - secs * 20)],
 		[Txt.t("Meilleur combo %d") % G.best_combo, G.best_combo * 100],
 		[Txt.t("Vie restante %d %%") % life, life * 50],
@@ -530,7 +530,7 @@ func _build_tally() -> void:
 		tally = [
 			["Score", col.call(func(pl): return G.pscore[pl.pidx])],
 			["Ennemis vaincus", col.call(func(pl): return G.pkos[pl.pidx] * 50)],
-			["Éclats récoltés", col.call(func(pl): return G.pshards[pl.pidx] * 10)],
+			["Éclats récoltés", col.call(func(pl): return G.pshards[pl.pidx] / G.ECLAT_VAL * 10)],
 			[Txt.t("Temps %s") % _clock(G.time_frames), col.call(func(_pl): return maxi(0, 12000 - secs * 20))],
 			[Txt.t("Meilleur combo %d") % G.best_combo, col.call(func(_pl): return G.best_combo * 100)],
 			["Vie restante", col.call(func(pl): return int(round(100.0 * maxf(0, pl.hp) / pl.hp_max)) * 50)],
@@ -700,7 +700,7 @@ func _draw_victory() -> void:
 		bx = _badge(bx, 268, "NOUVEAU RECORD !", G.C_NEON)
 	if rk[0] == "S":
 		bx = _badge(bx, 268, "RANG S", G.C_STATIQUE)
-	_badge(bx, 268, Txt.t("+%d ÉCLATS") % G.shards, G.C_ECLAT)
+	_badge(bx, 268, Txt.t("+%d ÉCLATS · PRIME +%d") % [G.shards, G.STRATE_PRIME], G.C_ECLAT)
 	# cartes gagnées : l'Égaré libéré, puis les nouvelles tenues, l'une après l'autre
 	var won: Array = [] if g.freed_hero.is_empty() else [[g.freed_hero, ""]]
 	for oid in g.outfits_new:

@@ -12,6 +12,7 @@ var vz := 3.0
 var vx := 0.0
 var t := 0
 var life := -1               # les Éclats finissent par s'éteindre
+var pull := 0.0              # vitesse de l'Éclat attiré par le héros
 var uses := 8                # barre de fer : coups restants
 var placed := false          # posé dans le niveau (pas lâché) : il attend plus loin, hors de l'écran
 
@@ -65,13 +66,13 @@ func collect(p) -> void:
 		return
 	if kind == "eclat":
 		Audio.cue("eclat", -2.0, 0.08)
-		G.shards += 1
+		G.shards += G.ECLAT_VAL
 		if G.pidx_of(p) >= 0:
-			G.pshards[G.pidx_of(p)] += 1
-		G.add_shards(1)
+			G.pshards[G.pidx_of(p)] += G.ECLAT_VAL
+		G.add_shards(G.ECLAT_VAL)
 		G.add_score(100, p)
-		p.meter = mini(G.METER_MAX, p.meter + 15)
-		G.game.fx_text(gx, gy, 30, "+1 ÉCLAT", G.C_ECLAT)
+		p.meter = mini(G.METER_MAX, p.meter + 5)
+		G.game.fx_text(gx, gy, 30, Txt.t("+%d ÉCLATS") % G.ECLAT_VAL, G.C_ECLAT)
 	else:
 		Audio.cue("food", -1.0)
 		p.ate = true
@@ -80,10 +81,41 @@ func collect(p) -> void:
 	queue_free()
 
 
+## Les Éclats viennent d'eux-mêmes : de près pendant le combat, de partout dès que la vague est nettoyée
+func _seek() -> bool:
+	if t < 40 or G.game == null:
+		return false
+	var best = null
+	var bd := 90.0 if G.game.locked and not G.game.finished else 9999.0
+	for p in G.game.players:
+		if is_instance_valid(p) and p.state != G.ST.DEAD and p.lives > 0:
+			var dd := Vector2(p.gx - gx, (p.gy - gy) * 2.0).length()
+			if dd < bd:
+				bd = dd
+				best = p
+	if best == null:
+		return false
+	var d := Vector2(best.gx - gx, best.gy - gy)
+	pull = minf(pull + 0.35, 9.0)
+	if d.length() <= pull + 6.0:
+		collect(best)
+		return true
+	d = d.normalized() * pull
+	gx += d.x
+	gy += d.y
+	gz = lerpf(gz, best.gz + 16.0, 0.2)
+	vz = 0.0
+	position = Vector2(roundf(gx), roundf(gy))
+	queue_redraw()
+	return true
+
+
 func _physics_process(_d: float) -> void:
 	if G.game != null and G.game.ultra_frozen(self):
 		return
 	t += 1
+	if kind == "eclat" and _seek():
+		return
 	if gz > 0 or vz > 0:
 		vz -= 0.35
 		gz = maxf(0.0, gz + vz)

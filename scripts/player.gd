@@ -308,7 +308,7 @@ func _demo_held() -> Dictionary:
 				h.dodge = demo_frame % 2 == 0
 				break
 	if "--rembo" in OS.get_cmdline_user_args() and hp < hp_max - 20 and demo_frame % 30 == 0:       # banc : il rembobine dès qu'il peut
-		meter = G.METER_MAX
+		meter = G.METER_BAR * G.REWIND_BARS
 		h["rewind"] = true
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)
@@ -848,7 +848,7 @@ func _grab_tick() -> void:
 func _near_pickup():
 	var best = null
 	for pk in get_tree().get_nodes_in_group("pickups"):
-		if absf(pk.gx - gx) < 28 and absf(pk.gy - gy) < 14 and pk.gz < 2:
+		if pk.kind != "eclat" and absf(pk.gx - gx) < 28 and absf(pk.gy - gy) < 14 and pk.gz < 2:
 			if best == null or absf(pk.gx - gx) < absf(best.gx - gx):
 				best = pk
 	return best

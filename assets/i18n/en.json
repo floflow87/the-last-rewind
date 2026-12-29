@@ -794,7 +794,6 @@
 "LE MUET SORT DE L'OMBRE !": "THE SILENT ONE STEPS OUT OF THE SHADOWS!",
 "BOBINE RETROUVÉE !": "REEL FOUND!",
 "À voir au Paladium": "Watch it at the Paladium",
-"+1 ÉCLAT": "+1 SHARD",
 "PARADE !": "PARRY!",
 "SAISIE": "GRABBED",
 "LIBÉRÉ !": "FREE!",
@@ -956,9 +955,10 @@
 " : ": ": ",
 "%s : %s !": "%s: %s!",
 "%s : %s": "%s: %s",
-"Tes 3 jauges pleines et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.": "All 3 full gauges and time runs back 3 seconds: you regain your place and your health, they keep their wounds. Also lets you refuse defeat.",
 "L'ÉLAN": "MOMENTUM",
-"IL FAUT 3 JAUGES": "3 FULL GAUGES NEEDED",
-"Trois jauges pleines : rembobine, tu reprends ta place et ta vie": "Three full gauges: rewind, you regain your place and your health",
-"3 jauges": "3 gauges"
+"2 jauges d'énergie et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.": "2 energy gauges and time runs back 3 seconds: you regain your place and your health, they keep their wounds. Also lets you refuse defeat.",
+"IL FAUT 2 JAUGES": "2 GAUGES NEEDED",
+"2 jauges": "2 gauges",
+"Deux jauges pleines : rembobine, tu reprends ta place et ta vie": "Two full gauges: rewind, you regain your place and your health",
+"+%d ÉCLATS · PRIME +%d": "+%d SHARDS · BONUS +%d"
 }

@@ -1026,7 +1026,7 @@ func _physics_process(_d: float) -> void:
 					G.pkos[G.pidx_of(last_hitter)] += 1
 				G.add_score(hp_max * 3, last_hitter)
 				# Éclats lâchés au KO
-				var n := 6 if is_boss else (2 if kind == "brute" else (1 if randf() < 0.6 else 0))
+				var n := 6 if is_boss else (2 if kind == "brute" else 1)
 				for i in n:
 					var pk := Pickup.new()
 					pk.setup("eclat", gx + randf_range(-10, 10), gy + randf_range(-6, 6))
