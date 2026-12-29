@@ -308,7 +308,7 @@ func _demo_held() -> Dictionary:
 				h.dodge = demo_frame % 2 == 0
 				break
 	if "--rembo" in OS.get_cmdline_user_args() and hp < hp_max - 20 and demo_frame % 30 == 0:       # banc : il rembobine dès qu'il peut
-		meter = maxi(meter, G.METER_BAR)
+		meter = G.METER_MAX
 		h["rewind"] = true
 	if G.game.lift != null:
 		G.game.lift.bot_help(self, h, best)

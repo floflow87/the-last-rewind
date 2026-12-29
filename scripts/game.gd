@@ -1682,7 +1682,7 @@ func try_rewind(p: Player) -> bool:
 	return true
 
 
-## REMBOBINAGE EN PLEIN COMBAT (compétence du palier II) : une barre d'énergie, trois secondes en arrière.
+## REMBOBINAGE EN PLEIN COMBAT (compétence du palier III) : les 3 jauges d'énergie, trois secondes en arrière.
 ## Les héros reprennent leur place et la vie perdue ; les ennemis reculent mais gardent leurs blessures ; les boss se figent.
 func _rewind_input() -> void:
 	rewind_cd = maxi(0, rewind_cd - 1)
@@ -1700,12 +1700,12 @@ func _rewind_input() -> void:
 		var key = rewind_snaps[-1].k if not rewind_snaps.is_empty() else null
 		while n < mini(36, rewind_snaps.size()) and rewind_snaps[-1 - n].k == key:
 			n += 1
-		if p.meter < G.METER_BAR and not training:
-			fx_text(p.gx, p.gy, 86, "IL FAUT 1 BARRE", G.C_LUEUR)
+		if p.meter < G.METER_MAX and not training:
+			fx_text(p.gx, p.gy, 86, "IL FAUT 3 JAUGES", G.C_LUEUR)
 		elif rewind_cd > 0 or n < 8:
 			fx_text(p.gx, p.gy, 86, "LA BANDE RECHARGE", G.C_LUEUR)
 		else:
-			p.meter = maxi(0, p.meter - G.METER_BAR)
+			p.meter = maxi(0, p.meter - G.METER_MAX)
 			rewind_snaps = rewind_snaps.slice(rewind_snaps.size() - n)
 			rewind_on = true
 			rewinds += 1

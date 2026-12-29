@@ -264,7 +264,7 @@ func _draw_frame(p: Player, o: Vector2) -> void:
 	# 4c · rembobinage : la double flèche s'allume quand la bande est prête
 	if G.has_skill(p.hero_id, "rembo"):
 		var rk: float = 1.0 - float(G.game.rewind_cd) / G.REWIND_CD
-		var ready_: bool = rk >= 1.0 and p.meter >= G.METER_BAR
+		var ready_: bool = rk >= 1.0 and p.meter >= G.METER_MAX
 		var rc := Color(G.C_STATIQUE, 1.0 if ready_ else 0.3 + 0.25 * rk)
 		for i in 2:
 			G.draw_tri(self, Vector2(o.x + 152 + i * 5.5, o.y + 27), -1, 3.2, rc)

@@ -2077,13 +2077,13 @@ const SHOP_ROWS := [
 	["charge", "COUP CHARGÉ", "Maintiens l'attaque puis relâche : le sort de ton Égaré.", 0, -1],
 	["barre", "BARRE DE FER", "Commence chaque Strate une barre de fer en main.", 0, 1],
 	["rang", "SURVIVANT", "Deuxième rang de la pellicule.", 1, 0],
-	["rembo", "REMBOBINAGE", "Une barre d'énergie et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.", 1, -1],
+	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie pleines.", 1, -1],
 	["dsaut", "DOUBLE SAUT", "Saute une seconde fois en plein vol.", 1, 1],
 	["rang", "AFFRANCHI", "Dernier rang de la pellicule.", 2, 0],
-	["jauge", "JAUGES PLEINES", "Commence chaque Strate avec ses 3 jauges d'énergie pleines.", 2, -1],
+	["rembo", "REMBOBINAGE", "Tes 3 jauges pleines et le temps recule de 3 secondes : tu retrouves ta place et ta vie, eux gardent leurs blessures. Sert aussi à refuser la défaite.", 2, -1],
 	["ultra", "ULTRA", "L2 + R2 avec les 3 jauges pleines : l'attaque ultime de ton Égaré.", 2, 1],
 ]
-const TIER_NAMES := [["PALIER I", "LES BASES"], ["PALIER II", "LA MOBILITÉ"], ["PALIER III", "LA PUISSANCE"]]
+const TIER_NAMES := [["PALIER I", "LES BASES"], ["PALIER II", "L'ÉLAN"], ["PALIER III", "LA PUISSANCE"]]
 const SKILL_NAMES := {"charge": "Coup chargé", "barre": "Barre de fer", "dsaut": "Double saut", "rembo": "Rembobinage", "jauge": "Jauges pleines", "ultra": "Ultra"}
 
 
@@ -3045,7 +3045,7 @@ func _bench() -> void:
 			[8.5, "right", ""], [8.6, "right", ""], [9.4, "shot", "l2_barbare"], [9.5, "ok", ""], [9.8, "shot", "l3_refus"]]
 	if shop_bench:
 		# banc : comptoir de Marius (achat du rang 1 puis refus faute d'Éclats), salle des films, projection
-		steps = [[6.5, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "shot", "s0_heros"], [7.7, "shop", ""], [8.2, "shot", "s1_comptoir"],
+		steps = [[6.5, "ok", ""], [6.7, "ok", ""], [6.8, "ok", ""], [6.9, "ok", ""], [7.6, "shot", "s0_heros"], [7.7, "shop", ""], [8.2, "shot", "s1_comptoir"],
 			[8.3, "ok", ""], [8.5, "shot", "s2_achat"], [8.6, "up", ""], [8.7, "up", ""], [8.8, "ok", ""], [8.95, "shot", "s3_refus"], [8.97, "left", ""], [9.06, "shot", "s3b_jauges"],
 			[9.1, "films", ""], [9.5, "shot", "s4_films"], [9.6, "ok", ""], [10.4, "shot", "s5_projection"], [10.5, "ok", ""], [11.2, "shot", "s6_carte2"],
 			[11.3, "back", ""], [11.4, "back", ""], [11.8, "shot", "s7_ferme"]]

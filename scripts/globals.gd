@@ -441,13 +441,13 @@ const SKILLS := {
 	"charge": {"rang": 1, "prix": 50},
 	"barre": {"rang": 1, "prix": PRICE_BAR},
 	"dsaut": {"rang": 2, "prix": 90},
-	"rembo": {"rang": 2, "prix": 120},
-	"jauge": {"rang": 3, "prix": PRICE_GAUGE},
+	"jauge": {"rang": 2, "prix": PRICE_GAUGE},
+	"rembo": {"rang": 3, "prix": 150},     # palier 3 (660 Éclats rangs compris) : vide les 3 jauges (à choisir contre l'ULTRA)
 	"ultra": {"rang": 3, "prix": 250},     # palier 3, au bout de l'arbre : L2 + R2 avec les 3 jauges pleines
 }
 const ULTRA_READY := true      # L2 + R2 (clavier L + I), 3 jauges pleines
 const REWIND_COST := 30        # rembobiner 5 secondes au coup fatal (une fois par Strate, compétence « rembo »)
-const REWIND_CD := 480         # rembobinage en plein combat : une barre, puis 8 s d'attente
+const REWIND_CD := 480         # rembobinage en plein combat : les 3 jauges, puis 8 s d'attente
 var bank := 0                  # Éclats en poche
 var upgrades := {}             # héros -> {"rang": 0..3, "barre": bool, "jauge": bool}
 var freed := {}                # Égarés libérés : ils le restent, même après une nouvelle partie
