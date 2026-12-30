@@ -1016,7 +1016,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(xf)
 	# la salle : un peu assombrie, la seule vraie lumière est le faisceau du projecteur
 	draw_texture_rect(tex_bg, Rect2(_src(Vector2.ZERO), Vector2(1344, 752) * BG_S), false, Color(0.78, 0.74, 0.86))
-	if G.mode == "story" and G.world_done("dore") and tex_cire:
+	if G.mode == "story" and G.world_done("dore") and conte != "dore" and tex_cire:      # il ne sort du vestiaire qu'après la scène
 		draw_texture_rect(tex_cire, Rect2(_src(Vector2(967, 452)), Vector2(tex_cire.get_size()) * BG_S), false, Color(0.88, 0.8, 0.84))
 	_draw_beam()
 	_draw_projection()
@@ -3023,13 +3023,13 @@ func _bench() -> void:
 						break
 				conte_seen = false
 				_enter("heroes")
-			for st in [2.8, 7.0, 8.0, 12.0, 15.0]:
+			for st in [2.8, 7.0, 10.5, 13.0, 15.0]:
 				if _bt >= st and not _done_steps.has(st):
 					_done_steps[st] = true
 					print("[conte] t=%.1f strate=%s replique=%d video=%s" % [st, conte, conte_i, conte_vid != null])
 					if G.shots_dir != "":
 						get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [G.shots_dir, ca.get_slice("=", 1), int(st)])
-			if _bt > 24.0 or (_bt > 15.2 and conte == ""):
+			if _bt > 28.0 or (_bt > 15.2 and conte == ""):
 				get_tree().quit()
 			return
 	if "--frontmenu" in OS.get_cmdline_user_args():
