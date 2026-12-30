@@ -299,7 +299,7 @@ func _ready() -> void:
 	f_title = Txt.title()
 	f_txt = Txt.body()
 	tex_bg = G.load_texture("res://assets/ui/paladium.png")
-	if ResourceLoader.exists("res://assets/ui/cire.png"):       # image Higgsfield à venir
+	if ResourceLoader.exists("res://assets/ui/cire.png"):
 		tex_cire = G.load_texture("res://assets/ui/cire.png")
 	tex_logo = G.load_texture("res://assets/ui/volta_logo.png")
 	tex_title = G.load_texture("res://assets/ui/title_bg.png")
@@ -1017,7 +1017,7 @@ func _draw() -> void:
 	# la salle : un peu assombrie, la seule vraie lumière est le faisceau du projecteur
 	draw_texture_rect(tex_bg, Rect2(_src(Vector2.ZERO), Vector2(1344, 752) * BG_S), false, Color(0.78, 0.74, 0.86))
 	if G.mode == "story" and G.world_done("dore") and tex_cire:
-		draw_texture_rect(tex_cire, Rect2(_src(Vector2(852, 446)), Vector2(tex_cire.get_size()) * BG_S), false, Color(0.86, 0.8, 0.86))
+		draw_texture_rect(tex_cire, Rect2(_src(Vector2(967, 452)), Vector2(tex_cire.get_size()) * BG_S), false, Color(0.88, 0.8, 0.84))
 	_draw_beam()
 	_draw_projection()
 	if zk < 0.99 and conte == "":
