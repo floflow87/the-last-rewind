@@ -161,6 +161,24 @@ var tex_marius_face: Texture2D = null    # avatar de Marius (boîtes de dialogue
 var tex_marius_full: Texture2D = null    # Marius en pied, près du projecteur
 var say := ""                       # réplique de Marius en cours (à son comptoir)
 var say_t := 0.0                    # temps restant
+# ENTRE LES STRATES : au retour au Paladium, Marius dit quelques mots, une fois par partie ; il se trahit un peu plus à chaque fois
+const CONTE := {
+	"ferrailles": ["Un Éclat ! Pose-le là, à côté du projecteur.", "C'est drôle… ma main savait déjà où le ranger."],
+	"neon": ["La Reine payait quelqu'un pour garder ses routes. Un homme en blanc.", "Ne t'assieds pas là, s'il te plaît. Ce fauteuil est pris."],
+	"basport": ["De l'eau contre des Éclats… Tout remonte vers la tour Kairos.", "Kairos. J'ai ce nom sur le bout de la langue."],
+	"metro": ["Tu as vu qui conduisait les rames ? Personne ?", "C'est comme mon projecteur. Il s'allume seul, tous les dimanches."],
+	"jardins": ["On rachetait les vaincus pour en faire une armée. Quel père ferait une chose pareille ?", "Pardon. Je voulais dire : quel homme."],
+	"dore": ["Valcroze t'a parlé du Cœur ? Il t'a dit où il se trouve ? Non… Tant mieux.", "Il y a un ciré jaune au vestiaire. Il est trop petit pour toi."],
+	"kairos": ["L'homme en blanc est tombé, et le Pendule bat toujours.", "Écoute. Ça vient de derrière l'écran."],
+}
+const CONTE_VIDEO := "res://assets/video/conte_%s.ogv"      # courte scène après le dialogue, s'il y en a une
+var conte := ""                     # Strate dont Marius parle ("" : il se tait)
+var conte_i := 0                    # réplique en cours
+var conte_t := 0.0
+var conte_seen := false             # déjà regardé si Marius avait quelque chose à dire
+var conte_vid: VideoStreamPlayer = null
+var tex_cire: Texture2D             # le ciré jaune, posé sur le fauteuil « pris » après le Quartier Doré
+var _beat_n := -1
 var say_age := 0.0                  # temps écoulé (texte qui s'écrit)
 var sv: SubViewport
 var slide_cv: Node2D
@@ -281,6 +299,8 @@ func _ready() -> void:
 	f_title = Txt.title()
 	f_txt = Txt.body()
 	tex_bg = G.load_texture("res://assets/ui/paladium.png")
+	if ResourceLoader.exists("res://assets/ui/cire.png"):       # image Higgsfield à venir
+		tex_cire = G.load_texture("res://assets/ui/cire.png")
 	tex_logo = G.load_texture("res://assets/ui/volta_logo.png")
 	tex_title = G.load_texture("res://assets/ui/title_bg.png")
 	f_osd = Txt.mono()
@@ -417,6 +437,7 @@ func _process(d: float) -> void:
 	say_t = maxf(0.0, say_t - d)
 	say_age += d
 	film_t += d
+	_conte_tick(d)
 	if film_vid != null and booth != "film":
 		_film_stop()
 	buy_flash = maxf(0.0, buy_flash - d)
@@ -563,7 +584,7 @@ func _input(ev: InputEvent) -> void:
 	# glisser à la souris ou au doigt, molette : change de diapositive
 	if state != "worlds":
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			if state in ["splash", "title"]:
+			if state in ["splash", "title"] or (state == "heroes" and conte != ""):
 				_act("ok")
 			elif not (state == "menu" and fade > 0.3) and not (state == "heroes" and fade > 0.5):
 				var h := _hit_at(mouse_at)
@@ -679,6 +700,9 @@ func _act(a: String) -> void:
 				t = 1.0       # passe la bande-annonce de rembobinage
 		"heroes":
 			if fade > 0.5:
+				return
+			if conte != "":
+				_conte_act(a)
 				return
 			if booth != "":
 				_booth_act(a)
@@ -992,15 +1016,19 @@ func _draw() -> void:
 	draw_set_transform_matrix(xf)
 	# la salle : un peu assombrie, la seule vraie lumière est le faisceau du projecteur
 	draw_texture_rect(tex_bg, Rect2(_src(Vector2.ZERO), Vector2(1344, 752) * BG_S), false, Color(0.78, 0.74, 0.86))
+	if G.mode == "story" and G.world_done("dore") and tex_cire:
+		draw_texture_rect(tex_cire, Rect2(_src(Vector2(852, 446)), Vector2(tex_cire.get_size()) * BG_S), false, Color(0.86, 0.8, 0.86))
 	_draw_beam()
 	_draw_projection()
-	if zk < 0.99:
+	if zk < 0.99 and conte == "":
 		_draw_hero_in_room()
 	draw_set_transform(Vector2.ZERO)
 	# voile sombre sur les bords quand on est face à l'écran
 	if zk > 0.0:
 		_vignette(zk)
-	if state in ["heroes", "to_worlds", "to_heroes"] and zk < 0.6:
+	if state == "heroes" and conte != "":
+		_draw_conte()
+	elif state in ["heroes", "to_worlds", "to_heroes"] and zk < 0.6:
 		_draw_heroes_ui(1.0 - zk / 0.6)
 		if state == "heroes" and booth != "":
 			_draw_booth()
@@ -1026,7 +1054,7 @@ func _marius(s: String, dur := 3.6) -> void:
 
 ## Boîte de dialogue de Marius : son buste détouré à gauche, sans cadre ni fond, qui déborde de la boîte ;
 ## seul le texte (nom en ambre, réplique qui s'écrit) a un fond. Pendant qu'il parle, il grossit très légèrement.
-func _draw_marius_box(r: Rect2, txt: String, age: float, a: float) -> void:
+func _draw_marius_box(r: Rect2, txt: String, age: float, a: float, fs := 8) -> void:
 	if a <= 0.01 or txt == "":
 		return
 	txt = Txt.t(txt)
@@ -1047,7 +1075,88 @@ func _draw_marius_box(r: Rect2, txt: String, age: float, a: float) -> void:
 	var x := r.position.x + sz + 4.0
 	var w := r.end.x - x - 6
 	_spaced(Vector2(x, r.position.y + 12), "MARIUS · LE PROJECTIONNISTE", 6, Color(C_AMBER, a), 1.1)
-	draw_multiline_string(f_txt, Vector2(x, r.position.y + 24), txt.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, w, Txt.fs(8), 4, Color(C_TXT, a))
+	draw_multiline_string(f_txt, Vector2(x, r.position.y + 16 + fs), txt.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, w, Txt.fs(fs), 4, Color(C_TXT, a))
+
+
+## Battement de l'écran (deux coups rapprochés), une fois la Cité Kairos tombée et tant que le Cœur bat
+func _beat() -> float:
+	if G.mode != "story" or not G.world_done("kairos") or G.world_done(G.LAST_WORLD):
+		return 0.0
+	var c := fmod(clock, 1.4)
+	return maxf(exp(-c * 9.0), 0.7 * exp(-(c - 0.28) * 9.0) if c > 0.28 else 0.0)
+
+
+func _conte_tick(d: float) -> void:
+	if state != "heroes" or fade > 0.2 or zk > 0.02:
+		return
+	if not conte_seen:
+		conte_seen = true
+		conte = G.conte_next() if G.mode == "story" else ""
+		conte_i = 0
+		conte_t = 0.0
+		if conte != "":
+			toast_t = 0.0
+	if conte == "":
+		return
+	conte_t += d
+	if conte == "kairos" and conte_i == 1 and int(clock / 1.4) != _beat_n:
+		_beat_n = int(clock / 1.4)
+		if Audio._cues.has("wood_hit"):
+			Audio.sfx(Audio._cues["wood_hit"][0], 0.45, 0.0)       # un cœur sourd, derrière la toile
+	# il ne fait pas attendre : la suite vient toute seule
+	if conte_vid == null and conte_t > Txt.t(CONTE[conte][conte_i]).length() / MARIUS_TYPE + 3.2:
+		_conte_next()
+
+
+func _conte_act(a: String) -> void:
+	if a == "back" or conte_vid != null:
+		_conte_end()
+	elif a == "ok":
+		if conte_t < Txt.t(CONTE[conte][conte_i]).length() / MARIUS_TYPE:
+			conte_t = Txt.t(CONTE[conte][conte_i]).length() / MARIUS_TYPE + 0.01      # la phrase s'affiche d'un coup
+		else:
+			_conte_next()
+
+
+func _conte_next() -> void:
+	conte_i += 1
+	conte_t = 0.0
+	if conte_i < CONTE[conte].size():
+		return
+	conte_i -= 1
+	var path := CONTE_VIDEO % conte
+	var st: VideoStream = load(path) if ResourceLoader.exists(path) else null
+	if st == null:
+		_conte_end()
+		return
+	conte_vid = VideoStreamPlayer.new()
+	conte_vid.bus = "Musique"
+	conte_vid.expand = true
+	conte_vid.size = Vector2(640, 360)
+	conte_vid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	conte_vid.stream = st
+	conte_vid.finished.connect(_conte_end)
+	add_child(conte_vid)
+	conte_vid.play()
+	Audio.stop_music(0.4)
+	print("[conte] film %s" % path)
+
+
+func _conte_end() -> void:
+	conte = ""
+	if conte_vid != null:
+		conte_vid.queue_free()
+		conte_vid = null
+		Audio.music("theme", 0.8)
+
+
+func _draw_conte() -> void:
+	if conte_vid != null:
+		return
+	draw_rect(Rect2(0, 256, 640, 104), Color(0.02, 0.01, 0.05, 0.5))
+	var age := conte_t
+	_draw_marius_box(Rect2(84, 270, 470, 62), CONTE[conte][conte_i], age, minf(1.0, (conte_t + float(conte_i)) * 4.0), 12)
+	_hints([[G.btn("ok"), "Suite", "ok"]], 500, 340, 1.0)
 
 
 func _shrunk(path: String, h: int) -> Texture2D:
@@ -1114,6 +1223,12 @@ func _draw_beam() -> void:
 func _draw_projection() -> void:
 	var q := _quad()
 	var b := clampf(beam, 0.0, 1.6) * (1.0 - shutter) * _flicker()
+	var pulse := _beat()
+	if pulse > 0.0:                    # après la Cité Kairos, l'écran bat comme un cœur
+		b *= 1.0 + 0.4 * pulse
+		var mid: Vector2 = (q[0] + q[1] + q[2] + q[3]) * 0.25
+		for i in 4:
+			q[i] = mid + (q[i] - mid) * (1.0 + 0.045 * pulse)
 	var tint := Color(C_BEAM.r * b, C_BEAM.g * b, C_BEAM.b * b * 1.05, 1.0).lerp(Color(b, b, b), 0.45)
 	# écran éteint : toile grise sous la lumière ambiante
 	draw_colored_polygon(PackedVector2Array(q), Color(0.16, 0.13, 0.17))
@@ -2895,6 +3010,28 @@ func _bench() -> void:
 		if _bt > 9.5:
 			get_tree().quit()
 		return
+	for ca in OS.get_cmdline_user_args():
+		if ca.begins_with("--frontconte="):
+			# banc : le récit de Marius après une Strate ; --frontconte=dore --shots=
+			_bt += get_process_delta_time()
+			if not _done_steps.has("go"):
+				_done_steps["go"] = true
+				G.done_worlds.clear()
+				for w in WORLDS:
+					G.done_worlds[w.id] = true
+					if w.id == ca.get_slice("=", 1):
+						break
+				conte_seen = false
+				_enter("heroes")
+			for st in [2.8, 7.0, 8.0, 12.0, 15.0]:
+				if _bt >= st and not _done_steps.has(st):
+					_done_steps[st] = true
+					print("[conte] t=%.1f strate=%s replique=%d video=%s" % [st, conte, conte_i, conte_vid != null])
+					if G.shots_dir != "":
+						get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [G.shots_dir, ca.get_slice("=", 1), int(st)])
+			if _bt > 24.0 or (_bt > 15.2 and conte == ""):
+				get_tree().quit()
+			return
 	if "--frontmenu" in OS.get_cmdline_user_args():
 		_bt += get_process_delta_time()
 		var steps := [[0.2, "go", ""], [1.0, "shot", "m1_menu"], [1.1, "down", ""], [1.3, "shot", "m2_coop_choisi"], [2.0, "up", ""], [2.1, "ok", ""], [2.5, "shot", "m4_histoire"], [2.6, "down", ""], [2.7, "ok", ""], [3.0, "shot", "m5_confirm"],

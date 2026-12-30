@@ -678,6 +678,24 @@ func world_done(id: String) -> bool:
 	return done_worlds.get(id, false)
 
 
+## La Strate dont Marius doit parler au retour (la dernière terminée, une fois par partie) ; "" s'il n'a rien à dire
+func conte_next() -> String:
+	var last := ""
+	for w in Frontend.WORLDS:
+		if world_done(w.id):
+			last = w.id
+	if not Frontend.CONTE.has(last):
+		return ""
+	var cf := ConfigFile.new()
+	cf.load(SAVE_PATH)
+	if cf.get_value("conte", last, false) and shots_dir == "":
+		return ""
+	if not demo and shots_dir == "":
+		cf.set_value("conte", last, true)
+		cf.save(SAVE_PATH)
+	return last
+
+
 ## Nouvelle partie : efface les Strates terminées, la poche d'Éclats et les améliorations (les films et les Égarés libérés restent)
 func reset_progress() -> void:
 	done_worlds.clear()
@@ -687,7 +705,7 @@ func reset_progress() -> void:
 	cf.load(SAVE_PATH)
 	for h in freed:                           # y compris ceux déduits d'une ancienne sauvegarde
 		cf.set_value("persos", h, true)
-	for s in ["mondes", "eclats", "ameliorations"]:
+	for s in ["mondes", "eclats", "ameliorations", "conte"]:
 		if cf.has_section(s):
 			cf.erase_section(s)
 	cf.save(SAVE_PATH)

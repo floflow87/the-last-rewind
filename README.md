@@ -75,6 +75,7 @@ Après une touche en l'air, saut = relance du jongle.
   Sheira : Tempête des Mille Dunes · Walker : Frappe d'artillerie · Maître Bu : le Coup du Vide.
 - **Rembobinage** (compétence du palier 3) : en combat, vide 2 jauges et remonte 3 secondes, 8 secondes d'attente ; au coup fatal de la dernière vie, 30 Éclats rembobinent la bande de 5 secondes (une fois par Strate).
 - **Bobines** : une bobine de film cachée par Strate, projetée au Paladium (F / □).
+- **Récit** : au retour de chaque Strate, Marius dit quelques mots au Paladium, une fois par partie (textes : `CONTE` dans `scripts/frontend.gd`).
 - Une nouvelle partie remet tout à zéro, sauf les films retrouvés.
 
 ## Lancer le projet
